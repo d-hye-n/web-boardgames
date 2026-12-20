@@ -45,7 +45,7 @@ DEPLOY_KEY=~/.ssh/<키 파일>
 ```
 
 ```bash
-bash deploy/deploy.sh setup   # 최초 1회: 폴더, systemd 서비스, 80번 포트 방화벽
+bash deploy/deploy.sh setup   # 최초 1회: Caddy(HTTPS), 폴더, systemd 서비스, 80/443 방화벽
 bash deploy/deploy.sh full    # Go 코드 변경: 빌드·업로드 후 재시작 (진행 중인 방은 초기화)
 bash deploy/deploy.sh web     # HTML/JS/CSS만 변경: 재시작 없이 반영 (진행 중인 방 유지)
 bash deploy/deploy.sh status  # 서비스 상태와 /healthz
@@ -54,7 +54,9 @@ bash deploy/deploy.sh status  # 서비스 상태와 /healthz
 - 서버는 `-web-dir`로 지정한 폴더에서 UI를 서빙하므로, `web` 배포는 파일만 바꾸고 다음 새로고침부터 적용됩니다. `-web-dir`을 주지 않으면 바이너리에 임베드된 UI를 씁니다.
 - `full` 배포 후 `/healthz` 확인에 실패하면 직전 릴리스로 자동 롤백합니다. 릴리스와 UI는 최근 5개씩 보관합니다.
 - `/healthz`의 `version`으로 지금 떠 있는 커밋을 확인할 수 있습니다.
-- OCI라면 인스턴스 서브넷의 Security List에서 TCP 80 인그레스도 열어야 합니다.
+- 게임 서버는 `127.0.0.1:8080`에서 돌고, 앞단의 Caddy(`deploy/Caddyfile`)가 80/443을 받아 넘깁니다. 도메인의 A 레코드가 서버 IP를 가리키면 Caddy가 Let's Encrypt 인증서를 자동으로 발급·갱신합니다.
+- 서버 IP로 접속할 때는 `http://<서버 IP>/boardgame/` 아래에서 서빙합니다. 프런트엔드는 상대 경로만 쓰므로 하위 경로에서도 그대로 동작합니다.
+- OCI라면 인스턴스 서브넷의 Security List에서 TCP 80, 443 인그레스도 열어야 합니다.
 
 ## 새 보드게임 추가 방법
 1. `internal/game/<game>/` 패키지에 `game.Game` 인터페이스 구현
