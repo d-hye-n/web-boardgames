@@ -4,7 +4,7 @@
 Go 단일 바이너리(WebSocket + 임베드 웹 UI)로 만들어져 OCI E2.Micro 같은 저사양 서버에서도 가볍게 구동됩니다.
 
 ## 현재 지원 게임
-- **Yacht Dice (요트 다이스)** — 1~8인 실시간 대전, Clubhouse 51 / Classic 룰 선택
+- **Yacht Dice (요트 다이스)** — 1~8인 실시간 대전, 아소비 51 룰 / 클래식 룰 선택
 - **Blind Dice (블라인드 다이스)** — 1대1 심리전 주사위 게임. 굴린 주사위 일부를 고정하고, 나머지 눈은 두 사람이 몰래 정해 동시에 공개
 
 공통: AI 봇 연습, 관전, 재경기, 채팅/리액션, 턴 제한 시간(30/60/90초), 게임 설명 / 인터랙티브 튜토리얼 / 실시간 전략 팁 내장
@@ -33,6 +33,28 @@ $env:GOOS="linux"; $env:GOARCH="amd64"; $env:CGO_ENABLED="0"
 go build -trimpath -ldflags="-s -w" -o dist/webboardgames-linux-amd64 ./cmd/server
 Remove-Item Env:GOOS, Env:GOARCH, Env:CGO_ENABLED
 ```
+
+## 서버 배포 (라이브 패치)
+
+`deploy/deploy.sh`가 SSH로 Linux(x86_64) 서버에 배포합니다. 서버 주소는 커밋하지 않는 `deploy/.env`에 둡니다.
+
+```bash
+# deploy/.env
+DEPLOY_HOST=ubuntu@<서버 IP>
+DEPLOY_KEY=~/.ssh/<키 파일>
+```
+
+```bash
+bash deploy/deploy.sh setup   # 최초 1회: 폴더, systemd 서비스, 80번 포트 방화벽
+bash deploy/deploy.sh full    # Go 코드 변경: 빌드·업로드 후 재시작 (진행 중인 방은 초기화)
+bash deploy/deploy.sh web     # HTML/JS/CSS만 변경: 재시작 없이 반영 (진행 중인 방 유지)
+bash deploy/deploy.sh status  # 서비스 상태와 /healthz
+```
+
+- 서버는 `-web-dir`로 지정한 폴더에서 UI를 서빙하므로, `web` 배포는 파일만 바꾸고 다음 새로고침부터 적용됩니다. `-web-dir`을 주지 않으면 바이너리에 임베드된 UI를 씁니다.
+- `full` 배포 후 `/healthz` 확인에 실패하면 직전 릴리스로 자동 롤백합니다. 릴리스와 UI는 최근 5개씩 보관합니다.
+- `/healthz`의 `version`으로 지금 떠 있는 커밋을 확인할 수 있습니다.
+- OCI라면 인스턴스 서브넷의 Security List에서 TCP 80 인그레스도 열어야 합니다.
 
 ## 새 보드게임 추가 방법
 1. `internal/game/<game>/` 패키지에 `game.Game` 인터페이스 구현

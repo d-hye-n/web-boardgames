@@ -24,6 +24,9 @@ import (
 //go:embed all:web
 var embeddedWeb embed.FS
 
+// version is set at build time with -ldflags "-X main.version=<commit>".
+var version = "dev"
+
 var upgrader = websocket.Upgrader{
 	ReadBufferSize:  4096,
 	WriteBufferSize: 4096,
@@ -58,6 +61,7 @@ func main() {
 		defaultAddr = ":8080"
 	}
 	addr := flag.String("addr", defaultAddr, "HTTP listen address")
+	webDir := flag.String("web-dir", os.Getenv("WEB_DIR"), "serve the web UI from this folder instead of the embedded copy, so UI files can be replaced without a restart")
 	flag.Parse()
 
 	mgr := room.NewManager()
@@ -67,7 +71,7 @@ func main() {
 
 	mux.HandleFunc("/healthz", func(w http.ResponseWriter, _ *http.Request) {
 		w.Header().Set("Content-Type", "application/json")
-		_ = json.NewEncoder(w).Encode(map[string]any{"ok": true})
+		_ = json.NewEncoder(w).Encode(map[string]any{"ok": true, "version": version})
 	})
 
 	mux.HandleFunc("/api/games", func(w http.ResponseWriter, _ *http.Request) {
@@ -128,12 +132,26 @@ func main() {
 		}
 	})
 
-	webFS, err := fs.Sub(embeddedWeb, "web")
-	if err != nil {
-		log.Fatalf("embed web fs: %v", err)
+	var webFS fs.FS
+	if *webDir != "" {
+		if st, err := os.Stat(*webDir); err != nil || !st.IsDir() {
+			log.Fatalf("web dir %q is not a folder: %v", *webDir, err)
+		}
+		webFS = os.DirFS(*webDir)
+		log.Printf("serving web UI from %s", *webDir)
+	} else {
+		sub, err := fs.Sub(embeddedWeb, "web")
+		if err != nil {
+			log.Fatalf("embed web fs: %v", err)
+		}
+		webFS = sub
 	}
 	fileServer := http.FileServer(http.FS(webFS))
-	mux.Handle("/", fileServer)
+	// no-cache makes browsers revalidate on every load, so a replaced UI file shows up on the next refresh.
+	mux.Handle("/", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Cache-Control", "no-cache")
+		fileServer.ServeHTTP(w, r)
+	}))
 
 	srv := &http.Server{
 		Addr:              *addr,
