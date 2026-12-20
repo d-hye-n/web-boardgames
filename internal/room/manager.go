@@ -111,7 +111,6 @@ type Room struct {
 	generation   uint64
 	lastActive   time.Time
 	botDelay     time.Duration
-	lastWasRoll  bool // previous action was a dice roll (let clients finish the reveal)
 	timerCancel  chan struct{}
 	chatSeq      int64
 }
@@ -820,11 +819,7 @@ func (r *Room) launchNewMatchLocked(players []game.PlayerInfo) error {
 
 func (r *Room) afterActionLocked(res game.ActionResult) {
 	r.lastActive = time.Now()
-	r.lastWasRoll = false
 	for _, ev := range res.Events {
-		if ev.Kind == "roll" {
-			r.lastWasRoll = true
-		}
 		r.broadcastEventLocked(map[string]any{
 			"type":  "event",
 			"event": ev,
@@ -854,10 +849,6 @@ func (r *Room) scheduleTurnAutomationLocked() {
 	if cur != nil && cur.IsBot {
 		r.turnDeadline = 0
 		delay := r.botDelay
-		if r.lastWasRoll {
-			// Dice reveal animation on clients takes ~1.2–2s; let it land first.
-			delay = r.botDelay * 3
-		}
 		go func() {
 			time.Sleep(delay)
 			r.mu.Lock()

@@ -28,9 +28,8 @@
   // Dice reveal ("one-by-one landing") animation state.
   let rollAnim = null;
   let deferredRollEvents = [];
-  const REVEAL_BASE_MS = 420;
-  const REVEAL_STEP_MS = 190;
-  const DRAMATIC_EXTRA_MS = 1100;
+  const REVEAL_BASE_MS = 150;
+  const REVEAL_STEP_MS = 60;
 
   function isRevealing() {
     return !!rollAnim;
@@ -226,25 +225,8 @@
     if (ev.kind === "yacht") {
       window.SoundFX.yacht();
       showToast(ev.text, "highlight");
-      showCenterBurst("YACHT!!", "burst-yacht");
-      spawnConfetti();
-    } else if (ev.kind === "lead_change") {
-      window.SoundFX.leadChange();
-      showCenterBurst(ev.text.includes("역전") ? "🔥 역전!" : "🔥 단독 1위!", "burst-lead", ev.text);
-      const card = document.querySelector(".scoreboard-card");
-      if (card) {
-        card.classList.remove("shake");
-        void card.offsetWidth;
-        card.classList.add("shake");
-      }
-    } else if (ev.kind === "final_round") {
-      window.SoundFX.finalRound();
-      showCenterBurst("⚠️ FINAL ROUND", "burst-final", "마지막 라운드! 남은 한 칸에 모든 걸 거세요.");
     } else if (ev.kind === "roll" && afterReveal) {
-      if (ev.highlight) {
-        showToast(ev.text, "highlight");
-        spawnConfetti();
-      }
+      if (ev.highlight) showToast(ev.text, "highlight");
     } else if (ev.kind === "bonus") {
       window.SoundFX.bonus();
       showToast(ev.text, "highlight");
@@ -477,16 +459,13 @@
     lastRollCount = g.rollCount;
     if (!rollAnim && deferredRollEvents.length) flushDeferredRollEvents();
 
-    const finalRound = g.phase === "playing" && g.round === g.totalRounds;
-    $("view-game").classList.toggle("final-round", finalRound);
-
     renderDiceTray(g);
     renderRaceStrip(g);
 
     // Hint below dice.
     const hint = $("dice-hint");
     if (isRevealing()) {
-      hint.textContent = rollAnim.dramatic ? "두근두근... 마지막 주사위!" : "주사위가 굴러갑니다...";
+      hint.textContent = "주사위가 굴러갑니다...";
     } else if (g.phase === "finished") {
       hint.textContent = "모든 라운드가 끝났습니다.";
     } else if (!g.isMyTurn) {
@@ -574,40 +553,6 @@
     return `rotate(${r}deg) translateY(${y}px)`;
   }
 
-  function playerOpen(g, catId) {
-    const cur = g.players.find((p) => p.id === g.currentPlayerId);
-    if (!cur) return false;
-    const v = cur.scores[catId];
-    return (v === null || v === undefined) && g.categories.some((c) => c.id === catId);
-  }
-
-  // Given the 4 dice already showing, is the last die one face away from a big hand?
-  function nearMissKind(others, g) {
-    if (others.length !== 4 || others.some((v) => !v)) return null;
-    if (playerOpen(g, "yacht") && others.every((v) => v === others[0])) return "yacht";
-    const set = new Set(others);
-    if (set.size === 4) {
-      const vals = [...set];
-      const within = (lo, hi) => vals.every((v) => v >= lo && v <= hi);
-      if (g.ruleset === "classic") {
-        if ((playerOpen(g, "small_straight") && within(1, 5)) || (playerOpen(g, "large_straight") && within(2, 6))) {
-          return "straight";
-        }
-      } else if (playerOpen(g, "large_straight") && (within(1, 5) || within(2, 6))) {
-        return "straight";
-      }
-    }
-    return null;
-  }
-
-  function isStraightHit(dice, g) {
-    const s = [...dice].sort((a, b) => a - b).join("");
-    if (g.ruleset === "classic") {
-      return (playerOpen(g, "small_straight") && s === "12345") || (playerOpen(g, "large_straight") && s === "23456");
-    }
-    return s === "12345" || s === "23456";
-  }
-
   function startRollReveal(g) {
     stopRollAnim();
     const revealed = g.held.map((h) => !!h);
@@ -622,23 +567,10 @@
       revealAt[idx] = REVEAL_BASE_MS + k * REVEAL_STEP_MS;
     });
 
-    let dramatic = null;
-    const lastIdx = order[order.length - 1];
-    const kind = nearMissKind(
-      g.dice.filter((_, i) => i !== lastIdx),
-      g
-    );
-    if (kind) {
-      dramatic = { idx: lastIdx, kind };
-      revealAt[lastIdx] += DRAMATIC_EXTRA_MS;
-    }
-
     rollAnim = {
       start: performance.now(),
       revealAt,
       revealed,
-      dramatic,
-      heartbeatAt: -1000,
       timer: null,
     };
     rollAnim.timer = setInterval(tickRollAnim, 70);
@@ -647,8 +579,6 @@
   function stopRollAnim() {
     if (rollAnim && rollAnim.timer) clearInterval(rollAnim.timer);
     rollAnim = null;
-    const tray = $("dice-tray");
-    if (tray) tray.classList.remove("tension");
   }
 
   function tickRollAnim() {
@@ -670,7 +600,7 @@
         if (btn) {
           btn.innerHTML = renderDiePips(g.dice[i]);
           btn.style.transform = "";
-          btn.classList.remove("spinning", "suspense");
+          btn.classList.remove("spinning");
           btn.classList.add("landed");
         }
       } else {
@@ -682,36 +612,11 @@
       }
     }
 
-    const d = rollAnim.dramatic;
-    if (d && !rollAnim.revealed[d.idx]) {
-      const othersDone = rollAnim.revealed.every((r, i) => r || i === d.idx);
-      if (othersDone) {
-        tray.classList.add("tension");
-        const btn = tray.querySelector(`[data-die-idx="${d.idx}"]`);
-        if (btn) btn.classList.add("suspense");
-        if (t - rollAnim.heartbeatAt > 560) {
-          rollAnim.heartbeatAt = t;
-          window.SoundFX.heartbeat();
-        }
-      }
-    }
-
-    if (!pending) finishRollReveal(g);
+    if (!pending) finishRollReveal();
   }
 
-  function finishRollReveal(g) {
-    const d = rollAnim && rollAnim.dramatic;
+  function finishRollReveal() {
     stopRollAnim();
-    if (d) {
-      const hit = d.kind === "yacht" ? g.dice.every((v) => v === g.dice[0]) : isStraightHit(g.dice, g);
-      if (hit) {
-        window.SoundFX.bonus();
-        if (d.kind === "straight") showCenterBurst("STRAIGHT!", "burst-lead");
-      } else {
-        window.SoundFX.nearMiss();
-        showCenterBurst("아깝다!", "burst-miss", d.kind === "yacht" ? "요트까지 딱 하나 모자랐어요" : "스트레이트까지 한 칸...");
-      }
-    }
     flushDeferredRollEvents();
     renderGame();
   }
@@ -761,30 +666,12 @@
   }
 
   // ==================== TENSION: RACE STRIP ====================
-  function maxRemaining(p, g) {
-    let sum = 0;
-    let upperSum = p.upperSubtotal;
-    let upperOpenMax = 0;
-    g.categories.forEach((c) => {
-      const v = p.scores[c.id];
-      if (v === null || v === undefined) {
-        sum += c.max || 0;
-        if (c.section === "upper") upperOpenMax += c.max || 0;
-      }
-    });
-    if (g.upperBonusTarget > 0 && p.upperBonus === 0 && upperSum + upperOpenMax >= g.upperBonusTarget) {
-      sum += g.upperBonusPoints;
-    }
-    return sum;
-  }
-
   function renderRaceStrip(g) {
     const strip = $("race-strip");
     if (!strip) return;
     const top = Math.max(1, ...g.players.map((p) => p.total));
     const leaderTotal = Math.max(...g.players.map((p) => p.total));
     const leaders = g.players.filter((p) => p.total === leaderTotal);
-    const lateGame = g.round >= g.totalRounds - 3 || g.phase === "finished";
 
     const key = g.players.map((p) => p.id).join("|");
     if (strip.dataset.key !== key) {
@@ -812,15 +699,9 @@
       row.classList.toggle("me", me);
       row.classList.toggle("active", active);
 
-      row.querySelector(".race-name").textContent = `${isLeader ? "👑 " : ""}${p.name}${me ? " (나)" : ""}`;
+      row.querySelector(".race-name").textContent = `${p.name}${me ? " (나)" : ""}`;
       row.querySelector(".race-fill").style.width = `${Math.round((p.total / top) * 100)}%`;
-      const totalEl = row.querySelector(".race-total");
-      if (totalEl.textContent !== String(p.total)) {
-        totalEl.textContent = String(p.total);
-        totalEl.classList.remove("bump");
-        void totalEl.offsetWidth;
-        totalEl.classList.add("bump");
-      }
+      row.querySelector(".race-total").textContent = String(p.total);
 
       const gapEl = row.querySelector(".race-gap");
       const gap = leaderTotal - p.total;
@@ -829,44 +710,10 @@
         gapEl.textContent = "";
       } else if (gap === 0) {
         gapEl.textContent = leaders.length > 1 ? "동점" : leaderTotal > 0 ? "1위" : "";
-      } else if (lateGame && g.phase === "playing" && maxRemaining(p, g) < gap) {
-        gapEl.textContent = "💀 역전 불가";
-        gapEl.classList.add("dead");
       } else {
         gapEl.textContent = `-${gap}`;
-        if (lateGame && g.phase === "playing") {
-          gapEl.textContent += ` (최대 +${maxRemaining(p, g)})`;
-          gapEl.classList.add("alive");
-        }
       }
     });
-  }
-
-  // ==================== TENSION: EFFECTS ====================
-  function showCenterBurst(title, cls, sub = "") {
-    document.querySelectorAll(".center-burst").forEach((el) => el.remove());
-    const el = document.createElement("div");
-    el.className = `center-burst ${cls}`;
-    el.innerHTML = `<div class="burst-title">${escapeHTML(title)}</div>${sub ? `<div class="burst-sub">${escapeHTML(sub)}</div>` : ""}`;
-    document.body.appendChild(el);
-    setTimeout(() => el.remove(), 1900);
-  }
-
-  function spawnConfetti() {
-    const colors = ["#f0b429", "#ef4444", "#22c55e", "#3b82f6", "#a855f7", "#fde68a"];
-    const layer = document.createElement("div");
-    layer.className = "confetti-layer";
-    for (let i = 0; i < 60; i++) {
-      const s = document.createElement("span");
-      s.style.left = `${Math.random() * 100}%`;
-      s.style.background = colors[i % colors.length];
-      s.style.animationDelay = `${Math.random() * 0.4}s`;
-      s.style.animationDuration = `${1.6 + Math.random() * 1.2}s`;
-      s.style.setProperty("--drift", `${Math.round(Math.random() * 160 - 80)}px`);
-      layer.appendChild(s);
-    }
-    document.body.appendChild(layer);
-    setTimeout(() => layer.remove(), 3200);
   }
 
   function renderScoreboard(g) {

@@ -68,27 +68,11 @@
     },
     // A single die landing on the felt.
     clack() {
-      tone(260 + Math.random() * 120, 0.05, "square", 0.05);
-      tone(140, 0.06, "sine", 0.06, 0.01);
+      tone(260 + Math.random() * 120, 0.04, "square", 0.04);
     },
-    // Low double-thump used while the decisive die is still spinning.
-    heartbeat() {
-      tone(70, 0.12, "sine", 0.22, 0);
-      tone(62, 0.14, "sine", 0.18, 0.16);
-    },
-    // Countdown tick; urgent = higher and louder.
+    // Countdown tick in the last seconds of a timed turn.
     tick(urgent) {
-      tone(urgent ? 1320 : 990, 0.04, "square", urgent ? 0.06 : 0.035);
-    },
-    leadChange() {
-      [392, 523, 659, 880].forEach((f, i) => tone(f, 0.13, "sawtooth", 0.05, i * 0.06));
-      tone(1046, 0.3, "triangle", 0.08, 0.26);
-    },
-    finalRound() {
-      [880, 660, 880, 660].forEach((f, i) => tone(f, 0.16, "square", 0.045, i * 0.18));
-    },
-    nearMiss() {
-      [440, 392, 330, 247].forEach((f, i) => tone(f, 0.2, "triangle", 0.07, i * 0.13));
+      tone(urgent ? 1320 : 990, 0.04, "square", urgent ? 0.05 : 0.03);
     },
   };
 })();

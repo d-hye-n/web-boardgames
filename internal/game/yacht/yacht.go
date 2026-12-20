@@ -534,7 +534,6 @@ func (g *Game) applyScore(cur *PlayerScore, cat Category) (game.ActionResult, er
 	}
 
 	prevBonus := cur.UpperBonus
-	prevLeader := g.soleLeaderID()
 	pts := ScoreCategoryWithRuleset(g.dice, cat, g.ruleset)
 	cur.Scores[cat] = &pts
 	if cat == CatYacht && pts == 50 {
@@ -581,22 +580,6 @@ func (g *Game) applyScore(cur *PlayerScore, cat Category) (game.ActionResult, er
 		})
 	}
 
-	// Lead change: someone else held sole 1st place, now this player does.
-	if len(g.players) > 1 {
-		if newLeader := g.soleLeaderID(); newLeader == cur.ID && prevLeader != cur.ID {
-			text := fmt.Sprintf("🔥 역전! %s님이 1위로 올라섰습니다!", cur.Name)
-			if prevLeader == "" {
-				text = fmt.Sprintf("🔥 %s님이 단독 1위로 치고 나갑니다!", cur.Name)
-			}
-			events = append(events, game.Event{
-				Kind:      "lead_change",
-				PlayerID:  cur.ID,
-				Text:      text,
-				Highlight: true,
-			})
-		}
-	}
-
 	// Advance turn.
 	g.hasRolled = false
 	g.rollsLeft = MaxRollsPerTurn
@@ -607,13 +590,6 @@ func (g *Game) applyScore(cur *PlayerScore, cat Category) (game.ActionResult, er
 	if g.turnIdx >= len(g.players) {
 		g.turnIdx = 0
 		g.round++
-		if g.round == len(AllCategories) {
-			events = append(events, game.Event{
-				Kind:      "final_round",
-				Text:      "⚠️ 마지막 라운드! 남은 한 칸에 모든 걸 거세요.",
-				Highlight: true,
-			})
-		}
 	}
 
 	if g.round > len(AllCategories) {
@@ -633,23 +609,6 @@ func (g *Game) applyScore(cur *PlayerScore, cat Category) (game.ActionResult, er
 		Events:   events,
 		Finished: g.finished,
 	}, nil
-}
-
-// soleLeaderID returns the player alone in 1st place, or "" on a tie.
-func (g *Game) soleLeaderID() string {
-	best, bestID, tie := -1, "", false
-	for _, p := range g.players {
-		switch {
-		case p.Total > best:
-			best, bestID, tie = p.Total, p.ID, false
-		case p.Total == best:
-			tie = true
-		}
-	}
-	if tie {
-		return ""
-	}
-	return bestID
 }
 
 // Snapshot serializes the current state for a viewer.
