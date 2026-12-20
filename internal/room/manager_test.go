@@ -6,6 +6,7 @@ import (
 	"time"
 
 	"webboardgames/internal/game"
+	"webboardgames/internal/game/blinddice"
 	_ "webboardgames/internal/game/yacht"
 )
 
@@ -136,4 +137,71 @@ func TestAddBotAndAutoStart(t *testing.T) {
 	if !ok || snap.Status != "playing" || len(snap.Players) != 2 || snap.Ruleset != "classic" {
 		t.Fatalf("unexpected room snapshot: ok=%v status=%s players=%d ruleset=%s", ok, snap.Status, len(snap.Players), snap.Ruleset)
 	}
+}
+
+func blindSnap(t *testing.T, c *fakeConn) blinddice.Snapshot {
+	t.Helper()
+	snap, ok := c.lastRoom()
+	if !ok || snap.Game == nil {
+		t.Fatalf("no game snapshot")
+	}
+	g, ok := snap.Game.(blinddice.Snapshot)
+	if !ok {
+		t.Fatalf("unexpected game snapshot type %T", snap.Game)
+	}
+	return g
+}
+
+func waitBlind(t *testing.T, c *fakeConn, cond func(blinddice.Snapshot) bool) blinddice.Snapshot {
+	t.Helper()
+	deadline := time.Now().Add(2 * time.Second)
+	for time.Now().Before(deadline) {
+		if g := blindSnap(t, c); cond(g) {
+			return g
+		}
+		time.Sleep(5 * time.Millisecond)
+	}
+	g := blindSnap(t, c)
+	t.Fatalf("condition not reached; phase=%s active=%v", g.Phase, g.Active)
+	return g
+}
+
+// The bot must answer in the simultaneous pick phase while the human is main,
+// and act as main on its own half-turn.
+func TestBlindDiceSimultaneousPickWithBot(t *testing.T) {
+	mgr := NewManager()
+	defer mgr.Close()
+	mgr.botDelay = 5 * time.Millisecond
+
+	conn := &fakeConn{}
+	c := mgr.NewClient(conn, "tok_blind")
+	mgr.HandleMessage(c, IncomingMessage{Type: "create_room", Nickname: "나", GameID: "blinddice"})
+	mgr.HandleMessage(c, IncomingMessage{Type: "add_bot"})
+	mgr.HandleMessage(c, IncomingMessage{Type: "start_game"})
+
+	g := blindSnap(t, conn)
+	if g.Phase != blinddice.PhaseFix || !g.IsMain || !g.IsMyTurn {
+		t.Fatalf("human should start as main in fix phase: %+v", g)
+	}
+	mgr.HandleMessage(c, IncomingMessage{Type: "game_action", Action: game.Action{Type: "fix", Payload: []byte(`{"indices":[0]}`)}})
+	// Bot (opponent) picks on its own; human still owes picks.
+	g = waitBlind(t, conn, func(s blinddice.Snapshot) bool { return s.Phase == blinddice.PhasePick && len(s.Active) == 1 })
+	if g.Active[0] != c.ID {
+		t.Fatalf("only the human should still owe picks, active=%v", g.Active)
+	}
+	mgr.HandleMessage(c, IncomingMessage{Type: "game_action", Action: game.Action{Type: "pick", Payload: []byte(`{"faces":[6,6]}`)}})
+	g = waitBlind(t, conn, func(s blinddice.Snapshot) bool { return s.Phase == blinddice.PhaseScore })
+	mgr.HandleMessage(c, IncomingMessage{Type: "game_action", Action: game.Action{Type: "score", Payload: []byte(`{"category":"` + string(g.Legal[0]) + `"}`)}})
+
+	// Bot's half-turn: it fixes and picks; then waits for the human's opponent picks.
+	g = waitBlind(t, conn, func(s blinddice.Snapshot) bool {
+		return !s.IsMain && s.Phase == blinddice.PhasePick && s.IsMyTurn && s.MyNeed > 0
+	})
+	faces := `[1]`
+	if g.MyNeed == 2 {
+		faces = `[1,1]`
+	}
+	mgr.HandleMessage(c, IncomingMessage{Type: "game_action", Action: game.Action{Type: "pick", Payload: []byte(`{"faces":` + faces + `}`)}})
+	// Bot scores and the turn returns to the human (round 2).
+	waitBlind(t, conn, func(s blinddice.Snapshot) bool { return s.IsMain && s.Round == 2 && s.Phase == blinddice.PhaseFix })
 }

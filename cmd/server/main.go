@@ -16,6 +16,7 @@ import (
 	"github.com/gorilla/websocket"
 
 	"webboardgames/internal/game"
+	_ "webboardgames/internal/game/blinddice"
 	_ "webboardgames/internal/game/yacht"
 	"webboardgames/internal/room"
 )

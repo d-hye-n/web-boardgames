@@ -63,6 +63,30 @@ type Game interface {
 	BotAction(playerID string) (Action, bool)
 }
 
+// MultiActor is optionally implemented by games where several players may owe
+// an action at once (e.g. simultaneous secret picks). Without it, only
+// CurrentTurnPlayerID is considered active.
+type MultiActor interface {
+	ActivePlayerIDs() []string
+}
+
+// TimeoutHandler is optionally implemented to supply the move made for a
+// player whose turn timer runs out.
+type TimeoutHandler interface {
+	TimeoutAction(playerID string) (Action, bool)
+}
+
+// ActivePlayers returns who owes an action now.
+func ActivePlayers(g Game) []string {
+	if m, ok := g.(MultiActor); ok {
+		return m.ActivePlayerIDs()
+	}
+	if id := g.CurrentTurnPlayerID(); id != "" {
+		return []string{id}
+	}
+	return nil
+}
+
 // Definition describes a game in the catalog so the lobby can render options generically.
 type Definition struct {
 	ID          string   `json:"id"`

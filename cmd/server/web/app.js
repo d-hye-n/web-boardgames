@@ -71,7 +71,7 @@
   }
 
   function setView(name) {
-    ["home", "lobby", "game"].forEach((v) => {
+    ["home", "lobby", "game", "blind"].forEach((v) => {
       $(`view-${v}`).classList.toggle("hidden", v !== name);
     });
     $("btn-leave-room").classList.toggle("hidden", name === "home");
@@ -219,9 +219,13 @@
 
   function applyGameEvent(ev, afterReveal = false) {
     if (ev.text) {
-      const bar = $("last-event-bar");
-      if (bar) bar.textContent = ev.text;
+      ["last-event-bar", "blind-event-bar"].forEach((id) => {
+        const bar = $(id);
+        if (bar) bar.textContent = ev.text;
+      });
     }
+    if (ev.kind === "reveal") window.SoundFX.roll();
+    if (ev.kind === "fix" || ev.kind === "picked") window.SoundFX.hold(true);
     if (ev.kind === "yacht") {
       window.SoundFX.yacht();
       showToast(ev.text, "highlight");
@@ -258,6 +262,7 @@
       ];
     }
     renderCatalog();
+    syncHomeOptions();
   }
 
   function renderCatalog() {
@@ -289,8 +294,28 @@
       btn.addEventListener("click", () => {
         selectedGameId = btn.getAttribute("data-game-id");
         renderCatalog();
+        syncHomeOptions();
       });
     });
+  }
+
+  function syncHomeOptions() {
+    const def = catalog.find((g) => g.id === selectedGameId);
+    $("home-ruleset-field").classList.toggle("hidden", selectedGameId !== "yacht");
+    $("home-max-field").classList.toggle("hidden", !!def && def.minPlayers === def.maxPlayers);
+  }
+
+  function currentGameId() {
+    return room ? room.gameId : selectedGameId;
+  }
+
+  function openRules() {
+    $(currentGameId() === "blinddice" ? "modal-rules-blind" : "modal-rules").classList.remove("hidden");
+  }
+
+  function openTutorial() {
+    if (currentGameId() === "blinddice") window.BlindDiceUI.openTutorial();
+    else window.Tutorial.open();
   }
 
   function getNickname() {
@@ -316,6 +341,9 @@
     if (room.status === "lobby") {
       setView("lobby");
       renderLobby();
+    } else if (room.gameId === "blinddice") {
+      setView("blind");
+      window.BlindDiceUI.render(room);
     } else {
       setView("game");
       renderGame();
@@ -325,7 +353,11 @@
 
   function renderLobby() {
     $("lobby-game-name").textContent = room.gameName || "요트 다이스";
+    const isYacht = room.gameId === "yacht";
     $("lobby-ruleset-badge").textContent = room.ruleset === "classic" ? "클래식 룰" : "아소비 51 룰";
+    $("lobby-ruleset-badge").classList.toggle("hidden", !isYacht);
+    $("lobby-ruleset-field").classList.toggle("hidden", !isYacht);
+    $("lobby-max-field").classList.toggle("hidden", !isYacht);
     $("lobby-room-code").textContent = room.code;
     $("lobby-player-count").textContent = `${room.players.length} / ${room.maxPlayers}`;
 
@@ -408,7 +440,7 @@
           : `<div class="chat-msg"><span class="chat-author">${escapeHTML(m.name)}</span>${escapeHTML(m.text)}</div>`
       )
       .join("");
-    ["lobby-chat-log", "game-chat-log"].forEach((id) => {
+    ["lobby-chat-log", "game-chat-log", "blind-chat-log"].forEach((id) => {
       const el = $(id);
       if (!el) return;
       el.innerHTML = html;
@@ -863,8 +895,9 @@
   function renderResultModal(g) {
     const standings = g.standings || [];
     const winner = standings[0];
-    $("result-title").textContent = winner ? `🏆 ${winner.name}님 승리!` : "게임 종료!";
-    $("result-subtitle").textContent = winner ? `최고 점수 ${winner.score}점` : "";
+    const tie = standings.length > 1 && standings[1].rank === 1;
+    $("result-title").textContent = tie ? "무승부!" : winner ? `🏆 ${winner.name}님 승리!` : "게임 종료!";
+    $("result-subtitle").textContent = winner ? (tie ? `${winner.score}점 동점` : `최고 점수 ${winner.score}점`) : "";
 
     $("result-standings").innerHTML = standings
       .map((s) => {
@@ -886,7 +919,7 @@
 
   function updateTimerBadge() {
     clearInterval(timerInterval);
-    const badge = $("game-timer-badge");
+    const badge = $(room && room.gameId === "blinddice" ? "blind-timer-badge" : "game-timer-badge");
     if (!room || room.status !== "playing" || !room.turnDeadline) {
       badge.classList.add("hidden");
       return;
@@ -922,6 +955,18 @@
       showToast(`방 코드: ${room.code}`);
     }
   }
+
+  window.WBG = {
+    send,
+    escapeHTML,
+    renderDiePips,
+    showToast,
+    updateTimerBadge,
+    renderResultModal,
+    get room() {
+      return room;
+    },
+  };
 
   // ==================== WIRE EVENTS ====================
   document.addEventListener("DOMContentLoaded", () => {
@@ -977,10 +1022,10 @@
     });
 
     // Topbar modals & controls.
-    $("btn-open-rules").addEventListener("click", () => $("modal-rules").classList.remove("hidden"));
-    $("btn-hero-rules").addEventListener("click", () => $("modal-rules").classList.remove("hidden"));
-    $("btn-open-tutorial").addEventListener("click", () => window.Tutorial.open());
-    $("btn-hero-tutorial").addEventListener("click", () => window.Tutorial.open());
+    $("btn-open-rules").addEventListener("click", openRules);
+    $("btn-hero-rules").addEventListener("click", openRules);
+    $("btn-open-tutorial").addEventListener("click", openTutorial);
+    $("btn-hero-tutorial").addEventListener("click", openTutorial);
     $("btn-toggle-sound").addEventListener("click", () => {
       const on = window.SoundFX.toggle();
       $("btn-toggle-sound").textContent = on ? "🔊 소리" : "🔇 음소거";
@@ -1000,14 +1045,16 @@
     document.querySelectorAll(".tab-btn").forEach((btn) => {
       btn.addEventListener("click", () => {
         const tab = btn.getAttribute("data-tab");
-        document.querySelectorAll(".tab-btn").forEach((b) => b.classList.toggle("active", b === btn));
-        document.querySelectorAll(".tab-pane").forEach((p) => p.classList.toggle("active", p.id === `tab-${tab}`));
+        const panel = btn.closest(".modal-panel") || document;
+        panel.querySelectorAll(".tab-btn").forEach((b) => b.classList.toggle("active", b === btn));
+        panel.querySelectorAll(".tab-pane").forEach((p) => p.classList.toggle("active", p.id === `tab-${tab}`));
       });
     });
 
     // Lobby controls.
     $("btn-copy-invite").addEventListener("click", copyInviteLink);
     $("btn-copy-invite-game").addEventListener("click", copyInviteLink);
+    $("btn-copy-invite-blind").addEventListener("click", copyInviteLink);
     $("btn-toggle-ready").addEventListener("click", () => send({ type: "toggle_ready" }));
     $("btn-add-bot").addEventListener("click", () => send({ type: "add_bot" }));
     $("btn-start-game").addEventListener("click", () => send({ type: "start_game" }));
@@ -1036,7 +1083,7 @@
     $("btn-result-home").addEventListener("click", () => send({ type: "leave_room" }));
 
     // Chat forms.
-    ["lobby", "game"].forEach((prefix) => {
+    ["lobby", "game", "blind"].forEach((prefix) => {
       $(`${prefix}-chat-form`).addEventListener("submit", (e) => {
         e.preventDefault();
         const input = $(`${prefix}-chat-input`);
@@ -1056,7 +1103,7 @@
 
     // Keyboard shortcuts (Space = roll, 1-5 = hold dice).
     document.addEventListener("keydown", (e) => {
-      if (!room || room.status !== "playing" || !room.game || !room.game.isMyTurn) return;
+      if (!room || room.status !== "playing" || room.gameId !== "yacht" || !room.game || !room.game.isMyTurn) return;
       const tag = (e.target && e.target.tagName) || "";
       if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") return;
       if (!$("modal-tutorial").classList.contains("hidden") || !$("modal-rules").classList.contains("hidden")) return;

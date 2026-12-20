@@ -841,34 +841,47 @@ func (r *Room) scheduleTurnAutomationLocked() {
 		r.turnDeadline = 0
 		return
 	}
-	curID := r.engine.CurrentTurnPlayerID()
-	cur := r.findByIDLocked(curID)
 	gen := r.generation
+	active := game.ActivePlayers(r.engine)
+	isActive := func(id string) bool {
+		for _, a := range game.ActivePlayers(r.engine) {
+			if a == id {
+				return true
+			}
+		}
+		return false
+	}
 
-	// If current player is a bot, schedule its next step.
-	if cur != nil && cur.IsBot {
-		r.turnDeadline = 0
+	// Schedule a step for every bot that owes an action.
+	var humans []string
+	for _, id := range active {
+		mem := r.findByIDLocked(id)
+		if mem == nil || !mem.IsBot {
+			humans = append(humans, id)
+			continue
+		}
+		botID := id
 		delay := r.botDelay
 		go func() {
 			time.Sleep(delay)
 			r.mu.Lock()
 			defer r.mu.Unlock()
-			if r.generation != gen || r.status != "playing" || r.engine == nil {
+			if r.generation != gen || r.status != "playing" || r.engine == nil || !isActive(botID) {
 				return
 			}
-			if r.engine.CurrentTurnPlayerID() != curID {
-				return
-			}
-			act, ok := r.engine.BotAction(curID)
+			act, ok := r.engine.BotAction(botID)
 			if !ok {
 				return
 			}
-			res, err := r.engine.ApplyAction(curID, act)
+			res, err := r.engine.ApplyAction(botID, act)
 			if err != nil {
 				return
 			}
 			r.afterActionLocked(res)
 		}()
+	}
+	if len(humans) == 0 {
+		r.turnDeadline = 0
 		return
 	}
 
@@ -890,11 +903,25 @@ func (r *Room) scheduleTurnAutomationLocked() {
 				if r.generation != gen || r.status != "playing" || r.engine == nil {
 					return
 				}
-				if r.engine.CurrentTurnPlayerID() != curID {
+				r.addSystemChatLocked("⏰ 제한 시간이 끝나 자동으로 진행합니다.")
+				if th, ok := r.engine.(game.TimeoutHandler); ok {
+					for _, id := range humans {
+						if !isActive(id) {
+							continue
+						}
+						if act, ok := th.TimeoutAction(id); ok {
+							if res, err := r.engine.ApplyAction(id, act); err == nil {
+								r.afterActionLocked(res)
+							}
+						}
+					}
 					return
 				}
-				r.addSystemChatLocked("⏰ 제한 시간이 끝나 턴이 자동 종료됩니다.")
-				r.autoFinishTurnLocked(curID)
+				for _, id := range humans {
+					if isActive(id) {
+						r.autoFinishTurnLocked(id)
+					}
+				}
 			}
 		}()
 	} else {
