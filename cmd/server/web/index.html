@@ -87,6 +87,14 @@
             </label>
           </div>
 
+          <label class="field">
+            <span>룰 선택</span>
+            <select id="select-ruleset">
+              <option value="clubhouse" selected>아소비 51 룰 (보너스 +35 · 권장)</option>
+              <option value="classic">클래식 룰 (원조 Yacht · 보너스 없음)</option>
+            </select>
+          </label>
+
           <label class="switch-row">
             <input id="check-show-tips" type="checkbox" checked />
             <span>플레이 중 실시간 전략 팁 표시</span>
@@ -127,6 +135,7 @@
           <div class="lobby-header">
             <div>
               <span class="game-chip" id="lobby-game-name">요트 다이스</span>
+              <span class="badge badge-host" id="lobby-ruleset-badge">아소비 51 룰</span>
               <h2>대기실</h2>
             </div>
             <div class="invite-box">
@@ -170,6 +179,13 @@
                 </select>
               </label>
             </div>
+            <label class="field">
+              <span>룰 선택</span>
+              <select id="lobby-ruleset">
+                <option value="clubhouse">아소비 51 룰 (보너스 +35 · 권장)</option>
+                <option value="classic">클래식 룰 (원조 Yacht · 보너스 없음)</option>
+              </select>
+            </label>
             <label class="switch-row">
               <input id="lobby-show-tips" type="checkbox" checked />
               <span>실시간 전략 팁 표시</span>
@@ -206,6 +222,7 @@
             <div class="table-status-bar">
               <div class="status-pills">
                 <span id="game-room-badge" class="pill pill-dark">방 ----</span>
+                <span id="game-ruleset-badge" class="pill pill-dark">아소비 51 룰</span>
                 <span id="game-round-badge" class="pill pill-gold">R 1 / 12</span>
                 <span id="game-timer-badge" class="pill pill-warn hidden">60초</span>
                 <span id="spectator-badge" class="pill pill-info hidden">관전 중</span>
@@ -332,7 +349,9 @@
             (각 숫자별로 평균 3개씩 모으면 정확히 <code>3+6+9+12+15+18 = 63점</code>)
           </div>
           <div class="callout-note">
-            본 게임은 밸런스가 검증된 <strong>세계의 아소비 대전 51 (두 번째 표)</strong> 기준을 따릅니다: 상단 보너스 63점/+35점, 4 of a Kind 5개 총합(최대 30점), <strong>Full House 3+2 및 5개 동일 인정(최대 30점)</strong>, S. Straight 15점, L. Straight 30점, Yacht 50점.
+            방 설정에서 두 가지 룰을 자유롭게 전환할 수 있습니다.<br />
+            • <strong>아소비 51 룰(기본)</strong>: 상단 보너스 63점/+35점, 4 of a Kind 5개 총합(최대 30점), Full House 3+2 및 5개 동일 인정(최대 30점), S. Straight 15점 / L. Straight 30점<br />
+            • <strong>클래식 룰</strong>: 상단 보너스 없음, 4 of a Kind 같은 눈 4개만 합계(최대 24점), Full House 3+2만 인정(최대 28점), Little Straight(1-5) 30점 / Big Straight(2-6) 30점
           </div>
         </div>
         <div id="tab-hands" class="tab-pane">

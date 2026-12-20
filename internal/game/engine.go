@@ -17,8 +17,9 @@ type PlayerInfo struct {
 
 // Config carries room-level options supplied when a game starts.
 type Config struct {
-	ShowTips  bool `json:"showTips"`
-	TurnTimer int  `json:"turnTimer"` // seconds, 0 = unlimited
+	ShowTips  bool   `json:"showTips"`
+	TurnTimer int    `json:"turnTimer"` // seconds, 0 = unlimited
+	Ruleset   string `json:"ruleset,omitempty"`
 }
 
 // Action is a player move sent from the client (or bot).

@@ -22,17 +22,20 @@ func (g *Game) BotAction(playerID string) (game.Action, bool) {
 	}
 
 	// Lock in immediate high-value hands.
-	if cur.Scores[CatYacht] == nil && ScoreCategory(g.dice, CatYacht) == 50 {
+	if cur.Scores[CatYacht] == nil && ScoreCategoryWithRuleset(g.dice, CatYacht, g.ruleset) == 50 {
 		return scoreAction(CatYacht), true
 	}
-	if cur.Scores[CatLargeStr] == nil && ScoreCategory(g.dice, CatLargeStr) == 30 {
+	if cur.Scores[CatLargeStr] == nil && ScoreCategoryWithRuleset(g.dice, CatLargeStr, g.ruleset) == 30 {
 		return scoreAction(CatLargeStr), true
+	}
+	if g.ruleset == RulesetClassic && cur.Scores[CatSmallStr] == nil && ScoreCategoryWithRuleset(g.dice, CatSmallStr, g.ruleset) == 30 {
+		return scoreAction(CatSmallStr), true
 	}
 
 	// If rolls remain, apply tip-suggested holds and roll if not all held.
 	if g.rollsLeft > 0 {
-		tip := GenerateTip(cur, g.dice, g.hasRolled, g.rollsLeft)
-		if tip.BestCat == CatFullHouse && cur.Scores[CatFullHouse] == nil && ScoreCategory(g.dice, CatFullHouse) >= 22 {
+		tip := GenerateTipWithRuleset(cur, g.dice, g.hasRolled, g.rollsLeft, g.ruleset)
+		if tip.BestCat == CatFullHouse && cur.Scores[CatFullHouse] == nil && ScoreCategoryWithRuleset(g.dice, CatFullHouse, g.ruleset) >= 22 {
 			return scoreAction(CatFullHouse), true
 		}
 
@@ -60,7 +63,7 @@ func (g *Game) BotAction(playerID string) (game.Action, bool) {
 			}
 		}
 		if allHeld {
-			return scoreAction(chooseBestScoreCategory(cur, g.dice)), true
+			return scoreAction(chooseBestScoreCategoryWithRuleset(cur, g.dice, g.ruleset)), true
 		}
 
 		if desired != g.held {
@@ -71,7 +74,7 @@ func (g *Game) BotAction(playerID string) (game.Action, bool) {
 	}
 
 	// No rolls left: pick best category.
-	return scoreAction(chooseBestScoreCategory(cur, g.dice)), true
+	return scoreAction(chooseBestScoreCategoryWithRuleset(cur, g.dice, g.ruleset)), true
 }
 
 func scoreAction(cat Category) game.Action {

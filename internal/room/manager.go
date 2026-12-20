@@ -83,6 +83,7 @@ type RoomSnapshot struct {
 	MinPlayers   int           `json:"minPlayers"`
 	ShowTips     bool          `json:"showTips"`
 	TurnTimer    int           `json:"turnTimer"`
+	Ruleset      string        `json:"ruleset"`
 	TurnDeadline int64         `json:"turnDeadline,omitempty"`
 	MyID         string        `json:"myId"`
 	IsSpectator  bool          `json:"isSpectator"`
@@ -102,6 +103,7 @@ type Room struct {
 	maxPlayers   int
 	showTips     bool
 	turnTimer    int
+	ruleset      string
 	turnDeadline int64
 	members      []*Member
 	chat         []ChatMessage
@@ -239,6 +241,7 @@ type IncomingMessage struct {
 	MaxPlayers *int            `json:"maxPlayers,omitempty"`
 	ShowTips   *bool           `json:"showTips,omitempty"`
 	TurnTimer  *int            `json:"turnTimer,omitempty"`
+	Ruleset    *string         `json:"ruleset,omitempty"`
 	BotID      string          `json:"botId,omitempty"`
 	PlayerID   string          `json:"playerId,omitempty"`
 	Action     game.Action     `json:"action,omitempty"`
@@ -358,6 +361,10 @@ func (m *Manager) createRoom(c *Client, msg IncomingMessage) error {
 			turnTimer = *msg.TurnTimer
 		}
 	}
+	ruleset := "clubhouse"
+	if msg.Ruleset != nil && *msg.Ruleset == "classic" {
+		ruleset = "classic"
+	}
 
 	code := m.uniqueRoomCode()
 	c.Nickname = name
@@ -381,6 +388,7 @@ func (m *Manager) createRoom(c *Client, msg IncomingMessage) error {
 		maxPlayers: maxP,
 		showTips:   showTips,
 		turnTimer:  turnTimer,
+		ruleset:    ruleset,
 		members:    []*Member{me},
 		lastActive: time.Now(),
 		botDelay:   m.botDelay,
@@ -649,6 +657,12 @@ func (r *Room) updateSettingsLocked(me *Member, msg IncomingMessage) error {
 			r.turnTimer = *msg.TurnTimer
 		}
 	}
+	if msg.Ruleset != nil {
+		switch *msg.Ruleset {
+		case "clubhouse", "classic":
+			r.ruleset = *msg.Ruleset
+		}
+	}
 	return nil
 }
 
@@ -790,6 +804,7 @@ func (r *Room) launchNewMatchLocked(players []game.PlayerInfo) error {
 	eng, err := r.gameDef.Factory(players, game.Config{
 		ShowTips:  r.showTips,
 		TurnTimer: r.turnTimer,
+		Ruleset:   r.ruleset,
 	})
 	if err != nil {
 		return err
@@ -942,6 +957,7 @@ func (r *Room) broadcastLocked() {
 			MinPlayers:   r.gameDef.MinPlayers,
 			ShowTips:     r.showTips,
 			TurnTimer:    r.turnTimer,
+			Ruleset:      r.ruleset,
 			TurnDeadline: r.turnDeadline,
 			MyID:         mem.ID,
 			IsSpectator:  mem.Spectator,

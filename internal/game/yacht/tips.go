@@ -12,7 +12,10 @@ type Tip struct {
 	BonusPace   string   `json:"bonusPace,omitempty"`
 }
 
-func bonusStatus(p *PlayerScore) string {
+func bonusStatus(p *PlayerScore, ruleset string) string {
+	if NormalizeRuleset(ruleset) == RulesetClassic {
+		return "클래식 룰: 상단 보너스 없음 — 고득점 족보에 집중하세요!"
+	}
 	if p.UpperBonus > 0 {
 		return "상단 보너스(+35점) 확보 완료! ✅"
 	}
@@ -58,15 +61,26 @@ func upperCatForFace(face int) Category {
 	}
 }
 
-// GenerateTip analyzes the current turn state and returns a practical Korean tip.
+// GenerateTip analyzes the current turn state under the default Clubhouse 51 ruleset.
 func GenerateTip(p *PlayerScore, dice [NumDice]int, hasRolled bool, rollsLeft int) Tip {
-	pace := bonusStatus(p)
+	return GenerateTipWithRuleset(p, dice, hasRolled, rollsLeft, RulesetClubhouse)
+}
+
+// GenerateTipWithRuleset analyzes the current turn state and returns a practical Korean tip.
+func GenerateTipWithRuleset(p *PlayerScore, dice [NumDice]int, hasRolled bool, rollsLeft int, ruleset string) Tip {
+	ruleset = NormalizeRuleset(ruleset)
+	isClassic := ruleset == RulesetClassic
+	pace := bonusStatus(p, ruleset)
 
 	if !hasRolled {
+		detail := "1턴에 최대 3번 굴릴 수 있어요. 마음에 드는 주사위는 눌러서 고정(Hold)하고 나머지만 다시 굴리세요."
+		if isClassic {
+			detail = "클래식 룰입니다. Little(1-5)/Big(2-6) Straight는 정확히 맞춰야 30점, 4K는 같은 눈 4개 합계예요."
+		}
 		return Tip{
 			Badge:     "시작",
 			Title:     "먼저 주사위를 굴려보세요!",
-			Detail:    "1턴에 최대 3번 굴릴 수 있어요. 마음에 드는 주사위는 눌러서 고정(Hold)하고 나머지만 다시 굴리세요.",
+			Detail:    detail,
 			BonusPace: pace,
 		}
 	}
@@ -86,7 +100,7 @@ func GenerateTip(p *PlayerScore, dice [NumDice]int, hasRolled bool, rollsLeft in
 	}
 
 	// Immediate jackpot checks!
-	if p.Scores[CatYacht] == nil && ScoreCategory(dice, CatYacht) == 50 {
+	if p.Scores[CatYacht] == nil && ScoreCategoryWithRuleset(dice, CatYacht, ruleset) == 50 {
 		return Tip{
 			Badge:     "대박!",
 			Title:     "YACHT 완성! 바로 기록하세요!",
@@ -96,7 +110,26 @@ func GenerateTip(p *PlayerScore, dice [NumDice]int, hasRolled bool, rollsLeft in
 		}
 	}
 
-	if p.Scores[CatLargeStr] == nil && ScoreCategory(dice, CatLargeStr) == 30 {
+	if isClassic {
+		if p.Scores[CatSmallStr] == nil && ScoreCategoryWithRuleset(dice, CatSmallStr, ruleset) == 30 {
+			return Tip{
+				Badge:     "추천",
+				Title:     "Little Straight(30점) 완성!",
+				Detail:    "1, 2, 3, 4, 5가 정확히 나왔습니다. 바로 30점을 확정하세요!",
+				BestCat:   CatSmallStr,
+				BonusPace: pace,
+			}
+		}
+		if p.Scores[CatLargeStr] == nil && ScoreCategoryWithRuleset(dice, CatLargeStr, ruleset) == 30 {
+			return Tip{
+				Badge:     "추천",
+				Title:     "Big Straight(30점) 완성!",
+				Detail:    "2, 3, 4, 5, 6이 정확히 나왔습니다. 바로 30점을 확정하세요!",
+				BestCat:   CatLargeStr,
+				BonusPace: pace,
+			}
+		}
+	} else if p.Scores[CatLargeStr] == nil && ScoreCategoryWithRuleset(dice, CatLargeStr, ruleset) == 30 {
 		return Tip{
 			Badge:     "추천",
 			Title:     "L. Straight(30점) 완성!",
@@ -124,20 +157,20 @@ func GenerateTip(p *PlayerScore, dice [NumDice]int, hasRolled bool, rollsLeft in
 		}
 
 		// Full house ready: keep it unless pushing Yacht.
-		if p.Scores[CatFullHouse] == nil && ScoreCategory(dice, CatFullHouse) > 0 {
-			pts := ScoreCategory(dice, CatFullHouse)
+		if p.Scores[CatFullHouse] == nil && ScoreCategoryWithRuleset(dice, CatFullHouse, ruleset) > 0 {
+			pts := ScoreCategoryWithRuleset(dice, CatFullHouse, ruleset)
 			return Tip{
-				Badge:     "추천",
-				Title:     fmt.Sprintf("Full House(%d점) 완성!", pts),
-				Detail:    "그대로 기록해도 좋고, 3개짜리 눈을 고정해서 4 of a Kind·Yacht를 노려볼 수도 있어요.",
-				BestCat:   CatFullHouse,
+				Badge:       "추천",
+				Title:       fmt.Sprintf("Full House(%d점) 완성!", pts),
+				Detail:      "그대로 기록해도 좋고, 3개짜리 눈을 고정해서 4 of a Kind·Yacht를 노려볼 수도 있어요.",
+				BestCat:     CatFullHouse,
 				SuggestHold: indicesWithFace(dice, bestFace),
-				BonusPace: pace,
+				BonusPace:   pace,
 			}
 		}
 
 		// Small straight draw -> push Large Straight.
-		if p.Scores[CatLargeStr] == nil && hasConsecutive(counts, 4) {
+		if !isClassic && p.Scores[CatLargeStr] == nil && hasConsecutive(counts, 4) {
 			hold := straightHoldIndices(dice, 4)
 			return Tip{
 				Badge:       "기회",
@@ -149,10 +182,22 @@ func GenerateTip(p *PlayerScore, dice [NumDice]int, hasRolled bool, rollsLeft in
 			}
 		}
 
+		// Classic straight draw.
+		if isClassic && (p.Scores[CatSmallStr] == nil || p.Scores[CatLargeStr] == nil) && hasConsecutive(counts, 4) {
+			hold := straightHoldIndices(dice, 4)
+			return Tip{
+				Badge:       "기회",
+				Title:       "스트레이트(30점) 한 장 남았어요!",
+				Detail:      "연속된 4개를 고정하고 나머지 1개를 굴려 Little(1-5) 또는 Big(2-6) Straight를 노려보세요.",
+				SuggestHold: hold,
+				BonusPace:   pace,
+			}
+		}
+
 		// Three of a kind!
 		if bestCount == 3 {
 			hold := indicesWithFace(dice, bestFace)
-			if bestFace >= 4 && p.Scores[upperCatForFace(bestFace)] == nil && p.UpperBonus == 0 {
+			if !isClassic && bestFace >= 4 && p.Scores[upperCatForFace(bestFace)] == nil && p.UpperBonus == 0 {
 				return Tip{
 					Badge:       "보너스",
 					Title:       fmt.Sprintf("%d 눈 3개 고정 추천!", bestFace),
@@ -177,7 +222,7 @@ func GenerateTip(p *PlayerScore, dice [NumDice]int, hasRolled bool, rollsLeft in
 			return Tip{
 				Badge:       "고정 팁",
 				Title:       "연속 숫자 3개가 보여요!",
-				Detail:      "연속된 주사위 3개를 고정하고 굴리면 S./L. Straight를 노릴 수 있습니다.",
+				Detail:      "연속된 주사위 3개를 고정하고 굴리면 스트레이트를 노릴 수 있습니다.",
 				SuggestHold: hold,
 				BonusPace:   pace,
 			}
@@ -188,7 +233,7 @@ func GenerateTip(p *PlayerScore, dice [NumDice]int, hasRolled bool, rollsLeft in
 			return Tip{
 				Badge:       "고정 팁",
 				Title:       fmt.Sprintf("높은 눈 %d 한 쌍을 고정해보세요", bestFace),
-				Detail:      fmt.Sprintf("상단 %d 칸과 4 of a Kind/Full House를 동시에 보기 좋습니다.", bestFace),
+				Detail:      fmt.Sprintf("%d 눈과 4 of a Kind/Full House를 동시에 보기 좋습니다.", bestFace),
 				SuggestHold: indicesWithFace(dice, bestFace),
 				BonusPace:   pace,
 			}
@@ -198,20 +243,20 @@ func GenerateTip(p *PlayerScore, dice [NumDice]int, hasRolled bool, rollsLeft in
 			Badge:     "고정 팁",
 			Title:     "높은 눈(5·6) 또는 같은 눈을 모아보세요",
 			Detail:    "아직 굴릴 기회가 남아있어요. 원하는 족보 방향을 잡고 주사위를 고정해 보세요.",
-			BestCat:   chooseBestScoreCategory(p, dice),
+			BestCat:   chooseBestScoreCategoryWithRuleset(p, dice, ruleset),
 			BonusPace: pace,
 		}
 	}
 
 	// No rolls left: recommend the smartest scoring slot.
-	best := chooseBestScoreCategory(p, dice)
-	meta := categoryMetaMap[best]
-	pts := ScoreCategory(dice, best)
+	best := chooseBestScoreCategoryWithRuleset(p, dice, ruleset)
+	meta, _ := categoryMeta(best, ruleset)
+	pts := ScoreCategoryWithRuleset(dice, best, ruleset)
 	if pts == 0 {
 		return Tip{
 			Badge:     "방어",
 			Title:     fmt.Sprintf("%s 칸에 0점으로 넘기는 걸 추천해요", meta.Label),
-			Detail:    "마땅한 족보가 없을 때는 기댓값이 낮은 칸(Aces, Yacht 등)을 먼저 버려 고득점 칸을 아끼는 게 유리합니다.",
+			Detail:    "마땅한 족보가 없을 때는 기댓값이 낮은 칸을 먼저 버려 고득점 칸을 아끼는 게 유리합니다.",
 			BestCat:   best,
 			BonusPace: pace,
 		}
@@ -219,7 +264,7 @@ func GenerateTip(p *PlayerScore, dice [NumDice]int, hasRolled bool, rollsLeft in
 	return Tip{
 		Badge:     "추천",
 		Title:     fmt.Sprintf("%s (+%d점) 추천!", meta.Label, pts),
-		Detail:    fmt.Sprintf("남은 칸과 상단 보너스를 고려했을 때 %s에 기록하는 것이 유리합니다.", meta.Label),
+		Detail:    fmt.Sprintf("남은 칸과 룰을 고려했을 때 %s에 기록하는 것이 유리합니다.", meta.Label),
 		BestCat:   best,
 		BonusPace: pace,
 	}
@@ -268,8 +313,10 @@ func straightHoldIndices(dice [NumDice]int, minRun int) []int {
 	return out
 }
 
-// chooseBestScoreCategory evaluates open slots with a simple heuristic favoring bonus & sacrifice order.
-func chooseBestScoreCategory(p *PlayerScore, dice [NumDice]int) Category {
+// chooseBestScoreCategoryWithRuleset evaluates open slots with a simple heuristic favoring bonus & sacrifice order.
+func chooseBestScoreCategoryWithRuleset(p *PlayerScore, dice [NumDice]int, ruleset string) Category {
+	ruleset = NormalizeRuleset(ruleset)
+	isClassic := ruleset == RulesetClassic
 	bestCat := CatChoice
 	bestVal := -1000.0
 	found := false
@@ -288,18 +335,22 @@ func chooseBestScoreCategory(p *PlayerScore, dice [NumDice]int) Category {
 		CatSixes:       10.5,
 		CatChoice:      12.0,
 	}
+	if isClassic {
+		sacrificePenalty[CatSmallStr] = 6.0
+		sacrificePenalty[CatLargeStr] = 6.0
+	}
 
-	for _, meta := range AllCategories {
+	for _, meta := range CategoriesForRuleset(ruleset) {
 		if p.Scores[meta.ID] != nil {
 			continue
 		}
-		pts := ScoreCategory(dice, meta.ID)
+		pts := ScoreCategoryWithRuleset(dice, meta.ID, ruleset)
 		val := float64(pts)
 
 		if pts == 0 {
 			val = -sacrificePenalty[meta.ID]
 		} else {
-			if meta.Section == "upper" && p.UpperBonus == 0 {
+			if !isClassic && meta.Section == "upper" && p.UpperBonus == 0 {
 				// Bonus incentive when hitting at least 3 of the face.
 				face := map[Category]int{
 					CatAces: 1, CatDeuces: 2, CatThrees: 3, CatFours: 4, CatFives: 5, CatSixes: 6,
@@ -321,7 +372,9 @@ func chooseBestScoreCategory(p *PlayerScore, dice [NumDice]int) Category {
 			if meta.ID == CatLargeStr && pts == 30 {
 				val += 10
 			}
-			if meta.ID == CatSmallStr && pts == 15 {
+			if isClassic && meta.ID == CatSmallStr && pts == 30 {
+				val += 10
+			} else if !isClassic && meta.ID == CatSmallStr && pts == 15 {
 				val += 4
 			}
 		}

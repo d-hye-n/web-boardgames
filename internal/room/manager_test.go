@@ -128,10 +128,12 @@ func TestAddBotAndAutoStart(t *testing.T) {
 		GameID:   "yacht",
 	})
 	mgr.HandleMessage(c1, IncomingMessage{Type: "add_bot"})
+	classic := "classic"
+	mgr.HandleMessage(c1, IncomingMessage{Type: "update_settings", Ruleset: &classic})
 	mgr.HandleMessage(c1, IncomingMessage{Type: "start_game"})
 
 	snap, ok := c1Conn.lastRoom()
-	if !ok || snap.Status != "playing" || len(snap.Players) != 2 {
-		t.Fatalf("unexpected room snapshot: ok=%v status=%s players=%d", ok, snap.Status, len(snap.Players))
+	if !ok || snap.Status != "playing" || len(snap.Players) != 2 || snap.Ruleset != "classic" {
+		t.Fatalf("unexpected room snapshot: ok=%v status=%s players=%d ruleset=%s", ok, snap.Status, len(snap.Players), snap.Ruleset)
 	}
 }

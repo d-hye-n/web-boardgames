@@ -18,7 +18,26 @@ const (
 	MaxRollsPerTurn  = 3
 	UpperBonusTarget = 63
 	UpperBonusPoints = 35
+
+	RulesetClubhouse = "clubhouse" // 아소비 대전 51 기준 (기본)
+	RulesetClassic   = "classic"   // 클래식 Yacht 기준
 )
+
+// NormalizeRuleset returns a supported ruleset identifier, defaulting to clubhouse.
+func NormalizeRuleset(ruleset string) string {
+	if ruleset == RulesetClassic {
+		return RulesetClassic
+	}
+	return RulesetClubhouse
+}
+
+// RulesetLabel returns the Korean display label for a ruleset.
+func RulesetLabel(ruleset string) string {
+	if NormalizeRuleset(ruleset) == RulesetClassic {
+		return "클래식 룰"
+	}
+	return "아소비 51 룰"
+}
 
 // Category identifies a Yacht Dice scoring row.
 type Category string
@@ -64,13 +83,38 @@ var AllCategories = []CategoryMeta{
 	{ID: CatYacht, Label: "Yacht", Short: "YT", Section: "lower", Rule: "주사위 5개가 모두 같은 눈 (50점 고정)", Max: 50},
 }
 
-var categoryMetaMap = func() map[Category]CategoryMeta {
-	m := make(map[Category]CategoryMeta, len(AllCategories))
-	for _, c := range AllCategories {
-		m[c.ID] = c
+// ClassicCategories lists all 12 categories under classic Yacht rules.
+var ClassicCategories = []CategoryMeta{
+	{ID: CatAces, Label: "Ones (1)", Short: "1", Section: "upper", Rule: "1의 눈 합계", Max: 5},
+	{ID: CatDeuces, Label: "Twos (2)", Short: "2", Section: "upper", Rule: "2의 눈 합계", Max: 10},
+	{ID: CatThrees, Label: "Threes (3)", Short: "3", Section: "upper", Rule: "3의 눈 합계", Max: 15},
+	{ID: CatFours, Label: "Fours (4)", Short: "4", Section: "upper", Rule: "4의 눈 합계", Max: 20},
+	{ID: CatFives, Label: "Fives (5)", Short: "5", Section: "upper", Rule: "5의 눈 합계", Max: 25},
+	{ID: CatSixes, Label: "Sixes (6)", Short: "6", Section: "upper", Rule: "6의 눈 합계", Max: 30},
+	{ID: CatChoice, Label: "Choice", Short: "CH", Section: "lower", Rule: "주사위 5개 눈의 총합", Max: 30},
+	{ID: CatFourOfAKind, Label: "4 of a Kind", Short: "4K", Section: "lower", Rule: "같은 눈 4개 이상이면 그 4개의 합 (최대 24점)", Max: 24},
+	{ID: CatFullHouse, Label: "Full House", Short: "FH", Section: "lower", Rule: "같은 눈 3개 + 다른 눈 2개일 때 총합 (5개 동일 제외)", Max: 28},
+	{ID: CatSmallStr, Label: "Little Straight", Short: "LS", Section: "lower", Rule: "정확히 1, 2, 3, 4, 5 (30점 고정)", Max: 30},
+	{ID: CatLargeStr, Label: "Big Straight", Short: "BS", Section: "lower", Rule: "정확히 2, 3, 4, 5, 6 (30점 고정)", Max: 30},
+	{ID: CatYacht, Label: "Yacht", Short: "YT", Section: "lower", Rule: "주사위 5개가 모두 같은 눈 (50점 고정)", Max: 50},
+}
+
+// CategoriesForRuleset returns category definitions matching the given ruleset.
+func CategoriesForRuleset(ruleset string) []CategoryMeta {
+	if NormalizeRuleset(ruleset) == RulesetClassic {
+		return ClassicCategories
 	}
-	return m
-}()
+	return AllCategories
+}
+
+func categoryMeta(cat Category, ruleset string) (CategoryMeta, bool) {
+	for _, c := range CategoriesForRuleset(ruleset) {
+		if c.ID == cat {
+			return c, true
+		}
+	}
+	return CategoryMeta{}, false
+}
 
 var upperCategories = []Category{CatAces, CatDeuces, CatThrees, CatFours, CatFives, CatSixes}
 
@@ -114,8 +158,10 @@ type LastScore struct {
 
 // Snapshot is the state serialized to clients.
 type Snapshot struct {
-	GameID           string            `json:"gameId"`
-	Phase            string            `json:"phase"` // "playing" | "finished"
+	GameID           string           `json:"gameId"`
+	Ruleset          string           `json:"ruleset"`
+	RulesetLabel     string           `json:"rulesetLabel"`
+	Phase            string           `json:"phase"` // "playing" | "finished"
 	Round            int               `json:"round"`
 	TotalRounds      int               `json:"totalRounds"`
 	CurrentPlayerID  string            `json:"currentPlayerId"`
@@ -151,6 +197,7 @@ type Game struct {
 	finished   bool
 	rollDieFn  func() int
 	cfg        game.Config
+	ruleset    string
 }
 
 // New creates a new Yacht Dice match.
@@ -183,6 +230,7 @@ func New(players []game.PlayerInfo, cfg game.Config) (*Game, error) {
 		rollsLeft: MaxRollsPerTurn,
 		rollDieFn: cryptoRollDie,
 		cfg:       cfg,
+		ruleset:   NormalizeRuleset(cfg.Ruleset),
 	}, nil
 }
 
@@ -234,8 +282,14 @@ func (g *Game) Standings() []game.Standing {
 	return list
 }
 
-// ScoreCategory calculates points for the given dice and category.
+// ScoreCategory calculates points using the default Clubhouse 51 ruleset.
 func ScoreCategory(dice [NumDice]int, cat Category) int {
+	return ScoreCategoryWithRuleset(dice, cat, RulesetClubhouse)
+}
+
+// ScoreCategoryWithRuleset calculates points for the given dice, category, and ruleset.
+func ScoreCategoryWithRuleset(dice [NumDice]int, cat Category, ruleset string) int {
+	ruleset = NormalizeRuleset(ruleset)
 	var counts [7]int
 	sum := 0
 	for _, d := range dice {
@@ -263,6 +317,9 @@ func ScoreCategory(dice [NumDice]int, cat Category) int {
 	case CatFourOfAKind:
 		for f := 1; f <= 6; f++ {
 			if counts[f] >= 4 {
+				if ruleset == RulesetClassic {
+					return f * 4
+				}
 				return sum
 			}
 		}
@@ -280,16 +337,31 @@ func ScoreCategory(dice [NumDice]int, cat Category) int {
 				has2 = true
 			}
 		}
-		if (has3 && has2) || has5 {
+		if has3 && has2 {
+			return sum
+		}
+		if ruleset == RulesetClubhouse && has5 {
 			return sum
 		}
 		return 0
 	case CatSmallStr:
+		if ruleset == RulesetClassic {
+			if counts[1] == 1 && counts[2] == 1 && counts[3] == 1 && counts[4] == 1 && counts[5] == 1 {
+				return 30
+			}
+			return 0
+		}
 		if hasConsecutive(counts, 4) {
 			return 15
 		}
 		return 0
 	case CatLargeStr:
+		if ruleset == RulesetClassic {
+			if counts[2] == 1 && counts[3] == 1 && counts[4] == 1 && counts[5] == 1 && counts[6] == 1 {
+				return 30
+			}
+			return 0
+		}
 		if hasConsecutive(counts, 5) {
 			return 30
 		}
@@ -321,9 +393,9 @@ func hasConsecutive(counts [7]int, need int) bool {
 	return false
 }
 
-func (p *PlayerScore) recompute() {
+func (p *PlayerScore) recompute(ruleset string) {
 	upper, lower, filled := 0, 0, 0
-	for _, meta := range AllCategories {
+	for _, meta := range CategoriesForRuleset(ruleset) {
 		v := p.Scores[meta.ID]
 		if v == nil {
 			continue
@@ -336,7 +408,7 @@ func (p *PlayerScore) recompute() {
 		}
 	}
 	bonus := 0
-	if upper >= UpperBonusTarget {
+	if NormalizeRuleset(ruleset) == RulesetClubhouse && upper >= UpperBonusTarget {
 		bonus = UpperBonusPoints
 	}
 	p.UpperSubtotal = upper
@@ -453,7 +525,7 @@ func (g *Game) applyScore(cur *PlayerScore, cat Category) (game.ActionResult, er
 	if !g.hasRolled {
 		return game.ActionResult{}, errors.New("먼저 주사위를 한 번 이상 굴려주세요")
 	}
-	meta, ok := categoryMetaMap[cat]
+	meta, ok := categoryMeta(cat, g.ruleset)
 	if !ok {
 		return game.ActionResult{}, errors.New("존재하지 않는 점수 칸입니다")
 	}
@@ -462,12 +534,12 @@ func (g *Game) applyScore(cur *PlayerScore, cat Category) (game.ActionResult, er
 	}
 
 	prevBonus := cur.UpperBonus
-	pts := ScoreCategory(g.dice, cat)
+	pts := ScoreCategoryWithRuleset(g.dice, cat, g.ruleset)
 	cur.Scores[cat] = &pts
 	if cat == CatYacht && pts == 50 {
 		cur.YachtCount++
 	}
-	cur.recompute()
+	cur.recompute(g.ruleset)
 
 	g.lastScore = &LastScore{
 		PlayerID: cur.ID,
@@ -484,11 +556,11 @@ func (g *Game) applyScore(cur *PlayerScore, cat Category) (game.ActionResult, er
 			Text:      fmt.Sprintf("🏆 %s님 YACHT!! (+50점)", cur.Name),
 			Highlight: true,
 		})
-	case cat == CatLargeStr && pts == 30:
+	case (cat == CatLargeStr || (g.ruleset == RulesetClassic && cat == CatSmallStr)) && pts == 30:
 		events = append(events, game.Event{
 			Kind:      "score",
 			PlayerID:  cur.ID,
-			Text:      fmt.Sprintf("✨ %s님 L. Straight 달성 (+30점)", cur.Name),
+			Text:      fmt.Sprintf("✨ %s님 %s 달성 (+30점)", cur.Name, meta.Label),
 			Highlight: true,
 		})
 	default:
@@ -566,12 +638,20 @@ func (g *Game) Snapshot(viewerID string, showTips bool) any {
 		}
 	}
 
+	cats := CategoriesForRuleset(g.ruleset)
+	bonusTarget, bonusPts := UpperBonusTarget, UpperBonusPoints
+	if g.ruleset == RulesetClassic {
+		bonusTarget, bonusPts = 0, 0
+	}
+
 	curID := g.CurrentTurnPlayerID()
 	snap := Snapshot{
 		GameID:           GameID,
+		Ruleset:          g.ruleset,
+		RulesetLabel:     RulesetLabel(g.ruleset),
 		Phase:            "playing",
 		Round:            g.round,
-		TotalRounds:      len(AllCategories),
+		TotalRounds:      len(cats),
 		CurrentPlayerID:  curID,
 		CurrentTurnIdx:   g.turnIdx,
 		RollsLeft:        g.rollsLeft,
@@ -580,10 +660,10 @@ func (g *Game) Snapshot(viewerID string, showTips bool) any {
 		Dice:             g.dice,
 		Held:             g.held,
 		Players:          players,
-		Categories:       AllCategories,
+		Categories:       cats,
 		LastScore:        g.lastScore,
-		UpperBonusTarget: UpperBonusTarget,
-		UpperBonusPoints: UpperBonusPoints,
+		UpperBonusTarget: bonusTarget,
+		UpperBonusPoints: bonusPts,
 		IsMyTurn:         !g.finished && curID == viewerID,
 	}
 
@@ -595,17 +675,17 @@ func (g *Game) Snapshot(viewerID string, showTips bool) any {
 
 	cur := g.players[g.turnIdx]
 	if g.hasRolled {
-		pot := make(map[Category]int, len(AllCategories))
-		for _, meta := range AllCategories {
+		pot := make(map[Category]int, len(cats))
+		for _, meta := range cats {
 			if cur.Scores[meta.ID] == nil {
-				pot[meta.ID] = ScoreCategory(g.dice, meta.ID)
+				pot[meta.ID] = ScoreCategoryWithRuleset(g.dice, meta.ID, g.ruleset)
 			}
 		}
 		snap.PotentialScores = pot
 	}
 
 	if showTips && snap.IsMyTurn {
-		tip := GenerateTip(cur, g.dice, g.hasRolled, g.rollsLeft)
+		tip := GenerateTipWithRuleset(cur, g.dice, g.hasRolled, g.rollsLeft, g.ruleset)
 		snap.Tip = &tip
 	}
 

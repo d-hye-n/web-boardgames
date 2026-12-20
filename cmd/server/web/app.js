@@ -297,6 +297,7 @@
 
   function renderLobby() {
     $("lobby-game-name").textContent = room.gameName || "요트 다이스";
+    $("lobby-ruleset-badge").textContent = room.ruleset === "classic" ? "클래식 룰" : "아소비 51 룰";
     $("lobby-room-code").textContent = room.code;
     $("lobby-player-count").textContent = `${room.players.length} / ${room.maxPlayers}`;
 
@@ -360,6 +361,7 @@
     if (isHost) {
       $("lobby-max-players").value = String(room.maxPlayers);
       $("lobby-turn-timer").value = String(room.turnTimer || 0);
+      $("lobby-ruleset").value = room.ruleset || "clubhouse";
       $("lobby-show-tips").checked = !!room.showTips;
       $("btn-add-bot").disabled = room.players.length >= room.maxPlayers;
       $("btn-start-game").disabled = room.players.length < room.minPlayers;
@@ -392,6 +394,7 @@
     if (!g) return;
 
     $("game-room-badge").textContent = `방 ${room.code}`;
+    $("game-ruleset-badge").textContent = g.rulesetLabel || (g.ruleset === "classic" ? "클래식 룰" : "아소비 51 룰");
     $("game-round-badge").textContent = `R ${g.round} / ${g.totalRounds}`;
     $("spectator-badge").classList.toggle("hidden", !room.isSpectator);
 
@@ -598,8 +601,12 @@
         </tr>`;
     }
 
+    const hasBonus = g.upperBonusTarget > 0;
     const upperSubCells = g.players
       .map((p) => {
+        if (!hasBonus) {
+          return `<td>${p.upperSubtotal}</td>`;
+        }
         const pct = Math.min(100, Math.round((p.upperSubtotal / g.upperBonusTarget) * 100));
         return `<td>
           ${p.upperSubtotal} / ${g.upperBonusTarget}
@@ -611,6 +618,13 @@
     const bonusCells = g.players
       .map((p) => `<td>${p.upperBonus > 0 ? `🎁 +${p.upperBonus}` : "0"}</td>`)
       .join("");
+
+    const bonusRow = hasBonus
+      ? `<tr class="summary-row">
+            <td class="cat-col">상단 보너스 (+${g.upperBonusPoints})</td>
+            ${bonusCells}
+          </tr>`
+      : "";
 
     const totalCells = g.players.map((p) => `<td>${p.total}</td>`).join("");
 
@@ -628,10 +642,7 @@
             <td class="cat-col">상단 합계</td>
             ${upperSubCells}
           </tr>
-          <tr class="summary-row">
-            <td class="cat-col">상단 보너스 (+${g.upperBonusPoints})</td>
-            ${bonusCells}
-          </tr>
+          ${bonusRow}
           ${lower.map(renderCatRow).join("")}
           <tr class="total-row">
             <td class="cat-col">총점</td>
@@ -749,6 +760,7 @@
         maxPlayers: Number($("select-max-players").value),
         showTips: $("check-show-tips").checked,
         turnTimer: Number($("select-turn-timer").value),
+        ruleset: $("select-ruleset").value,
       });
     });
     $("btn-join-room").addEventListener("click", () => {
@@ -807,6 +819,9 @@
     );
     $("lobby-turn-timer").addEventListener("change", () =>
       send({ type: "update_settings", turnTimer: Number($("lobby-turn-timer").value) })
+    );
+    $("lobby-ruleset").addEventListener("change", () =>
+      send({ type: "update_settings", ruleset: $("lobby-ruleset").value })
     );
     $("lobby-show-tips").addEventListener("change", () =>
       send({ type: "update_settings", showTips: $("lobby-show-tips").checked })
