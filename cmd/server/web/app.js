@@ -38,6 +38,9 @@
   // ==================== DOM HELPERS ====================
   const $ = (id) => document.getElementById(id);
 
+  // Folder of the current page ("/" or e.g. "/boardgame/"), so the app also works under a sub-path.
+  const basePath = () => location.pathname.replace(/[^/]*$/, "");
+
   function escapeHTML(str) {
     return String(str ?? "")
       .replaceAll("&", "&amp;")
@@ -115,7 +118,7 @@
     updateConnBadge("connecting");
     const proto = location.protocol === "https:" ? "wss" : "ws";
     const qs = myToken ? `?token=${encodeURIComponent(myToken)}` : "";
-    ws = new WebSocket(`${proto}://${location.host}/ws${qs}`);
+    ws = new WebSocket(`${proto}://${location.host}${basePath()}ws${qs}`);
 
     ws.addEventListener("open", () => {
       updateConnBadge("open");
@@ -246,7 +249,7 @@
   // ==================== CATALOG ====================
   async function loadCatalog() {
     try {
-      const res = await fetch("/api/games");
+      const res = await fetch("api/games");
       const data = await res.json();
       catalog = data.games || [];
     } catch {
@@ -944,7 +947,7 @@
 
   function copyInviteLink() {
     if (!room) return;
-    const link = `${location.origin}/?room=${room.code}`;
+    const link = `${location.origin}${basePath()}?room=${room.code}`;
     if (navigator.clipboard && navigator.clipboard.writeText) {
       navigator.clipboard
         .writeText(link)

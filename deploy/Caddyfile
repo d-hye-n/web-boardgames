@@ -1,0 +1,16 @@
+# 보드게임.도현.커뮤니티.한국 (punycode). Caddy gets and renews the Let's Encrypt certificate.
+xn--o79aq1nu1gdml.xn--hq1bn36d.xn--9i1b01onwqqzd.xn--3e0b707e {
+	encode gzip
+	reverse_proxy 127.0.0.1:8080
+}
+
+# Bare server IP (or any other host) over plain HTTP: the hub lives under /boardgame/.
+http:// {
+	redir /boardgame /boardgame/
+	handle_path /boardgame/* {
+		reverse_proxy 127.0.0.1:8080
+	}
+	handle {
+		respond "Not found" 404
+	}
+}

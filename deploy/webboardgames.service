@@ -5,12 +5,12 @@ Wants=network-online.target
 
 [Service]
 # /opt/webboardgames/current points at the running release; web points at the live UI folder.
-ExecStart=/opt/webboardgames/current/webboardgames -addr :80 -web-dir /opt/webboardgames/web
+# Caddy (deploy/Caddyfile) terminates HTTP/HTTPS on 80/443 and proxies to this local port.
+ExecStart=/opt/webboardgames/current/webboardgames -addr 127.0.0.1:8080 -web-dir /opt/webboardgames/web
 Restart=always
 RestartSec=2
 DynamicUser=yes
-AmbientCapabilities=CAP_NET_BIND_SERVICE
-CapabilityBoundingSet=CAP_NET_BIND_SERVICE
+CapabilityBoundingSet=
 NoNewPrivileges=yes
 ProtectSystem=strict
 ProtectHome=yes

@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Deploy Web Boardgames to a Linux (x86_64) server over SSH.
 #
-#   deploy/deploy.sh setup   one-time: folders, systemd service, firewall rule for port 80
+#   deploy/deploy.sh setup   one-time: Caddy (HTTPS), folders, systemd service, firewall rules for 80/443
 #   deploy/deploy.sh full    build + upload binary and UI, restart (rooms in progress reset)
 #   deploy/deploy.sh web     upload UI files only, no restart (rooms in progress keep going)
 #   deploy/deploy.sh status  service state and /healthz
@@ -35,7 +35,7 @@ upload_web() {
 }
 
 health() {
-  remote "for i in \$(seq 1 20); do curl -fsS http://127.0.0.1/healthz && exit 0; sleep 0.5; done; exit 1"
+  remote "for i in \$(seq 1 20); do curl -fsS http://127.0.0.1:8080/healthz && exit 0; sleep 0.5; done; exit 1"
 }
 
 case "${1:-}" in
@@ -43,8 +43,11 @@ case "${1:-}" in
     remote "sudo mkdir -p $ROOT/releases $ROOT/webs"
     remote "sudo tee /etc/systemd/system/webboardgames.service >/dev/null" < deploy/webboardgames.service
     # Oracle's Ubuntu image rejects everything not listed before its final REJECT rule.
-    remote "sudo iptables -C INPUT -p tcp --dport 80 -m state --state NEW -j ACCEPT 2>/dev/null || sudo iptables -I INPUT 5 -p tcp --dport 80 -m state --state NEW -j ACCEPT; (command -v netfilter-persistent >/dev/null && sudo netfilter-persistent save >/dev/null) || true"
-    remote "sudo systemctl daemon-reload && sudo systemctl enable webboardgames >/dev/null 2>&1; echo setup done"
+    remote "for p in 80 443; do sudo iptables -C INPUT -p tcp --dport \$p -m state --state NEW -j ACCEPT 2>/dev/null || sudo iptables -I INPUT 5 -p tcp --dport \$p -m state --state NEW -j ACCEPT; done; (command -v netfilter-persistent >/dev/null && sudo netfilter-persistent save >/dev/null) || true"
+    # Caddy from its official apt repository; it fetches and renews the TLS certificate itself.
+    remote "command -v caddy >/dev/null || { sudo apt-get install -y -qq debian-keyring debian-archive-keyring apt-transport-https curl >/dev/null && curl -1sLf https://dl.cloudsmith.io/public/caddy/stable/gpg.key | sudo gpg --dearmor --yes -o /usr/share/keyrings/caddy-stable-archive-keyring.gpg && curl -1sLf https://dl.cloudsmith.io/public/caddy/stable/debian.deb.txt | sudo tee /etc/apt/sources.list.d/caddy-stable.list >/dev/null && sudo apt-get update -qq && sudo apt-get install -y -qq caddy >/dev/null; }"
+    remote "sudo tee /etc/caddy/Caddyfile >/dev/null" < deploy/Caddyfile
+    remote "sudo systemctl daemon-reload && sudo systemctl enable webboardgames >/dev/null 2>&1 && sudo systemctl restart webboardgames && sudo caddy validate --config /etc/caddy/Caddyfile >/dev/null && sudo systemctl enable caddy >/dev/null 2>&1 && sudo systemctl reload-or-restart caddy; echo setup done"
     ;;
   full)
     echo "→ build linux/amd64 ($version)"
@@ -75,7 +78,7 @@ case "${1:-}" in
     echo "✓ UI updated ($version), no restart"
     ;;
   status)
-    remote "systemctl is-active webboardgames; readlink $ROOT/current; readlink $ROOT/web; curl -fsS http://127.0.0.1/healthz; echo"
+    remote "systemctl is-active webboardgames; readlink $ROOT/current; readlink $ROOT/web; curl -fsS http://127.0.0.1:8080/healthz; echo"
     ;;
   *)
     sed -n '2,11p' "$0"
