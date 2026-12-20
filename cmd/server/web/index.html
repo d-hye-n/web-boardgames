@@ -96,7 +96,7 @@
           </label>
 
           <label class="switch-row">
-            <input id="check-show-tips" type="checkbox" checked />
+            <input id="check-show-tips" type="checkbox" />
             <span>플레이 중 실시간 전략 팁 표시</span>
           </label>
 
@@ -106,8 +106,15 @@
         </article>
 
         <article class="card">
-          <h2>친구 방 입장하기</h2>
-          <p class="muted">친구가 공유한 4자리 방 코드를 입력하거나 초대 링크로 바로 들어오세요.</p>
+          <h2>방 입장하기</h2>
+          <div class="room-list-head">
+            <div class="section-label">열린 방</div>
+            <button id="btn-refresh-rooms" class="btn btn-xs btn-ghost-dark" type="button">↻ 새로고침</button>
+          </div>
+          <ul id="room-list" class="room-list" aria-live="polite">
+            <li class="room-list-empty muted small">불러오는 중…</li>
+          </ul>
+          <p class="muted small">게임 중인 방은 빈자리가 있을 때만 관전으로 들어가고, 다음 판에 그 자리로 자동 합류합니다. 자리가 꽉 찬 방은 들어갈 수 없어요. 코드나 초대 링크로도 들어올 수 있어요.</p>
           <label class="field">
             <span>방 코드</span>
             <input id="input-room-code" type="text" maxlength="4" placeholder="예: AB7K" class="code-input" />
@@ -390,6 +397,88 @@
         </div>
       </div>
     </section>
+
+    <!-- ==================== SPLENDOR TABLE ==================== -->
+    <section id="view-splendor" class="view hidden">
+      <div class="game-layout">
+        <div class="table-column">
+          <div class="table-felt">
+            <div class="table-status-bar">
+              <div class="status-pills">
+                <span id="sp-room-badge" class="pill pill-dark">방 ----</span>
+                <span id="sp-round-badge" class="pill pill-gold">R 1</span>
+                <span id="sp-win-badge" class="pill pill-gold">목표 15점</span>
+                <span id="sp-timer-badge" class="pill pill-warn hidden">60초</span>
+                <span id="sp-spectator-badge" class="pill pill-info hidden">관전 중</span>
+              </div>
+              <div class="status-right">
+                <button id="btn-copy-invite-sp" class="btn btn-xs btn-ghost" type="button">🔗 초대</button>
+              </div>
+            </div>
+
+            <div id="sp-banner" class="turn-banner"><span id="sp-banner-text">게임을 불러오는 중...</span></div>
+
+            <div class="sp-nobles-row">
+              <span class="sp-section-label">귀족 (조건 충족 시 방문 · 각 3점)</span>
+              <div id="sp-nobles" class="sp-nobles"></div>
+            </div>
+
+            <div id="sp-board" class="sp-board"></div>
+
+            <div class="sp-bank-row">
+              <span class="sp-section-label">보석 은행</span>
+              <div id="sp-bank" class="sp-bank"></div>
+            </div>
+
+            <div id="sp-my-tokens" class="sp-my-tokens"></div>
+            <div id="sp-action-bar" class="sp-action-bar hidden"></div>
+            <div id="sp-event-bar" class="last-event-bar"></div>
+          </div>
+        </div>
+
+        <!-- Side column: who has what, my reserve, tip, then chat (fills the space under the players). -->
+        <div class="scoreboard-column sp-side">
+          <div class="card">
+            <div class="scoreboard-head">
+              <h3>플레이어</h3>
+              <span class="muted small">카드 보너스 · 보유 토큰</span>
+            </div>
+            <div id="sp-players" class="sp-players"></div>
+          </div>
+          <div id="sp-reserved-section" class="card hidden">
+            <h3>내 예약 카드</h3>
+            <div id="sp-reserved" class="sp-reserved"></div>
+          </div>
+
+          <div id="sp-tip-card" class="tip-card hidden">
+            <div class="tip-card-head">
+              <span class="tip-pill">팁</span>
+              <strong id="sp-tip-title"></strong>
+            </div>
+            <p id="sp-tip-detail" class="tip-detail"></p>
+          </div>
+
+          <div class="card compact-social sp-social">
+            <div class="reaction-bar">
+              <span class="muted small">리액션</span>
+              <div class="reaction-btns">
+                <button class="react-btn" data-emoji="🎲" type="button">🎲</button>
+                <button class="react-btn" data-emoji="🔥" type="button">🔥</button>
+                <button class="react-btn" data-emoji="😱" type="button">😱</button>
+                <button class="react-btn" data-emoji="👏" type="button">👏</button>
+                <button class="react-btn" data-emoji="😂" type="button">😂</button>
+                <button class="react-btn" data-emoji="🎉" type="button">🎉</button>
+              </div>
+            </div>
+            <div id="sp-chat-log" class="chat-log chat-log-compact"></div>
+            <form id="sp-chat-form" class="chat-form">
+              <input id="sp-chat-input" type="text" maxlength="200" placeholder="친구에게 한마디..." />
+              <button class="btn btn-primary btn-sm" type="submit">전송</button>
+            </form>
+          </div>
+        </div>
+      </div>
+    </section>
   </main>
 
   <!-- ==================== RESULT MODAL ==================== -->
@@ -537,6 +626,7 @@
       </div>
       <div class="tab-body">
         <div id="tab-bd-basics" class="tab-pane active">
+          <p class="muted small"><em>피의 게임</em>의 '시크릿 다이스'에서 영감을 받은 비영리 팬메이드 게임으로, 공식 프로그램·제작사와 무관합니다.</p>
           <ol class="rule-steps">
             <li><strong>1대1, 12라운드.</strong> 한 라운드에 두 사람이 번갈아 한 번씩 <strong>주 플레이어</strong>가 됩니다. 점수표는 각자 따로이고, 그 턴의 주 플레이어만 점수를 적어요.</li>
             <li>주사위 3개가 랜덤으로 굴려지면, 주 플레이어가 그중 <strong>1~3개를 골라 고정</strong>합니다. 나머지는 버려져요.</li>
@@ -604,7 +694,7 @@
       <div class="modal-header">
         <div>
           <h2 id="bd-tut-title">🎓 블라인드 다이스 튜토리얼</h2>
-          <p class="muted small">한 턴이 어떻게 흘러가는지 예시로 따라가 봐요.</p>
+          <p class="muted small">한 턴이 어떻게 흘러가는지 예시로 따라가 봐요. · <em>피의 게임</em> '시크릿 다이스'에서 영감을 받은 팬메이드 게임 (공식 아님)</p>
         </div>
         <button class="modal-close" type="button" data-close-modal="modal-tutorial-blind" aria-label="닫기">✕</button>
       </div>
@@ -623,9 +713,94 @@
     </div>
   </div>
 
+  <!-- ==================== SPLENDOR RULES ==================== -->
+  <div id="modal-rules-splendor" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="rules-sp-title">
+    <div class="modal-backdrop" data-close-modal="modal-rules-splendor"></div>
+    <div class="modal-panel modal-wide">
+      <div class="modal-header">
+        <h2 id="rules-sp-title">📖 보석 길드 게임 설명</h2>
+        <button class="modal-close" type="button" data-close-modal="modal-rules-splendor" aria-label="닫기">✕</button>
+      </div>
+      <div class="tabs" role="tablist">
+        <button class="tab-btn active" data-tab="sp-basics" type="button">기본 진행</button>
+        <button class="tab-btn" data-tab="sp-cards" type="button">카드 &amp; 토큰</button>
+        <button class="tab-btn" data-tab="sp-tips" type="button">전략</button>
+      </div>
+      <div class="tab-body">
+        <div id="tab-sp-basics" class="tab-pane active">
+          <p class="muted small">보드게임 <em>Splendor</em>(Space Cowboys)에서 영감을 받은 비영리 팬메이드 게임으로, 공식 제품과 무관합니다.</p>
+          <ol class="rule-steps">
+            <li><strong>목표는 명성 15점.</strong> 누군가 15점에 도달하면 그 라운드까지 모두 같은 횟수로 진행한 뒤, 점수가 가장 높은 사람이 이깁니다. (동점이면 구매한 카드가 적은 쪽 승리)</li>
+            <li>내 차례에는 아래 <strong>네 가지 행동 중 하나</strong>만 합니다.
+              <ul>
+                <li><strong>서로 다른 색 토큰 3개</strong> 가져오기</li>
+                <li>더미에 4개 이상 남은 <strong>한 색 토큰 2개</strong> 가져오기</li>
+                <li>카드 1장 <strong>예약</strong>(비공개로 손에 넣고 황금 1개 획득, 최대 3장)</li>
+                <li>카드 1장 <strong>구매</strong></li>
+              </ul>
+            </li>
+            <li>행동 후 토큰이 <strong>10개를 넘으면</strong> 10개가 되도록 반납합니다.</li>
+            <li>구매한 카드의 <strong>보너스(카드 오른쪽 위 보석)</strong>는 이후 같은 색 비용을 영구히 1씩 깎아줍니다.</li>
+            <li>턴이 끝날 때 보너스 조건을 만족하면 <strong>귀족</strong>이 방문해 3점을 더 줍니다.</li>
+          </ol>
+        </div>
+        <div id="tab-sp-cards" class="tab-pane">
+          <div class="callout-note">
+            <strong>보석 색</strong> — 다이아(흰)·사파이어(파랑)·에메랄드(초록)·루비(빨강)·오닉스(검정), 그리고 <strong>황금(조커)</strong>.<br />
+            인원별 색 토큰 수: 2인 4개 / 3인 5개 / 4인 7개. 황금은 항상 5개.
+          </div>
+          <table class="rules-table">
+            <thead><tr><th>항목</th><th>설명</th></tr></thead>
+            <tbody>
+              <tr><td><strong>개발 카드</strong></td><td>1~3단계 총 90장. 각 단계 4장이 공개됩니다. 비쌀수록 명성 점수가 높아요.</td></tr>
+              <tr><td><strong>보너스</strong></td><td>구매 시 카드 색 보너스가 1 증가. 다음 구매부터 그 색 비용을 보너스 수만큼 할인합니다.</td></tr>
+              <tr><td><strong>황금(조커)</strong></td><td>예약할 때 1개 획득. 구매 시 부족한 어떤 색이든 대신 지불할 수 있어요.</td></tr>
+              <tr><td><strong>예약</strong></td><td>공개 카드나 더미 맨 위(비공개)를 손에 넣어 둡니다. 나만 내용을 볼 수 있고, 최대 3장.</td></tr>
+              <tr><td><strong>귀족</strong></td><td>토큰이 아니라 <em>보너스 카드 수</em>로 판정. 조건을 만족하면 자동 방문(여럿이면 하나 선택), 각 3점.</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div id="tab-sp-tips" class="tab-pane">
+          <div class="tips-grid">
+            <div class="tip-mini"><h4>1. 엔진을 먼저 키우세요</h4><p>초반엔 1단계 카드로 보너스를 모아 할인을 쌓으면, 중후반 비싼 고득점 카드를 토큰 없이도 살 수 있어요.</p></div>
+            <div class="tip-mini"><h4>2. 귀족 조건을 노리세요</h4><p>귀족이 요구하는 색 보너스를 집중해 모으면 15점에 빠르게 도달합니다. 공짜 3점이에요.</p></div>
+            <div class="tip-mini"><h4>3. 예약으로 견제 + 황금</h4><p>상대가 노리는 핵심 카드를 예약해 가로채면서 황금까지 챙길 수 있어요.</p></div>
+            <div class="tip-mini"><h4>4. 토큰 10개 한도</h4><p>토큰을 너무 쌓으면 반납해야 합니다. 모으는 즉시 카드로 바꿔 가치를 고정하세요.</p></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== SPLENDOR TUTORIAL ==================== -->
+  <div id="modal-tutorial-splendor" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="sp-tut-title">
+    <div class="modal-backdrop" data-close-modal="modal-tutorial-splendor"></div>
+    <div class="modal-panel modal-wide">
+      <div class="modal-header">
+        <div>
+          <h2 id="sp-tut-title">🎓 보석 길드 튜토리얼</h2>
+          <p class="muted small">핵심 흐름을 1분 만에 익혀보세요. · <em>Splendor</em>에서 영감을 받은 팬메이드 게임 (공식 제품 아님)</p>
+        </div>
+        <button class="modal-close" type="button" data-close-modal="modal-tutorial-splendor" aria-label="닫기">✕</button>
+      </div>
+      <div class="tut-body">
+        <div class="tut-instruction">
+          <span id="sp-tut-badge" class="tip-pill">STEP 1/5</span>
+          <h3 id="sp-tut-heading"></h3>
+          <p id="sp-tut-desc"></p>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button id="sp-tut-prev" class="btn btn-ghost-dark" type="button">← 이전</button>
+        <button id="sp-tut-next" class="btn btn-primary" type="button">다음 →</button>
+      </div>
+    </div>
+  </div>
+
   <script src="audio.js"></script>
   <script src="tutorial.js"></script>
   <script src="blinddice.js"></script>
+  <script src="splendor.js"></script>
   <script src="app.js"></script>
 </body>
 </html>

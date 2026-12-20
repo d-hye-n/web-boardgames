@@ -17,6 +17,7 @@ import (
 
 	"webboardgames/internal/game"
 	_ "webboardgames/internal/game/blinddice"
+	_ "webboardgames/internal/game/splendor"
 	_ "webboardgames/internal/game/yacht"
 	"webboardgames/internal/room"
 )
@@ -78,6 +79,15 @@ func main() {
 		w.Header().Set("Content-Type", "application/json; charset=utf-8")
 		_ = json.NewEncoder(w).Encode(map[string]any{
 			"games": game.List(),
+		})
+	})
+
+	// Open rooms for the home-screen list (polled by the browser).
+	mux.HandleFunc("/api/rooms", func(w http.ResponseWriter, _ *http.Request) {
+		w.Header().Set("Content-Type", "application/json; charset=utf-8")
+		w.Header().Set("Cache-Control", "no-store")
+		_ = json.NewEncoder(w).Encode(map[string]any{
+			"rooms": mgr.ListRooms(),
 		})
 	})
 

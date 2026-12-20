@@ -73,7 +73,7 @@ func TestRoomFlowCreateJoinStartReconnect(t *testing.T) {
 		Nickname: "지영",
 	})
 
-	// 3rd player becomes spectator when maxPlayers=2.
+	// 3rd person is turned away when maxPlayers=2 (no free seat to wait for).
 	c3Conn := &fakeConn{}
 	c3 := mgr.NewClient(c3Conn, "tok3")
 	mgr.HandleMessage(c3, IncomingMessage{
@@ -81,9 +81,11 @@ func TestRoomFlowCreateJoinStartReconnect(t *testing.T) {
 		Code:     code,
 		Nickname: "구경꾼",
 	})
-	snap3, _ := c3Conn.lastRoom()
-	if !snap3.IsSpectator {
-		t.Fatal("expected 3rd client to join as spectator")
+	if _, joined := c3Conn.lastRoom(); joined || c3.RoomCode != "" {
+		t.Fatal("expected a full room to refuse the 3rd client")
+	}
+	if last := c3Conn.msgs[len(c3Conn.msgs)-1]; last["type"] != "error" {
+		t.Fatalf("expected an error message for the refused join, got %v", last)
 	}
 
 	// Ready and start.
