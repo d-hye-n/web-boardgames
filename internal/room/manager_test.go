@@ -205,3 +205,85 @@ func TestBlindDiceSimultaneousPickWithBot(t *testing.T) {
 	// Bot scores and the turn returns to the human (round 2).
 	waitBlind(t, conn, func(s blinddice.Snapshot) bool { return s.IsMain && s.Round == 2 && s.Phase == blinddice.PhaseFix })
 }
+
+// A bot that is main must still wait botDelay between its pick (reveal) and its
+// score, even if the human submitted their pick in between. Stale bot steps
+// scheduled before the human acted used to fire early.
+func TestBlindDiceBotKeepsDelayAfterHumanPick(t *testing.T) {
+	mgr := NewManager()
+	defer mgr.Close()
+	const delay = 250 * time.Millisecond
+	mgr.botDelay = 5 * time.Millisecond
+
+	conn := &fakeConn{}
+	c := mgr.NewClient(conn, "tok_blind_delay")
+	mgr.HandleMessage(c, IncomingMessage{Type: "create_room", Nickname: "나", GameID: "blinddice"})
+	mgr.HandleMessage(c, IncomingMessage{Type: "add_bot"})
+	mgr.HandleMessage(c, IncomingMessage{Type: "start_game"})
+
+	// Human's half-turn, played fast.
+	mgr.HandleMessage(c, IncomingMessage{Type: "game_action", Action: game.Action{Type: "fix", Payload: []byte(`{"indices":[0]}`)}})
+	waitBlind(t, conn, func(s blinddice.Snapshot) bool { return s.Phase == blinddice.PhasePick && len(s.Active) == 1 })
+	mgr.HandleMessage(c, IncomingMessage{Type: "game_action", Action: game.Action{Type: "pick", Payload: []byte(`{"faces":[6,6]}`)}})
+	g := waitBlind(t, conn, func(s blinddice.Snapshot) bool { return s.Phase == blinddice.PhaseScore })
+
+	// From here on the bot plays at a human-visible pace.
+	mgr.mu.Lock()
+	for _, r := range mgr.rooms {
+		r.mu.Lock()
+		r.botDelay = delay
+		r.mu.Unlock()
+	}
+	mgr.mu.Unlock()
+	mgr.HandleMessage(c, IncomingMessage{Type: "game_action", Action: game.Action{Type: "score", Payload: []byte(`{"category":"` + string(g.Legal[0]) + `"}`)}})
+
+	// Bot fixes; pick phase opens with both owing. Human answers quickly.
+	g = waitBlind(t, conn, func(s blinddice.Snapshot) bool { return !s.IsMain && s.Phase == blinddice.PhasePick && s.IsMyTurn })
+	time.Sleep(40 * time.Millisecond)
+	faces := `[1]`
+	if g.MyNeed == 2 {
+		faces = `[1,1]`
+	}
+	mgr.HandleMessage(c, IncomingMessage{Type: "game_action", Action: game.Action{Type: "pick", Payload: []byte(`{"faces":` + faces + `}`)}})
+
+	waitBlind(t, conn, func(s blinddice.Snapshot) bool { return !s.IsMain && s.Phase == blinddice.PhaseScore })
+	revealAt := time.Now()
+	deadline := revealAt.Add(3 * time.Second)
+	for time.Now().Before(deadline) {
+		if s := blindSnap(t, conn); s.Phase != blinddice.PhaseScore {
+			if gap := time.Since(revealAt); gap < delay-60*time.Millisecond {
+				t.Fatalf("bot scored %v after reveal, want about %v", gap, delay)
+			}
+			return
+		}
+		time.Sleep(2 * time.Millisecond)
+	}
+	t.Fatalf("bot never scored")
+}
+
+// When one player submits a simultaneous pick, the other's turn timer must not
+// restart from full.
+func TestBlindDiceTimerNotResetByOpponentPick(t *testing.T) {
+	mgr := NewManager()
+	defer mgr.Close()
+	mgr.botDelay = 150 * time.Millisecond
+
+	conn := &fakeConn{}
+	c := mgr.NewClient(conn, "tok_blind_timer")
+	timer := 30
+	mgr.HandleMessage(c, IncomingMessage{Type: "create_room", Nickname: "나", GameID: "blinddice", TurnTimer: &timer})
+	mgr.HandleMessage(c, IncomingMessage{Type: "add_bot"})
+	mgr.HandleMessage(c, IncomingMessage{Type: "start_game"})
+	mgr.HandleMessage(c, IncomingMessage{Type: "game_action", Action: game.Action{Type: "fix", Payload: []byte(`{"indices":[0]}`)}})
+
+	snap, _ := conn.lastRoom()
+	before := snap.TurnDeadline
+	if before == 0 {
+		t.Fatalf("expected a turn deadline in pick phase")
+	}
+	waitBlind(t, conn, func(s blinddice.Snapshot) bool { return s.Phase == blinddice.PhasePick && len(s.Active) == 1 })
+	snap, _ = conn.lastRoom()
+	if snap.TurnDeadline != before {
+		t.Fatalf("deadline moved from %d to %d after the bot's pick", before, snap.TurnDeadline)
+	}
+}

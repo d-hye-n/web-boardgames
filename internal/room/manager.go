@@ -113,6 +113,11 @@ type Room struct {
 	botDelay     time.Duration
 	timerCancel  chan struct{}
 	chatSeq      int64
+	// turnStep changes on every reschedule so bot steps queued for an earlier
+	// game state do nothing.
+	turnStep uint64
+	// timedActive lists who owed an action when the running turn timer started.
+	timedActive []string
 }
 
 // Manager coordinates all active rooms.
@@ -233,20 +238,20 @@ func (m *Manager) Disconnect(c *Client) {
 
 // IncomingMessage is the envelope sent by clients over WebSocket.
 type IncomingMessage struct {
-	Type       string          `json:"type"`
-	Token      string          `json:"token,omitempty"`
-	Nickname   string          `json:"nickname,omitempty"`
-	GameID     string          `json:"gameId,omitempty"`
-	Code       string          `json:"code,omitempty"`
-	MaxPlayers *int            `json:"maxPlayers,omitempty"`
-	ShowTips   *bool           `json:"showTips,omitempty"`
-	TurnTimer  *int            `json:"turnTimer,omitempty"`
-	Ruleset    *string         `json:"ruleset,omitempty"`
-	BotID      string          `json:"botId,omitempty"`
-	PlayerID   string          `json:"playerId,omitempty"`
-	Action     game.Action     `json:"action,omitempty"`
-	Text       string          `json:"text,omitempty"`
-	Emoji      string          `json:"emoji,omitempty"`
+	Type       string      `json:"type"`
+	Token      string      `json:"token,omitempty"`
+	Nickname   string      `json:"nickname,omitempty"`
+	GameID     string      `json:"gameId,omitempty"`
+	Code       string      `json:"code,omitempty"`
+	MaxPlayers *int        `json:"maxPlayers,omitempty"`
+	ShowTips   *bool       `json:"showTips,omitempty"`
+	TurnTimer  *int        `json:"turnTimer,omitempty"`
+	Ruleset    *string     `json:"ruleset,omitempty"`
+	BotID      string      `json:"botId,omitempty"`
+	PlayerID   string      `json:"playerId,omitempty"`
+	Action     game.Action `json:"action,omitempty"`
+	Text       string      `json:"text,omitempty"`
+	Emoji      string      `json:"emoji,omitempty"`
 }
 
 // HandleMessage routes one incoming client message.
@@ -812,6 +817,8 @@ func (r *Room) launchNewMatchLocked(players []game.PlayerInfo) error {
 	r.engine = eng
 	r.status = "playing"
 	r.generation++
+	r.timedActive = nil
+	r.turnDeadline = 0
 	r.addSystemChatLocked(fmt.Sprintf("🎲 %s 게임 시작! (%d명)", r.gameDef.Subtitle, len(players)))
 	r.scheduleTurnAutomationLocked()
 	return nil
@@ -837,11 +844,15 @@ func (r *Room) afterActionLocked(res game.ActionResult) {
 
 func (r *Room) scheduleTurnAutomationLocked() {
 	r.stopTimerLocked()
+	r.turnStep++
+	prevTimed, prevDeadline := r.timedActive, r.turnDeadline
+	r.timedActive = nil
 	if r.status != "playing" || r.engine == nil || r.engine.IsFinished() {
 		r.turnDeadline = 0
 		return
 	}
 	gen := r.generation
+	step := r.turnStep
 	active := game.ActivePlayers(r.engine)
 	isActive := func(id string) bool {
 		for _, a := range game.ActivePlayers(r.engine) {
@@ -866,7 +877,7 @@ func (r *Room) scheduleTurnAutomationLocked() {
 			time.Sleep(delay)
 			r.mu.Lock()
 			defer r.mu.Unlock()
-			if r.generation != gen || r.status != "playing" || r.engine == nil || !isActive(botID) {
+			if r.generation != gen || r.turnStep != step || r.status != "playing" || r.engine == nil || !isActive(botID) {
 				return
 			}
 			act, ok := r.engine.BotAction(botID)
@@ -887,10 +898,17 @@ func (r *Room) scheduleTurnAutomationLocked() {
 
 	// Optional turn timer for human turns.
 	if r.turnTimer > 0 {
-		r.turnDeadline = time.Now().Add(time.Duration(r.turnTimer) * time.Second).UnixMilli()
+		dur := time.Duration(r.turnTimer) * time.Second
+		now := time.Now()
+		if left := time.Duration(prevDeadline-now.UnixMilli()) * time.Millisecond; left > 0 && strictSubset(active, prevTimed) {
+			// Someone else acted in a simultaneous phase: the rest keep their clock.
+			dur = left
+		} else {
+			r.turnDeadline = now.Add(dur).UnixMilli()
+		}
+		r.timedActive = active
 		cancel := make(chan struct{})
 		r.timerCancel = cancel
-		dur := time.Duration(r.turnTimer) * time.Second
 		go func() {
 			t := time.NewTimer(dur)
 			defer t.Stop()
@@ -927,6 +945,23 @@ func (r *Room) scheduleTurnAutomationLocked() {
 	} else {
 		r.turnDeadline = 0
 	}
+}
+
+// strictSubset reports whether every id in a is in b and b has more ids.
+func strictSubset(a, b []string) bool {
+	if len(a) >= len(b) {
+		return false
+	}
+	in := make(map[string]bool, len(b))
+	for _, id := range b {
+		in[id] = true
+	}
+	for _, id := range a {
+		if !in[id] {
+			return false
+		}
+	}
+	return true
 }
 
 func (r *Room) autoFinishTurnLocked(playerID string) {
