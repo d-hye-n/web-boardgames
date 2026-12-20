@@ -23,6 +23,18 @@
   let lastTurnWasMine = false;
   let pendingZeroCat = null;
   let timerInterval = null;
+  let lastTickSecond = -1;
+
+  // Dice reveal ("one-by-one landing") animation state.
+  let rollAnim = null;
+  let deferredRollEvents = [];
+  const REVEAL_BASE_MS = 420;
+  const REVEAL_STEP_MS = 190;
+  const DRAMATIC_EXTRA_MS = 1100;
+
+  function isRevealing() {
+    return !!rollAnim;
+  }
 
   // ==================== DOM HELPERS ====================
   const $ = (id) => document.getElementById(id);
@@ -182,6 +194,8 @@
         lastRollCount = -1;
         lastTurnWasMine = false;
         clearInterval(timerInterval);
+        stopRollAnim();
+        deferredRollEvents = [];
         setView("home");
         break;
     }
@@ -189,6 +203,22 @@
 
   function handleGameEvent(ev) {
     if (!ev) return;
+    // Roll results would spoil the dice reveal: hold them until the dice land.
+    if (ev.kind === "roll") {
+      window.SoundFX.roll();
+      deferredRollEvents.push(ev);
+      return;
+    }
+    applyGameEvent(ev);
+  }
+
+  function flushDeferredRollEvents() {
+    const list = deferredRollEvents;
+    deferredRollEvents = [];
+    list.forEach((ev) => applyGameEvent(ev, true));
+  }
+
+  function applyGameEvent(ev, afterReveal = false) {
     if (ev.text) {
       const bar = $("last-event-bar");
       if (bar) bar.textContent = ev.text;
@@ -196,12 +226,28 @@
     if (ev.kind === "yacht") {
       window.SoundFX.yacht();
       showToast(ev.text, "highlight");
+      showCenterBurst("YACHT!!", "burst-yacht");
+      spawnConfetti();
+    } else if (ev.kind === "lead_change") {
+      window.SoundFX.leadChange();
+      showCenterBurst(ev.text.includes("역전") ? "🔥 역전!" : "🔥 단독 1위!", "burst-lead", ev.text);
+      const card = document.querySelector(".scoreboard-card");
+      if (card) {
+        card.classList.remove("shake");
+        void card.offsetWidth;
+        card.classList.add("shake");
+      }
+    } else if (ev.kind === "final_round") {
+      window.SoundFX.finalRound();
+      showCenterBurst("⚠️ FINAL ROUND", "burst-final", "마지막 라운드! 남은 한 칸에 모든 걸 거세요.");
+    } else if (ev.kind === "roll" && afterReveal) {
+      if (ev.highlight) {
+        showToast(ev.text, "highlight");
+        spawnConfetti();
+      }
     } else if (ev.kind === "bonus") {
       window.SoundFX.bonus();
       showToast(ev.text, "highlight");
-    } else if (ev.kind === "roll") {
-      window.SoundFX.roll();
-      if (ev.highlight) showToast(ev.text, "highlight");
     } else if (ev.kind === "score") {
       window.SoundFX.score();
       if (ev.highlight) showToast(ev.text, "highlight");
@@ -422,56 +468,26 @@
     // Timer countdown.
     updateTimerBadge();
 
-    // Detect fresh roll to trigger wobble animation.
-    const shouldAnimateRoll = g.hasRolled && g.rollCount !== lastRollCount;
+    // Detect fresh roll -> one-by-one dice reveal.
+    if (g.hasRolled && g.rollCount !== lastRollCount) {
+      startRollReveal(g);
+    } else if (!g.hasRolled && rollAnim) {
+      stopRollAnim(); // turn moved on mid-reveal
+    }
     lastRollCount = g.rollCount;
+    if (!rollAnim && deferredRollEvents.length) flushDeferredRollEvents();
 
-    // Suggested hold indices from tip.
-    const suggestSet = new Set(
-      g.isMyTurn && g.tip && Array.isArray(g.tip.suggestHold) ? g.tip.suggestHold : []
-    );
+    const finalRound = g.phase === "playing" && g.round === g.totalRounds;
+    $("view-game").classList.toggle("final-round", finalRound);
 
-    // Dice tray.
-    const tray = $("dice-tray");
-    tray.innerHTML = g.dice
-      .map((val, i) => {
-        const empty = !g.hasRolled || val === 0;
-        const held = !!g.held[i];
-        const suggested = !empty && g.rollsLeft > 0 && suggestSet.has(i);
-        const canClick = g.isMyTurn && g.hasRolled && g.rollsLeft > 0;
-        const cls = ["die-btn"];
-        if (empty) cls.push("empty");
-        if (held) cls.push("held");
-        if (suggested) cls.push("suggested");
-        if (shouldAnimateRoll && !held && !empty) cls.push("rolling");
-        const tagClass = held ? "show-held" : suggested ? "show-suggest" : "";
-        const tagText = held ? "고정" : suggested ? "추천" : "";
-        return `
-          <div class="die-slot">
-            <button type="button" class="${cls.join(" ")}" data-die-idx="${i}" ${canClick ? "" : "disabled"} title="${canClick ? `주사위 ${i + 1} 고정/해제 (키보드 ${i + 1})` : ""}">
-              ${canClick ? `<span class="die-key">${i + 1}</span>` : ""}
-              ${empty ? "?" : renderDiePips(val)}
-            </button>
-            <span class="die-tag ${tagClass}">${tagText}</span>
-          </div>`;
-      })
-      .join("");
-
-    tray.querySelectorAll("[data-die-idx]").forEach((btn) => {
-      btn.addEventListener("click", () => {
-        if (!g.isMyTurn || !g.hasRolled || g.rollsLeft <= 0) return;
-        const idx = Number(btn.getAttribute("data-die-idx"));
-        window.SoundFX.hold(!g.held[idx]);
-        send({
-          type: "game_action",
-          action: { type: "toggle_hold", payload: { index: idx } },
-        });
-      });
-    });
+    renderDiceTray(g);
+    renderRaceStrip(g);
 
     // Hint below dice.
     const hint = $("dice-hint");
-    if (g.phase === "finished") {
+    if (isRevealing()) {
+      hint.textContent = rollAnim.dramatic ? "두근두근... 마지막 주사위!" : "주사위가 굴러갑니다...";
+    } else if (g.phase === "finished") {
       hint.textContent = "모든 라운드가 끝났습니다.";
     } else if (!g.isMyTurn) {
       hint.textContent = "상대가 주사위를 굴리고 점수를 고르는 중입니다.";
@@ -493,7 +509,7 @@
 
     const allHeld = g.hasRolled && g.held.every(Boolean);
     const rollBtn = $("btn-roll");
-    rollBtn.disabled = !g.isMyTurn || g.phase === "finished" || g.rollsLeft <= 0 || allHeld;
+    rollBtn.disabled = !g.isMyTurn || g.phase === "finished" || g.rollsLeft <= 0 || allHeld || isRevealing();
     rollBtn.textContent = !g.hasRolled
       ? "🎲 주사위 굴리기"
       : g.rollsLeft > 0
@@ -502,7 +518,7 @@
 
     // Live Tip Card.
     const tipCard = $("live-tip-card");
-    if (g.isMyTurn && g.tip && room.showTips) {
+    if (g.isMyTurn && g.tip && room.showTips && !isRevealing()) {
       tipCard.classList.remove("hidden");
       $("tip-badge").textContent = g.tip.badge || "팁";
       $("tip-title").textContent = g.tip.title || "";
@@ -547,6 +563,312 @@
     }
   }
 
+  // ==================== TENSION: DICE REVEAL ====================
+  function randomFace() {
+    return 1 + Math.floor(Math.random() * 6);
+  }
+
+  function spinTransform() {
+    const r = Math.round(Math.random() * 50 - 25);
+    const y = Math.round(Math.random() * -10);
+    return `rotate(${r}deg) translateY(${y}px)`;
+  }
+
+  function playerOpen(g, catId) {
+    const cur = g.players.find((p) => p.id === g.currentPlayerId);
+    if (!cur) return false;
+    const v = cur.scores[catId];
+    return (v === null || v === undefined) && g.categories.some((c) => c.id === catId);
+  }
+
+  // Given the 4 dice already showing, is the last die one face away from a big hand?
+  function nearMissKind(others, g) {
+    if (others.length !== 4 || others.some((v) => !v)) return null;
+    if (playerOpen(g, "yacht") && others.every((v) => v === others[0])) return "yacht";
+    const set = new Set(others);
+    if (set.size === 4) {
+      const vals = [...set];
+      const within = (lo, hi) => vals.every((v) => v >= lo && v <= hi);
+      if (g.ruleset === "classic") {
+        if ((playerOpen(g, "small_straight") && within(1, 5)) || (playerOpen(g, "large_straight") && within(2, 6))) {
+          return "straight";
+        }
+      } else if (playerOpen(g, "large_straight") && (within(1, 5) || within(2, 6))) {
+        return "straight";
+      }
+    }
+    return null;
+  }
+
+  function isStraightHit(dice, g) {
+    const s = [...dice].sort((a, b) => a - b).join("");
+    if (g.ruleset === "classic") {
+      return (playerOpen(g, "small_straight") && s === "12345") || (playerOpen(g, "large_straight") && s === "23456");
+    }
+    return s === "12345" || s === "23456";
+  }
+
+  function startRollReveal(g) {
+    stopRollAnim();
+    const revealed = g.held.map((h) => !!h);
+    const order = [];
+    revealed.forEach((r, i) => {
+      if (!r) order.push(i);
+    });
+    if (order.length === 0) return;
+
+    const revealAt = [0, 0, 0, 0, 0];
+    order.forEach((idx, k) => {
+      revealAt[idx] = REVEAL_BASE_MS + k * REVEAL_STEP_MS;
+    });
+
+    let dramatic = null;
+    const lastIdx = order[order.length - 1];
+    const kind = nearMissKind(
+      g.dice.filter((_, i) => i !== lastIdx),
+      g
+    );
+    if (kind) {
+      dramatic = { idx: lastIdx, kind };
+      revealAt[lastIdx] += DRAMATIC_EXTRA_MS;
+    }
+
+    rollAnim = {
+      start: performance.now(),
+      revealAt,
+      revealed,
+      dramatic,
+      heartbeatAt: -1000,
+      timer: null,
+    };
+    rollAnim.timer = setInterval(tickRollAnim, 70);
+  }
+
+  function stopRollAnim() {
+    if (rollAnim && rollAnim.timer) clearInterval(rollAnim.timer);
+    rollAnim = null;
+    const tray = $("dice-tray");
+    if (tray) tray.classList.remove("tension");
+  }
+
+  function tickRollAnim() {
+    if (!rollAnim || !room || !room.game) {
+      stopRollAnim();
+      return;
+    }
+    const g = room.game;
+    const tray = $("dice-tray");
+    const t = performance.now() - rollAnim.start;
+    let pending = false;
+
+    for (let i = 0; i < 5; i++) {
+      if (rollAnim.revealed[i]) continue;
+      const btn = tray.querySelector(`[data-die-idx="${i}"]`);
+      if (t >= rollAnim.revealAt[i]) {
+        rollAnim.revealed[i] = true;
+        window.SoundFX.clack();
+        if (btn) {
+          btn.innerHTML = renderDiePips(g.dice[i]);
+          btn.style.transform = "";
+          btn.classList.remove("spinning", "suspense");
+          btn.classList.add("landed");
+        }
+      } else {
+        pending = true;
+        if (btn) {
+          btn.innerHTML = renderDiePips(randomFace());
+          btn.style.transform = spinTransform();
+        }
+      }
+    }
+
+    const d = rollAnim.dramatic;
+    if (d && !rollAnim.revealed[d.idx]) {
+      const othersDone = rollAnim.revealed.every((r, i) => r || i === d.idx);
+      if (othersDone) {
+        tray.classList.add("tension");
+        const btn = tray.querySelector(`[data-die-idx="${d.idx}"]`);
+        if (btn) btn.classList.add("suspense");
+        if (t - rollAnim.heartbeatAt > 560) {
+          rollAnim.heartbeatAt = t;
+          window.SoundFX.heartbeat();
+        }
+      }
+    }
+
+    if (!pending) finishRollReveal(g);
+  }
+
+  function finishRollReveal(g) {
+    const d = rollAnim && rollAnim.dramatic;
+    stopRollAnim();
+    if (d) {
+      const hit = d.kind === "yacht" ? g.dice.every((v) => v === g.dice[0]) : isStraightHit(g.dice, g);
+      if (hit) {
+        window.SoundFX.bonus();
+        if (d.kind === "straight") showCenterBurst("STRAIGHT!", "burst-lead");
+      } else {
+        window.SoundFX.nearMiss();
+        showCenterBurst("아깝다!", "burst-miss", d.kind === "yacht" ? "요트까지 딱 하나 모자랐어요" : "스트레이트까지 한 칸...");
+      }
+    }
+    flushDeferredRollEvents();
+    renderGame();
+  }
+
+  function renderDiceTray(g) {
+    const suggestSet = new Set(
+      g.isMyTurn && g.tip && Array.isArray(g.tip.suggestHold) && !isRevealing() ? g.tip.suggestHold : []
+    );
+    const tray = $("dice-tray");
+    tray.innerHTML = g.dice
+      .map((val, i) => {
+        const empty = !g.hasRolled || val === 0;
+        const held = !!g.held[i];
+        const spinning = isRevealing() && !rollAnim.revealed[i];
+        const suggested = !empty && g.rollsLeft > 0 && suggestSet.has(i);
+        const canClick = g.isMyTurn && g.hasRolled && g.rollsLeft > 0 && !isRevealing();
+        const cls = ["die-btn"];
+        if (empty) cls.push("empty");
+        if (held) cls.push("held");
+        if (suggested) cls.push("suggested");
+        if (spinning) cls.push("spinning");
+        const tagClass = held ? "show-held" : suggested ? "show-suggest" : "";
+        const tagText = held ? "고정" : suggested ? "추천" : "";
+        const face = spinning ? randomFace() : val;
+        return `
+          <div class="die-slot">
+            <button type="button" class="${cls.join(" ")}" data-die-idx="${i}" ${canClick ? "" : "disabled"} ${spinning ? `style="transform:${spinTransform()}"` : ""} title="${canClick ? `주사위 ${i + 1} 고정/해제 (키보드 ${i + 1})` : ""}">
+              ${canClick ? `<span class="die-key">${i + 1}</span>` : ""}
+              ${empty ? "?" : renderDiePips(face)}
+            </button>
+            <span class="die-tag ${tagClass}">${tagText}</span>
+          </div>`;
+      })
+      .join("");
+
+    tray.querySelectorAll("[data-die-idx]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        if (!g.isMyTurn || !g.hasRolled || g.rollsLeft <= 0 || isRevealing()) return;
+        const idx = Number(btn.getAttribute("data-die-idx"));
+        window.SoundFX.hold(!g.held[idx]);
+        send({
+          type: "game_action",
+          action: { type: "toggle_hold", payload: { index: idx } },
+        });
+      });
+    });
+  }
+
+  // ==================== TENSION: RACE STRIP ====================
+  function maxRemaining(p, g) {
+    let sum = 0;
+    let upperSum = p.upperSubtotal;
+    let upperOpenMax = 0;
+    g.categories.forEach((c) => {
+      const v = p.scores[c.id];
+      if (v === null || v === undefined) {
+        sum += c.max || 0;
+        if (c.section === "upper") upperOpenMax += c.max || 0;
+      }
+    });
+    if (g.upperBonusTarget > 0 && p.upperBonus === 0 && upperSum + upperOpenMax >= g.upperBonusTarget) {
+      sum += g.upperBonusPoints;
+    }
+    return sum;
+  }
+
+  function renderRaceStrip(g) {
+    const strip = $("race-strip");
+    if (!strip) return;
+    const top = Math.max(1, ...g.players.map((p) => p.total));
+    const leaderTotal = Math.max(...g.players.map((p) => p.total));
+    const leaders = g.players.filter((p) => p.total === leaderTotal);
+    const lateGame = g.round >= g.totalRounds - 3 || g.phase === "finished";
+
+    const key = g.players.map((p) => p.id).join("|");
+    if (strip.dataset.key !== key) {
+      strip.dataset.key = key;
+      strip.innerHTML = g.players
+        .map(
+          (p) => `
+        <div class="race-row" data-pid="${escapeHTML(p.id)}">
+          <span class="race-name"></span>
+          <div class="race-track"><div class="race-fill"></div></div>
+          <span class="race-total"></span>
+          <span class="race-gap"></span>
+        </div>`
+        )
+        .join("");
+    }
+
+    g.players.forEach((p) => {
+      const row = strip.querySelector(`[data-pid="${CSS.escape(p.id)}"]`);
+      if (!row) return;
+      const isLeader = p.total === leaderTotal && leaderTotal > 0;
+      const me = p.id === room.myId;
+      const active = g.phase === "playing" && p.id === g.currentPlayerId;
+      row.classList.toggle("leader", isLeader);
+      row.classList.toggle("me", me);
+      row.classList.toggle("active", active);
+
+      row.querySelector(".race-name").textContent = `${isLeader ? "👑 " : ""}${p.name}${me ? " (나)" : ""}`;
+      row.querySelector(".race-fill").style.width = `${Math.round((p.total / top) * 100)}%`;
+      const totalEl = row.querySelector(".race-total");
+      if (totalEl.textContent !== String(p.total)) {
+        totalEl.textContent = String(p.total);
+        totalEl.classList.remove("bump");
+        void totalEl.offsetWidth;
+        totalEl.classList.add("bump");
+      }
+
+      const gapEl = row.querySelector(".race-gap");
+      const gap = leaderTotal - p.total;
+      gapEl.className = "race-gap";
+      if (g.players.length < 2) {
+        gapEl.textContent = "";
+      } else if (gap === 0) {
+        gapEl.textContent = leaders.length > 1 ? "동점" : leaderTotal > 0 ? "1위" : "";
+      } else if (lateGame && g.phase === "playing" && maxRemaining(p, g) < gap) {
+        gapEl.textContent = "💀 역전 불가";
+        gapEl.classList.add("dead");
+      } else {
+        gapEl.textContent = `-${gap}`;
+        if (lateGame && g.phase === "playing") {
+          gapEl.textContent += ` (최대 +${maxRemaining(p, g)})`;
+          gapEl.classList.add("alive");
+        }
+      }
+    });
+  }
+
+  // ==================== TENSION: EFFECTS ====================
+  function showCenterBurst(title, cls, sub = "") {
+    document.querySelectorAll(".center-burst").forEach((el) => el.remove());
+    const el = document.createElement("div");
+    el.className = `center-burst ${cls}`;
+    el.innerHTML = `<div class="burst-title">${escapeHTML(title)}</div>${sub ? `<div class="burst-sub">${escapeHTML(sub)}</div>` : ""}`;
+    document.body.appendChild(el);
+    setTimeout(() => el.remove(), 1900);
+  }
+
+  function spawnConfetti() {
+    const colors = ["#f0b429", "#ef4444", "#22c55e", "#3b82f6", "#a855f7", "#fde68a"];
+    const layer = document.createElement("div");
+    layer.className = "confetti-layer";
+    for (let i = 0; i < 60; i++) {
+      const s = document.createElement("span");
+      s.style.left = `${Math.random() * 100}%`;
+      s.style.background = colors[i % colors.length];
+      s.style.animationDelay = `${Math.random() * 0.4}s`;
+      s.style.animationDuration = `${1.6 + Math.random() * 1.2}s`;
+      s.style.setProperty("--drift", `${Math.round(Math.random() * 160 - 80)}px`);
+      layer.appendChild(s);
+    }
+    document.body.appendChild(layer);
+    setTimeout(() => layer.remove(), 3200);
+  }
+
   function renderScoreboard(g) {
     const upper = g.categories.filter((c) => c.section === "upper");
     const lower = g.categories.filter((c) => c.section === "lower");
@@ -569,6 +891,10 @@
 
           if (val !== null && val !== undefined) {
             return `<td class="score-cell filled ${val === 0 ? "zero" : ""} ${isActiveCol ? "active-col" : ""} ${isLast ? "last-scored" : ""}">${val}</td>`;
+          }
+
+          if (isActiveCol && g.hasRolled && isRevealing()) {
+            return `<td class="score-cell active-col"><span class="muted pending-dots">…</span></td>`;
           }
 
           if (isActiveCol && g.isMyTurn && g.hasRolled && g.potentialScores && cat.id in g.potentialScores) {
@@ -704,9 +1030,18 @@
       return;
     }
     const tick = () => {
+      if (!room || !room.turnDeadline) {
+        clearInterval(timerInterval);
+        return;
+      }
       const left = Math.max(0, Math.ceil((room.turnDeadline - Date.now()) / 1000));
       badge.textContent = `⏱ ${left}초`;
       badge.classList.remove("hidden");
+      badge.classList.toggle("urgent", left <= 10);
+      if (left > 0 && left <= 5 && left !== lastTickSecond && room.game && room.game.isMyTurn) {
+        lastTickSecond = left;
+        window.SoundFX.tick(left <= 3);
+      }
       if (left <= 0) clearInterval(timerInterval);
     };
     tick();
@@ -863,6 +1198,7 @@
       const tag = (e.target && e.target.tagName) || "";
       if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") return;
       if (!$("modal-tutorial").classList.contains("hidden") || !$("modal-rules").classList.contains("hidden")) return;
+      if (isRevealing()) return;
 
       if (e.code === "Space") {
         e.preventDefault();

@@ -1703,3 +1703,184 @@ button, input, select {
     width: 100%;
   }
 }
+
+/* ==================== TENSION LAYER ==================== */
+
+/* Dice reveal */
+.die-btn.spinning {
+  transition: none;
+  filter: blur(0.6px);
+  opacity: 0.92;
+}
+.die-btn.landed {
+  animation: dieLand 0.28s cubic-bezier(0.2, 1.6, 0.4, 1);
+}
+@keyframes dieLand {
+  0%   { transform: scale(1.25) translateY(-14px); }
+  60%  { transform: scale(0.92) translateY(2px); }
+  100% { transform: scale(1) translateY(0); }
+}
+.die-btn.suspense {
+  filter: none;
+  opacity: 1;
+  border-color: #ef4444;
+  box-shadow:
+    0 6px 0 #b91c1c,
+    0 0 0 5px rgba(239, 68, 68, 0.45),
+    0 0 36px rgba(239, 68, 68, 0.75);
+}
+.dice-tray.tension {
+  animation: trayPulse 0.56s ease-in-out infinite;
+  border-radius: 20px;
+}
+@keyframes trayPulse {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0); }
+  50%      { box-shadow: 0 0 0 10px rgba(239, 68, 68, 0.18); }
+}
+.pending-dots { letter-spacing: 2px; animation: blink 0.8s steps(2) infinite; }
+@keyframes blink { 50% { opacity: 0.3; } }
+
+/* Timer urgency */
+#game-timer-badge.urgent {
+  background: #dc2626;
+  color: #fff;
+  border-color: #fecaca;
+  animation: urgentPulse 0.5s ease-in-out infinite alternate;
+}
+@keyframes urgentPulse {
+  from { transform: scale(1); }
+  to   { transform: scale(1.12); }
+}
+
+/* Final round */
+#view-game.final-round #game-round-badge {
+  background: #dc2626;
+  color: #fff;
+  animation: urgentPulse 0.7s ease-in-out infinite alternate;
+}
+#view-game.final-round .table-felt {
+  box-shadow: inset 0 0 0 3px rgba(239, 68, 68, 0.55), var(--shadow-lg);
+}
+
+/* Race strip */
+.race-strip {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 4px 0 12px;
+}
+.race-row {
+  display: grid;
+  grid-template-columns: minmax(70px, 120px) 1fr 40px auto;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.82rem;
+  padding: 3px 6px;
+  border-radius: 8px;
+  transition: background 0.3s ease;
+}
+.race-row.active { background: var(--gold-soft); }
+.race-row.me .race-name { font-weight: 800; }
+.race-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.race-track {
+  height: 10px;
+  background: var(--surface-2);
+  border-radius: 999px;
+  overflow: hidden;
+}
+.race-fill {
+  height: 100%;
+  width: 0;
+  background: linear-gradient(90deg, var(--accent), #34d399);
+  border-radius: 999px;
+  transition: width 0.7s cubic-bezier(0.2, 0.9, 0.3, 1.2);
+}
+.race-row.leader .race-fill { background: linear-gradient(90deg, var(--gold-dark), var(--gold)); }
+.race-total { font-weight: 800; text-align: right; font-variant-numeric: tabular-nums; }
+.race-total.bump { animation: bump 0.45s ease; }
+@keyframes bump {
+  40% { transform: scale(1.4); color: var(--accent); }
+}
+.race-gap { font-size: 0.72rem; color: var(--ink-muted); white-space: nowrap; }
+.race-gap.dead { color: var(--danger); font-weight: 700; }
+.race-gap.alive { color: var(--info); font-weight: 700; }
+
+/* Scoreboard shake on lead change */
+.scoreboard-card.shake { animation: shake 0.5s ease; }
+@keyframes shake {
+  20% { transform: translateX(-6px) rotate(-0.4deg); }
+  40% { transform: translateX(6px) rotate(0.4deg); }
+  60% { transform: translateX(-4px); }
+  80% { transform: translateX(3px); }
+}
+
+/* Center burst overlay */
+.center-burst {
+  position: fixed;
+  left: 50%;
+  top: 38%;
+  transform: translate(-50%, -50%);
+  z-index: 90;
+  pointer-events: none;
+  text-align: center;
+  animation: burstIn 1.9s cubic-bezier(0.2, 1.4, 0.4, 1) forwards;
+}
+.burst-title {
+  font-size: clamp(2.4rem, 7vw, 4.6rem);
+  font-weight: 900;
+  letter-spacing: -1px;
+  color: #fff;
+  -webkit-text-stroke: 2px rgba(0, 0, 0, 0.35);
+  text-shadow: 0 6px 24px rgba(0, 0, 0, 0.55);
+  white-space: nowrap;
+}
+.burst-sub {
+  margin-top: 6px;
+  font-size: 1rem;
+  font-weight: 700;
+  color: #fff;
+  background: rgba(0, 0, 0, 0.55);
+  padding: 6px 14px;
+  border-radius: 999px;
+  display: inline-block;
+}
+.burst-yacht .burst-title { color: var(--gold); }
+.burst-lead .burst-title  { color: #fb923c; }
+.burst-final .burst-title { color: #f87171; }
+.burst-miss .burst-title  { color: #93c5fd; font-size: clamp(2rem, 6vw, 3.6rem); }
+@keyframes burstIn {
+  0%   { opacity: 0; transform: translate(-50%, -50%) scale(0.4); }
+  15%  { opacity: 1; transform: translate(-50%, -50%) scale(1.12); }
+  25%  { transform: translate(-50%, -50%) scale(1); }
+  80%  { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+  100% { opacity: 0; transform: translate(-50%, -60%) scale(0.95); }
+}
+
+/* Confetti */
+.confetti-layer {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 89;
+  overflow: hidden;
+}
+.confetti-layer span {
+  position: absolute;
+  top: -12px;
+  width: 9px;
+  height: 14px;
+  border-radius: 2px;
+  animation-name: confettiFall;
+  animation-timing-function: cubic-bezier(0.3, 0.6, 0.6, 1);
+  animation-fill-mode: forwards;
+}
+@keyframes confettiFall {
+  to { transform: translate(var(--drift), 105vh) rotate(720deg); opacity: 0.6; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .center-burst, .confetti-layer span, .dice-tray.tension, .die-btn.landed,
+  #game-timer-badge.urgent, #view-game.final-round #game-round-badge, .scoreboard-card.shake {
+    animation: none !important;
+  }
+}
