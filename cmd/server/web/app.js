@@ -638,8 +638,23 @@
         if (held) cls.push("held");
         if (suggested) cls.push("suggested");
         if (spinning) cls.push("spinning");
-        const tagClass = held ? "show-held" : suggested ? "show-suggest" : "";
-        const tagText = held ? "고정" : suggested ? "추천" : "";
+        // Held dice still show the tip's verdict: keep it, or release it.
+        const hasSuggest = suggestSet.size > 0 && !empty && g.rollsLeft > 0;
+        let tagClass = "";
+        let tagText = "";
+        if (held && suggested) {
+          tagClass = "show-held";
+          tagText = "고정 · 추천";
+        } else if (held && hasSuggest) {
+          tagClass = "show-release";
+          tagText = "해제 추천";
+        } else if (held) {
+          tagClass = "show-held";
+          tagText = "고정";
+        } else if (suggested) {
+          tagClass = "show-suggest";
+          tagText = "추천";
+        }
         const face = spinning ? randomFace() : val;
         return `
           <div class="die-slot">
