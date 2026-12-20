@@ -286,7 +286,6 @@
           <span>➕ 다음 게임 예정</span>
           <span class="badge badge-wait">준비 중</span>
         </div>
-        <div class="game-tile-meta">오목 · 오델로 · 파티게임 확장 구조</div>
       </div>`;
 
     el.innerHTML = playable + upcoming;

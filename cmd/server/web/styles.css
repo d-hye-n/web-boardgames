@@ -422,6 +422,10 @@ button, input, select {
   background: var(--surface-2);
 }
 
+.game-tile.coming-soon .game-tile-title {
+  margin-bottom: 0;
+}
+
 .game-tile-title {
   display: flex;
   justify-content: space-between;
