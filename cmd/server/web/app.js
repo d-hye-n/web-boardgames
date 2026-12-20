@@ -15,6 +15,9 @@
   let ws = null;
   let reconnectTimer = null;
   let myToken = sessionStorage.getItem(TOKEN_KEY) || "";
+  // A token already in this tab plus ?room= means the page was refreshed while
+  // in that room (leaving clears ?room=), so rejoin on the first welcome.
+  let resumeRoomCode = myToken ? new URLSearchParams(location.search).get("room") : null;
   let myClientId = "";
   let room = null;
   let catalog = [];
@@ -74,10 +77,11 @@
   }
 
   function setView(name) {
-    ["home", "lobby", "game", "blind"].forEach((v) => {
+    ["home", "lobby", "game", "blind", "splendor"].forEach((v) => {
       $(`view-${v}`).classList.toggle("hidden", v !== name);
     });
     $("btn-leave-room").classList.toggle("hidden", name === "home");
+    if (name === "home") setTimeout(loadRoomList, 0); // after `room` is cleared
     if (name !== "game") {
       $("modal-result").classList.add("hidden");
     }
@@ -169,6 +173,11 @@
           myToken = msg.token;
           sessionStorage.setItem(TOKEN_KEY, myToken);
         }
+        // Page refreshed inside a room: take the seat back without a click.
+        if (!room && resumeRoomCode) {
+          send({ type: "join_room", code: resumeRoomCode, nickname: getNickname() });
+        }
+        resumeRoomCode = null;
         break;
       case "room_state":
         room = msg.room;
@@ -190,8 +199,13 @@
       case "error":
         showToast(msg.message || "오류가 발생했습니다", "error");
         break;
-      case "left_room":
+      case "left_room": {
         room = null;
+        const url = new URL(location.href);
+        if (url.searchParams.has("room")) {
+          url.searchParams.delete("room");
+          history.replaceState({}, "", url.toString());
+        }
         pendingZeroCat = null;
         lastRollCount = -1;
         lastTurnWasMine = false;
@@ -200,6 +214,7 @@
         deferredRollEvents = [];
         setView("home");
         break;
+      }
     }
   }
 
@@ -222,7 +237,7 @@
 
   function applyGameEvent(ev, afterReveal = false) {
     if (ev.text) {
-      ["last-event-bar", "blind-event-bar"].forEach((id) => {
+      ["last-event-bar", "blind-event-bar", "sp-event-bar"].forEach((id) => {
         const bar = $(id);
         if (bar) bar.textContent = ev.text;
       });
@@ -240,10 +255,67 @@
     } else if (ev.kind === "score") {
       window.SoundFX.score();
       if (ev.highlight) showToast(ev.text, "highlight");
+    } else if (ev.kind === "noble") {
+      window.SoundFX.bonus();
+      showToast(ev.text, "highlight");
+    } else if (ev.kind === "buy") {
+      window.SoundFX.score();
+    } else if (ev.kind === "take" || ev.kind === "reserve" || ev.kind === "discard") {
+      window.SoundFX.hold(true);
     } else if (ev.kind === "finish") {
       window.SoundFX.yacht();
       showToast(ev.text, "highlight");
     }
+  }
+
+  // ==================== OPEN ROOM LIST ====================
+  const ROOM_STATUS = { lobby: ["대기 중", "badge-ready"], playing: ["게임 중", "badge-host"], finished: ["게임 끝", "badge-wait"] };
+
+  async function loadRoomList() {
+    if (room || document.hidden) return; // only while on the home screen
+    const el = $("room-list");
+    try {
+      const res = await fetch("api/rooms", { cache: "no-store" });
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const data = await res.json();
+      renderRoomList(data.rooms || []);
+    } catch (err) {
+      el.innerHTML = `<li class="room-list-empty muted small">방 목록을 불러오지 못했어요 (${escapeHTML(err.message)})</li>`;
+    }
+  }
+
+  function renderRoomList(rooms) {
+    const el = $("room-list");
+    if (!rooms.length) {
+      el.innerHTML = `<li class="room-list-empty muted small">지금 열린 방이 없어요. 왼쪽에서 새로 만들어 보세요!</li>`;
+      return;
+    }
+    el.innerHTML = rooms
+      .map((r) => {
+        const [label, cls] = ROOM_STATUS[r.status] || [r.status, "badge-wait"];
+        // Same rule as the server: watchers hold free seats, no seat = no entry.
+        const full = r.players + r.spectators >= r.maxPlayers;
+        const canSit = r.status === "lobby" && !full;
+        const btn = full
+          ? `<button type="button" class="btn btn-sm btn-ghost-dark" disabled>만석</button>`
+          : `<button type="button" class="btn btn-sm ${canSit ? "btn-primary" : "btn-ghost-dark"}" data-join-code="${escapeHTML(r.code)}">${canSit ? "입장" : "관전"}</button>`;
+        const people = [`${r.players}/${r.maxPlayers}명`];
+        if (r.bots) people.push(`봇 ${r.bots}`);
+        if (r.spectators) people.push(`관전 ${r.spectators}`);
+        return `
+        <li class="room-row">
+          <div class="room-row-main">
+            <div class="room-row-title">
+              <span>${escapeHTML(r.gameName)}</span>
+              <span class="badge ${cls}">${label}</span>
+              <span class="room-row-code">${escapeHTML(r.code)}</span>
+            </div>
+            <div class="room-row-meta">방장 ${escapeHTML(r.hostName || "-")} · ${people.join(" · ")}</div>
+          </div>
+          ${btn}
+        </li>`;
+      })
+      .join("");
   }
 
   // ==================== CATALOG ====================
@@ -276,7 +348,7 @@
       <button type="button" class="game-tile ${g.id === selectedGameId ? "selected" : ""}" data-game-id="${escapeHTML(g.id)}">
         <div class="game-tile-title">
           <span>🎲 ${escapeHTML(g.subtitle)}</span>
-          <span class="badge badge-ready">${g.minPlayers}~${g.maxPlayers}인</span>
+          <span class="badge badge-ready">${g.minPlayers === g.maxPlayers ? g.minPlayers : `${g.minPlayers}~${g.maxPlayers}`}인</span>
         </div>
         <div class="game-tile-meta">${escapeHTML(g.name)} · ${escapeHTML(g.duration)}</div>
       </button>`
@@ -312,11 +384,18 @@
   }
 
   function openRules() {
-    $(currentGameId() === "blinddice" ? "modal-rules-blind" : "modal-rules").classList.remove("hidden");
+    const id =
+      currentGameId() === "blinddice"
+        ? "modal-rules-blind"
+        : currentGameId() === "splendor"
+        ? "modal-rules-splendor"
+        : "modal-rules";
+    $(id).classList.remove("hidden");
   }
 
   function openTutorial() {
     if (currentGameId() === "blinddice") window.BlindDiceUI.openTutorial();
+    else if (currentGameId() === "splendor") window.SplendorUI.openTutorial();
     else window.Tutorial.open();
   }
 
@@ -346,6 +425,9 @@
     } else if (room.gameId === "blinddice") {
       setView("blind");
       window.BlindDiceUI.render(room);
+    } else if (room.gameId === "splendor") {
+      setView("splendor");
+      window.SplendorUI.render(room);
     } else {
       setView("game");
       renderGame();
@@ -359,7 +441,7 @@
     $("lobby-ruleset-badge").textContent = room.ruleset === "classic" ? "클래식 룰" : "아소비 51 룰";
     $("lobby-ruleset-badge").classList.toggle("hidden", !isYacht);
     $("lobby-ruleset-field").classList.toggle("hidden", !isYacht);
-    $("lobby-max-field").classList.toggle("hidden", !isYacht);
+    $("lobby-max-field").classList.toggle("hidden", room.minPlayers === room.maxPlayers);
     $("lobby-room-code").textContent = room.code;
     $("lobby-player-count").textContent = `${room.players.length} / ${room.maxPlayers}`;
 
@@ -442,7 +524,7 @@
           : `<div class="chat-msg"><span class="chat-author">${escapeHTML(m.name)}</span>${escapeHTML(m.text)}</div>`
       )
       .join("");
-    ["lobby-chat-log", "game-chat-log", "blind-chat-log"].forEach((id) => {
+    ["lobby-chat-log", "game-chat-log", "blind-chat-log", "sp-chat-log"].forEach((id) => {
       const el = $(id);
       if (!el) return;
       el.innerHTML = html;
@@ -921,7 +1003,13 @@
 
   function updateTimerBadge() {
     clearInterval(timerInterval);
-    const badge = $(room && room.gameId === "blinddice" ? "blind-timer-badge" : "game-timer-badge");
+    const timerId =
+      room && room.gameId === "blinddice"
+        ? "blind-timer-badge"
+        : room && room.gameId === "splendor"
+        ? "sp-timer-badge"
+        : "game-timer-badge";
+    const badge = $(timerId);
     if (!room || room.status !== "playing" || !room.turnDeadline) {
       badge.classList.add("hidden");
       return;
@@ -1057,6 +1145,7 @@
     $("btn-copy-invite").addEventListener("click", copyInviteLink);
     $("btn-copy-invite-game").addEventListener("click", copyInviteLink);
     $("btn-copy-invite-blind").addEventListener("click", copyInviteLink);
+    $("btn-copy-invite-sp").addEventListener("click", copyInviteLink);
     $("btn-toggle-ready").addEventListener("click", () => send({ type: "toggle_ready" }));
     $("btn-add-bot").addEventListener("click", () => send({ type: "add_bot" }));
     $("btn-start-game").addEventListener("click", () => send({ type: "start_game" }));
@@ -1085,7 +1174,7 @@
     $("btn-result-home").addEventListener("click", () => send({ type: "leave_room" }));
 
     // Chat forms.
-    ["lobby", "game", "blind"].forEach((prefix) => {
+    ["lobby", "game", "blind", "sp"].forEach((prefix) => {
       $(`${prefix}-chat-form`).addEventListener("submit", (e) => {
         e.preventDefault();
         const input = $(`${prefix}-chat-input`);
@@ -1126,7 +1215,18 @@
       }
     });
 
+    // Open-room list: join or watch with one click; refreshes while on home.
+    $("room-list").addEventListener("click", (e) => {
+      const btn = e.target.closest("[data-join-code]");
+      if (!btn) return;
+      send({ type: "join_room", code: btn.dataset.joinCode, nickname: getNickname() });
+    });
+    $("btn-refresh-rooms").addEventListener("click", loadRoomList);
+    document.addEventListener("visibilitychange", loadRoomList);
+    setInterval(loadRoomList, 5000);
+
     loadCatalog();
+    loadRoomList();
     connectWS();
   });
 })();

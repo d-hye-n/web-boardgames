@@ -356,7 +356,7 @@ func (m *Manager) createRoom(c *Client, msg IncomingMessage) error {
 	if msg.MaxPlayers != nil {
 		maxP = clamp(*msg.MaxPlayers, def.MinPlayers, def.MaxPlayers)
 	}
-	showTips := true
+	showTips := false
 	if msg.ShowTips != nil {
 		showTips = *msg.ShowTips
 	}
@@ -446,12 +446,20 @@ func (m *Manager) joinRoom(c *Client, msg IncomingMessage) error {
 		}
 	}
 
-	// Count seated players.
+	// Newcomers need a free seat. In the lobby they take it now; once a match
+	// runs they watch and are seated at the next rematch. Connected spectators
+	// already hold free seats, so the room is closed when seats run out.
 	seated := r.playerCountLocked()
-	asSpectator := false
-	if r.status != "lobby" || seated >= r.maxPlayers {
-		asSpectator = true
+	waiting := 0
+	for _, mem := range r.members {
+		if mem.Spectator && mem.Connected {
+			waiting++
+		}
 	}
+	if seated+waiting >= r.maxPlayers {
+		return errors.New("방이 가득 찼습니다")
+	}
+	asSpectator := r.status != "lobby"
 
 	c.Nickname = name
 	c.RoomCode = code
