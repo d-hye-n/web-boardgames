@@ -1,0 +1,18 @@
+# Binaries
+bin/
+dist/
+*.exe
+*.out
+boardgame-hub
+boardgame-hub-*
+
+# OS / Editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+
+# Env / local config
+.env
+.env.local
+*.log

@@ -1,0 +1,423 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>웹 보드게임 라운지 — Yacht Dice</title>
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <div id="toast-root" class="toast-root" aria-live="polite"></div>
+  <div id="reaction-layer" class="reaction-layer" aria-hidden="true"></div>
+
+  <header class="topbar">
+    <div class="topbar-left">
+      <button id="btn-brand" class="brand" type="button" title="홈으로">
+        <span class="brand-icon">🎲</span>
+        <span class="brand-text">웹 보드게임</span>
+      </button>
+      <span id="conn-badge" class="conn-badge conn-connecting">연결 중...</span>
+    </div>
+    <nav class="topbar-actions">
+      <button id="btn-open-rules" class="btn btn-ghost btn-sm" type="button">📖 게임 설명</button>
+      <button id="btn-open-tutorial" class="btn btn-ghost btn-sm" type="button">🎓 튜토리얼</button>
+      <button id="btn-toggle-sound" class="btn btn-ghost btn-sm" type="button" title="효과음 켜기/끄기">🔊 소리</button>
+      <button id="btn-leave-room" class="btn btn-danger-ghost btn-sm hidden" type="button">나가기</button>
+    </nav>
+  </header>
+
+  <main class="container">
+    <!-- ==================== HOME / LOBBY ==================== -->
+    <section id="view-home" class="view">
+      <div class="hero">
+        <div class="hero-copy">
+          <div class="eyebrow">실시간 온라인 보드게임</div>
+          <h1>친구들과 가볍게,<br />바로 한 판 🎲</h1>
+          <p class="hero-sub">
+            1대1 대결부터 최대 8인 파티까지! 초대 링크 하나로 바로 입장하고,
+            게임 설명·체험형 튜토리얼·실시간 전략 팁까지 한곳에서 즐겨보세요.
+          </p>
+          <div class="hero-buttons">
+            <button id="btn-hero-tutorial" class="btn btn-gold" type="button">🎓 튜토리얼 해보기</button>
+            <button id="btn-hero-rules" class="btn btn-outline-light" type="button">📖 족보 &amp; 규칙 보기</button>
+          </div>
+        </div>
+        <div class="hero-dice-showcase" aria-hidden="true">
+          <div class="mini-die die-tilt-1" data-showcase-face="6"></div>
+          <div class="mini-die die-tilt-2" data-showcase-face="5"></div>
+          <div class="mini-die die-tilt-3" data-showcase-face="1"></div>
+          <div class="mini-die die-tilt-4" data-showcase-face="6"></div>
+          <div class="mini-die die-tilt-5" data-showcase-face="6"></div>
+        </div>
+      </div>
+
+      <div class="home-grid">
+        <article class="card">
+          <h2>내 닉네임 &amp; 방 만들기</h2>
+          <label class="field">
+            <span>닉네임</span>
+            <input id="input-nickname" type="text" maxlength="16" placeholder="예: 민수, 지영" autocomplete="nickname" />
+          </label>
+
+          <div class="game-picker">
+            <div class="section-label">게임 선택</div>
+            <div id="game-catalog" class="game-catalog"></div>
+          </div>
+
+          <div class="form-row">
+            <label class="field">
+              <span>최대 인원</span>
+              <select id="select-max-players">
+                <option value="2">2명 (1대1)</option>
+                <option value="3">3명</option>
+                <option value="4" selected>4명</option>
+                <option value="5">5명</option>
+                <option value="6">6명</option>
+                <option value="8">8명</option>
+              </select>
+            </label>
+            <label class="field">
+              <span>턴 제한 시간</span>
+              <select id="select-turn-timer">
+                <option value="0" selected>무제한 (여유롭게)</option>
+                <option value="30">30초</option>
+                <option value="60">60초</option>
+                <option value="90">90초</option>
+              </select>
+            </label>
+          </div>
+
+          <label class="switch-row">
+            <input id="check-show-tips" type="checkbox" checked />
+            <span>플레이 중 실시간 전략 팁 표시</span>
+          </label>
+
+          <button id="btn-create-room" class="btn btn-primary btn-block btn-lg" type="button">
+            방 만들기
+          </button>
+        </article>
+
+        <article class="card">
+          <h2>친구 방 입장하기</h2>
+          <p class="muted">친구가 공유한 4자리 방 코드를 입력하거나 초대 링크로 바로 들어오세요.</p>
+          <label class="field">
+            <span>방 코드</span>
+            <input id="input-room-code" type="text" maxlength="4" placeholder="예: AB7K" class="code-input" />
+          </label>
+          <button id="btn-join-room" class="btn btn-secondary btn-block btn-lg" type="button">
+            코드로 입장하기
+          </button>
+
+          <div class="home-tip-box">
+            <div class="tip-pill">알아두기</div>
+            <ul>
+              <li>혼자 테스트할 때는 방을 만든 뒤 <strong>AI 봇 추가</strong>를 눌러 바로 1대1 연습할 수 있어요.</li>
+              <li>브라우저 탭을 2개 열면 같은 PC에서도 2인 실시간 대전을 바로 테스트할 수 있어요.</li>
+              <li>추후 오목·오델로·파티게임 등을 같은 방 시스템에 계속 추가할 수 있는 구조입니다.</li>
+            </ul>
+          </div>
+        </article>
+      </div>
+    </section>
+
+    <!-- ==================== WAITING ROOM ==================== -->
+    <section id="view-lobby" class="view hidden">
+      <div class="lobby-grid">
+        <div class="card lobby-main">
+          <div class="lobby-header">
+            <div>
+              <span class="game-chip" id="lobby-game-name">요트 다이스</span>
+              <h2>대기실</h2>
+            </div>
+            <div class="invite-box">
+              <span class="invite-label">방 코드</span>
+              <strong id="lobby-room-code" class="invite-code">----</strong>
+              <button id="btn-copy-invite" class="btn btn-sm btn-primary" type="button">초대 링크 복사</button>
+            </div>
+          </div>
+
+          <div class="section-label">
+            참가자 <span id="lobby-player-count">0 / 4</span>
+          </div>
+          <div id="lobby-players" class="player-list"></div>
+
+          <div id="lobby-spectators-wrap" class="hidden">
+            <div class="section-label">관전자</div>
+            <div id="lobby-spectators" class="spectator-list"></div>
+          </div>
+
+          <div id="host-controls" class="host-controls hidden">
+            <div class="form-row">
+              <label class="field">
+                <span>최대 인원</span>
+                <select id="lobby-max-players">
+                  <option value="1">1명 (솔로)</option>
+                  <option value="2">2명</option>
+                  <option value="3">3명</option>
+                  <option value="4">4명</option>
+                  <option value="5">5명</option>
+                  <option value="6">6명</option>
+                  <option value="8">8명</option>
+                </select>
+              </label>
+              <label class="field">
+                <span>턴 제한</span>
+                <select id="lobby-turn-timer">
+                  <option value="0">무제한</option>
+                  <option value="30">30초</option>
+                  <option value="60">60초</option>
+                  <option value="90">90초</option>
+                </select>
+              </label>
+            </div>
+            <label class="switch-row">
+              <input id="lobby-show-tips" type="checkbox" checked />
+              <span>실시간 전략 팁 표시</span>
+            </label>
+            <div class="lobby-buttons">
+              <button id="btn-add-bot" class="btn btn-secondary" type="button">🤖 AI 봇 추가</button>
+              <button id="btn-start-game" class="btn btn-primary btn-lg" type="button">게임 시작</button>
+            </div>
+          </div>
+
+          <div id="guest-controls" class="guest-controls hidden">
+            <button id="btn-toggle-ready" class="btn btn-primary btn-lg btn-block" type="button">준비 완료</button>
+            <p class="muted center">방장이 게임을 시작하면 바로 진행됩니다.</p>
+          </div>
+        </div>
+
+        <aside class="card chat-card">
+          <h3>채팅</h3>
+          <div id="lobby-chat-log" class="chat-log"></div>
+          <form id="lobby-chat-form" class="chat-form">
+            <input id="lobby-chat-input" type="text" maxlength="200" placeholder="메시지를 입력하세요..." />
+            <button class="btn btn-primary btn-sm" type="submit">전송</button>
+          </form>
+        </aside>
+      </div>
+    </section>
+
+    <!-- ==================== GAME TABLE ==================== -->
+    <section id="view-game" class="view hidden">
+      <div class="game-layout">
+        <!-- Left column: Table & Dice & Live Tips -->
+        <div class="table-column">
+          <div class="table-felt">
+            <div class="table-status-bar">
+              <div class="status-pills">
+                <span id="game-room-badge" class="pill pill-dark">방 ----</span>
+                <span id="game-round-badge" class="pill pill-gold">R 1 / 12</span>
+                <span id="game-timer-badge" class="pill pill-warn hidden">60초</span>
+                <span id="spectator-badge" class="pill pill-info hidden">관전 중</span>
+              </div>
+              <div class="status-right">
+                <button id="btn-copy-invite-game" class="btn btn-xs btn-ghost" type="button">🔗 초대</button>
+              </div>
+            </div>
+
+            <div id="turn-banner" class="turn-banner">
+              <span id="turn-banner-text">게임을 불러오는 중...</span>
+            </div>
+
+            <div class="dice-stage">
+              <div id="dice-tray" class="dice-tray" aria-label="주사위 트레이"></div>
+              <p id="dice-hint" class="dice-hint">주사위를 굴려 차례를 시작하세요 (단축키: Space)</p>
+            </div>
+
+            <div class="roll-bar">
+              <div class="roll-dots" aria-label="남은 굴리기 횟수">
+                <span class="roll-dots-label">남은 기회</span>
+                <div id="roll-pips" class="pips"></div>
+              </div>
+              <button id="btn-roll" class="btn btn-gold btn-roll" type="button">
+                🎲 주사위 굴리기
+              </button>
+            </div>
+
+            <div id="last-event-bar" class="last-event-bar"></div>
+          </div>
+
+          <!-- Contextual Live Tip Card -->
+          <div id="live-tip-card" class="tip-card hidden">
+            <div class="tip-card-head">
+              <span id="tip-badge" class="tip-pill">추천</span>
+              <strong id="tip-title">실시간 팁</strong>
+              <button id="btn-apply-tip-hold" class="btn btn-xs btn-secondary hidden" type="button">추천 고정 적용</button>
+            </div>
+            <p id="tip-detail" class="tip-detail"></p>
+            <div id="tip-bonus-pace" class="tip-bonus-pace"></div>
+          </div>
+
+          <!-- Compact chat & quick reactions under the table -->
+          <div class="card compact-social">
+            <div class="reaction-bar">
+              <span class="muted small">리액션</span>
+              <div class="reaction-btns">
+                <button class="react-btn" data-emoji="🎲" type="button">🎲</button>
+                <button class="react-btn" data-emoji="🔥" type="button">🔥</button>
+                <button class="react-btn" data-emoji="😱" type="button">😱</button>
+                <button class="react-btn" data-emoji="👏" type="button">👏</button>
+                <button class="react-btn" data-emoji="😂" type="button">😂</button>
+                <button class="react-btn" data-emoji="😭" type="button">😭</button>
+                <button class="react-btn" data-emoji="🎉" type="button">🎉</button>
+              </div>
+            </div>
+            <div id="game-chat-log" class="chat-log chat-log-compact"></div>
+            <form id="game-chat-form" class="chat-form">
+              <input id="game-chat-input" type="text" maxlength="200" placeholder="친구에게 한마디..." />
+              <button class="btn btn-primary btn-sm" type="submit">전송</button>
+            </form>
+          </div>
+        </div>
+
+        <!-- Right column: Multi-player Scoreboard -->
+        <div class="scoreboard-column">
+          <div class="card scoreboard-card">
+            <div class="scoreboard-head">
+              <h3>점수판</h3>
+              <span class="muted small">내 차례에 빈 칸을 클릭해 기록 (0점 기록은 2번 클릭)</span>
+            </div>
+            <div id="scoreboard-wrap" class="scoreboard-wrap"></div>
+            <div id="pending-zero-banner" class="pending-zero-banner hidden">
+              <span id="pending-zero-text"></span>
+              <button id="btn-cancel-zero" class="btn btn-xs btn-ghost-dark" type="button">취소</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- ==================== RESULT MODAL ==================== -->
+  <div id="modal-result" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="result-title">
+    <div class="modal-backdrop"></div>
+    <div class="modal-panel modal-result-panel">
+      <div class="result-crown">🏆</div>
+      <h2 id="result-title">게임 종료!</h2>
+      <p id="result-subtitle" class="muted center"></p>
+      <div id="result-standings" class="standings-list"></div>
+      <div class="modal-actions">
+        <button id="btn-rematch" class="btn btn-primary btn-lg" type="button">🔄 다시 하기</button>
+        <button id="btn-result-home" class="btn btn-secondary btn-lg" type="button">로비로 나가기</button>
+      </div>
+      <p id="result-guest-note" class="muted small center hidden">방장이 다시 하기를 누르면 다음 판이 바로 시작됩니다.</p>
+    </div>
+  </div>
+
+  <!-- ==================== RULES MODAL ==================== -->
+  <div id="modal-rules" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="rules-title">
+    <div class="modal-backdrop" data-close-modal="modal-rules"></div>
+    <div class="modal-panel modal-wide">
+      <div class="modal-header">
+        <h2 id="rules-title">📖 요트 다이스 게임 설명</h2>
+        <button class="modal-close" type="button" data-close-modal="modal-rules" aria-label="닫기">✕</button>
+      </div>
+      <div class="tabs" role="tablist">
+        <button class="tab-btn active" data-tab="basics" type="button">기본 진행</button>
+        <button class="tab-btn" data-tab="hands" type="button">족보표</button>
+        <button class="tab-btn" data-tab="tips" type="button">승리 팁 &amp; 단축키</button>
+      </div>
+      <div class="tab-body">
+        <div id="tab-basics" class="tab-pane active">
+          <ol class="rule-steps">
+            <li><strong>총 12라운드</strong> 동안 진행되며, 모든 플레이어가 12개 점수 칸을 한 번씩 채우면 종료됩니다.</li>
+            <li>내 차례에는 주사위 5개를 <strong>최대 3번</strong> 굴릴 수 있습니다. (첫 굴림 + 다시 굴리기 2번)</li>
+            <li>첫 굴림 이후에는 마음에 드는 주사위를 클릭해 <strong>고정(Hold)</strong>하고 나머지 주사위만 다시 굴릴 수 있습니다.</li>
+            <li>원하는 시점(또는 3번 모두 굴린 후)에 아직 비어 있는 <strong>점수 칸 1곳</strong>을 선택해 점수를 확정합니다.</li>
+            <li>조건을 만족하지 못하는 칸을 선택하면 <strong>0점</strong>으로 기록됩니다.</li>
+          </ol>
+          <div class="callout-gold">
+            <strong>🎁 상단 보너스 (+35점)</strong><br />
+            1~6번 칸(Aces ~ Sixes)의 합계가 <strong>63점 이상</strong>이면 자동으로 <strong>+35점 보너스</strong>를 받습니다!<br />
+            (각 숫자별로 평균 3개씩 모으면 정확히 <code>3+6+9+12+15+18 = 63점</code>)
+          </div>
+          <div class="callout-note">
+            본 게임은 대중적인 닌텐도/클래식 기준을 따릅니다: <strong>Full House는 정확한 3+2만 인정</strong> (5개 동일 눈은 Yacht·4 of a Kind·Choice 등으로 기록), S. Straight 15점, L. Straight 30점, Yacht 50점.
+          </div>
+        </div>
+        <div id="tab-hands" class="tab-pane">
+          <table class="rules-table">
+            <thead>
+              <tr><th>칸</th><th>조건</th><th>예시</th><th>점수</th></tr>
+            </thead>
+            <tbody>
+              <tr><td><strong>Aces (1) ~ Sixes (6)</strong></td><td>해당 눈의 합계</td><td><code>6 6 6 2 1</code> → Sixes</td><td>18점 (최대 각 ×5)</td></tr>
+              <tr><td><strong>상단 보너스</strong></td><td>상단 6칸 합 63점 이상</td><td>3+6+9+12+15+18 = 63</td><td><strong>+35점</strong></td></tr>
+              <tr><td><strong>Choice</strong></td><td>조건 없음</td><td><code>5 6 4 5 3</code></td><td>5개 합 (23점)</td></tr>
+              <tr><td><strong>4 of a Kind</strong></td><td>같은 눈 4개 이상</td><td><code>4 4 4 4 2</code></td><td>5개 합 (18점)</td></tr>
+              <tr><td><strong>Full House</strong></td><td>같은 눈 3개 + 다른 눈 2개</td><td><code>3 3 3 5 5</code></td><td>5개 합 (19점)</td></tr>
+              <tr><td><strong>S. Straight</strong></td><td>연속된 숫자 4개 이상</td><td><code>1 2 3 4 6</code></td><td><strong>15점 고정</strong></td></tr>
+              <tr><td><strong>L. Straight</strong></td><td>연속된 숫자 5개</td><td><code>2 3 4 5 6</code></td><td><strong>30점 고정</strong></td></tr>
+              <tr><td><strong>Yacht</strong></td><td>같은 눈 5개</td><td><code>6 6 6 6 6</code></td><td><strong>50점 고정</strong></td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div id="tab-tips" class="tab-pane">
+          <div class="tips-grid">
+            <div class="tip-mini">
+              <h4>1. 63점 보너스 페이스를 관리하세요</h4>
+              <p>6을 4개(+6점 여유) 모으면 1이나 2를 덜 모아도 괜찮아요. 반대로 4·5·6을 2개 이하로 넣었다면 복구가 어려우니 하단 고득점 족보에 집중하세요.</p>
+            </div>
+            <div class="tip-mini">
+              <h4>2. Choice는 아껴두세요</h4>
+              <p>초반에 16~18점으로 Choice를 써버리면 나중에 어중간한 고득점(예: 5·6 위주 25점)을 넣을 곳이 없어져요.</p>
+            </div>
+            <div class="tip-mini">
+              <h4>3. 0점은 기댓값이 낮은 칸부터</h4>
+              <p>완전히 망했을 때는 <code>Aces</code>나 이미 후반에 안 뜬 <code>Yacht</code>를 0점으로 지우는 게 가장 피해가 적습니다.</p>
+            </div>
+            <div class="tip-mini">
+              <h4>4. 편한 단축키</h4>
+              <p><code>Space</code>: 주사위 굴리기 · <code>1</code>~<code>5</code>: 각 주사위 고정/해제 · <code>0점</code> 기록은 실수 방지를 위해 두 번 눌러 확정!</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== INTERACTIVE TUTORIAL MODAL ==================== -->
+  <div id="modal-tutorial" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="tut-title">
+    <div class="modal-backdrop" data-close-modal="modal-tutorial"></div>
+    <div class="modal-panel modal-wide">
+      <div class="modal-header">
+        <div>
+          <h2 id="tut-title">🎓 인터랙티브 튜토리얼</h2>
+          <p class="muted small">직접 주사위를 굴리고 점수판을 눌러보며 1분 만에 익혀보세요!</p>
+        </div>
+        <button class="modal-close" type="button" data-close-modal="modal-tutorial" aria-label="닫기">✕</button>
+      </div>
+      <div class="tut-progress">
+        <div id="tut-steps-bar" class="tut-steps-bar"></div>
+      </div>
+      <div class="tut-body">
+        <div class="tut-instruction">
+          <span id="tut-step-badge" class="tip-pill">STEP 1/5</span>
+          <h3 id="tut-step-heading"></h3>
+          <p id="tut-step-desc"></p>
+        </div>
+
+        <div class="tut-table">
+          <div id="tut-dice-tray" class="dice-tray"></div>
+          <div class="tut-controls">
+            <button id="tut-btn-roll" class="btn btn-gold" type="button">🎲 주사위 굴리기</button>
+            <span id="tut-rolls-label" class="pill pill-dark">남은 기회: 3</span>
+          </div>
+        </div>
+
+        <div id="tut-scoreboard" class="tut-scoreboard"></div>
+
+        <div id="tut-feedback" class="tut-feedback hidden"></div>
+      </div>
+      <div class="modal-footer">
+        <button id="tut-btn-prev" class="btn btn-ghost-dark" type="button">← 이전</button>
+        <button id="tut-btn-next" class="btn btn-primary" type="button">다음 단계 →</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="/audio.js"></script>
+  <script src="/tutorial.js"></script>
+  <script src="/app.js"></script>
+</body>
+</html>

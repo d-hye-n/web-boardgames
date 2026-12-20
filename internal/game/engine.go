@@ -1,0 +1,114 @@
+package game
+
+import (
+	"encoding/json"
+	"errors"
+	"sort"
+	"sync"
+)
+
+// PlayerInfo describes a participant passed into a game engine at start time.
+type PlayerInfo struct {
+	ID    string `json:"id"`
+	Name  string `json:"name"`
+	IsBot bool   `json:"isBot"`
+	Seat  int    `json:"seat"`
+}
+
+// Config carries room-level options supplied when a game starts.
+type Config struct {
+	ShowTips  bool `json:"showTips"`
+	TurnTimer int  `json:"turnTimer"` // seconds, 0 = unlimited
+}
+
+// Action is a player move sent from the client (or bot).
+type Action struct {
+	Type    string          `json:"type"`
+	Payload json.RawMessage `json:"payload,omitempty"`
+}
+
+// Event describes a human-friendly update emitted by a game move.
+type Event struct {
+	Kind      string `json:"kind"` // roll, hold, score, yacht, finish, info
+	PlayerID  string `json:"playerId,omitempty"`
+	Text      string `json:"text"`
+	Highlight bool   `json:"highlight,omitempty"`
+}
+
+// ActionResult is returned after applying an action.
+type ActionResult struct {
+	Events   []Event `json:"events,omitempty"`
+	Finished bool    `json:"finished"`
+}
+
+// Standing represents a player's final ranking entry.
+type Standing struct {
+	Rank     int    `json:"rank"`
+	PlayerID string `json:"playerId"`
+	Name     string `json:"name"`
+	Score    int    `json:"score"`
+}
+
+// Game is the contract every board game implements.
+// Engines are guarded by the owning room's mutex.
+type Game interface {
+	ID() string
+	Snapshot(viewerID string, showTips bool) any
+	ApplyAction(playerID string, action Action) (ActionResult, error)
+	CurrentTurnPlayerID() string
+	IsFinished() bool
+	Standings() []Standing
+	// BotAction returns the next move for the current turn if it belongs to a bot.
+	BotAction(playerID string) (Action, bool)
+}
+
+// Definition describes a game in the catalog so the lobby can render options generically.
+type Definition struct {
+	ID          string   `json:"id"`
+	Name        string   `json:"name"`
+	Subtitle    string   `json:"subtitle"`
+	Description string   `json:"description"`
+	MinPlayers  int      `json:"minPlayers"`
+	MaxPlayers  int      `json:"maxPlayers"`
+	SupportsBot bool     `json:"supportsBot"`
+	Duration    string   `json:"duration"`
+	Tags        []string `json:"tags"`
+	Factory     func(players []PlayerInfo, cfg Config) (Game, error) `json:"-"`
+}
+
+var (
+	registryMu sync.RWMutex
+	registry   = map[string]Definition{}
+)
+
+// ErrGameNotFound is returned when an unknown game ID is requested.
+var ErrGameNotFound = errors.New("지원하지 않는 게임입니다")
+
+// Register adds a game definition to the global registry.
+func Register(def Definition) {
+	registryMu.Lock()
+	defer registryMu.Unlock()
+	registry[def.ID] = def
+}
+
+// Get returns a registered game definition by ID.
+func Get(id string) (Definition, bool) {
+	registryMu.RLock()
+	defer registryMu.RUnlock()
+	def, ok := registry[id]
+	return def, ok
+}
+
+// List returns all registered game definitions sorted by name.
+func List() []Definition {
+	registryMu.RLock()
+	defer registryMu.RUnlock()
+	out := make([]Definition, 0, len(registry))
+	for _, d := range registry {
+		out = append(out, d)
+	}
+	sort.Slice(out, func(i, j int) bool {
+		return out[i].ID < out[j].ID
+	})
+	return out
+}

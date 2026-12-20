@@ -1,0 +1,870 @@
+// Main client for Web Boardgames Lounge (WebSocket + Yacht Dice UI).
+(function () {
+  const NICK_KEY = "wbg_nickname";
+  const TOKEN_KEY = "wbg_session_token";
+
+  const PIP_MAP = {
+    1: [4],
+    2: [0, 8],
+    3: [0, 4, 8],
+    4: [0, 2, 6, 8],
+    5: [0, 2, 4, 6, 8],
+    6: [0, 2, 3, 5, 6, 8],
+  };
+
+  let ws = null;
+  let reconnectTimer = null;
+  let myToken = sessionStorage.getItem(TOKEN_KEY) || "";
+  let myClientId = "";
+  let room = null;
+  let catalog = [];
+  let selectedGameId = "yacht";
+  let lastRollCount = -1;
+  let lastTurnWasMine = false;
+  let pendingZeroCat = null;
+  let timerInterval = null;
+
+  // ==================== DOM HELPERS ====================
+  const $ = (id) => document.getElementById(id);
+
+  function escapeHTML(str) {
+    return String(str ?? "")
+      .replaceAll("&", "&amp;")
+      .replaceAll("<", "&lt;")
+      .replaceAll(">", "&gt;")
+      .replaceAll('"', "&quot;")
+      .replaceAll("'", "&#39;");
+  }
+
+  function showToast(msg, kind = "") {
+    const root = $("toast-root");
+    const el = document.createElement("div");
+    el.className = "toast" + (kind ? ` ${kind}` : "");
+    el.textContent = msg;
+    root.appendChild(el);
+    setTimeout(() => {
+      el.style.opacity = "0";
+      el.style.transition = "opacity 0.25s ease";
+      setTimeout(() => el.remove(), 260);
+    }, 3200);
+  }
+
+  function spawnReaction(emoji, name) {
+    const layer = $("reaction-layer");
+    const el = document.createElement("div");
+    el.className = "floating-reaction";
+    el.style.left = `${15 + Math.random() * 70}%`;
+    el.innerHTML = `${escapeHTML(emoji)}<span>${escapeHTML(name)}</span>`;
+    layer.appendChild(el);
+    setTimeout(() => el.remove(), 2200);
+  }
+
+  function setView(name) {
+    ["home", "lobby", "game"].forEach((v) => {
+      $(`view-${v}`).classList.toggle("hidden", v !== name);
+    });
+    $("btn-leave-room").classList.toggle("hidden", name === "home");
+    if (name !== "game") {
+      $("modal-result").classList.add("hidden");
+    }
+  }
+
+  function updateConnBadge(state) {
+    const b = $("conn-badge");
+    if (state === "open") {
+      b.textContent = "온라인";
+      b.className = "conn-badge conn-ok";
+    } else if (state === "connecting") {
+      b.textContent = "연결 중...";
+      b.className = "conn-badge conn-connecting";
+    } else {
+      b.textContent = "재연결 중";
+      b.className = "conn-badge conn-bad";
+    }
+  }
+
+  function renderDiePips(face) {
+    const pips = PIP_MAP[face] || [];
+    let html = "";
+    for (let i = 0; i < 9; i++) {
+      if (pips.includes(i)) {
+        html += `<span class="pip${face === 1 ? " one" : ""}"></span>`;
+      } else {
+        html += `<span></span>`;
+      }
+    }
+    return html;
+  }
+
+  // ==================== WEBSOCKET ====================
+  function connectWS() {
+    if (ws && (ws.readyState === WebSocket.OPEN || ws.readyState === WebSocket.CONNECTING)) {
+      return;
+    }
+    updateConnBadge("connecting");
+    const proto = location.protocol === "https:" ? "wss" : "ws";
+    const qs = myToken ? `?token=${encodeURIComponent(myToken)}` : "";
+    ws = new WebSocket(`${proto}://${location.host}/ws${qs}`);
+
+    ws.addEventListener("open", () => {
+      updateConnBadge("open");
+      if (room && room.code) {
+        send({
+          type: "join_room",
+          code: room.code,
+          nickname: getNickname(),
+        });
+      }
+    });
+
+    ws.addEventListener("message", (ev) => {
+      let msg;
+      try {
+        msg = JSON.parse(ev.data);
+      } catch {
+        return;
+      }
+      handleServerMessage(msg);
+    });
+
+    ws.addEventListener("close", () => {
+      updateConnBadge("closed");
+      clearTimeout(reconnectTimer);
+      reconnectTimer = setTimeout(connectWS, 1800);
+    });
+
+    ws.addEventListener("error", () => {
+      updateConnBadge("closed");
+    });
+  }
+
+  function send(payload) {
+    if (!ws || ws.readyState !== WebSocket.OPEN) {
+      showToast("서버에 연결 중입니다. 잠시 후 다시 시도해주세요.", "error");
+      return false;
+    }
+    ws.send(JSON.stringify(payload));
+    return true;
+  }
+
+  function handleServerMessage(msg) {
+    switch (msg.type) {
+      case "welcome":
+        myClientId = msg.clientId;
+        if (msg.token) {
+          myToken = msg.token;
+          sessionStorage.setItem(TOKEN_KEY, myToken);
+        }
+        break;
+      case "room_state":
+        room = msg.room;
+        renderRoom();
+        break;
+      case "event":
+        handleGameEvent(msg.event);
+        break;
+      case "chat":
+        if (room) {
+          room.chat = room.chat || [];
+          room.chat.push(msg.message);
+          renderChat();
+        }
+        break;
+      case "reaction":
+        spawnReaction(msg.emoji, msg.fromName);
+        break;
+      case "error":
+        showToast(msg.message || "오류가 발생했습니다", "error");
+        break;
+      case "left_room":
+        room = null;
+        pendingZeroCat = null;
+        lastRollCount = -1;
+        lastTurnWasMine = false;
+        clearInterval(timerInterval);
+        setView("home");
+        break;
+    }
+  }
+
+  function handleGameEvent(ev) {
+    if (!ev) return;
+    if (ev.text) {
+      const bar = $("last-event-bar");
+      if (bar) bar.textContent = ev.text;
+    }
+    if (ev.kind === "yacht") {
+      window.SoundFX.yacht();
+      showToast(ev.text, "highlight");
+    } else if (ev.kind === "bonus") {
+      window.SoundFX.bonus();
+      showToast(ev.text, "highlight");
+    } else if (ev.kind === "roll") {
+      window.SoundFX.roll();
+      if (ev.highlight) showToast(ev.text, "highlight");
+    } else if (ev.kind === "score") {
+      window.SoundFX.score();
+      if (ev.highlight) showToast(ev.text, "highlight");
+    } else if (ev.kind === "finish") {
+      window.SoundFX.yacht();
+      showToast(ev.text, "highlight");
+    }
+  }
+
+  // ==================== CATALOG ====================
+  async function loadCatalog() {
+    try {
+      const res = await fetch("/api/games");
+      const data = await res.json();
+      catalog = data.games || [];
+    } catch {
+      catalog = [
+        {
+          id: "yacht",
+          name: "Yacht Dice",
+          subtitle: "요트 다이스",
+          minPlayers: 1,
+          maxPlayers: 8,
+          duration: "10~20분",
+        },
+      ];
+    }
+    renderCatalog();
+  }
+
+  function renderCatalog() {
+    const el = $("game-catalog");
+    const playable = catalog
+      .map(
+        (g) => `
+      <button type="button" class="game-tile ${g.id === selectedGameId ? "selected" : ""}" data-game-id="${escapeHTML(g.id)}">
+        <div class="game-tile-title">
+          <span>🎲 ${escapeHTML(g.subtitle)}</span>
+          <span class="badge badge-ready">${g.minPlayers}~${g.maxPlayers}인</span>
+        </div>
+        <div class="game-tile-meta">${escapeHTML(g.name)} · ${escapeHTML(g.duration)}</div>
+      </button>`
+      )
+      .join("");
+
+    const upcoming = `
+      <div class="game-tile coming-soon">
+        <div class="game-tile-title">
+          <span>➕ 다음 게임 예정</span>
+          <span class="badge badge-wait">준비 중</span>
+        </div>
+        <div class="game-tile-meta">오목 · 오델로 · 파티게임 확장 구조</div>
+      </div>`;
+
+    el.innerHTML = playable + upcoming;
+    el.querySelectorAll("[data-game-id]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        selectedGameId = btn.getAttribute("data-game-id");
+        renderCatalog();
+      });
+    });
+  }
+
+  function getNickname() {
+    const val = $("input-nickname").value.trim();
+    const nick = val || "플레이어";
+    localStorage.setItem(NICK_KEY, nick);
+    return nick;
+  }
+
+  // ==================== ROOM RENDERING ====================
+  function renderRoom() {
+    if (!room) {
+      setView("home");
+      return;
+    }
+    // Update URL query lightly so sharing/refreshing keeps room code.
+    const url = new URL(location.href);
+    if (url.searchParams.get("room") !== room.code) {
+      url.searchParams.set("room", room.code);
+      history.replaceState({}, "", url.toString());
+    }
+
+    if (room.status === "lobby") {
+      setView("lobby");
+      renderLobby();
+    } else {
+      setView("game");
+      renderGame();
+    }
+    renderChat();
+  }
+
+  function renderLobby() {
+    $("lobby-game-name").textContent = room.gameName || "요트 다이스";
+    $("lobby-room-code").textContent = room.code;
+    $("lobby-player-count").textContent = `${room.players.length} / ${room.maxPlayers}`;
+
+    const isHost = room.hostId === room.myId;
+    const myMem = room.players.find((p) => p.id === room.myId);
+
+    $("lobby-players").innerHTML = room.players
+      .map((p) => {
+        const cls = ["player-item"];
+        if (p.id === room.myId) cls.push("me");
+        if (!p.connected && !p.isBot) cls.push("offline");
+        const badges = [];
+        if (p.isHost) badges.push(`<span class="badge badge-host">방장</span>`);
+        if (p.isBot) badges.push(`<span class="badge badge-bot">AI 봇</span>`);
+        if (!p.connected && !p.isBot) badges.push(`<span class="badge badge-off">연결 끊김</span>`);
+        else if (p.ready || p.isHost || p.isBot) badges.push(`<span class="badge badge-ready">준비 완료</span>`);
+        else badges.push(`<span class="badge badge-wait">대기 중</span>`);
+
+        let actionBtn = "";
+        if (isHost && p.isBot) {
+          actionBtn = `<button class="btn btn-xs btn-ghost-dark" data-remove-bot="${escapeHTML(p.id)}" type="button">제거</button>`;
+        } else if (isHost && !p.isHost && p.id !== room.myId) {
+          actionBtn = `<button class="btn btn-xs btn-ghost-dark" data-kick="${escapeHTML(p.id)}" type="button">내보내기</button>`;
+        }
+
+        return `
+          <div class="${cls.join(" ")}">
+            <div>
+              <div class="player-name">${p.isBot ? "🤖" : "👤"} ${escapeHTML(p.name)}${p.id === room.myId ? " (나)" : ""}</div>
+              <div class="player-badges">${badges.join("")}</div>
+            </div>
+            ${actionBtn}
+          </div>`;
+      })
+      .join("");
+
+    $("lobby-players").querySelectorAll("[data-remove-bot]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        send({ type: "remove_bot", botId: btn.getAttribute("data-remove-bot") });
+      });
+    });
+    $("lobby-players").querySelectorAll("[data-kick]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        send({ type: "kick_player", playerId: btn.getAttribute("data-kick") });
+      });
+    });
+
+    const specWrap = $("lobby-spectators-wrap");
+    if (room.spectators && room.spectators.length > 0) {
+      specWrap.classList.remove("hidden");
+      $("lobby-spectators").innerHTML = room.spectators
+        .map((s) => `<span class="badge badge-wait">👀 ${escapeHTML(s.name)}</span>`)
+        .join("");
+    } else {
+      specWrap.classList.add("hidden");
+    }
+
+    $("host-controls").classList.toggle("hidden", !isHost);
+    $("guest-controls").classList.toggle("hidden", isHost || room.isSpectator);
+
+    if (isHost) {
+      $("lobby-max-players").value = String(room.maxPlayers);
+      $("lobby-turn-timer").value = String(room.turnTimer || 0);
+      $("lobby-show-tips").checked = !!room.showTips;
+      $("btn-add-bot").disabled = room.players.length >= room.maxPlayers;
+      $("btn-start-game").disabled = room.players.length < room.minPlayers;
+    } else if (myMem) {
+      const readyBtn = $("btn-toggle-ready");
+      readyBtn.textContent = myMem.ready ? "준비 취소" : "준비 완료";
+      readyBtn.className = myMem.ready ? "btn btn-secondary btn-lg btn-block" : "btn btn-primary btn-lg btn-block";
+    }
+  }
+
+  function renderChat() {
+    const html = (room?.chat || [])
+      .map((m) =>
+        m.system
+          ? `<div class="chat-msg system">${escapeHTML(m.text)}</div>`
+          : `<div class="chat-msg"><span class="chat-author">${escapeHTML(m.name)}</span>${escapeHTML(m.text)}</div>`
+      )
+      .join("");
+    ["lobby-chat-log", "game-chat-log"].forEach((id) => {
+      const el = $(id);
+      if (!el) return;
+      el.innerHTML = html;
+      el.scrollTop = el.scrollHeight;
+    });
+  }
+
+  // ==================== GAME RENDERING ====================
+  function renderGame() {
+    const g = room.game;
+    if (!g) return;
+
+    $("game-room-badge").textContent = `방 ${room.code}`;
+    $("game-round-badge").textContent = `R ${g.round} / ${g.totalRounds}`;
+    $("spectator-badge").classList.toggle("hidden", !room.isSpectator);
+
+    const curPlayer = g.players.find((p) => p.id === g.currentPlayerId);
+    const banner = $("turn-banner");
+    const bannerText = $("turn-banner-text");
+    if (g.phase === "finished") {
+      banner.className = "turn-banner";
+      bannerText.textContent = "🎊 게임 종료! 결과를 확인해보세요.";
+    } else if (g.isMyTurn) {
+      banner.className = "turn-banner my-turn";
+      bannerText.textContent = g.hasRolled
+        ? "⭐ 내 차례! 주사위를 고정해 다시 굴리거나 점수 칸을 선택하세요."
+        : "⭐ 내 차례! 주사위를 굴려주세요.";
+      if (!lastTurnWasMine) {
+        window.SoundFX.turn();
+      }
+    } else {
+      banner.className = "turn-banner";
+      bannerText.textContent = `${curPlayer ? curPlayer.name : "상대"}님의 차례입니다...`;
+      pendingZeroCat = null;
+    }
+    lastTurnWasMine = !!g.isMyTurn;
+
+    // Timer countdown.
+    updateTimerBadge();
+
+    // Detect fresh roll to trigger wobble animation.
+    const shouldAnimateRoll = g.hasRolled && g.rollCount !== lastRollCount;
+    lastRollCount = g.rollCount;
+
+    // Suggested hold indices from tip.
+    const suggestSet = new Set(
+      g.isMyTurn && g.tip && Array.isArray(g.tip.suggestHold) ? g.tip.suggestHold : []
+    );
+
+    // Dice tray.
+    const tray = $("dice-tray");
+    tray.innerHTML = g.dice
+      .map((val, i) => {
+        const empty = !g.hasRolled || val === 0;
+        const held = !!g.held[i];
+        const suggested = !empty && g.rollsLeft > 0 && suggestSet.has(i);
+        const canClick = g.isMyTurn && g.hasRolled && g.rollsLeft > 0;
+        const cls = ["die-btn"];
+        if (empty) cls.push("empty");
+        if (held) cls.push("held");
+        if (suggested) cls.push("suggested");
+        if (shouldAnimateRoll && !held && !empty) cls.push("rolling");
+        const tagClass = held ? "show-held" : suggested ? "show-suggest" : "";
+        const tagText = held ? "고정" : suggested ? "추천" : "";
+        return `
+          <div class="die-slot">
+            <button type="button" class="${cls.join(" ")}" data-die-idx="${i}" ${canClick ? "" : "disabled"} title="${canClick ? `주사위 ${i + 1} 고정/해제 (키보드 ${i + 1})` : ""}">
+              ${canClick ? `<span class="die-key">${i + 1}</span>` : ""}
+              ${empty ? "?" : renderDiePips(val)}
+            </button>
+            <span class="die-tag ${tagClass}">${tagText}</span>
+          </div>`;
+      })
+      .join("");
+
+    tray.querySelectorAll("[data-die-idx]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        if (!g.isMyTurn || !g.hasRolled || g.rollsLeft <= 0) return;
+        const idx = Number(btn.getAttribute("data-die-idx"));
+        window.SoundFX.hold(!g.held[idx]);
+        send({
+          type: "game_action",
+          action: { type: "toggle_hold", payload: { index: idx } },
+        });
+      });
+    });
+
+    // Hint below dice.
+    const hint = $("dice-hint");
+    if (g.phase === "finished") {
+      hint.textContent = "모든 라운드가 끝났습니다.";
+    } else if (!g.isMyTurn) {
+      hint.textContent = "상대가 주사위를 굴리고 점수를 고르는 중입니다.";
+    } else if (!g.hasRolled) {
+      hint.textContent = "주사위를 굴려 차례를 시작하세요 (Space)";
+    } else if (g.rollsLeft > 0) {
+      hint.textContent = "원하는 주사위를 클릭(1~5)해 고정 후 다시 굴리거나, 바로 점수 칸을 눌러 확정하세요.";
+    } else {
+      hint.textContent = "굴리기 기회를 모두 사용했습니다. 오른쪽 점수판에서 칸을 선택하세요!";
+    }
+
+    // Roll pips & button.
+    const pips = $("roll-pips");
+    let pipHTML = "";
+    for (let i = 0; i < 3; i++) {
+      pipHTML += `<span class="roll-dot ${i < g.rollsLeft ? "active" : ""}"></span>`;
+    }
+    pips.innerHTML = pipHTML;
+
+    const allHeld = g.hasRolled && g.held.every(Boolean);
+    const rollBtn = $("btn-roll");
+    rollBtn.disabled = !g.isMyTurn || g.phase === "finished" || g.rollsLeft <= 0 || allHeld;
+    rollBtn.textContent = !g.hasRolled
+      ? "🎲 주사위 굴리기"
+      : g.rollsLeft > 0
+      ? `🎲 다시 굴리기 (${g.rollsLeft})`
+      : "점수 칸 선택";
+
+    // Live Tip Card.
+    const tipCard = $("live-tip-card");
+    if (g.isMyTurn && g.tip && room.showTips) {
+      tipCard.classList.remove("hidden");
+      $("tip-badge").textContent = g.tip.badge || "팁";
+      $("tip-title").textContent = g.tip.title || "";
+      $("tip-detail").textContent = g.tip.detail || "";
+      $("tip-bonus-pace").textContent = g.tip.bonusPace || "";
+      const applyBtn = $("btn-apply-tip-hold");
+      const hasSuggest = Array.isArray(g.tip.suggestHold) && g.tip.suggestHold.length > 0 && g.rollsLeft > 0;
+      applyBtn.classList.toggle("hidden", !hasSuggest);
+      applyBtn.onclick = () => {
+        const holds = [false, false, false, false, false];
+        g.tip.suggestHold.forEach((idx) => {
+          if (idx >= 0 && idx < 5) holds[idx] = true;
+        });
+        window.SoundFX.hold(true);
+        send({
+          type: "game_action",
+          action: { type: "set_holds", payload: { held: holds } },
+        });
+      };
+    } else {
+      tipCard.classList.add("hidden");
+    }
+
+    renderScoreboard(g);
+
+    // Zero confirm banner.
+    const zeroBanner = $("pending-zero-banner");
+    if (pendingZeroCat && g.isMyTurn && g.potentialScores && g.potentialScores[pendingZeroCat] === 0) {
+      const meta = g.categories.find((c) => c.id === pendingZeroCat);
+      zeroBanner.classList.remove("hidden");
+      $("pending-zero-text").textContent = `${meta ? meta.label : pendingZeroCat} 칸에 0점으로 기록하려면 한 번 더 클릭하세요.`;
+    } else {
+      pendingZeroCat = null;
+      zeroBanner.classList.add("hidden");
+    }
+
+    // Result modal.
+    if (g.phase === "finished") {
+      renderResultModal(g);
+    } else {
+      $("modal-result").classList.add("hidden");
+    }
+  }
+
+  function renderScoreboard(g) {
+    const upper = g.categories.filter((c) => c.section === "upper");
+    const lower = g.categories.filter((c) => c.section === "lower");
+    const bestCat = g.isMyTurn && g.tip && room.showTips ? g.tip.bestCategory : "";
+
+    const headerCols = g.players
+      .map((p) => {
+        const active = g.phase === "playing" && p.id === g.currentPlayerId;
+        const me = p.id === room.myId;
+        return `<th class="${active ? "active-col" : ""}">${p.isBot ? "🤖 " : ""}${escapeHTML(p.name)}${me ? " (나)" : ""}</th>`;
+      })
+      .join("");
+
+    function renderCatRow(cat) {
+      const cells = g.players
+        .map((p) => {
+          const isActiveCol = g.phase === "playing" && p.id === g.currentPlayerId;
+          const val = p.scores[cat.id];
+          const isLast = g.lastScore && g.lastScore.playerId === p.id && g.lastScore.category === cat.id;
+
+          if (val !== null && val !== undefined) {
+            return `<td class="score-cell filled ${val === 0 ? "zero" : ""} ${isActiveCol ? "active-col" : ""} ${isLast ? "last-scored" : ""}">${val}</td>`;
+          }
+
+          if (isActiveCol && g.isMyTurn && g.hasRolled && g.potentialScores && cat.id in g.potentialScores) {
+            const pot = g.potentialScores[cat.id];
+            const isRec = cat.id === bestCat;
+            const isConfirming = pendingZeroCat === cat.id && pot === 0;
+            const cls = ["score-pick-btn"];
+            if (pot === 0) cls.push("zero");
+            if (isRec) cls.push("recommended");
+            if (isConfirming) cls.push("confirming");
+            return `<td class="score-cell active-col">
+              <button type="button" class="${cls.join(" ")}" data-score-cat="${escapeHTML(cat.id)}" data-score-val="${pot}" title="${escapeHTML(cat.rule)}">
+                ${isConfirming ? "0점 확정" : pot}
+                ${isRec && !isConfirming ? `<span class="rec-dot">추천</span>` : ""}
+              </button>
+            </td>`;
+          }
+
+          return `<td class="score-cell ${isActiveCol ? "active-col" : ""}"><span class="muted">-</span></td>`;
+        })
+        .join("");
+
+      return `
+        <tr>
+          <td class="cat-col" title="${escapeHTML(cat.rule)}">
+            <span class="cat-name">${escapeHTML(cat.label)}</span>
+            <span class="cat-rule">${escapeHTML(cat.rule)}</span>
+          </td>
+          ${cells}
+        </tr>`;
+    }
+
+    const upperSubCells = g.players
+      .map((p) => {
+        const pct = Math.min(100, Math.round((p.upperSubtotal / g.upperBonusTarget) * 100));
+        return `<td>
+          ${p.upperSubtotal} / ${g.upperBonusTarget}
+          <div class="bonus-bar-wrap"><div class="bonus-bar-fill" style="width:${pct}%"></div></div>
+        </td>`;
+      })
+      .join("");
+
+    const bonusCells = g.players
+      .map((p) => `<td>${p.upperBonus > 0 ? `🎁 +${p.upperBonus}` : "0"}</td>`)
+      .join("");
+
+    const totalCells = g.players.map((p) => `<td>${p.total}</td>`).join("");
+
+    const html = `
+      <table class="score-table">
+        <thead>
+          <tr>
+            <th class="cat-col">족보</th>
+            ${headerCols}
+          </tr>
+        </thead>
+        <tbody>
+          ${upper.map(renderCatRow).join("")}
+          <tr class="summary-row">
+            <td class="cat-col">상단 합계</td>
+            ${upperSubCells}
+          </tr>
+          <tr class="summary-row">
+            <td class="cat-col">상단 보너스 (+${g.upperBonusPoints})</td>
+            ${bonusCells}
+          </tr>
+          ${lower.map(renderCatRow).join("")}
+          <tr class="total-row">
+            <td class="cat-col">총점</td>
+            ${totalCells}
+          </tr>
+        </tbody>
+      </table>`;
+
+    const wrap = $("scoreboard-wrap");
+    wrap.innerHTML = html;
+
+    wrap.querySelectorAll("[data-score-cat]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const cat = btn.getAttribute("data-score-cat");
+        const val = Number(btn.getAttribute("data-score-val"));
+        if (val === 0 && pendingZeroCat !== cat) {
+          pendingZeroCat = cat;
+          renderGame();
+          return;
+        }
+        pendingZeroCat = null;
+        send({
+          type: "game_action",
+          action: { type: "score", payload: { category: cat } },
+        });
+      });
+    });
+  }
+
+  function renderResultModal(g) {
+    const standings = g.standings || [];
+    const winner = standings[0];
+    $("result-title").textContent = winner ? `🏆 ${winner.name}님 승리!` : "게임 종료!";
+    $("result-subtitle").textContent = winner ? `최고 점수 ${winner.score}점` : "";
+
+    $("result-standings").innerHTML = standings
+      .map((s) => {
+        const medal = s.rank === 1 ? "🥇" : s.rank === 2 ? "🥈" : s.rank === 3 ? "🥉" : `${s.rank}위`;
+        return `
+          <div class="standing-row ${s.rank === 1 ? "rank-1" : ""}">
+            <span class="standing-rank">${medal}</span>
+            <span class="standing-name">${escapeHTML(s.name)}${s.playerId === room.myId ? " (나)" : ""}</span>
+            <span class="standing-score">${s.score}점</span>
+          </div>`;
+      })
+      .join("");
+
+    const isHost = room.hostId === room.myId;
+    $("btn-rematch").classList.toggle("hidden", !isHost);
+    $("result-guest-note").classList.toggle("hidden", isHost);
+    $("modal-result").classList.remove("hidden");
+  }
+
+  function updateTimerBadge() {
+    clearInterval(timerInterval);
+    const badge = $("game-timer-badge");
+    if (!room || room.status !== "playing" || !room.turnDeadline) {
+      badge.classList.add("hidden");
+      return;
+    }
+    const tick = () => {
+      const left = Math.max(0, Math.ceil((room.turnDeadline - Date.now()) / 1000));
+      badge.textContent = `⏱ ${left}초`;
+      badge.classList.remove("hidden");
+      if (left <= 0) clearInterval(timerInterval);
+    };
+    tick();
+    timerInterval = setInterval(tick, 500);
+  }
+
+  function copyInviteLink() {
+    if (!room) return;
+    const link = `${location.origin}/?room=${room.code}`;
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard
+        .writeText(link)
+        .then(() => showToast(`초대 링크를 복사했습니다! (${room.code})`))
+        .catch(() => showToast(`방 코드: ${room.code}`));
+    } else {
+      showToast(`방 코드: ${room.code}`);
+    }
+  }
+
+  // ==================== WIRE EVENTS ====================
+  document.addEventListener("DOMContentLoaded", () => {
+    // Showcase dice pips.
+    document.querySelectorAll("[data-showcase-face]").forEach((el) => {
+      const face = Number(el.getAttribute("data-showcase-face"));
+      el.innerHTML = renderDiePips(face);
+    });
+
+    // Restore nickname & sound state.
+    const savedNick = localStorage.getItem(NICK_KEY);
+    if (savedNick) $("input-nickname").value = savedNick;
+    $("btn-toggle-sound").textContent = window.SoundFX.isEnabled() ? "🔊 소리" : "🔇 음소거";
+
+    // Pre-fill room code from URL invite link (?room=XXXX).
+    const params = new URLSearchParams(location.search);
+    const urlRoom = params.get("room");
+    if (urlRoom) {
+      $("input-room-code").value = urlRoom.toUpperCase().slice(0, 4);
+    }
+
+    // Home actions.
+    $("btn-brand").addEventListener("click", () => {
+      if (room && confirm("현재 방에서 나가시겠어요?")) {
+        send({ type: "leave_room" });
+      }
+    });
+    $("btn-create-room").addEventListener("click", () => {
+      send({
+        type: "create_room",
+        nickname: getNickname(),
+        gameId: selectedGameId,
+        maxPlayers: Number($("select-max-players").value),
+        showTips: $("check-show-tips").checked,
+        turnTimer: Number($("select-turn-timer").value),
+      });
+    });
+    $("btn-join-room").addEventListener("click", () => {
+      const code = $("input-room-code").value.trim().toUpperCase();
+      if (!code) {
+        showToast("4자리 방 코드를 입력해주세요.", "error");
+        return;
+      }
+      send({
+        type: "join_room",
+        code,
+        nickname: getNickname(),
+      });
+    });
+    $("input-room-code").addEventListener("keydown", (e) => {
+      if (e.key === "Enter") $("btn-join-room").click();
+    });
+
+    // Topbar modals & controls.
+    $("btn-open-rules").addEventListener("click", () => $("modal-rules").classList.remove("hidden"));
+    $("btn-hero-rules").addEventListener("click", () => $("modal-rules").classList.remove("hidden"));
+    $("btn-open-tutorial").addEventListener("click", () => window.Tutorial.open());
+    $("btn-hero-tutorial").addEventListener("click", () => window.Tutorial.open());
+    $("btn-toggle-sound").addEventListener("click", () => {
+      const on = window.SoundFX.toggle();
+      $("btn-toggle-sound").textContent = on ? "🔊 소리" : "🔇 음소거";
+    });
+    $("btn-leave-room").addEventListener("click", () => {
+      send({ type: "leave_room" });
+    });
+
+    // Close modals.
+    document.querySelectorAll("[data-close-modal]").forEach((el) => {
+      el.addEventListener("click", () => {
+        $(el.getAttribute("data-close-modal")).classList.add("hidden");
+      });
+    });
+
+    // Rules tabs.
+    document.querySelectorAll(".tab-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const tab = btn.getAttribute("data-tab");
+        document.querySelectorAll(".tab-btn").forEach((b) => b.classList.toggle("active", b === btn));
+        document.querySelectorAll(".tab-pane").forEach((p) => p.classList.toggle("active", p.id === `tab-${tab}`));
+      });
+    });
+
+    // Lobby controls.
+    $("btn-copy-invite").addEventListener("click", copyInviteLink);
+    $("btn-copy-invite-game").addEventListener("click", copyInviteLink);
+    $("btn-toggle-ready").addEventListener("click", () => send({ type: "toggle_ready" }));
+    $("btn-add-bot").addEventListener("click", () => send({ type: "add_bot" }));
+    $("btn-start-game").addEventListener("click", () => send({ type: "start_game" }));
+    $("lobby-max-players").addEventListener("change", () =>
+      send({ type: "update_settings", maxPlayers: Number($("lobby-max-players").value) })
+    );
+    $("lobby-turn-timer").addEventListener("change", () =>
+      send({ type: "update_settings", turnTimer: Number($("lobby-turn-timer").value) })
+    );
+    $("lobby-show-tips").addEventListener("change", () =>
+      send({ type: "update_settings", showTips: $("lobby-show-tips").checked })
+    );
+
+    // Game controls.
+    $("btn-roll").addEventListener("click", () => {
+      send({ type: "game_action", action: { type: "roll" } });
+    });
+    $("btn-cancel-zero").addEventListener("click", () => {
+      pendingZeroCat = null;
+      renderGame();
+    });
+    $("btn-rematch").addEventListener("click", () => send({ type: "rematch" }));
+    $("btn-result-home").addEventListener("click", () => send({ type: "leave_room" }));
+
+    // Chat forms.
+    ["lobby", "game"].forEach((prefix) => {
+      $(`${prefix}-chat-form`).addEventListener("submit", (e) => {
+        e.preventDefault();
+        const input = $(`${prefix}-chat-input`);
+        const text = input.value.trim();
+        if (!text) return;
+        send({ type: "chat", text });
+        input.value = "";
+      });
+    });
+
+    // Quick reactions.
+    document.querySelectorAll(".react-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        send({ type: "reaction", emoji: btn.getAttribute("data-emoji") });
+      });
+    });
+
+    // Keyboard shortcuts (Space = roll, 1-5 = hold dice).
+    document.addEventListener("keydown", (e) => {
+      if (!room || room.status !== "playing" || !room.game || !room.game.isMyTurn) return;
+      const tag = (e.target && e.target.tagName) || "";
+      if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") return;
+      if (!$("modal-tutorial").classList.contains("hidden") || !$("modal-rules").classList.contains("hidden")) return;
+
+      if (e.code === "Space") {
+        e.preventDefault();
+        if (!$("btn-roll").disabled) $("btn-roll").click();
+      } else if (e.key >= "1" && e.key <= "5") {
+        const idx = Number(e.key) - 1;
+        if (room.game.hasRolled && room.game.rollsLeft > 0) {
+          window.SoundFX.hold(!room.game.held[idx]);
+          send({
+            type: "game_action",
+            action: { type: "toggle_hold", payload: { index: idx } },
+          });
+        }
+      }
+    });
+
+    loadCatalog();
+    connectWS();
+  });
+})();

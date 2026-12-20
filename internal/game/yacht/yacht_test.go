@@ -1,0 +1,184 @@
+package yacht
+
+import (
+	"encoding/json"
+	"testing"
+
+	"webboardgames/internal/game"
+)
+
+func TestScoreCategory(t *testing.T) {
+	tests := []struct {
+		name string
+		dice [5]int
+		cat  Category
+		want int
+	}{
+		{"aces", [5]int{1, 1, 2, 3, 1}, CatAces, 3},
+		{"sixes", [5]int{6, 6, 6, 2, 1}, CatSixes, 18},
+		{"choice", [5]int{1, 2, 3, 4, 5}, CatChoice, 15},
+		{"4 of a kind valid", [5]int{4, 4, 4, 4, 2}, CatFourOfAKind, 18},
+		{"4 of a kind with 5 same", [5]int{6, 6, 6, 6, 6}, CatFourOfAKind, 30},
+		{"4 of a kind invalid", [5]int{4, 4, 4, 2, 1}, CatFourOfAKind, 0},
+		{"full house valid", [5]int{3, 3, 3, 5, 5}, CatFullHouse, 19},
+		{"full house rejects 5 same", [5]int{5, 5, 5, 5, 5}, CatFullHouse, 0},
+		{"small straight 1234", [5]int{1, 2, 3, 4, 6}, CatSmallStr, 15},
+		{"small straight dupes", [5]int{2, 3, 3, 4, 5}, CatSmallStr, 15},
+		{"small straight invalid", [5]int{1, 2, 4, 5, 6}, CatSmallStr, 0},
+		{"large straight 23456", [5]int{6, 2, 4, 5, 3}, CatLargeStr, 30},
+		{"large straight invalid", [5]int{1, 2, 3, 4, 4}, CatLargeStr, 0},
+		{"yacht valid", [5]int{2, 2, 2, 2, 2}, CatYacht, 50},
+		{"yacht invalid", [5]int{2, 2, 2, 2, 3}, CatYacht, 0},
+	}
+
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			if got := ScoreCategory(tc.dice, tc.cat); got != tc.want {
+				t.Fatalf("ScoreCategory(%v, %s) = %d, want %d", tc.dice, tc.cat, got, tc.want)
+			}
+		})
+	}
+}
+
+func TestUpperBonusBoundary(t *testing.T) {
+	g, err := New([]game.PlayerInfo{{ID: "p1", Name: "Tester", Seat: 0}}, game.Config{ShowTips: true})
+	if err != nil {
+		t.Fatal(err)
+	}
+	seq := []int{
+		1, 1, 1, 2, 3, // Aces = 3
+		2, 2, 2, 4, 5, // Deuces = 6 (sum 9)
+		3, 3, 3, 1, 2, // Threes = 9 (sum 18)
+		4, 4, 4, 1, 2, // Fours = 12 (sum 30)
+		5, 5, 5, 1, 2, // Fives = 15 (sum 45)
+		6, 6, 6, 1, 2, // Sixes = 18 (sum 63 -> +35!)
+	}
+	pos := 0
+	g.rollDieFn = func() int {
+		v := seq[pos]
+		pos++
+		return v
+	}
+
+	cats := []Category{CatAces, CatDeuces, CatThrees, CatFours, CatFives, CatSixes}
+	for i, cat := range cats {
+		if _, err := g.ApplyAction("p1", game.Action{Type: "roll"}); err != nil {
+			t.Fatalf("roll %d: %v", i, err)
+		}
+		payload, _ := json.Marshal(map[string]any{"category": cat})
+		if _, err := g.ApplyAction("p1", game.Action{Type: "score", Payload: payload}); err != nil {
+			t.Fatalf("score %s: %v", cat, err)
+		}
+		if i < 5 && g.players[0].UpperBonus != 0 {
+			t.Fatalf("bonus triggered too early at %s", cat)
+		}
+	}
+
+	if g.players[0].UpperSubtotal != 63 {
+		t.Fatalf("UpperSubtotal = %d, want 63", g.players[0].UpperSubtotal)
+	}
+	if g.players[0].UpperBonus != 35 {
+		t.Fatalf("UpperBonus = %d, want 35", g.players[0].UpperBonus)
+	}
+	if g.players[0].Total != 98 {
+		t.Fatalf("Total = %d, want 98", g.players[0].Total)
+	}
+}
+
+func TestHoldAndRollLimits(t *testing.T) {
+	g, _ := New([]game.PlayerInfo{
+		{ID: "p1", Name: "Alice", Seat: 0},
+		{ID: "p2", Name: "Bob", Seat: 1},
+	}, game.Config{ShowTips: true})
+
+	val := 1
+	g.rollDieFn = func() int {
+		v := val
+		val = (val % 6) + 1
+		return v
+	}
+
+	// Cannot score before rolling.
+	if _, err := g.ApplyAction("p1", scoreAction(CatChoice)); err == nil {
+		t.Fatal("expected error scoring before roll")
+	}
+	// Wrong player cannot roll.
+	if _, err := g.ApplyAction("p2", game.Action{Type: "roll"}); err == nil {
+		t.Fatal("expected error for wrong turn player")
+	}
+
+	if _, err := g.ApplyAction("p1", game.Action{Type: "roll"}); err != nil {
+		t.Fatal(err)
+	}
+	firstDice := g.dice
+
+	// Hold die 0.
+	p, _ := json.Marshal(map[string]int{"index": 0})
+	if _, err := g.ApplyAction("p1", game.Action{Type: "toggle_hold", Payload: p}); err != nil {
+		t.Fatal(err)
+	}
+	if !g.held[0] {
+		t.Fatal("expected die 0 to be held")
+	}
+
+	// Second roll keeps die 0.
+	if _, err := g.ApplyAction("p1", game.Action{Type: "roll"}); err != nil {
+		t.Fatal(err)
+	}
+	if g.dice[0] != firstDice[0] {
+		t.Fatalf("held die changed from %d to %d", firstDice[0], g.dice[0])
+	}
+
+	// Third roll.
+	if _, err := g.ApplyAction("p1", game.Action{Type: "roll"}); err != nil {
+		t.Fatal(err)
+	}
+	// Fourth roll must fail.
+	if _, err := g.ApplyAction("p1", game.Action{Type: "roll"}); err == nil {
+		t.Fatal("expected error on 4th roll")
+	}
+}
+
+func TestFullGameWithBotsAndTips(t *testing.T) {
+	g, err := New([]game.PlayerInfo{
+		{ID: "b1", Name: "Bot 1", IsBot: true, Seat: 0},
+		{ID: "b2", Name: "Bot 2", IsBot: true, Seat: 1},
+		{ID: "b3", Name: "Bot 3", IsBot: true, Seat: 2},
+	}, game.Config{ShowTips: true})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	steps := 0
+	for !g.IsFinished() {
+		steps++
+		if steps > 500 {
+			t.Fatal("bot game did not finish in 500 steps")
+		}
+		cur := g.CurrentTurnPlayerID()
+		act, ok := g.BotAction(cur)
+		if !ok {
+			t.Fatalf("bot %s returned no action", cur)
+		}
+		if _, err := g.ApplyAction(cur, act); err != nil {
+			t.Fatalf("bot %s invalid action %s: %v", cur, act.Type, err)
+		}
+		// Ensure tip generation never panics during active turns.
+		if !g.IsFinished() {
+			_ = g.Snapshot(g.CurrentTurnPlayerID(), true)
+		}
+	}
+
+	standings := g.Standings()
+	if len(standings) != 3 {
+		t.Fatalf("standings len = %d, want 3", len(standings))
+	}
+	if standings[0].Rank != 1 {
+		t.Fatalf("winner rank = %d, want 1", standings[0].Rank)
+	}
+	for _, p := range g.players {
+		if p.FilledCount != 12 {
+			t.Fatalf("player %s filled %d slots, want 12", p.Name, p.FilledCount)
+		}
+	}
+}

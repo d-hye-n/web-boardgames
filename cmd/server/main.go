@@ -1,0 +1,163 @@
+package main
+
+import (
+	"embed"
+	"encoding/json"
+	"flag"
+	"io/fs"
+	"log"
+	"net/http"
+	"os"
+	"os/signal"
+	"strings"
+	"syscall"
+	"time"
+
+	"github.com/gorilla/websocket"
+
+	"webboardgames/internal/game"
+	_ "webboardgames/internal/game/yacht"
+	"webboardgames/internal/room"
+)
+
+//go:embed all:web
+var embeddedWeb embed.FS
+
+var upgrader = websocket.Upgrader{
+	ReadBufferSize:  4096,
+	WriteBufferSize: 4096,
+	CheckOrigin: func(r *http.Request) bool {
+		origin := r.Header.Get("Origin")
+		if origin == "" {
+			return true
+		}
+		// Match host header for same-origin protection while working over IP/port.
+		return strings.Contains(origin, r.Host) ||
+			strings.HasPrefix(origin, "http://localhost") ||
+			strings.HasPrefix(origin, "http://127.0.0.1")
+	},
+}
+
+type wsConn struct {
+	conn *websocket.Conn
+}
+
+func (w *wsConn) SendJSON(v any) error {
+	_ = w.conn.SetWriteDeadline(time.Now().Add(10 * time.Second))
+	return w.conn.WriteJSON(v)
+}
+
+func (w *wsConn) Close() error {
+	return w.conn.Close()
+}
+
+func main() {
+	defaultAddr := os.Getenv("ADDR")
+	if defaultAddr == "" {
+		defaultAddr = ":8080"
+	}
+	addr := flag.String("addr", defaultAddr, "HTTP listen address")
+	flag.Parse()
+
+	mgr := room.NewManager()
+	defer mgr.Close()
+
+	mux := http.NewServeMux()
+
+	mux.HandleFunc("/healthz", func(w http.ResponseWriter, _ *http.Request) {
+		w.Header().Set("Content-Type", "application/json")
+		_ = json.NewEncoder(w).Encode(map[string]any{"ok": true})
+	})
+
+	mux.HandleFunc("/api/games", func(w http.ResponseWriter, _ *http.Request) {
+		w.Header().Set("Content-Type", "application/json; charset=utf-8")
+		_ = json.NewEncoder(w).Encode(map[string]any{
+			"games": game.List(),
+		})
+	})
+
+	mux.HandleFunc("/ws", func(w http.ResponseWriter, r *http.Request) {
+		conn, err := upgrader.Upgrade(w, r, nil)
+		if err != nil {
+			return
+		}
+		defer conn.Close()
+
+		conn.SetReadLimit(16 * 1024)
+		_ = conn.SetReadDeadline(time.Now().Add(90 * time.Second))
+		conn.SetPongHandler(func(string) error {
+			return conn.SetReadDeadline(time.Now().Add(90 * time.Second))
+		})
+
+		token := r.URL.Query().Get("token")
+		client := mgr.NewClient(&wsConn{conn: conn}, token)
+		defer mgr.Disconnect(client)
+
+		done := make(chan struct{})
+		defer close(done)
+		go func() {
+			ticker := time.NewTicker(30 * time.Second)
+			defer ticker.Stop()
+			for {
+				select {
+				case <-ticker.C:
+					_ = conn.WriteControl(websocket.PingMessage, []byte{}, time.Now().Add(5*time.Second))
+				case <-done:
+					return
+				}
+			}
+		}()
+
+		for {
+			_, raw, err := conn.ReadMessage()
+			if err != nil {
+				return
+			}
+			_ = conn.SetReadDeadline(time.Now().Add(90 * time.Second))
+
+			var msg room.IncomingMessage
+			if err := json.Unmarshal(raw, &msg); err != nil {
+				_ = conn.WriteJSON(map[string]any{
+					"type":    "error",
+					"message": "잘못된 메시지 형식입니다",
+				})
+				continue
+			}
+			mgr.HandleMessage(client, msg)
+		}
+	})
+
+	webFS, err := fs.Sub(embeddedWeb, "web")
+	if err != nil {
+		log.Fatalf("embed web fs: %v", err)
+	}
+	fileServer := http.FileServer(http.FS(webFS))
+	mux.Handle("/", fileServer)
+
+	srv := &http.Server{
+		Addr:              *addr,
+		Handler:           mux,
+		ReadHeaderTimeout: 10 * time.Second,
+	}
+
+	stop := make(chan os.Signal, 1)
+	signal.Notify(stop, os.Interrupt, syscall.SIGTERM)
+
+	go func() {
+		log.Printf("🎲 Boardgame Hub listening on http://localhost%s (addr=%s)", formatLocalAddr(*addr), *addr)
+		if err := srv.ListenAndServe(); err != nil && err != http.ErrServerClosed {
+			log.Fatalf("server error: %v", err)
+		}
+	}()
+
+	<-stop
+	log.Println("shutting down...")
+	_ = srv.Close()
+}
+
+func formatLocalAddr(addr string) string {
+	if strings.HasPrefix(addr, ":") {
+		return addr
+	}
+	return ""
+}
