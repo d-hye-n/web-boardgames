@@ -58,7 +58,7 @@ var AllCategories = []CategoryMeta{
 	{ID: CatSixes, Label: "Sixes (6)", Short: "6", Section: "upper", Rule: "6의 눈 합계", Max: 30},
 	{ID: CatChoice, Label: "Choice", Short: "CH", Section: "lower", Rule: "주사위 5개 눈의 총합", Max: 30},
 	{ID: CatFourOfAKind, Label: "4 of a Kind", Short: "4K", Section: "lower", Rule: "같은 눈 4개 이상이면 5개 총합", Max: 30},
-	{ID: CatFullHouse, Label: "Full House", Short: "FH", Section: "lower", Rule: "같은 눈 3개 + 다른 눈 2개이면 총합 (5개 동일 제외)", Max: 28},
+	{ID: CatFullHouse, Label: "Full House", Short: "FH", Section: "lower", Rule: "같은 눈 3개 + 2개로 묶이면 5개 총합 (5개 동일 포함, 최대 30점)", Max: 30},
 	{ID: CatSmallStr, Label: "S. Straight", Short: "SS", Section: "lower", Rule: "연속된 눈 4개 이상 (15점 고정)", Max: 15},
 	{ID: CatLargeStr, Label: "L. Straight", Short: "LS", Section: "lower", Rule: "연속된 눈 5개 (30점 고정)", Max: 30},
 	{ID: CatYacht, Label: "Yacht", Short: "YT", Section: "lower", Rule: "주사위 5개가 모두 같은 눈 (50점 고정)", Max: 50},
@@ -268,8 +268,11 @@ func ScoreCategory(dice [NumDice]int, cat Category) int {
 		}
 		return 0
 	case CatFullHouse:
-		has3, has2 := false, false
+		has3, has2, has5 := false, false, false
 		for f := 1; f <= 6; f++ {
+			if counts[f] == 5 {
+				has5 = true
+			}
 			if counts[f] == 3 {
 				has3 = true
 			}
@@ -277,7 +280,7 @@ func ScoreCategory(dice [NumDice]int, cat Category) int {
 				has2 = true
 			}
 		}
-		if has3 && has2 {
+		if (has3 && has2) || has5 {
 			return sum
 		}
 		return 0
