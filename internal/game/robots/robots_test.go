@@ -285,7 +285,7 @@ func TestMultiplayerRound(t *testing.T) {
 	if _, err := g.ApplyAction("p0", game.Action{Type: "submit"}); err == nil {
 		t.Fatal("resubmitting the same count is refused")
 	}
-	if key, _ := g.PhaseTimerSpec(); key != "count:1" {
+	if key, _ := g.PhaseTimerSpec(); key != "count:1:0" {
 		t.Fatalf("timer key %s", key)
 	}
 	c.t = c.t.Add(61 * time.Second)
@@ -520,5 +520,107 @@ func TestNoTrivialRounds(t *testing.T) {
 	}
 	if rounds < 500 {
 		t.Fatalf("only %d rounds", rounds)
+	}
+}
+
+func classicGame(t *testing.T, n int) (*Game, *clock, []Move) {
+	t.Helper()
+	opts := DefaultOptions()
+	opts.Classic = true
+	g, c, line := firstSolvable(t, n, opts)
+	return g, c, line
+}
+
+func refused(t *testing.T, g *Game, seat int, typ string, payload any, why string) {
+	t.Helper()
+	b, _ := json.Marshal(payload)
+	if _, err := g.ApplyAction(g.players[seat].ID, game.Action{Type: typ, Payload: b}); err == nil {
+		t.Fatal(why)
+	}
+}
+
+func TestClassicDeclareThenDemonstrate(t *testing.T) {
+	g, c, line := classicGame(t, 3)
+	m := movePayload{Robot: line[0].Robot, Dir: line[0].Dir}
+	refused(t, g, 0, "move", m, "no moving before the demonstration")
+	refused(t, g, 0, "submit", nil, "no submitting in classic")
+	if snap := g.Snapshot("p0", false).(Snapshot); snap.MyPos != nil || !snap.Classic {
+		t.Fatal("classic sends no private copy")
+	}
+	do(t, g, 1, "bid", bidPayload{Count: len(line) + 2})
+	if g.phase != PhaseCount {
+		t.Fatal("the first declaration starts the countdown")
+	}
+	refused(t, g, 1, "bid", bidPayload{Count: len(line) + 2}, "a new declaration must be lower")
+	do(t, g, 0, "bid", bidPayload{Count: len(line)})
+	c.t = c.t.Add(61 * time.Second)
+	g.OnPhaseTimeout()
+	if g.phase != PhaseVerify || g.verifier() != 0 {
+		t.Fatalf("lowest declaration demonstrates first: phase %s verifier %d", g.phase, g.verifier())
+	}
+	if ids := g.ActivePlayerIDs(); len(ids) != 1 || ids[0] != "p0" {
+		t.Fatalf("only the demonstrator acts: %v", ids)
+	}
+	refused(t, g, 1, "move", m, "only the demonstrator moves")
+	refused(t, g, 0, "undo", nil, "no undo in the demonstration")
+	play(t, g, 0, line[:1])
+	if snap := g.Snapshot("watcher", false).(Snapshot); len(snap.VerifyMoves) != 1 || snap.VerifyBid != len(line) || snap.Verifier != 0 {
+		t.Fatalf("everyone sees the demonstration: %+v", snap.VerifyMoves)
+	}
+	play(t, g, 0, line[1:])
+	if g.phase != PhaseReveal || g.reveal.Winner != 0 || len(g.players[0].Chips) != 1 || !g.reached(g.robots) {
+		t.Fatalf("a successful demonstration wins and the robots stay: %+v", g.reveal)
+	}
+}
+
+func TestClassicFailedDemonstrationIsVoid(t *testing.T) {
+	g, c, line := classicGame(t, 2)
+	do(t, g, 0, "bid", bidPayload{Count: 1}) // impossible: openings need 3+
+	do(t, g, 1, "bid", bidPayload{Count: len(line)})
+	c.t = c.t.Add(61 * time.Second)
+	g.OnPhaseTimeout()
+	if g.verifier() != 0 {
+		t.Fatal("the 1-move declaration goes first")
+	}
+	// One slide that does not reach the target uses up the declaration.
+	start := append([]int(nil), g.robots...)
+	moved := false
+	for r := 0; r < len(start) && !moved; r++ {
+		for d := 0; d < 4 && !moved; d++ {
+			pos := append([]int(nil), start...)
+			if _, ok := g.apply(pos, Move{Robot: r, Dir: d}); ok && !g.reached(pos) {
+				do(t, g, 0, "move", movePayload{Robot: r, Dir: d})
+				moved = true
+			}
+		}
+	}
+	if g.verifier() != 1 || g.players[0].Best != 0 || fmt.Sprint(g.vPos) != fmt.Sprint(start) {
+		t.Fatalf("failed: next declarer from the round start (verifier %d)", g.verifier())
+	}
+	c.t = c.t.Add(61 * time.Second)
+	if key, _ := g.PhaseTimerSpec(); key != "verify:1:1" {
+		t.Fatalf("timer key %s", key)
+	}
+	g.OnPhaseTimeout()
+	if g.phase != PhaseReveal || !g.reveal.Void || fmt.Sprint(g.robots) != fmt.Sprint(start) {
+		t.Fatalf("all failed: void round, robots back: %+v", g.reveal)
+	}
+}
+
+func TestClassicGiveUpAndSolo(t *testing.T) {
+	g, _, line := classicGame(t, 1)
+	do(t, g, 0, "bid", bidPayload{Count: len(line)})
+	if g.phase != PhaseVerify || g.verifier() != 0 || !g.deadline.IsZero() {
+		t.Fatal("solo goes straight to an untimed demonstration")
+	}
+	play(t, g, 0, line)
+	if g.phase != PhaseReveal || g.reveal.Points != 3 {
+		t.Fatalf("solo classic scores against par: %+v", g.reveal)
+	}
+	g2, _, line2 := classicGame(t, 1)
+	do(t, g2, 0, "bid", bidPayload{Count: len(line2)})
+	do(t, g2, 0, "ready", nil) // give up the demonstration
+	if g2.phase != PhaseReveal || !g2.reveal.GaveUp || g2.reveal.Points != 0 {
+		t.Fatalf("a given-up demonstration shows the answer: %+v", g2.reveal)
 	}
 }

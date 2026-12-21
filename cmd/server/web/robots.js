@@ -22,13 +22,17 @@
   let anim = null;
   let lastRoom = null;
   let keysBound = false;
+  let bidN = 8; // classic: the count on the declare stepper
+  let bidRound = -1;
 
   const cellXY = (c) => [c % SIZE, Math.floor(c / SIZE)];
   // One chip for the goal: the colored shape is the target cell and, by the
   // rules, also the robot that has to reach it, so nothing else is said.
+  // The wildcard target is a rainbow disc (an emoji cannot be tinted).
+  const sym = (t) => (t.color < 0 ? '<i class="rb-wild"></i>' : SHAPES[t.symbol]);
   const targetChip = (t) =>
     t.color < 0
-      ? `<span class="rb-goal">🌀</span> <span class="muted">(아무 로봇이나)</span>`
+      ? `<span class="rb-goal">${sym(t)} 아무 로봇이나</span>`
       : `<span class="rb-goal" style="color:${COLORS[t.color]}">${COLOR_NAMES[t.color]} ${SHAPES[t.symbol]}</span>`;
   const tColor = (t) => (t.color < 0 ? "#ffffff" : COLORS[t.color]);
 
@@ -41,6 +45,7 @@
       thinkLimit: o.thinkLimit === undefined ? 300 : o.thinkLimit,
       diagonals: !!o.diagonals,
       white: o.white === undefined ? true : !!o.white,
+      classic: !!o.classic,
     };
   }
 
@@ -61,8 +66,9 @@
         <span class="tabula-balance">${room.players.length <= 1 ? "혼자 하기: 최단 수와 비교해 점수" : "여럿이 하기: 가장 적은 수가 칩 획득"}</span>
       </div>
       <div class="tabula-rule-grid">
+        <label>방식 ${sel("rb-mode", [["easy", "이지 — 각자 판에서 움직여 보고 제출"], ["classic", "클래식 — 수만 선언, 적은 사람부터 시연"]], opts.classic ? "classic" : "easy")}</label>
         <label>목표 수 ${sel("rb-rounds", [[5, "5개"], [8, "8개"], [12, "12개"], [17, "17개 (전부)"]], opts.rounds)}</label>
-        <label>첫 제출 후 ${sel("rb-countdown", [[30, "30초"], [60, "60초"], [90, "90초"], [120, "120초"]], opts.countdown)}</label>
+        <label>첫 ${opts.classic ? "선언" : "제출"} 후 ${sel("rb-countdown", [[30, "30초"], [60, "60초"], [90, "90초"], [120, "120초"]], opts.countdown)}</label>
         <label>최대 고민 시간 ${sel("rb-think", [[0, "무제한"], [180, "3분"], [300, "5분"], [600, "10분"]], opts.thinkLimit)}</label>
       </div>
       <div class="rb-toggles">
@@ -83,6 +89,10 @@
         send();
       })
     );
+    $("rb-mode").addEventListener("change", (e) => {
+      opts.classic = e.target.value === "classic";
+      send();
+    });
     $("rb-diagonals").addEventListener("change", (e) => {
       opts.diagonals = e.target.checked;
       send();
@@ -131,7 +141,7 @@
       items += `<i class="rb-diag ${d.kind === 1 ? "slash" : "back"}" style="${at(d.cell)};--dc:${COLORS[d.color]}"></i>`;
     });
     b.targets.forEach((t, i) => {
-      items += `<span class="rb-target ${t.color < 0 ? "wild" : ""}" data-target="${i}" style="${at(t.cell)};--tc:${tColor(t)}"><b>${SHAPES[t.symbol]}</b></span>`;
+      items += `<span class="rb-target ${t.color < 0 ? "wild" : ""}" data-target="${i}" style="${at(t.cell)};--tc:${tColor(t)}"><b>${sym(t)}</b></span>`;
     });
     $("rb-board").innerHTML = `
       <div class="rb-center"></div>
@@ -206,7 +216,13 @@
     bindInput();
     buildBoard(g);
     const me = g.mySeat >= 0;
-    const solving = me && (g.phase === "think" || g.phase === "count");
+    // Easy: my own copy while solving. Classic: nobody moves until the
+    // demonstration, which everyone watches on the shared board.
+    const thinking = g.phase === "think" || g.phase === "count";
+    const solving = me && !g.classic && thinking;
+    const verifying = g.phase === "verify" && g.verifier >= 0;
+    const amVerifier = verifying && g.verifier === g.mySeat;
+    g.verifyMoves = g.verifyMoves || [];
     const t = g.board.targets[g.target];
     if (selected >= g.robots.length) selected = 0;
 
@@ -216,6 +232,7 @@
     const phaseText = {
       think: g.solo ? "🧩 풀이 중" : "🧩 각자 풀이 중",
       count: "⏳ 카운트다운",
+      verify: "🧪 검증",
       reveal: "📣 결과",
       done: "🏁 게임 종료",
     }[g.phase];
@@ -226,31 +243,41 @@
       el.classList.toggle("current", i === g.target && !g.finished);
       el.classList.toggle("won", g.players.some((p) => p.chips.includes(i)));
     });
-    $("rb-center-chip").innerHTML = g.finished ? "🏁" : `<span style="color:${tColor(t)}">${SHAPES[t.symbol]}</span>`;
+    $("rb-center-chip").innerHTML = g.finished ? "🏁" : `<span style="color:${tColor(t)}">${sym(t)}</span>`;
 
     let banner;
     if (g.finished) banner = "게임이 끝났습니다.";
     else if (g.phase === "reveal") banner = esc(revealText(g));
+    else if (verifying) {
+      const v = g.players[g.verifier];
+      banner = `🧪 ${amVerifier ? "내" : `${esc(v ? v.name : "?")}님`} 검증 · ${targetChip(t)} · ${g.verifyMoves.length} / ${g.verifyBid}수`;
+    } else if (g.classic && me) banner = `🎯 목표 ${targetChip(t)} · 머릿속으로 풀고 수를 선언하세요`;
     else if (!me) banner = `🎯 목표 ${targetChip(t)} · 관전 중`;
     else if (g.reached) banner = `✅ 도착! ${g.myMoves.length}수 — 제출하거나 더 짧은 길을 찾아보세요`;
     else banner = `🎯 목표 ${targetChip(t)} · 지금 ${(g.myMoves || []).length}수`;
     $("rb-banner-text").innerHTML = banner;
 
-    // Robots: my own copy while solving; otherwise the public set (the
-    // reveal replays the winning line from the round start).
-    const pos = solving ? g.myPos : g.robots;
-    const mk = `${g.round}:${solving ? "solve" : g.phase}`;
-    if (solving) {
-      const n = g.myMoves.length;
-      if (mk === moveKey && n === movesSeen + 1 && g.lastPath && g.lastPath.length && shownPos) {
-        animate([[g.lastRobot, g.lastPath]], shownPos.slice(), true, () => drawRobots(g.myPos, true));
+    // Robots: my own copy while solving (easy), the shared demonstration
+    // (classic), otherwise the public set (the reveal replays the winning
+    // line from the round start).
+    const live = solving
+      ? { pos: g.myPos, n: g.myMoves.length, path: g.lastPath, robot: g.lastRobot, active: true }
+      : verifying
+        ? { pos: g.verifyPos, n: g.verifyMoves.length, path: g.verifyLastPath, robot: g.verifyLastRobot, active: amVerifier }
+        : null;
+    const pos = live ? live.pos : g.robots;
+    const mk = `${g.round}:${solving ? "solve" : verifying ? `verify${g.verifier}` : g.phase}`;
+    if (live) {
+      const n = live.n;
+      if (mk === moveKey && n === movesSeen + 1 && live.path && live.path.length && shownPos) {
+        animate([[live.robot, live.path]], shownPos.slice(), live.active, () => drawRobots(live.pos, live.active));
       } else if (!anim) {
         shownPos = pos.slice();
-        drawRobots(pos, true);
+        drawRobots(pos, live.active);
       } else if (mk !== moveKey || n !== movesSeen) {
         stopAnim();
         shownPos = pos.slice();
-        drawRobots(pos, true);
+        drawRobots(pos, live.active);
       }
       movesSeen = n;
     } else if (g.phase === "reveal" && g.reveal) {
@@ -270,7 +297,7 @@
     }
     moveKey = mk;
 
-    renderControls(g, solving);
+    renderControls(g, solving, amVerifier);
     renderPlayers(g);
     $("rb-log").innerHTML = (g.log || [])
       .slice()
@@ -342,7 +369,7 @@
     );
   }
 
-  function renderControls(g, solving) {
+  function renderControls(g, solving, amVerifier) {
     const el = $("rb-controls");
     const par = parLine(g);
     if (g.finished || g.mySeat < 0) {
@@ -351,14 +378,34 @@
       if (b) b.addEventListener("click", () => showPar(g));
       return;
     }
+    const declaring = g.classic && (g.phase === "think" || g.phase === "count");
+    if (g.round !== bidRound) {
+      bidRound = g.round;
+      bidN = 8;
+    }
+    if (g.myBest && bidN >= g.myBest) bidN = g.myBest - 1;
+    bidN = Math.max(1, Math.min(40, bidN));
     let readyLabel = "";
-    if (g.phase === "think") readyLabel = g.solo ? "🏳️ 포기하고 답 보기" : g.myReady ? "포기 취소" : "🏳️ 포기 (모두 포기하면 넘어감)";
+    if (g.phase === "verify") readyLabel = amVerifier ? "🏳️ 검증 포기" : "";
+    else if (g.phase === "think") readyLabel = g.solo ? "🏳️ 포기하고 답 보기" : g.myReady ? "포기 취소" : "🏳️ 포기 (모두 포기하면 넘어감)";
     else if (g.phase === "count") readyLabel = g.myReady ? "계속 기다리기" : "⏭ 그만 기다리기 (모두 누르면 결과)";
     else if (g.phase === "reveal") readyLabel = g.myReady ? "다른 사람 기다리는 중..." : g.solo ? "▶ 다음 목표" : "▶ 다음 (모두 누르면 진행)";
     const robots = g.robots.length;
+    const canBid = !g.myBest || g.myBest > 1;
     el.innerHTML = `
       ${
-        solving
+        declaring
+          ? `<div class="rb-row rb-bid">
+              <button type="button" class="btn btn-sm btn-secondary" id="rb-bid-dec" ${bidN <= 1 ? "disabled" : ""}>−</button>
+              <b id="rb-bid-n">${bidN}</b>
+              <button type="button" class="btn btn-sm btn-secondary" id="rb-bid-inc" ${(g.myBest && bidN >= g.myBest - 1) || bidN >= 40 ? "disabled" : ""}>+</button>
+              <button type="button" class="btn btn-sm btn-primary" id="rb-bid" ${canBid ? "" : "disabled"}>📣 ${bidN}수 선언</button>
+            </div>
+            <p class="muted small" style="margin:0">${g.myBest ? `내 선언: ${g.myBest}수 — 더 적은 수로만 다시 선언할 수 있어요. ` : ""}로봇은 검증 때만 움직입니다. 선언이 가장 적은 사람부터 공개 판에서 시연하고, 실패하면 무효예요.</p>`
+          : ""
+      }
+      ${
+        solving || amVerifier
           ? `<div class="rb-row">
               <div class="rb-pick">${Array.from(
                 { length: robots },
@@ -372,12 +419,13 @@
                 <button type="button" class="btn btn-sm btn-secondary right" data-dir="1">▶</button>
               </div>
             </div>
-            <div class="rb-row">
+            ${amVerifier ? `<p class="muted small" style="margin:0">되돌리기 없음 · ${g.verifyBid}수 안에 도착해야 성공 (지금 ${g.verifyMoves.length}수)</p>` : ""}
+            ${solving ? `<div class="rb-row">
               <button type="button" class="btn btn-sm btn-ghost" id="rb-undo" ${g.myMoves.length ? "" : "disabled"}>↶ 되돌리기</button>
               <button type="button" class="btn btn-sm btn-ghost" id="rb-reset" ${g.myMoves.length ? "" : "disabled"}>⟲ 처음부터</button>
               <button type="button" class="btn btn-sm btn-primary" id="rb-submit" ${g.reached && (!g.myBest || g.myMoves.length < g.myBest) ? "" : "disabled"}>📨 ${g.myMoves.length}수 제출</button>
             </div>
-            ${g.myBest ? `<p class="muted small" style="margin:0">내 제출: ${g.myBest}수 — 더 적은 수로만 다시 낼 수 있어요</p>` : ""}`
+            ${g.myBest ? `<p class="muted small" style="margin:0">내 제출: ${g.myBest}수 — 더 적은 수로만 다시 낼 수 있어요</p>` : ""}` : ""}`
           : ""
       }
       ${par}
@@ -396,6 +444,15 @@
     on("rb-submit", () => sendAction("submit"));
     on("rb-ready", () => sendAction("ready"));
     on("rb-show-par", () => showPar(g));
+    on("rb-bid-dec", () => {
+      bidN--;
+      render(lastRoom);
+    });
+    on("rb-bid-inc", () => {
+      bidN++;
+      render(lastRoom);
+    });
+    on("rb-bid", () => sendAction("bid", { count: bidN }));
   }
 
   function renderPlayers(g) {
@@ -404,12 +461,13 @@
         const chips = p.chips
           .map((i) => {
             const t = g.board.targets[i];
-            return `<span style="color:${tColor(t)}">${SHAPES[t.symbol]}</span>`;
+            return `<span style="color:${tColor(t)}">${sym(t)}</span>`;
           })
           .join("");
         const status = [];
         if (g.solo) status.push(`${p.score}점`);
-        if (p.best && !g.finished) status.push(`✋ ${p.best}수`);
+        if (g.phase === "verify" && p.seat === g.verifier) status.push(`🧪 ${p.best}수 검증 중`);
+        else if (p.best && !g.finished) status.push(g.classic ? `📣 ${p.best}수` : `✋ ${p.best}수`);
         if (p.ready && !g.finished) status.push(g.phase === "think" ? "🏳️ 포기" : "✔");
         return `<div class="rb-player ${p.seat === g.mySeat ? "me" : ""} ${p.leader ? "leader" : ""}">
           <strong>${esc(p.name)}${p.seat === g.mySeat ? " (나)" : ""}</strong>
@@ -440,7 +498,14 @@
   // ==================== INPUT ====================
   function canMove() {
     const g = lastRoom && lastRoom.game;
-    return !!g && g.mySeat >= 0 && (g.phase === "think" || g.phase === "count") && lastRoom.status === "playing";
+    if (!g || g.mySeat < 0 || lastRoom.status !== "playing") return false;
+    if (g.phase === "verify") return g.verifier === g.mySeat;
+    return !g.classic && (g.phase === "think" || g.phase === "count");
+  }
+
+  // Where the robots I am moving stand now.
+  function livePos(g) {
+    return g.phase === "verify" ? g.verifyPos : g.myPos;
   }
 
   function move(dir) {
@@ -468,10 +533,10 @@
       } else if (e.key in DIR_KEYS) {
         move(DIR_KEYS[e.key]);
         e.preventDefault();
-      } else if (e.key === "Backspace" || (e.key === "z" && (e.ctrlKey || e.metaKey))) {
+      } else if (!g.classic && (e.key === "Backspace" || (e.key === "z" && (e.ctrlKey || e.metaKey)))) {
         sendAction("undo");
         e.preventDefault();
-      } else if (e.key === "Enter" && g.reached) {
+      } else if (e.key === "Enter" && !g.classic && g.reached) {
         sendAction("submit");
         e.preventDefault();
       }
@@ -497,7 +562,7 @@
       const cx = Math.floor(((e.clientX - box.left - board.clientLeft) / inner) * SIZE);
       const cy = Math.floor(((e.clientY - box.top - board.clientTop) / inner) * SIZE);
       if (cx < 0 || cy < 0 || cx >= SIZE || cy >= SIZE) return;
-      const [rx, ry] = cellXY(g.myPos[selected]);
+      const [rx, ry] = cellXY(livePos(g)[selected]);
       if (cx === rx && cy !== ry) move(cy < ry ? 0 : 2);
       else if (cy === ry && cx !== rx) move(cx < rx ? 3 : 1);
     });
@@ -539,6 +604,7 @@
     moveKey = "";
     replayKey = "";
     selected = 0;
+    bidRound = -1;
   }
 
   function openRules() {

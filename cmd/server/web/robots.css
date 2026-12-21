@@ -157,3 +157,16 @@
 .rb-par { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; justify-content: center; }
 .rb-step { display: inline-flex; align-items: center; gap: 2px; font-weight: 800; color: #e8ecf5; }
 .rb-step i { font-style: normal; width: 20px; height: 20px; border-radius: 50%; background: var(--rc); color: #111; font-size: 0.75rem; display: inline-flex; align-items: center; justify-content: center; border: 1px solid rgba(0, 0, 0, 0.45); }
+/* Wildcard target: a rainbow disc, readable on the dark board and in chips. */
+.rb-wild {
+  display: inline-block;
+  width: 0.95em;
+  height: 0.95em;
+  border-radius: 50%;
+  vertical-align: -0.12em;
+  background: conic-gradient(#ff4d4d, #ff9f1a, #ffe14d, #3ddc84, #3aa0ff, #8b5cf6, #ff4dc4, #ff4d4d);
+  box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.85), 0 0 8px rgba(255, 255, 255, 0.5);
+}
+.rb-target.wild b { opacity: 1; }
+.rb-target.wild.won b { opacity: 0.25; }
+.rb-bid b { min-width: 2.2em; text-align: center; font-size: 1.3rem; color: #e8ecf5; }

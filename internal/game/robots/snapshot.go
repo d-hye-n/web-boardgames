@@ -42,6 +42,15 @@ type Snapshot struct {
 	Countdown int             `json:"countdown"`
 	Finished  bool            `json:"finished"`
 	Standings []game.Standing `json:"standings,omitempty"`
+	Classic   bool            `json:"classic"`
+
+	// Classic demonstration on the shared board (everyone sees it live).
+	Verifier        int    `json:"verifier"` // seat, -1 = none
+	VerifyBid       int    `json:"verifyBid,omitempty"`
+	VerifyPos       []int  `json:"verifyPos,omitempty"`
+	VerifyMoves     []Move `json:"verifyMoves"`
+	VerifyLastPath  []int  `json:"verifyLastPath,omitempty"`
+	VerifyLastRobot int    `json:"verifyLastRobot"`
 
 	// Viewer's own copy (players only).
 	MySeat    int    `json:"mySeat"`
@@ -69,9 +78,21 @@ func (g *Game) Snapshot(viewerID string, _ bool) any {
 		Reveal:    g.reveal,
 		Countdown: g.opts.Countdown,
 		Finished:  g.finished,
+		Classic:   g.opts.Classic,
 		MySeat:    -1,
 		MyMoves:   []Move{},
 		LastRobot: -1,
+
+		Verifier:        g.verifier(),
+		VerifyMoves:     []Move{},
+		VerifyLastRobot: -1,
+	}
+	if v := g.verifier(); v >= 0 {
+		s.VerifyBid = g.players[v].Best
+		s.VerifyPos = append([]int(nil), g.vPos...)
+		s.VerifyMoves = append([]Move{}, g.vMoves...)
+		s.VerifyLastPath = append([]int(nil), g.vLastPath...)
+		s.VerifyLastRobot = g.vLastRobot
 	}
 	if g.reveal != nil {
 		// The round's start positions, so the winning line replays from there.
@@ -102,7 +123,7 @@ func (g *Game) Snapshot(viewerID string, _ bool) any {
 		s.MySeat = seat
 		s.MyBest = p.Best
 		s.MyReady = p.Ready
-		if g.phase == PhaseThink || g.phase == PhaseCount {
+		if !g.opts.Classic && (g.phase == PhaseThink || g.phase == PhaseCount) {
 			s.MyPos = append([]int(nil), p.Pos...)
 			s.MyMoves = append([]Move{}, p.Moves...)
 			s.LastPath = append([]int(nil), p.LastPath...)

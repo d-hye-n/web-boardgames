@@ -22,14 +22,19 @@ func TestRandomGames(t *testing.T) {
 	for gi := 0; gi < games; gi++ {
 		rng := mrand.New(mrand.NewSource(int64(gi)))
 		n := 1 + rng.Intn(MaxPlayers)
-		opts := Options{Rounds: []int{5, 8}[rng.Intn(2)], Countdown: 30, ThinkLimit: 180, Diagonals: rng.Intn(2) == 0, White: rng.Intn(3) != 0}
+		opts := Options{Rounds: []int{5, 8}[rng.Intn(2)], Countdown: 30, ThinkLimit: 180, Diagonals: rng.Intn(2) == 0, White: rng.Intn(3) != 0, Classic: gi%2 == 1}
 		raw, _ := json.Marshal(opts)
 		c := &clock{t: time.Unix(1_700_000_000, 0)}
 		g, err := newWithRng(players(n), game.Config{Options: raw}, rng, c.now)
 		if err != nil {
 			t.Fatal(err)
 		}
+		known := map[int][]Move{} // classic: lines declarers actually have, this round
+		knownRound := 0
 		for step := 0; step < 3000 && !g.finished; step++ {
+			if g.round != knownRound {
+				known, knownRound = map[int][]Move{}, g.round
+			}
 			check(t, g, gi)
 			if rng.Intn(40) == 0 {
 				c.t = c.t.Add(time.Duration(30+rng.Intn(300)) * time.Second)
@@ -50,13 +55,38 @@ func TestRandomGames(t *testing.T) {
 				a = game.Action{Type: "undo"}
 			case k == 14:
 				a = game.Action{Type: "reset"}
+			case k < 18 && opts.Classic:
+				b, _ := json.Marshal(bidPayload{Count: 1 + rng.Intn(12)})
+				a = game.Action{Type: "bid", Payload: b}
 			case k < 18:
 				a = game.Action{Type: "submit"}
 			default:
 				a = game.Action{Type: "ready"}
 			}
+			// Classic: sometimes declare a real count, and let the demonstrator
+			// play a real line now and then.
+			if opts.Classic && (g.phase == PhaseThink || g.phase == PhaseCount) && rng.Intn(30) == 0 {
+				if line := solve(g.board, g.robots, g.target()); line != nil {
+					b, _ := json.Marshal(bidPayload{Count: len(line) + rng.Intn(2)})
+					a = game.Action{Type: "bid", Payload: b}
+					known[seat] = line
+				}
+			}
+			if v := g.verifier(); v >= 0 && len(g.vMoves) == 0 && rng.Intn(3) == 0 {
+				vp := g.players[v]
+				if line := known[v]; line != nil && len(line) <= vp.Best {
+					for _, m := range line {
+						b, _ := json.Marshal(movePayload{Robot: m.Robot, Dir: m.Dir})
+						if _, err := g.ApplyAction(vp.ID, game.Action{Type: "move", Payload: b}); err != nil {
+							t.Fatalf("game %d: demonstration refused: %v", gi, err)
+						}
+					}
+					stats["demonstrated"]++
+					continue
+				}
+			}
 			// Sometimes play a real solution so rounds get won.
-			if (g.phase == PhaseThink || g.phase == PhaseCount) && rng.Intn(60) == 0 {
+			if !opts.Classic && (g.phase == PhaseThink || g.phase == PhaseCount) && rng.Intn(60) == 0 {
 				if line := solve(g.board, g.robots, g.target()); line != nil {
 					g.ApplyAction(p.ID, game.Action{Type: "reset"})
 					for _, m := range line {
@@ -81,8 +111,8 @@ func TestRandomGames(t *testing.T) {
 		}
 	}
 	t.Logf("stats: %v", stats)
-	if stats["submit"] == 0 || stats["solo"] == 0 {
-		t.Fatal("simulation never submitted or never played solo")
+	if stats["submit"] == 0 || stats["solo"] == 0 || stats["bid"] == 0 || stats["demonstrated"] == 0 {
+		t.Fatalf("simulation missed a path: %v", stats)
 	}
 }
 
@@ -109,8 +139,18 @@ func check(t *testing.T, g *Game, gi int) {
 		}
 		seen[c] = true
 	}
+	if v := g.verifier(); v >= 0 {
+		if fmt.Sprint(g.replay(g.vMoves)) != fmt.Sprint(g.vPos) || len(g.vMoves) >= g.players[v].Best || g.reached(g.vPos) {
+			t.Fatalf("game %d: demonstration state off: %v / declared %d", gi, g.vMoves, g.players[v].Best)
+		}
+	} else if g.phase == PhaseVerify {
+		t.Fatalf("game %d: verify phase without a demonstrator", gi)
+	}
 	for _, p := range g.players {
-		if g.phase == PhaseThink || g.phase == PhaseCount {
+		if g.opts.Classic && len(p.Moves) > 0 {
+			t.Fatalf("game %d: classic player moved a private copy", gi)
+		}
+		if !g.opts.Classic && (g.phase == PhaseThink || g.phase == PhaseCount) {
 			if fmt.Sprint(g.replay(p.Moves)) != fmt.Sprint(p.Pos) {
 				t.Fatalf("game %d: %s copy drifted from its moves", gi, p.Name)
 			}
@@ -124,7 +164,7 @@ func check(t *testing.T, g *Game, gi int) {
 		for _, other := range snap.Players {
 			_ = other
 		}
-		if (g.phase == PhaseThink || g.phase == PhaseCount) && fmt.Sprint(snap.MyPos) != fmt.Sprint(p.Pos) {
+		if !g.opts.Classic && (g.phase == PhaseThink || g.phase == PhaseCount) && fmt.Sprint(snap.MyPos) != fmt.Sprint(p.Pos) {
 			t.Fatalf("game %d: snapshot shows another copy", gi)
 		}
 		if snap.Reveal != nil && g.phase != PhaseReveal {
