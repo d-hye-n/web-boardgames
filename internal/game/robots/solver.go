@@ -183,3 +183,46 @@ func (s *solver) search(g, bound int) (int, bool) {
 	}
 	return min, false
 }
+
+// solvableWithin reports whether the target can be reached in at most depth
+// slides: a plain depth-limited search (5 robots × 4 directions, so depth 2 is
+// a few hundred positions), used to keep trivial rounds out of the deck.
+func solvableWithin(b *Board, robots []int, t Target, depth int) bool {
+	pos := append([]int(nil), robots...)
+	var rec func(d int) bool
+	rec = func(d int) bool {
+		for r, p := range pos {
+			if p == t.Cell && (t.Color == AnyColor || t.Color == r) {
+				return true
+			}
+		}
+		if d == 0 {
+			return false
+		}
+		for r := range pos {
+			from := pos[r]
+			occupied := func(c int) bool {
+				for o, q := range pos {
+					if o != r && q == c {
+						return true
+					}
+				}
+				return false
+			}
+			for dir := 0; dir < 4; dir++ {
+				to := b.stop(from, r, dir, occupied, nil)
+				if to < 0 || to == from {
+					continue
+				}
+				pos[r] = to
+				ok := rec(d - 1)
+				pos[r] = from
+				if ok {
+					return true
+				}
+			}
+		}
+		return false
+	}
+	return rec(depth)
+}

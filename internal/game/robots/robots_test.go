@@ -469,7 +469,56 @@ func TestMultiplayerShowsPar(t *testing.T) {
 	do(t, g, 0, "submit", nil)
 	do(t, g, 0, "ready", nil)
 	do(t, g, 1, "ready", nil)
-	if g.reveal == nil || g.reveal.Par != len(line) || g.reveal.ParMoves != nil {
-		t.Fatalf("par %d, want %d and no solution shown: %+v", g.reveal.Par, len(line), g.reveal)
+	rv := g.reveal
+	if rv == nil || rv.Par != len(line) || len(rv.ParMoves) != rv.Par || len(rv.ParPaths) != rv.Par {
+		t.Fatalf("par %d, want %d with its moves and paths: %+v", rv.Par, len(line), rv)
+	}
+	// The shown line is played from the round start, not from where the
+	// winner left the robots.
+	start := &Game{board: g.board, robots: rv.Start, cur: rv.Target}
+	if !start.reached(start.replay(rv.ParMoves)) {
+		t.Fatal("the shortest line shown does not reach the target from the round start")
+	}
+}
+
+func TestSolvableWithinMatchesBruteForce(t *testing.T) {
+	for seed := int64(0); seed < 150; seed++ {
+		rng := mrand.New(mrand.NewSource(seed))
+		b := generate(rng, 5, seed%2 == 0)
+		pos := placeRobots(rng, b, 5)
+		tg := b.Targets[rng.Intn(len(b.Targets))]
+		d := bfs(b, pos, tg, 3)
+		for k := 0; k <= 2; k++ {
+			if got, want := solvableWithin(b, pos, tg, k), d >= 0 && d <= k; got != want {
+				t.Fatalf("seed %d depth %d: %v, brute force %d", seed, k, got, d)
+			}
+		}
+	}
+}
+
+// No round opens on a target that falls in one or two slides.
+func TestNoTrivialRounds(t *testing.T) {
+	rounds := 0
+	for seed := int64(1); seed <= 40; seed++ {
+		for _, n := range []int{1, 3} {
+			g, c := newGame(t, n, Options{Rounds: 12, Countdown: 30, White: seed%2 == 0, Diagonals: seed%3 == 0}, seed)
+			for !g.finished {
+				if g.phase == PhaseThink {
+					rounds++
+					if d := bfs(g.board, g.robots, g.target(), minPar-1); d >= 0 {
+						t.Fatalf("seed %d players %d round %d opens solvable in %d", seed, n, g.round, d)
+					}
+				}
+				c.t = c.t.Add(10 * time.Minute)
+				if n == 1 {
+					do(t, g, 0, "ready", nil)
+				} else {
+					g.OnPhaseTimeout()
+				}
+			}
+		}
+	}
+	if rounds < 500 {
+		t.Fatalf("only %d rounds", rounds)
 	}
 }
