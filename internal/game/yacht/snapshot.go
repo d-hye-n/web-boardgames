@@ -1,0 +1,117 @@
+package yacht
+
+import "webboardgames/internal/game"
+
+// LastScore records the most recently filled cell for highlighting.
+type LastScore struct {
+	PlayerID string   `json:"playerId"`
+	Category Category `json:"category"`
+	Points   int      `json:"points"`
+}
+
+// Snapshot is the state serialized to clients.
+type Snapshot struct {
+	GameID           string           `json:"gameId"`
+	Ruleset          string           `json:"ruleset"`
+	RulesetLabel     string           `json:"rulesetLabel"`
+	Phase            string           `json:"phase"` // "playing" | "finished"
+	Round            int              `json:"round"`
+	TotalRounds      int              `json:"totalRounds"`
+	CurrentPlayerID  string           `json:"currentPlayerId"`
+	CurrentTurnIdx   int              `json:"currentTurnIdx"`
+	RollsLeft        int              `json:"rollsLeft"`
+	RollCount        int              `json:"rollCount"`
+	HasRolled        bool             `json:"hasRolled"`
+	Dice             [NumDice]int     `json:"dice"`
+	Held             [NumDice]bool    `json:"held"`
+	Players          []PlayerScore    `json:"players"`
+	Categories       []CategoryMeta   `json:"categories"`
+	PotentialScores  map[Category]int `json:"potentialScores,omitempty"`
+	LastScore        *LastScore       `json:"lastScore,omitempty"`
+	Tip              *Tip             `json:"tip,omitempty"`
+	Standings        []game.Standing  `json:"standings,omitempty"`
+	UpperBonusTarget int              `json:"upperBonusTarget"`
+	UpperBonusPoints int              `json:"upperBonusPoints"`
+	IsMyTurn         bool             `json:"isMyTurn"`
+}
+
+// Snapshot serializes the current state for a viewer.
+func (g *Game) Snapshot(viewerID string, showTips bool) any {
+	players := make([]PlayerScore, len(g.players))
+	for i, p := range g.players {
+		cp := make(map[Category]*int, len(p.Scores))
+		for k, v := range p.Scores {
+			if v != nil {
+				val := *v
+				cp[k] = &val
+			} else {
+				cp[k] = nil
+			}
+		}
+		players[i] = PlayerScore{
+			ID:            p.ID,
+			Name:          p.Name,
+			IsBot:         p.IsBot,
+			Scores:        cp,
+			UpperSubtotal: p.UpperSubtotal,
+			UpperBonus:    p.UpperBonus,
+			LowerSubtotal: p.LowerSubtotal,
+			Total:         p.Total,
+			FilledCount:   p.FilledCount,
+			YachtCount:    p.YachtCount,
+		}
+	}
+
+	cats := CategoriesForRuleset(g.ruleset)
+	bonusTarget, bonusPts := UpperBonusTarget, UpperBonusPoints
+	if g.ruleset == RulesetClassic {
+		bonusTarget, bonusPts = 0, 0
+	}
+
+	curID := g.CurrentTurnPlayerID()
+	snap := Snapshot{
+		GameID:           GameID,
+		Ruleset:          g.ruleset,
+		RulesetLabel:     RulesetLabel(g.ruleset),
+		Phase:            "playing",
+		Round:            g.round,
+		TotalRounds:      len(cats),
+		CurrentPlayerID:  curID,
+		CurrentTurnIdx:   g.turnIdx,
+		RollsLeft:        g.rollsLeft,
+		RollCount:        g.rollCount,
+		HasRolled:        g.hasRolled,
+		Dice:             g.dice,
+		Held:             g.held,
+		Players:          players,
+		Categories:       cats,
+		LastScore:        g.lastScore,
+		UpperBonusTarget: bonusTarget,
+		UpperBonusPoints: bonusPts,
+		IsMyTurn:         !g.finished && curID == viewerID,
+	}
+
+	if g.finished {
+		snap.Phase = "finished"
+		snap.Standings = g.Standings()
+		return snap
+	}
+
+	cur := g.players[g.turnIdx]
+	if g.hasRolled {
+		pot := make(map[Category]int, len(cats))
+		for _, meta := range cats {
+			if cur.Scores[meta.ID] == nil {
+				pot[meta.ID] = ScoreCategoryWithRuleset(g.dice, meta.ID, g.ruleset)
+			}
+		}
+		snap.PotentialScores = pot
+	}
+
+	if showTips && snap.IsMyTurn {
+		tip := optimalTip(cur, g.dice, g.hasRolled, g.rollsLeft, g.ruleset)
+		snap.Tip = &tip
+	}
+
+	return snap
+}

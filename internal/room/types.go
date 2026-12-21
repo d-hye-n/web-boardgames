@@ -1,0 +1,109 @@
+package room
+
+import (
+	"sync"
+
+	"webboardgames/internal/game"
+)
+
+const (
+	roomCodeAlphabet = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"
+	maxChatHistory   = 60
+	maxNicknameRunes = 16
+	maxChatRunes     = 200
+)
+
+var botNames = []string{"보미(봇)", "루카(봇)", "하나(봇)", "모모(봇)", "테오(봇)", "유나(봇)", "코코(봇)", "제이(봇)"}
+
+// ClientConn abstracts a connected WebSocket client so room logic stays testable.
+type ClientConn interface {
+	SendJSON(v any) error
+	Close() error
+}
+
+// Client represents a connected session.
+type Client struct {
+	ID       string
+	Token    string
+	Nickname string
+	RoomCode string
+	Conn     ClientConn
+	mu       sync.Mutex
+}
+
+func (c *Client) send(v any) {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	if c.Conn != nil {
+		_ = c.Conn.SendJSON(v)
+	}
+}
+
+// Member represents a player or spectator in a room.
+type Member struct {
+	ID        string `json:"id"`
+	Token     string `json:"-"`
+	Name      string `json:"name"`
+	IsBot     bool   `json:"isBot"`
+	IsHost    bool   `json:"isHost"`
+	Ready     bool   `json:"ready"`
+	Connected bool   `json:"connected"`
+	Spectator bool   `json:"spectator"`
+	Seat      int    `json:"seat"`
+	BotLevel  string `json:"botLevel,omitempty"`
+	client    *Client
+}
+
+// ChatMessage is a room chat entry.
+type ChatMessage struct {
+	ID        int64  `json:"id"`
+	SenderID  string `json:"senderId"`
+	Name      string `json:"name"`
+	Text      string `json:"text"`
+	System    bool   `json:"system,omitempty"`
+	Timestamp int64  `json:"timestamp"`
+}
+
+// RoomSnapshot is sent to each client in a room.
+type RoomSnapshot struct {
+	Code       string `json:"code"`
+	GameID     string `json:"gameId"`
+	GameName   string `json:"gameName"`
+	Status     string `json:"status"` // "lobby" | "playing" | "finished"
+	HostID     string `json:"hostId"`
+	MaxPlayers int    `json:"maxPlayers"`
+	MinPlayers int    `json:"minPlayers"`
+	ShowTips   bool   `json:"showTips"`
+	// TipsLocked is set while more than one human holds a seat: tips are a
+	// practice aid against bots and would be an unfair hint between people.
+	TipsLocked   bool          `json:"tipsLocked,omitempty"`
+	TurnTimer    int           `json:"turnTimer"`
+	Ruleset      string        `json:"ruleset"`
+	HandView     string        `json:"handView,omitempty"`
+	TurnDeadline int64         `json:"turnDeadline,omitempty"`
+	MyID         string        `json:"myId"`
+	IsSpectator  bool          `json:"isSpectator"`
+	Players      []Member      `json:"players"`
+	Spectators   []Member      `json:"spectators"`
+	Chat         []ChatMessage `json:"chat"`
+	Game         any           `json:"game,omitempty"`
+}
+
+type IncomingMessage struct {
+	Type       string      `json:"type"`
+	Token      string      `json:"token,omitempty"`
+	Nickname   string      `json:"nickname,omitempty"`
+	GameID     string      `json:"gameId,omitempty"`
+	Code       string      `json:"code,omitempty"`
+	MaxPlayers *int        `json:"maxPlayers,omitempty"`
+	ShowTips   *bool       `json:"showTips,omitempty"`
+	TurnTimer  *int        `json:"turnTimer,omitempty"`
+	Ruleset    *string     `json:"ruleset,omitempty"`
+	HandView   *string     `json:"handView,omitempty"`
+	BotID      string      `json:"botId,omitempty"`
+	BotLevel   string      `json:"botLevel,omitempty"`
+	PlayerID   string      `json:"playerId,omitempty"`
+	Action     game.Action `json:"action,omitempty"`
+	Text       string      `json:"text,omitempty"`
+	Emoji      string      `json:"emoji,omitempty"`
+}

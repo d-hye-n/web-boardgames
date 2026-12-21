@@ -1,0 +1,593 @@
+package room
+
+import (
+	"encoding/json"
+	"errors"
+	"fmt"
+	"sync"
+	"time"
+
+	"webboardgames/internal/game"
+)
+
+type Room struct {
+	mu           sync.Mutex
+	code         string
+	gameDef      game.Definition
+	status       string // "lobby" | "playing" | "finished"
+	hostID       string
+	maxPlayers   int
+	showTips     bool
+	turnTimer    int
+	ruleset      string
+	handView     string
+	turnDeadline int64
+	members      []*Member
+	chat         []ChatMessage
+	engine       game.Game
+	generation   uint64
+	lastActive   time.Time
+	botDelay     time.Duration
+	timerCancel  chan struct{}
+	chatSeq      int64
+	// turnStep changes on every reschedule so bot steps queued for an earlier
+	// game state do nothing.
+	turnStep uint64
+	// timedActive lists who owed an action when the running turn timer started.
+	timedActive []string
+}
+
+func (r *Room) updateSettingsLocked(me *Member, msg IncomingMessage) error {
+	if !me.IsHost {
+		return errors.New("방장만 설정을 변경할 수 있습니다")
+	}
+	if r.status != "lobby" {
+		return errors.New("대기실에만 설정을 변경할 수 있습니다")
+	}
+	if msg.MaxPlayers != nil {
+		newMax := clamp(*msg.MaxPlayers, r.gameDef.MinPlayers, r.gameDef.MaxPlayers)
+		if newMax < r.playerCountLocked() {
+			return errors.New("현재 인원보다 최대 인원을 작게 설정할 수 없습니다")
+		}
+		r.maxPlayers = newMax
+	}
+	if msg.ShowTips != nil {
+		r.showTips = *msg.ShowTips
+	}
+	if msg.TurnTimer != nil {
+		switch *msg.TurnTimer {
+		case 0, 30, 60, 90:
+			r.turnTimer = *msg.TurnTimer
+		}
+	}
+	if msg.HandView != nil {
+		r.handView = game.NormalizeHandView(*msg.HandView)
+	}
+	if msg.Ruleset != nil {
+		switch *msg.Ruleset {
+		case "clubhouse", "classic":
+			r.ruleset = *msg.Ruleset
+		}
+	}
+	return nil
+}
+
+func (r *Room) addBotLocked(me *Member, level string) error {
+	if !me.IsHost {
+		return errors.New("방장만 AI 봇을 추가할 수 있습니다")
+	}
+	if !r.gameDef.SupportsBot {
+		return errors.New("이 게임은 AI 봇을 지원하지 않습니다")
+	}
+	if r.status != "lobby" {
+		return errors.New("대기실에서만 봇을 추가할 수 있습니다")
+	}
+	if r.playerCountLocked() >= r.maxPlayers {
+		return errors.New("최대 인원에 도달했습니다")
+	}
+	botName := botNames[r.countBotsLocked()%len(botNames)]
+	bot := &Member{
+		ID:        "bot_" + randomHex(4),
+		Name:      botName,
+		IsBot:     true,
+		Ready:     true,
+		Connected: true,
+		Seat:      r.playerCountLocked(),
+	}
+	joined := fmt.Sprintf("%s이(가) 참가했습니다.", botName)
+	if r.gameDef.BotLevels {
+		bot.BotLevel = game.NormalizeBotLevel(level)
+		if bot.BotLevel == game.BotHard {
+			joined = fmt.Sprintf("%s(어려움)이(가) 참가했습니다.", botName)
+		}
+	}
+	r.members = append(r.members, bot)
+	r.addSystemChatLocked(joined)
+	return nil
+}
+
+func (r *Room) removeBotLocked(me *Member, botID string) error {
+	if !me.IsHost {
+		return errors.New("방장만 AI 봇을 제거할 수 있습니다")
+	}
+	if r.status != "lobby" {
+		return errors.New("대기실에서만 봇을 제거할 수 있습니다")
+	}
+	for i, mem := range r.members {
+		if mem.IsBot && mem.ID == botID {
+			r.members = append(r.members[:i], r.members[i+1:]...)
+			r.reseatLocked()
+			return nil
+		}
+	}
+	return errors.New("해당 AI 봇을 찾을 수 없습니다")
+}
+
+func (r *Room) kickLocked(me *Member, targetID string) error {
+	if !me.IsHost {
+		return errors.New("방장만 내보낼 수 있습니다")
+	}
+	if targetID == me.ID {
+		return errors.New("자기 자신은 내보낼 수 없습니다")
+	}
+	for i, mem := range r.members {
+		if mem.ID == targetID {
+			if r.status != "lobby" && !mem.Spectator && mem.Connected {
+				return errors.New("게임 중에는 접속 중인 플레이어를 내보낼 수 없습니다")
+			}
+			c := mem.client
+			r.members = append(r.members[:i], r.members[i+1:]...)
+			r.reseatLocked()
+			r.addSystemChatLocked(fmt.Sprintf("%s님이 방에서 제외되었습니다.", mem.Name))
+			if c != nil {
+				c.RoomCode = ""
+				c.send(map[string]any{"type": "left_room"})
+				c.send(map[string]any{"type": "error", "message": "방장에 의해 방에서 나갔습니다."})
+			}
+			return nil
+		}
+	}
+	return errors.New("플레이어를 찾을 수 없습니다")
+}
+
+func (r *Room) startGameLocked(me *Member) error {
+	if !me.IsHost {
+		return errors.New("방장만 게임을 시작할 수 있습니다")
+	}
+	if r.status != "lobby" {
+		return errors.New("이미 게임이 진행 중입니다")
+	}
+	players := r.activePlayersInfoLocked()
+	if len(players) < r.gameDef.MinPlayers {
+		return fmt.Errorf("최소 %d명이 필요합니다", r.gameDef.MinPlayers)
+	}
+	// Check non-host human readiness (skip if solo).
+	if len(players) > 1 {
+		for _, mem := range r.members {
+			if !mem.Spectator && !mem.IsBot && !mem.IsHost && mem.Connected && !mem.Ready {
+				return fmt.Errorf("%s님이 아직 준비되지 않았습니다", mem.Name)
+			}
+		}
+	}
+	return r.launchNewMatchLocked(players)
+}
+
+func (r *Room) rematchLocked(me *Member) error {
+	if !me.IsHost {
+		return errors.New("방장만 다시 하기를 시작할 수 있습니다")
+	}
+	if r.status != "finished" {
+		return errors.New("게임이 끝난 후에만 다시 시작할 수 있습니다")
+	}
+	// Rotate seated players so starting player changes.
+	var seated []*Member
+	var rest []*Member
+	for _, mem := range r.members {
+		if !mem.Spectator {
+			seated = append(seated, mem)
+		} else {
+			rest = append(rest, mem)
+		}
+	}
+	if len(seated) > 1 {
+		seated = append(seated[1:], seated[0])
+	}
+	// Promote spectators if room has slots.
+	var remainingSpectators []*Member
+	for _, sp := range rest {
+		if len(seated) < r.maxPlayers && sp.Connected {
+			sp.Spectator = false
+			sp.Ready = true
+			seated = append(seated, sp)
+		} else {
+			remainingSpectators = append(remainingSpectators, sp)
+		}
+	}
+	r.members = append(seated, remainingSpectators...)
+	r.reseatLocked()
+	players := make([]game.PlayerInfo, len(seated))
+	for i, mem := range seated {
+		players[i] = game.PlayerInfo{ID: mem.ID, Name: mem.Name, IsBot: mem.IsBot, Seat: i, BotLevel: mem.BotLevel}
+	}
+	r.addSystemChatLocked("🔄 새 게임이 시작되었습니다!")
+	return r.launchNewMatchLocked(players)
+}
+
+func (r *Room) launchNewMatchLocked(players []game.PlayerInfo) error {
+	eng, err := r.gameDef.Factory(players, game.Config{
+		ShowTips:  r.showTips,
+		TurnTimer: r.turnTimer,
+		Ruleset:   r.ruleset,
+		HandView:  r.handView,
+	})
+	if err != nil {
+		return err
+	}
+	r.engine = eng
+	r.status = "playing"
+	r.generation++
+	r.timedActive = nil
+	r.turnDeadline = 0
+	r.addSystemChatLocked(fmt.Sprintf("🎲 %s 게임 시작! (%d명)", r.gameDef.Subtitle, len(players)))
+	r.scheduleTurnAutomationLocked()
+	return nil
+}
+
+func (r *Room) afterActionLocked(res game.ActionResult) {
+	r.lastActive = time.Now()
+	for _, ev := range res.Events {
+		r.broadcastEventLocked(map[string]any{
+			"type":  "event",
+			"event": ev,
+		})
+	}
+	if res.Finished {
+		r.status = "finished"
+		r.turnDeadline = 0
+		r.stopTimerLocked()
+	} else {
+		r.scheduleTurnAutomationLocked()
+	}
+	r.broadcastLocked()
+}
+
+func (r *Room) scheduleTurnAutomationLocked() {
+	r.stopTimerLocked()
+	r.turnStep++
+	prevTimed, prevDeadline := r.timedActive, r.turnDeadline
+	r.timedActive = nil
+	if r.status != "playing" || r.engine == nil || r.engine.IsFinished() {
+		r.turnDeadline = 0
+		return
+	}
+	gen := r.generation
+	step := r.turnStep
+	active := game.ActivePlayers(r.engine)
+	isActive := func(id string) bool {
+		for _, a := range game.ActivePlayers(r.engine) {
+			if a == id {
+				return true
+			}
+		}
+		return false
+	}
+
+	// Schedule a step for every bot that owes an action.
+	var humans []string
+	for _, id := range active {
+		mem := r.findByIDLocked(id)
+		if mem == nil || !mem.IsBot {
+			humans = append(humans, id)
+			continue
+		}
+		botID := id
+		delay := r.botDelay
+		go func() {
+			time.Sleep(delay)
+			r.mu.Lock()
+			defer r.mu.Unlock()
+			if r.generation != gen || r.turnStep != step || r.status != "playing" || r.engine == nil || !isActive(botID) {
+				return
+			}
+			act, ok := r.engine.BotAction(botID)
+			if !ok {
+				return
+			}
+			res, err := r.engine.ApplyAction(botID, act)
+			if err != nil {
+				return
+			}
+			r.afterActionLocked(res)
+		}()
+	}
+	if len(humans) == 0 {
+		r.turnDeadline = 0
+		return
+	}
+
+	// Optional turn timer for human turns.
+	if r.turnTimer > 0 {
+		dur := time.Duration(r.turnTimer) * time.Second
+		now := time.Now()
+		if left := time.Duration(prevDeadline-now.UnixMilli()) * time.Millisecond; left > 0 && strictSubset(active, prevTimed) {
+			// Someone else acted in a simultaneous phase: the rest keep their clock.
+			dur = left
+		} else {
+			r.turnDeadline = now.Add(dur).UnixMilli()
+		}
+		r.timedActive = active
+		cancel := make(chan struct{})
+		r.timerCancel = cancel
+		go func() {
+			t := time.NewTimer(dur)
+			defer t.Stop()
+			select {
+			case <-cancel:
+				return
+			case <-t.C:
+				r.mu.Lock()
+				defer r.mu.Unlock()
+				if r.generation != gen || r.status != "playing" || r.engine == nil {
+					return
+				}
+				r.addSystemChatLocked("⏰ 제한 시간이 끝나 자동으로 진행합니다.")
+				if th, ok := r.engine.(game.TimeoutHandler); ok {
+					for _, id := range humans {
+						if !isActive(id) {
+							continue
+						}
+						if act, ok := th.TimeoutAction(id); ok {
+							if res, err := r.engine.ApplyAction(id, act); err == nil {
+								r.afterActionLocked(res)
+							}
+						}
+					}
+					return
+				}
+				for _, id := range humans {
+					if isActive(id) {
+						r.autoFinishTurnLocked(id)
+					}
+				}
+			}
+		}()
+	} else {
+		r.turnDeadline = 0
+	}
+}
+
+// strictSubset reports whether every id in a is in b and b has more ids.
+func strictSubset(a, b []string) bool {
+	if len(a) >= len(b) {
+		return false
+	}
+	in := make(map[string]bool, len(b))
+	for _, id := range b {
+		in[id] = true
+	}
+	for _, id := range a {
+		if !in[id] {
+			return false
+		}
+	}
+	return true
+}
+
+func (r *Room) autoFinishTurnLocked(playerID string) {
+	// For Yacht: roll once if needed, then pick lowest/best slot via snapshot inspection or default action.
+	if r.gameDef.ID == "yacht" {
+		if _, err := r.engine.ApplyAction(playerID, game.Action{Type: "roll"}); err == nil {
+			// continue to score
+		}
+		cats := []string{"aces", "deuces", "threes", "fours", "fives", "sixes", "choice", "four_of_a_kind", "full_house", "small_straight", "large_straight", "yacht"}
+		for _, c := range cats {
+			payload, _ := json.Marshal(map[string]string{"category": c})
+			res, err := r.engine.ApplyAction(playerID, game.Action{Type: "score", Payload: payload})
+			if err == nil {
+				r.afterActionLocked(res)
+				return
+			}
+		}
+	}
+}
+
+func (r *Room) stopTimerLocked() {
+	if r.timerCancel != nil {
+		close(r.timerCancel)
+		r.timerCancel = nil
+	}
+}
+
+func (r *Room) broadcastLocked() {
+	players := make([]Member, 0, len(r.members))
+	spectators := make([]Member, 0)
+	for _, mem := range r.members {
+		cp := *mem
+		cp.client = nil
+		if cp.Spectator {
+			spectators = append(spectators, cp)
+		} else {
+			players = append(players, cp)
+		}
+	}
+
+	chatCopy := make([]ChatMessage, len(r.chat))
+	copy(chatCopy, r.chat)
+
+	tipsLocked := r.seatedHumansLocked() > 1
+	for _, mem := range r.members {
+		if mem.IsBot || !mem.Connected || mem.client == nil {
+			continue
+		}
+		// Watchers never get tips: they could pass them to the one human player.
+		tips := r.showTips && !tipsLocked && !mem.Spectator
+		snap := RoomSnapshot{
+			Code:         r.code,
+			GameID:       r.gameDef.ID,
+			GameName:     r.gameDef.Subtitle,
+			Status:       r.status,
+			HostID:       r.hostID,
+			MaxPlayers:   r.maxPlayers,
+			MinPlayers:   r.gameDef.MinPlayers,
+			ShowTips:     tips,
+			TipsLocked:   tipsLocked,
+			TurnTimer:    r.turnTimer,
+			Ruleset:      r.ruleset,
+			HandView:     r.handView,
+			TurnDeadline: r.turnDeadline,
+			MyID:         mem.ID,
+			IsSpectator:  mem.Spectator,
+			Players:      players,
+			Spectators:   spectators,
+			Chat:         chatCopy,
+		}
+		if r.engine != nil {
+			snap.Game = r.engine.Snapshot(mem.ID, tips)
+		}
+		mem.client.send(map[string]any{
+			"type": "room_state",
+			"room": snap,
+		})
+	}
+}
+
+func (r *Room) broadcastEventLocked(payload any) {
+	for _, mem := range r.members {
+		if !mem.IsBot && mem.Connected && mem.client != nil {
+			mem.client.send(payload)
+		}
+	}
+}
+
+func (r *Room) pushChatLocked(msg ChatMessage) ChatMessage {
+	r.chatSeq++
+	msg.ID = r.chatSeq
+	r.chat = append(r.chat, msg)
+	if len(r.chat) > maxChatHistory {
+		r.chat = r.chat[len(r.chat)-maxChatHistory:]
+	}
+	return msg
+}
+
+func (r *Room) addSystemChatLocked(text string) {
+	r.pushChatLocked(ChatMessage{
+		Name:      "시스템",
+		Text:      text,
+		System:    true,
+		Timestamp: time.Now().UnixMilli(),
+	})
+}
+
+func (r *Room) findByTokenLocked(token string) *Member {
+	for _, mem := range r.members {
+		if !mem.IsBot && mem.Token == token {
+			return mem
+		}
+	}
+	return nil
+}
+
+func (r *Room) findByIDLocked(id string) *Member {
+	for _, mem := range r.members {
+		if mem.ID == id {
+			return mem
+		}
+	}
+	return nil
+}
+
+func (r *Room) playerCountLocked() int {
+	n := 0
+	for _, mem := range r.members {
+		if !mem.Spectator {
+			n++
+		}
+	}
+	return n
+}
+
+// seatedHumansLocked counts people holding a seat, connected or not, so a
+// dropped player's reconnect cannot unlock tips for the other one.
+func (r *Room) seatedHumansLocked() int {
+	n := 0
+	for _, mem := range r.members {
+		if !mem.Spectator && !mem.IsBot {
+			n++
+		}
+	}
+	return n
+}
+
+func (r *Room) countBotsLocked() int {
+	n := 0
+	for _, mem := range r.members {
+		if mem.IsBot {
+			n++
+		}
+	}
+	return n
+}
+
+func (r *Room) reseatLocked() {
+	seat := 0
+	for _, mem := range r.members {
+		if !mem.Spectator {
+			mem.Seat = seat
+			seat++
+		}
+	}
+}
+
+func (r *Room) ensureHostLocked() {
+	var host *Member
+	for _, mem := range r.members {
+		if mem.ID == r.hostID && !mem.IsBot && mem.Connected {
+			host = mem
+			break
+		}
+	}
+	if host == nil {
+		for _, mem := range r.members {
+			if !mem.IsBot && !mem.Spectator && mem.Connected {
+				host = mem
+				break
+			}
+		}
+	}
+	if host == nil {
+		for _, mem := range r.members {
+			if !mem.IsBot && mem.Connected {
+				host = mem
+				break
+			}
+		}
+	}
+	if host != nil {
+		r.hostID = host.ID
+		for _, mem := range r.members {
+			mem.IsHost = (mem.ID == host.ID)
+			if mem.IsHost {
+				mem.Ready = true
+			}
+		}
+	}
+}
+
+func (r *Room) activePlayersInfoLocked() []game.PlayerInfo {
+	out := make([]game.PlayerInfo, 0, len(r.members))
+	seat := 0
+	for _, mem := range r.members {
+		if mem.Spectator {
+			continue
+		}
+		out = append(out, game.PlayerInfo{
+			ID:       mem.ID,
+			Name:     mem.Name,
+			IsBot:    mem.IsBot,
+			Seat:     seat,
+			BotLevel: mem.BotLevel,
+		})
+		seat++
+	}
+	return out
+}
