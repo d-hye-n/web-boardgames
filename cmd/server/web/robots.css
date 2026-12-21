@@ -1,0 +1,145 @@
+/* 미끄럼 로봇 (Sliding Robots) */
+.rb-board {
+  --wall: #e8ecf5;
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(16, 1fr);
+  width: min(100%, 620px);
+  aspect-ratio: 1;
+  margin: 8px auto;
+  background: #222a3b;
+  border: 3px solid var(--wall);
+  border-radius: 6px;
+  user-select: none;
+  touch-action: none;
+}
+.rb-cell {
+  position: relative;
+  border: 1px solid rgba(255, 255, 255, 0.06);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+/* One bar per wall, centered on the edge the cell owns (east/south). */
+.rb-cell.we::after,
+.rb-cell.ws::before {
+  content: "";
+  position: absolute;
+  background: var(--wall);
+  border-radius: 2px;
+  z-index: 1;
+  pointer-events: none;
+}
+.rb-cell.we::after { top: -3px; bottom: -3px; right: -4px; width: 5px; }
+.rb-cell.ws::before { left: -3px; right: -3px; bottom: -4px; height: 5px; }
+.rb-cell.center { background: #10141f; border-color: #10141f; cursor: default; }
+.rb-center-chip {
+  position: absolute;
+  left: 43.75%;
+  top: 43.75%;
+  width: 12.5%;
+  height: 12.5%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: clamp(16px, 4vw, 30px);
+  pointer-events: none;
+  z-index: 2;
+}
+.rb-diag {
+  position: absolute;
+  inset: 2px;
+  pointer-events: none;
+}
+.rb-diag.slash { background: linear-gradient(to bottom right, transparent 42%, var(--dc) 42%, var(--dc) 58%, transparent 58%); }
+.rb-diag.back { background: linear-gradient(to top right, transparent 42%, var(--dc) 42%, var(--dc) 58%, transparent 58%); }
+.rb-target {
+  position: relative;
+  color: var(--tc);
+  font-size: clamp(9px, 2.1vw, 17px);
+  line-height: 1;
+  opacity: 0.8;
+  pointer-events: none;
+}
+.rb-target.won { opacity: 0.2; }
+.rb-target.current {
+  opacity: 1;
+  border-radius: 4px;
+  padding: 1px;
+  background: rgba(255, 255, 255, 0.18);
+  box-shadow: 0 0 0 2px var(--tc), 0 0 10px var(--tc);
+  animation: rb-pulse 1.2s ease-in-out infinite;
+}
+@keyframes rb-pulse {
+  50% { box-shadow: 0 0 0 2px var(--tc), 0 0 2px var(--tc); }
+}
+.rb-robots { position: absolute; inset: 0; pointer-events: none; }
+.rb-robot {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 6.25%;
+  height: 6.25%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: transform 32ms linear;
+  pointer-events: auto;
+  cursor: pointer;
+  z-index: 2;
+}
+.rb-robot span {
+  width: 74%;
+  height: 74%;
+  border-radius: 50% 50% 38% 38%;
+  background: var(--rc);
+  border: 2px solid rgba(0, 0, 0, 0.45);
+  box-shadow: inset 0 -3px 0 rgba(0, 0, 0, 0.25), 0 2px 4px rgba(0, 0, 0, 0.5);
+  color: #111;
+  font-weight: 800;
+  font-size: clamp(8px, 1.6vw, 12px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.rb-robot.selected span { outline: 3px solid #fff; outline-offset: 1px; }
+.rb-controls { display: flex; flex-direction: column; gap: 8px; align-items: center; margin-top: 6px; }
+.rb-row { display: flex; gap: 8px; align-items: center; justify-content: center; flex-wrap: wrap; }
+.rb-pick { display: flex; gap: 6px; }
+.rb-pick-btn {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  border: 2px solid rgba(0, 0, 0, 0.4);
+  background: var(--rc);
+  color: #111;
+  font-weight: 800;
+  cursor: pointer;
+  opacity: 0.65;
+}
+.rb-pick-btn.on { opacity: 1; outline: 3px solid #fff; }
+.rb-pad {
+  display: grid;
+  grid-template-columns: repeat(3, 38px);
+  grid-template-rows: repeat(2, 32px);
+  gap: 3px;
+}
+.rb-pad .up { grid-column: 2; grid-row: 1; }
+.rb-pad .left { grid-column: 1; grid-row: 2; }
+.rb-pad .down { grid-column: 2; grid-row: 2; }
+.rb-pad .right { grid-column: 3; grid-row: 2; }
+.rb-players { display: flex; flex-direction: column; gap: 6px; }
+.rb-player {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 6px 10px;
+  border-radius: 8px;
+  background: rgba(0, 0, 0, 0.05);
+}
+.rb-player.me { outline: 2px solid rgba(62, 99, 221, 0.5); }
+.rb-player.leader strong::after { content: " 👑"; }
+.rb-chips { font-size: 1.05rem; letter-spacing: 2px; }
+.rb-toggles { display: flex; flex-direction: column; gap: 6px; margin-top: 8px; font-size: 0.88rem; }
+.rb-toggles label { display: flex; gap: 8px; align-items: flex-start; }

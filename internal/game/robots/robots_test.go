@@ -1,0 +1,448 @@
+package robots
+
+import (
+	"encoding/json"
+	"fmt"
+	mrand "math/rand"
+	"testing"
+	"time"
+
+	"webboardgames/internal/game"
+)
+
+type clock struct{ t time.Time }
+
+func (c *clock) now() time.Time { return c.t }
+
+func players(n int) []game.PlayerInfo {
+	out := make([]game.PlayerInfo, n)
+	for i := range out {
+		out[i] = game.PlayerInfo{ID: fmt.Sprintf("p%d", i), Name: fmt.Sprintf("유저%d", i), Seat: i}
+	}
+	return out
+}
+
+func newGame(t *testing.T, n int, opts Options, seed int64) (*Game, *clock) {
+	t.Helper()
+	raw, _ := json.Marshal(opts)
+	c := &clock{t: time.Unix(1_700_000_000, 0)}
+	g, err := newWithRng(players(n), game.Config{Options: raw}, mrand.New(mrand.NewSource(seed)), c.now)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return g, c
+}
+
+func do(t *testing.T, g *Game, seat int, typ string, payload any) game.ActionResult {
+	t.Helper()
+	b, _ := json.Marshal(payload)
+	res, err := g.ApplyAction(g.players[seat].ID, game.Action{Type: typ, Payload: b})
+	if err != nil {
+		t.Fatalf("%s by %d: %v", typ, seat, err)
+	}
+	return res
+}
+
+func emptyBoard() *Board { return &Board{} } // only the outer edge
+
+func cellXYs(c int) string {
+	if c < 0 {
+		return "none"
+	}
+	x, y := cellXY(c)
+	return fmt.Sprintf("(%d,%d)", x, y)
+}
+
+func TestSlideWallsRobotsAndDiagonals(t *testing.T) {
+	b := emptyBoard()
+	none := func(int) bool { return false }
+	if got := b.stop(xyCell(3, 3), 0, Right, none, nil); got != xyCell(15, 3) {
+		t.Fatalf("slide to the edge: %s", cellXYs(got))
+	}
+	b.setWall(xyCell(9, 3), Right)
+	if got := b.stop(xyCell(3, 3), 0, Right, none, nil); got != xyCell(9, 3) {
+		t.Fatalf("stop at a wall: %s", cellXYs(got))
+	}
+	robotAt := func(c int) func(int) bool { return func(x int) bool { return x == c } }
+	if got := b.stop(xyCell(3, 3), 0, Right, robotAt(xyCell(6, 3)), nil); got != xyCell(5, 3) {
+		t.Fatalf("stop before a robot: %s", cellXYs(got))
+	}
+	if got := b.stop(xyCell(15, 3), 0, Right, none, nil); got != -1 {
+		t.Fatal("no move against the edge")
+	}
+	// "/" at (6,5): a red robot moving right turns up; blue (its color) passes.
+	b2 := emptyBoard()
+	c := xyCell(6, 5)
+	b2.diag[c], b2.diagCol[c] = DiagSlash, 2
+	var path []int
+	if got := b2.stop(xyCell(1, 5), 0, Right, none, &path); got != xyCell(6, 0) {
+		t.Fatalf("deflected up to the top edge, got %s", cellXYs(got))
+	}
+	if path[4] != c {
+		t.Fatalf("path passes the diagonal: %v", path)
+	}
+	if got := b2.stop(xyCell(1, 5), 2, Right, none, nil); got != xyCell(15, 5) {
+		t.Fatalf("same color passes straight, got %s", cellXYs(got))
+	}
+	b2.diag[c] = DiagBack // "\" turns a robot moving right downwards
+	if got := b2.stop(xyCell(1, 5), 0, Right, none, nil); got != xyCell(6, 15) {
+		t.Fatalf("\\ deflects down, got %s", cellXYs(got))
+	}
+	if got := b2.stop(xyCell(1, 5), 0, Right, robotAt(xyCell(6, 6)), nil); got != c {
+		t.Fatalf("blocked right after the bend it stops on the diagonal, got %s", cellXYs(got))
+	}
+}
+
+func TestGeneratedBoards(t *testing.T) {
+	none := func(int) bool { return false }
+	for seed := int64(0); seed < 300; seed++ {
+		rng := mrand.New(mrand.NewSource(seed))
+		diag := seed%2 == 0
+		b := generate(rng, 5, diag)
+		if len(b.Targets) != 17 {
+			t.Fatalf("seed %d: %d targets", seed, len(b.Targets))
+		}
+		pairs := map[[2]int]bool{}
+		cells := map[int]bool{}
+		wild := 0
+		for _, tg := range b.Targets {
+			if tg.Color == AnyColor {
+				wild++
+			} else if pairs[[2]int{tg.Color, tg.Symbol}] {
+				t.Fatalf("seed %d: duplicate color/shape", seed)
+			}
+			pairs[[2]int{tg.Color, tg.Symbol}] = true
+			cells[tg.Cell] = true
+			if isCenter(tg.Cell) {
+				t.Fatal("target in the center")
+			}
+		}
+		if wild != 1 {
+			t.Fatalf("seed %d: %d wildcards", seed, wild)
+		}
+		if diag && len(b.Diags) != 8 || !diag && len(b.Diags) != 0 {
+			t.Fatalf("seed %d: %d diagonals", seed, len(b.Diags))
+		}
+		for _, d := range b.Diags {
+			if cells[d.Cell] {
+				t.Fatal("diagonal on a target")
+			}
+		}
+		if b.hasLoop(5) {
+			t.Fatalf("seed %d: loop", seed)
+		}
+		for _, p := range placeRobots(rng, b, 5) {
+			if cells[p] || isCenter(p) || b.diag[p] != DiagNone {
+				t.Fatal("robot on a target, diagonal or the center")
+			}
+		}
+		for c := 0; c < Cells; c++ {
+			for d := 0; d < 4 && !isCenter(c); d++ {
+				if to := b.stop(c, 0, d, none, nil); to >= 0 && isCenter(to) {
+					t.Fatal("slid into the center")
+				}
+			}
+		}
+	}
+}
+
+func TestLoopDetected(t *testing.T) {
+	b := emptyBoard()
+	// Four deflectors in a rectangle send a robot round forever.
+	set := func(x, y, k int) { b.diag[xyCell(x, y)], b.diagCol[xyCell(x, y)] = int8(k), 4 }
+	set(2, 2, DiagSlash) // up → right
+	set(5, 2, DiagBack)  // right → down
+	set(5, 5, DiagSlash) // down → left
+	set(2, 5, DiagBack)  // left → up
+	if !b.hasLoop(1) {
+		t.Fatal("expected a loop")
+	}
+	if got := b.stop(xyCell(3, 2), 0, Right, func(int) bool { return false }, nil); got < 0 {
+		t.Fatal("a looping slide still ends")
+	}
+}
+
+// bfs is a brute-force shortest search to check the solver.
+func bfs(b *Board, start []int, t Target, limit int) int {
+	type node struct {
+		pos []int
+		d   int
+	}
+	reached := func(p []int) bool {
+		for r, c := range p {
+			if c == t.Cell && (t.Color == AnyColor || t.Color == r) {
+				return true
+			}
+		}
+		return false
+	}
+	seen := map[string]bool{fmt.Sprint(start): true}
+	q := []node{{start, 0}}
+	for len(q) > 0 {
+		n := q[0]
+		q = q[1:]
+		if reached(n.pos) {
+			return n.d
+		}
+		if n.d == limit {
+			continue
+		}
+		for r := range n.pos {
+			occ := func(c int) bool {
+				for o, p := range n.pos {
+					if o != r && p == c {
+						return true
+					}
+				}
+				return false
+			}
+			for d := 0; d < 4; d++ {
+				to := b.stop(n.pos[r], r, d, occ, nil)
+				if to < 0 {
+					continue
+				}
+				np := append([]int(nil), n.pos...)
+				np[r] = to
+				if k := fmt.Sprint(np); !seen[k] {
+					seen[k] = true
+					q = append(q, node{np, n.d + 1})
+				}
+			}
+		}
+	}
+	return -1
+}
+
+func TestSolverIsShortest(t *testing.T) {
+	checked := 0
+	for seed := int64(0); seed < 400 && checked < 60; seed++ {
+		rng := mrand.New(mrand.NewSource(seed))
+		b := generate(rng, 4, seed%2 == 0)
+		pos := placeRobots(rng, b, 4)
+		ti := rng.Intn(len(b.Targets))
+		tg := b.Targets[ti]
+		want := bfs(b, pos, tg, 5)
+		if want <= 0 {
+			continue
+		}
+		checked++
+		got := solve(b, pos, tg)
+		if got == nil || len(got) != want {
+			t.Fatalf("seed %d: solver %v, brute force %d", seed, got, want)
+		}
+		g := &Game{board: b, robots: pos, cur: ti}
+		if !g.reached(g.replay(got)) {
+			t.Fatalf("seed %d: solution does not reach", seed)
+		}
+	}
+	if checked < 30 {
+		t.Fatalf("only %d boards checked", checked)
+	}
+}
+
+func play(t *testing.T, g *Game, seat int, moves []Move) {
+	t.Helper()
+	for _, m := range moves {
+		do(t, g, seat, "move", movePayload{Robot: m.Robot, Dir: m.Dir})
+	}
+}
+
+// firstSolvable re-seeds until the opening target has a quick solution.
+func firstSolvable(t *testing.T, n int, opts Options) (*Game, *clock, []Move) {
+	t.Helper()
+	for seed := int64(1); seed < 200; seed++ {
+		g, c := newGame(t, n, opts, seed)
+		if line := solve(g.board, g.robots, g.target()); line != nil && len(line) >= 2 {
+			return g, c, line
+		}
+	}
+	t.Fatal("no solvable opening")
+	return nil, nil, nil
+}
+
+func TestMultiplayerRound(t *testing.T) {
+	g, c, line := firstSolvable(t, 3, DefaultOptions())
+	if _, err := g.ApplyAction("p0", game.Action{Type: "submit"}); err == nil {
+		t.Fatal("cannot submit before reaching")
+	}
+	play(t, g, 0, line)
+	snap1 := g.Snapshot("p1", false).(Snapshot)
+	if fmt.Sprint(snap1.MyPos) != fmt.Sprint(g.robots) || len(snap1.MyMoves) != 0 {
+		t.Fatal("p1 sees only its own copy")
+	}
+	do(t, g, 0, "submit", nil)
+	if g.phase != PhaseCount {
+		t.Fatal("first submission starts the countdown")
+	}
+	if snap1 = g.Snapshot("p1", false).(Snapshot); snap1.Players[0].Best != len(line) || snap1.Reveal != nil {
+		t.Fatal("the count is public, the line is not")
+	}
+	if spec := g.Snapshot("watcher", false).(Snapshot); spec.MyPos != nil || spec.MySeat != -1 {
+		t.Fatal("spectators get no private copy")
+	}
+	play(t, g, 1, line)
+	do(t, g, 1, "submit", nil) // same count, later
+	if _, err := g.ApplyAction("p0", game.Action{Type: "submit"}); err == nil {
+		t.Fatal("resubmitting the same count is refused")
+	}
+	if key, _ := g.PhaseTimerSpec(); key != "count:1" {
+		t.Fatalf("timer key %s", key)
+	}
+	c.t = c.t.Add(61 * time.Second)
+	g.OnPhaseTimeout()
+	if g.phase != PhaseReveal || g.reveal.Winner != 0 || len(g.players[0].Chips) != 1 {
+		t.Fatalf("earliest of equal counts wins: %+v", g.reveal)
+	}
+	if !g.reached(g.robots) {
+		t.Fatal("robots stay where the winning line left them")
+	}
+	snap := g.Snapshot("p2", false).(Snapshot)
+	if snap.Reveal == nil || len(snap.Reveal.Moves) != len(line) || snap.MyPos != nil {
+		t.Fatal("the winning line is shown at the reveal")
+	}
+	for i := 0; i < 3; i++ {
+		do(t, g, i, "ready", nil)
+	}
+	if g.round != 2 || g.phase != PhaseThink {
+		t.Fatal("all ready moves on")
+	}
+}
+
+func TestShorterResubmissionWins(t *testing.T) {
+	g, _, line := firstSolvable(t, 2, DefaultOptions())
+	// p1 first plays a longer line: undo-free detour on another robot.
+	tc := g.target().Color
+	var long []Move
+	for r := 0; r < 4 && long == nil; r++ {
+		if r == tc {
+			continue
+		}
+		for d := 0; d < 4 && long == nil; d++ {
+			pos := append([]int(nil), g.robots...)
+			if _, ok := g.apply(pos, Move{Robot: r, Dir: d}); !ok {
+				continue
+			}
+			cand := append([]Move{{Robot: r, Dir: d}}, line...)
+			pos, valid := append([]int(nil), g.robots...), true
+			for _, m := range cand {
+				if _, ok := g.apply(pos, m); !ok {
+					valid = false
+				}
+			}
+			if valid && g.reached(pos) {
+				long = cand
+			}
+		}
+	}
+	if long == nil {
+		t.Skip("no detour keeps the line valid")
+	}
+	play(t, g, 1, long)
+	do(t, g, 1, "submit", nil)
+	play(t, g, 0, line)
+	do(t, g, 0, "submit", nil)
+	do(t, g, 0, "ready", nil)
+	do(t, g, 1, "ready", nil)
+	if g.phase != PhaseReveal || g.reveal.Winner != 0 {
+		t.Fatalf("fewer moves win even when later: %+v", g.reveal)
+	}
+	// p1 can still improve until the end: a shorter resubmission is accepted.
+}
+
+func TestUndoReset(t *testing.T) {
+	g, _ := newGame(t, 2, DefaultOptions(), 3)
+	start := fmt.Sprint(g.robots)
+	moved := 0
+	for r := 0; r < 4 && moved < 2; r++ {
+		for d := 0; d < 4 && moved < 2; d++ {
+			b, _ := json.Marshal(movePayload{Robot: r, Dir: d})
+			if _, err := g.ApplyAction("p0", game.Action{Type: "move", Payload: b}); err == nil {
+				moved++
+			}
+		}
+	}
+	after := fmt.Sprint(g.players[0].Pos)
+	do(t, g, 0, "undo", nil)
+	if len(g.players[0].Moves) != 1 || fmt.Sprint(g.players[0].Pos) == after {
+		t.Fatal("undo drops one move")
+	}
+	do(t, g, 0, "reset", nil)
+	if len(g.players[0].Moves) != 0 || fmt.Sprint(g.players[0].Pos) != start {
+		t.Fatal("reset goes back to the round start")
+	}
+	if fmt.Sprint(g.robots) != start {
+		t.Fatal("public robots never move while solving")
+	}
+}
+
+func TestVoidRound(t *testing.T) {
+	g, c := newGame(t, 2, DefaultOptions(), 5)
+	c.t = c.t.Add(301 * time.Second)
+	g.OnPhaseTimeout()
+	if g.phase != PhaseReveal || !g.reveal.Void {
+		t.Fatal("unsolved target is dropped after the think limit")
+	}
+	g.OnPhaseTimeout()
+	do(t, g, 0, "ready", nil)
+	do(t, g, 1, "ready", nil)
+	if g.phase != PhaseReveal || !g.reveal.Void || g.round != 2 {
+		t.Fatal("everyone giving up drops the target")
+	}
+}
+
+func TestSoloScoring(t *testing.T) {
+	g, _ := newGame(t, 1, Options{Rounds: 5}, 9)
+	if !g.solo || len(g.par) == 0 {
+		t.Fatal("solo has a par")
+	}
+	if key, _ := g.PhaseTimerSpec(); key != "" {
+		t.Fatal("solo thinking has no clock")
+	}
+	par := g.par
+	play(t, g, 0, par)
+	do(t, g, 0, "submit", nil)
+	if g.phase != PhaseReveal || g.reveal.Points != 3 || g.players[0].Score != 3 || g.reveal.Par != len(par) {
+		t.Fatalf("par earns 3: %+v", g.reveal)
+	}
+	do(t, g, 0, "ready", nil)
+	if g.round != 2 {
+		t.Fatal("next round")
+	}
+	do(t, g, 0, "ready", nil) // give up
+	if !g.reveal.GaveUp || g.reveal.Points != 0 || len(g.reveal.ParMoves) != g.reveal.Par {
+		t.Fatal("giving up shows the answer and scores nothing")
+	}
+	if !g.reached(g.robots) {
+		t.Fatal("after giving up the robots follow the shown answer")
+	}
+}
+
+func TestGameEnds(t *testing.T) {
+	g, c := newGame(t, 2, Options{Rounds: 5}, 13)
+	for i := 0; i < 20 && !g.finished; i++ {
+		c.t = c.t.Add(10 * time.Minute)
+		g.OnPhaseTimeout()
+	}
+	if !g.finished || g.round != 5 {
+		t.Fatalf("finished=%v round=%d", g.finished, g.round)
+	}
+	if st := g.Standings(); len(st) != 2 || st[0].Rank != 1 || st[1].Rank != 1 {
+		t.Fatalf("no chips: shared first place, %+v", st)
+	}
+}
+
+func TestOptions(t *testing.T) {
+	raw, _ := NormalizeOptions(json.RawMessage(`{"rounds":99,"countdown":7,"thinkLimit":0,"diagonals":true,"silver":true}`))
+	var o Options
+	_ = json.Unmarshal(raw, &o)
+	if o.Rounds != 8 || o.Countdown != 60 || o.ThinkLimit != 0 || !o.Diagonals || !o.Silver {
+		t.Fatalf("%+v", o)
+	}
+	g, _ := newGame(t, 2, o, 1)
+	if len(g.robots) != 5 || len(g.board.Diags) != 8 {
+		t.Fatal("silver robot and diagonals")
+	}
+	if key, _ := g.PhaseTimerSpec(); key != "" {
+		t.Fatal("no think limit, no clock")
+	}
+}
