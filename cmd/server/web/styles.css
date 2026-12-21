@@ -1986,3 +1986,16 @@ button, input, select {
 .rule-role .rn { font-weight: 800; }
 .rule-role .rn small { font-weight: 600; color: #6b756f; margin-left: 4px; }
 .rule-role .rd { color: #3d4b44; }
+
+/* Extra-yacht bonus marker on the score buttons. */
+.score-pick-btn .yb-plus {
+  position: absolute;
+  bottom: -6px;
+  right: -4px;
+  font-size: 0.62rem;
+  background: #e5484d;
+  color: #fff;
+  border-radius: 999px;
+  padding: 0 4px;
+  line-height: 1.4;
+}

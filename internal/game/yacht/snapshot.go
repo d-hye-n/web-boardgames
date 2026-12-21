@@ -33,6 +33,8 @@ type Snapshot struct {
 	UpperBonusTarget int              `json:"upperBonusTarget"`
 	UpperBonusPoints int              `json:"upperBonusPoints"`
 	IsMyTurn         bool             `json:"isMyTurn"`
+	YachtBonusPoints int              `json:"yachtBonusPoints"`
+	YachtBonusDue    bool             `json:"yachtBonusDue"` // the current dice earn the extra-yacht bonus
 }
 
 // Snapshot serializes the current state for a viewer.
@@ -59,19 +61,22 @@ func (g *Game) Snapshot(viewerID string, showTips bool) any {
 			Total:         p.Total,
 			FilledCount:   p.FilledCount,
 			YachtCount:    p.YachtCount,
+			YachtBonus:    p.YachtBonus,
 		}
 	}
 
 	cats := CategoriesForRuleset(g.ruleset)
 	bonusTarget, bonusPts := UpperBonusTarget, UpperBonusPoints
+	yachtBonusPts := YachtBonusPoints
 	if g.ruleset == RulesetClassic {
-		bonusTarget, bonusPts = 0, 0
+		bonusTarget, bonusPts, yachtBonusPts = 0, 0, 0
 	}
 
 	curID := g.CurrentTurnPlayerID()
 	snap := Snapshot{
 		GameID:           GameID,
 		Ruleset:          g.ruleset,
+		YachtBonusPoints: yachtBonusPts,
 		RulesetLabel:     RulesetLabel(g.ruleset),
 		Phase:            "playing",
 		Round:            g.round,
@@ -106,6 +111,7 @@ func (g *Game) Snapshot(viewerID string, showTips bool) any {
 			}
 		}
 		snap.PotentialScores = pot
+		snap.YachtBonusDue = yachtBonusDue(cur, g.dice, g.ruleset)
 	}
 
 	if showTips && snap.IsMyTurn {

@@ -407,7 +407,7 @@
             if (isConfirming) cls.push("confirming");
             return `<td class="score-cell active-col">
               <button type="button" class="${cls.join(" ")}" data-score-cat="${escapeHTML(cat.id)}" data-score-val="${pot}" title="${escapeHTML(cat.rule)}">
-                ${isConfirming ? "0점 확정" : pot}
+                ${isConfirming ? "0점 확정" : pot}${g.yachtBonusDue && !isConfirming ? `<span class="yb-plus">+${g.yachtBonusPoints}</span>` : ""}
                 ${isRec && !isConfirming ? `<span class="rec-dot">추천</span>` : ""}
               </button>
             </td>`;
@@ -452,6 +452,12 @@
           </tr>`
       : "";
 
+    // Extra yachts: +50 each once the Yacht box holds 50.
+    const yachtBonusRow = !g.yachtBonusPoints ? "" : `<tr class="summary-row">
+            <td class="cat-col">요트 보너스 <span class="cat-rule">Yacht 50점 뒤 요트마다 +${g.yachtBonusPoints}</span></td>
+            ${g.players.map((p) => `<td>${p.yachtBonus > 0 ? `🎉 +${p.yachtBonus}` : "0"}</td>`).join("")}
+          </tr>`;
+
     const totalCells = g.players.map((p) => `<td>${p.total}</td>`).join("");
 
     const html = `
@@ -470,6 +476,7 @@
           </tr>
           ${bonusRow}
           ${lower.map(renderCatRow).join("")}
+          ${yachtBonusRow}
           <tr class="total-row">
             <td class="cat-col">총점</td>
             ${totalCells}

@@ -262,3 +262,73 @@ func TestClassicRuleset(t *testing.T) {
 		}
 	}
 }
+
+// A yacht after the Yacht box holds 50 earns +50 wherever it is written; a
+// zeroed Yacht box earns nothing.
+func TestExtraYachtBonus(t *testing.T) {
+	for _, ruleset := range []string{RulesetClubhouse, RulesetClassic} {
+		classic := ruleset == RulesetClassic
+		g, err := New([]game.PlayerInfo{{ID: "p1", Name: "Solo", Seat: 0}}, game.Config{Ruleset: ruleset})
+		if err != nil {
+			t.Fatal(err)
+		}
+		g.rollDieFn = func() int { return 6 }
+		turn := func(cat Category) {
+			t.Helper()
+			if _, err := g.ApplyAction("p1", game.Action{Type: "roll"}); err != nil {
+				t.Fatal(err)
+			}
+			if _, err := g.ApplyAction("p1", scoreAction(cat)); err != nil {
+				t.Fatal(err)
+			}
+		}
+		if _, err := g.ApplyAction("p1", game.Action{Type: "roll"}); err != nil {
+			t.Fatal(err)
+		}
+		if snap := g.Snapshot("p1", false).(Snapshot); snap.YachtBonusDue {
+			t.Fatal("bonus due before the Yacht box is filled")
+		}
+		if _, err := g.ApplyAction("p1", scoreAction(CatYacht)); err != nil {
+			t.Fatal(err)
+		}
+		p := g.players[0]
+		if p.YachtBonus != 0 || p.Total != 50 {
+			t.Fatalf("%s: first yacht bonus %d total %d", ruleset, p.YachtBonus, p.Total)
+		}
+		if _, err := g.ApplyAction("p1", game.Action{Type: "roll"}); err != nil {
+			t.Fatal(err)
+		}
+		if snap := g.Snapshot("p1", false).(Snapshot); snap.YachtBonusDue == classic || (snap.YachtBonusPoints == 50) == classic {
+			t.Fatalf("%s: second yacht flag %v points %d", ruleset, snap.YachtBonusDue, snap.YachtBonusPoints)
+		}
+		if _, err := g.ApplyAction("p1", scoreAction(CatChoice)); err != nil {
+			t.Fatal(err)
+		}
+		turn(CatSixes)
+		if classic {
+			if p.YachtBonus != 0 || p.Total != 50+30+30 {
+				t.Fatalf("classic paid a yacht bonus: %+v", p)
+			}
+			continue
+		}
+		if p.YachtBonus != 100 || p.YachtCount != 3 || p.Total != 50+30+30+100 {
+			t.Fatalf("%s: bonus %d count %d total %d", ruleset, p.YachtBonus, p.YachtCount, p.Total)
+		}
+	}
+
+	// Yacht box scratched with 0: later yachts get no bonus.
+	g, _ := New([]game.PlayerInfo{{ID: "p1", Name: "Solo", Seat: 0}}, game.Config{})
+	dice := []int{1, 2, 3, 4, 6}
+	pos := 0
+	g.rollDieFn = func() int { v := dice[pos%5]; pos++; return v }
+	g.ApplyAction("p1", game.Action{Type: "roll"})
+	if _, err := g.ApplyAction("p1", scoreAction(CatYacht)); err != nil {
+		t.Fatal(err)
+	}
+	g.rollDieFn = func() int { return 4 }
+	g.ApplyAction("p1", game.Action{Type: "roll"})
+	g.ApplyAction("p1", scoreAction(CatFours))
+	if g.players[0].YachtBonus != 0 || g.players[0].Total != 20 {
+		t.Fatalf("zeroed Yacht box still paid a bonus: %+v", g.players[0])
+	}
+}
