@@ -31,9 +31,11 @@ func TestRandomFullGames(t *testing.T) {
 		opts := DefaultOptions()
 		opts.WolfCount = 1 + rng.Intn(4)
 		opts.Roles = map[string]bool{}
+		// About a quarter of the 28 toggles: enough variety, few rejected decks.
 		for _, id := range toggles {
-			opts.Roles[id] = rng.Intn(2) == 0
+			opts.Roles[id] = rng.Intn(4) == 0
 		}
+		opts.Santa = rng.Intn(3) == 0
 		opts.RevealOnDeath = rng.Intn(2) == 0
 		opts.FirstNightAttack = rng.Intn(2) == 0
 		opts.SeerFirstNight = rng.Intn(2) == 0
@@ -94,6 +96,12 @@ func legalMoves(g *Game, rng *mrand.Rand) []simMove {
 				if t := pick(); t >= 0 {
 					moves = append(moves, simMove{p.Seat, simAction("hunter_shoot", map[string]any{"target": t})})
 				}
+			case "necro":
+				t := -1
+				if rng.Intn(2) == 0 {
+					t = 1
+				}
+				moves = append(moves, simMove{p.Seat, simAction("night_target", map[string]any{"kind": pr.Kind, "target": t})})
 			case "nominate":
 				if t := pick(); t >= 0 {
 					moves = append(moves, simMove{p.Seat, simAction("nominate", map[string]any{"target": t})})
@@ -105,12 +113,22 @@ func legalMoves(g *Game, rng *mrand.Rand) []simMove {
 				}
 				moves = append(moves, simMove{p.Seat, simAction("vote", map[string]any{"target": t})})
 			default:
-				if t := pick(); t >= 0 {
+				t := pick()
+				if pr.Optional && rng.Intn(3) == 0 {
+					t = -1
+				}
+				if t >= 0 || pr.Optional {
 					moves = append(moves, simMove{p.Seat, simAction("night_target", map[string]any{"kind": pr.Kind, "target": t})})
 				}
 			}
 		}
-		if p.Alive && !g.finished && (g.phase == PhaseDay || g.phase == PhaseDefense) {
+		if snap.WillsOpen && p.Alive && rng.Intn(10) == 0 {
+			moves = append(moves, simMove{p.Seat, simAction("set_will", map[string]any{"text": fmt.Sprintf("%s의 유언 %d", p.Name, rng.Intn(100))})})
+		}
+		if snap.MyTrigger != nil && p.Alive && rng.Intn(10) == 0 {
+			moves = append(moves, simMove{p.Seat, simAction("set_trigger", map[string]any{"on": rng.Intn(2) == 0})})
+		}
+		if g.isVoter(p.Seat) && !g.finished && (g.phase == PhaseDay || g.phase == PhaseDefense) {
 			moves = append(moves, simMove{p.Seat, simAction("skip_vote", nil)})
 		}
 	}
@@ -162,7 +180,7 @@ func checkPrivacy(g *Game, fail func(string, ...any)) {
 		fail("spectator snapshot leaks private info")
 	}
 	for _, pv := range spec.Players {
-		if pv.Role != "" && !(g.opts.RevealOnDeath && !pv.Alive) {
+		if pv.Role != "" && !(g.opts.RevealOnDeath && !pv.Alive) && !g.players[pv.Seat].Revealed {
 			fail("spectator sees role of seat %d", pv.Seat)
 		}
 	}
@@ -177,7 +195,7 @@ func checkPrivacy(g *Game, fail func(string, ...any)) {
 	for _, p := range g.players {
 		snap := g.Snapshot(p.ID, false).(Snapshot)
 		for _, pv := range snap.Players {
-			if pv.Role != "" && pv.Seat != p.Seat && !(g.opts.RevealOnDeath && !pv.Alive) {
+			if pv.Role != "" && pv.Seat != p.Seat && !(g.opts.RevealOnDeath && !pv.Alive) && !g.players[pv.Seat].Revealed {
 				fail("seat %d sees role of seat %d", p.Seat, pv.Seat)
 			}
 		}
@@ -187,8 +205,11 @@ func checkPrivacy(g *Game, fail func(string, ...any)) {
 		if snap.WitchVictim != "" && p.Role != RoleWitch {
 			fail("non-witch sees witch victim")
 		}
-		if p.Alive && g.ChatVisible(p.ID, false, ChanGhost) {
-			fail("living seat %d can read ghost chat", p.Seat)
+		if g.isVoter(p.Seat) && g.ChatVisible(p.ID, false, ChanGhost) {
+			fail("living or voting seat %d can read ghost chat", p.Seat)
+		}
+		if p.Seat != g.seatOf(p.ID) || (snap.MyWill != p.Will) {
+			fail("seat %d will mismatch", p.Seat)
 		}
 		if !isWolfTeam(p.Role) && g.ChatVisible(p.ID, false, ChanWolf) {
 			fail("non-wolf seat %d can read wolf chat", p.Seat)
@@ -206,8 +227,15 @@ func checkPrivacy(g *Game, fail func(string, ...any)) {
 				fail("reactions allowed during %s", g.phase)
 			}
 		}
-		if !p.Alive && len(snap.Prompts) > 0 && !(g.phase == PhaseHunter && len(snap.Prompts) == 1 && snap.Prompts[0].Kind == "hunter") {
-			fail("dead seat %d got prompts %v", p.Seat, snap.Prompts)
+		if !p.Alive {
+			for _, pr := range snap.Prompts {
+				ok := (g.phase == PhaseHunter && pr.Kind == "hunter") ||
+					pr.Kind == "necro" ||
+					(g.isVoter(p.Seat) && (pr.Kind == "nominate" || pr.Kind == "vote"))
+				if !ok {
+					fail("dead seat %d got prompt %v", p.Seat, pr)
+				}
+			}
 		}
 	}
 }
