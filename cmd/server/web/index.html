@@ -9,6 +9,7 @@
   <link rel="stylesheet" href="splendor.css" />
   <link rel="stylesheet" href="island.css" />
   <link rel="stylesheet" href="tabula.css" />
+  <link rel="stylesheet" href="onenight.css" />
 </head>
 <body>
   <div id="toast-root" class="toast-root" aria-live="polite"></div>
@@ -235,6 +236,7 @@
           </div>
 
           <div id="lobby-tabula-options" class="tabula-lobby-panel hidden"></div>
+          <div id="lobby-onenight-options" class="tabula-lobby-panel hidden"></div>
         </div>
 
         <aside class="card chat-card">
@@ -653,6 +655,68 @@
             <div id="tb-chat-log" class="chat-log chat-log-compact"></div>
             <form id="tb-chat-form" class="chat-form">
               <input id="tb-chat-input" type="text" maxlength="200" placeholder="메시지를 입력하세요..." />
+              <button class="btn btn-primary btn-sm" type="submit">전송</button>
+            </form>
+          </div>
+        </div>
+      </div>
+    </section>
+    <!-- ==================== 하룻밤 늑대인간 (ONENIGHT) ==================== -->
+    <section id="view-onenight" class="view hidden">
+      <div class="game-layout">
+        <div class="table-column">
+          <div id="on-table-felt" class="table-felt tb-table-felt">
+            <div class="table-status-bar">
+              <div class="status-pills">
+                <span id="on-room-badge" class="pill pill-dark">방 ----</span>
+                <span id="on-phase-badge" class="pill pill-gold">🃏 카드 확인</span>
+                <span id="on-clock" class="pill pill-warn hidden">--초</span>
+                <span id="on-spectator-badge" class="pill pill-info hidden">관전 중</span>
+              </div>
+              <div class="status-right">
+                <button id="btn-copy-invite-on" class="btn btn-xs btn-ghost" type="button">🔗 초대</button>
+              </div>
+            </div>
+
+            <div id="on-banner" class="turn-banner"><span id="on-banner-text">게임을 불러오는 중...</span></div>
+            <div id="on-step" class="on-step hidden"></div>
+            <div id="on-my-card" class="tb-role-card hidden"></div>
+            <div id="on-players" class="tb-player-grid"></div>
+            <div id="on-center" class="on-center"></div>
+            <div id="on-actions" class="tb-actions hidden"></div>
+            <div id="on-result" class="on-result hidden"></div>
+            <div id="on-event-bar" class="last-event-bar"></div>
+          </div>
+        </div>
+
+        <div class="scoreboard-column">
+          <div id="on-clue-card" class="card hidden">
+            <h3>내가 아는 것</h3>
+            <div id="on-clues" class="tb-log-list"></div>
+          </div>
+          <div class="card">
+            <h3>이번 판에 들어간 카드</h3>
+            <div id="on-deck" class="on-deck"></div>
+          </div>
+          <div class="card">
+            <h3>진행 기록</h3>
+            <div id="on-log" class="tb-log-list"></div>
+          </div>
+          <div class="card compact-social">
+            <div class="reaction-bar">
+              <span class="muted small">리액션</span>
+              <div class="reaction-btns">
+                <button class="react-btn" data-emoji="😱" type="button">😱</button>
+                <button class="react-btn" data-emoji="🤔" type="button">🤔</button>
+                <button class="react-btn" data-emoji="🐺" type="button">🐺</button>
+                <button class="react-btn" data-emoji="😂" type="button">😂</button>
+                <button class="react-btn" data-emoji="🙏" type="button">🙏</button>
+              </div>
+            </div>
+            <p id="on-chat-locked" class="tb-chat-locked hidden">🌙 밤에는 말할 수 없습니다.</p>
+            <div id="on-chat-log" class="chat-log chat-log-compact"></div>
+            <form id="on-chat-form" class="chat-form">
+              <input id="on-chat-input" type="text" maxlength="200" placeholder="메시지를 입력하세요..." />
               <button class="btn btn-primary btn-sm" type="submit">전송</button>
             </form>
           </div>
@@ -1089,6 +1153,32 @@
     </div>
   </div>
 
+  <!-- ==================== ONENIGHT RULES ==================== -->
+  <div id="modal-rules-onenight" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="on-rules-title">
+    <div class="modal-backdrop" data-close-modal="modal-rules-onenight"></div>
+    <div class="modal-panel modal-wide">
+      <div class="modal-header">
+        <div>
+          <h2 id="on-rules-title">🌕 하룻밤 늑대인간 규칙 &amp; 직업 안내</h2>
+          <p class="muted small">한밤의 늑대인간에서 영감을 받은 비영리 팬메이드 게임 (공식 제품 아님)</p>
+        </div>
+        <button class="modal-close" type="button" data-close-modal="modal-rules-onenight" aria-label="닫기">✕</button>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:8px;max-height:60vh;overflow-y:auto">
+        <div class="tb-log-item"><strong>준비</strong> — 방장이 인원 + 3장(태초의 늑대인간이 있으면 가운데 늑대 카드 1장 자동 추가)의 카드를 고릅니다. 한 장씩 받고 남은 3장은 가운데에 엎어 둡니다.</div>
+        <div class="tb-log-item"><strong>밤</strong> — 서버가 사회자가 되어 직업을 정해진 순서로 부릅니다. 가운데에만 있는 직업도 똑같이 불리고, 한 순서는 최소 몇 초씩 걸리므로 시간으로 누가 있는지 알 수 없습니다. 능력은 <b>처음 받은 카드</b>로 쓰고, 밤새 카드가 바뀌어도 내 카드는 다시 보지 못합니다.</div>
+        <div class="tb-log-item"><strong>낮</strong> — 토론 후 모두 동시에 다른 한 명에게 투표합니다(과반이 동의하면 바로 투표). 최다 득표자가 죽고, 동률이면 모두 죽습니다. 모두 1표씩이면 아무도 죽지 않습니다. 결과는 <b>마지막에 들고 있는 카드</b>로 판정합니다.</div>
+        <div class="tb-log-item"><strong>승리 조건</strong> — 마을: 늑대(또는 뱀파이어)가 한 명 이상 죽음 / 플레이어 중 늑대가 없으면 아무도 안 죽어야 함. 늑대 팀: 늑대가 아무도 안 죽음(무두장이가 죽으면 패배). 무두장이: 자신이 죽음. 하수인만 있으면 다른 누군가 죽고 하수인은 살아야 늑대 팀 승리.</div>
+        <div class="tb-log-item"><strong>🌆 뱀파이어 카드를 넣으면</strong> — 밤 전에 황혼 단계가 생기고 모두 표식(처음엔 결백)을 받습니다. 황혼이 끝나면 각자 자기 표식을 확인하고, 공포 표식이면 그 밤에 행동할 수 없습니다. 뱀파이어 표식을 받은 사람은 뱀파이어가 됩니다. 도플갱어는 황혼에 움직입니다.</div>
+        <div class="tb-log-item"><strong>⚔️ 정상결전</strong> — 플레이어 중에 늑대와 뱀파이어가 모두 있으면 1위와 2위가 함께 죽고(1위가 동률이면 1위들만), 모두 1표씩이면 모두 죽습니다. 마을은 늑대와 뱀파이어가 각각 한 명 이상 죽어야, 늑대·뱀파이어는 상대가 죽고 자기 편이 모두 살아야 이깁니다. 마을만 죽으면 아무도 이기지 못합니다.</div>
+        <div class="tb-log-item"><strong>표식</strong> — 결백(효과 없음), 뱀파이어(뱀파이어가 됨), 공포(밤 행동 불가), 박쥐(효과 없음), 질병(이 사람에게 투표하면 무조건 패배), 사랑(한 명이 죽으면 다른 한 명도 죽음, 면역 무시), 배신(자기 팀원이 죽고 자신은 살아야 승리), 암살(이 사람이 죽으면 암살자 승리).</div>
+        <div class="tb-log-item"><strong>🏺 유물</strong> — 유물 관리자가 아무 카드에 올려 둔 유물은 아침에 주인만 확인합니다. 공허(효과 없음), 침묵의 가면(채팅 불가), 부끄러움의 망토(다른 사람 채팅이 안 보임), 늑대인간의 발톱·마을주민의 낙인·무두장이의 곤봉(그 직업이 됨). 보너스 팩 1 직업이 있으면 사냥꾼의 활·호위병의 검·왕자의 망토, 뱀파이어 카드가 있으면 뱀파이어의 안개·배신자의 단도도 섞입니다.</div>
+        <div class="tb-log-item"><strong>우선순위</strong> — 유물 &gt; 뱀파이어 표식 &gt; 카드. 뱀파이어 표식을 받은 늑대·무두장이는 뱀파이어가 됩니다. 호위병이 투표한 사람·왕자·뱀파이어가 투표한 뱀파이어 군주는 투표와 사냥꾼에게 죽지 않지만, 사랑 표식으로는 죽습니다.</div>
+        <div id="on-rules-roles" style="display:flex;flex-direction:column;gap:6px"></div>
+      </div>
+    </div>
+  </div>
+
   <script src="audio.js"></script>
   <script src="registry.js"></script>
   <script src="tutorial.js"></script>
@@ -1097,6 +1187,7 @@
   <script src="splendor.js"></script>
   <script src="island.js"></script>
   <script src="tabula.js"></script>
+  <script src="onenight.js"></script>
   <script src="app.js"></script>
 </body>
 </html>
