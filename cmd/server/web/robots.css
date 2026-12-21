@@ -1,39 +1,40 @@
 /* 미끄럼 로봇 (Sliding Robots) */
 .rb-board {
   --wall: #e8ecf5;
+  --line: rgba(255, 255, 255, 0.07);
   position: relative;
-  display: grid;
-  grid-template-columns: repeat(16, 1fr);
   width: min(100%, 620px);
   aspect-ratio: 1;
   margin: 8px auto;
-  background: #222a3b;
+  background-color: #222a3b;
+  /* Grid lines are the background: 16 equal cells, nothing can resize them. */
+  background-image: linear-gradient(to right, var(--line) 1px, transparent 1px),
+    linear-gradient(to bottom, var(--line) 1px, transparent 1px);
+  background-size: 6.25% 6.25%;
   border: 3px solid var(--wall);
   border-radius: 6px;
   user-select: none;
   touch-action: none;
-}
-.rb-cell {
-  position: relative;
-  border: 1px solid rgba(255, 255, 255, 0.06);
-  display: flex;
-  align-items: center;
-  justify-content: center;
   cursor: pointer;
+  container-type: inline-size;
 }
-/* One bar per wall, centered on the edge the cell owns (east/south). */
-.rb-cell.we::after,
-.rb-cell.ws::before {
-  content: "";
+.rb-layer { position: absolute; inset: 0; pointer-events: none; }
+.rb-center {
+  position: absolute;
+  left: 43.75%;
+  top: 43.75%;
+  width: 12.5%;
+  height: 12.5%;
+  background: #10141f;
+  pointer-events: none;
+}
+.rb-wall {
   position: absolute;
   background: var(--wall);
   border-radius: 2px;
-  z-index: 1;
-  pointer-events: none;
 }
-.rb-cell.we::after { top: -3px; bottom: -3px; right: -4px; width: 5px; }
-.rb-cell.ws::before { left: -3px; right: -3px; bottom: -4px; height: 5px; }
-.rb-cell.center { background: #10141f; border-color: #10141f; cursor: default; }
+.rb-wall.v { width: 5px; height: calc(6.25% + 5px); transform: translate(-50%, -2.5px); }
+.rb-wall.h { height: 5px; width: calc(6.25% + 5px); transform: translate(-2.5px, -50%); }
 .rb-center-chip {
   position: absolute;
   left: 43.75%;
@@ -43,31 +44,43 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: clamp(16px, 4vw, 30px);
+  font-size: 6cqw;
   pointer-events: none;
-  z-index: 2;
 }
 .rb-diag {
   position: absolute;
-  inset: 2px;
-  pointer-events: none;
+  width: 6.25%;
+  height: 6.25%;
+  padding: 0;
 }
 .rb-diag.slash { background: linear-gradient(to bottom right, transparent 42%, var(--dc) 42%, var(--dc) 58%, transparent 58%); }
 .rb-diag.back { background: linear-gradient(to top right, transparent 42%, var(--dc) 42%, var(--dc) 58%, transparent 58%); }
+/* The black deflector gets a light rim so it shows on the dark board. */
+.rb-diag.slash.dark { background: linear-gradient(to bottom right, transparent 38%, #cfd5e3 38%, #cfd5e3 42%, var(--dc) 42%, var(--dc) 58%, #cfd5e3 58%, #cfd5e3 62%, transparent 62%); }
+.rb-diag.back.dark { background: linear-gradient(to top right, transparent 38%, #cfd5e3 38%, #cfd5e3 42%, var(--dc) 42%, var(--dc) 58%, #cfd5e3 58%, #cfd5e3 62%, transparent 62%); }
 .rb-target {
-  position: relative;
-  color: var(--tc);
-  font-size: clamp(9px, 2.1vw, 17px);
-  line-height: 1;
-  opacity: 0.8;
-  pointer-events: none;
+  position: absolute;
+  width: 6.25%;
+  height: 6.25%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
 }
-.rb-target.won { opacity: 0.2; }
-.rb-target.current {
-  opacity: 1;
+.rb-target b {
+  color: var(--tc);
+  font-size: 3.4cqw;
+  line-height: 1;
+  font-weight: 400;
+  opacity: 0.85;
+}
+.rb-target.won b { opacity: 0.2; }
+.rb-target.current b { opacity: 1; }
+.rb-target.current::before {
+  content: "";
+  position: absolute;
+  inset: 10%;
   border-radius: 4px;
-  padding: 1px;
-  background: rgba(255, 255, 255, 0.18);
+  background: rgba(255, 255, 255, 0.14);
   box-shadow: 0 0 0 2px var(--tc), 0 0 10px var(--tc);
   animation: rb-pulse 1.2s ease-in-out infinite;
 }
@@ -98,7 +111,7 @@
   box-shadow: inset 0 -3px 0 rgba(0, 0, 0, 0.25), 0 2px 4px rgba(0, 0, 0, 0.5);
   color: #111;
   font-weight: 800;
-  font-size: clamp(8px, 1.6vw, 12px);
+  font-size: 2.2cqw;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -143,3 +156,6 @@
 .rb-chips { font-size: 1.05rem; letter-spacing: 2px; }
 .rb-toggles { display: flex; flex-direction: column; gap: 6px; margin-top: 8px; font-size: 0.88rem; }
 .rb-toggles label { display: flex; gap: 8px; align-items: flex-start; }
+/* Black robot: light number and rim. */
+.rb-robot[data-robot="4"] span,
+.rb-pick-btn[data-pick="4"] { color: #f1f3f8; border-color: #cfd5e3; }

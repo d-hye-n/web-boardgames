@@ -6,8 +6,8 @@
   const sendAction = (type, payload) => W().send({ type: "game_action", action: { type, payload: payload || {} } });
 
   const SIZE = 16;
-  const COLORS = ["#e5484d", "#30a46c", "#3e63dd", "#f5c518", "#b9bcc6"];
-  const COLOR_NAMES = ["빨강", "초록", "파랑", "노랑", "은색"];
+  const COLORS = ["#e5484d", "#30a46c", "#3e63dd", "#f5c518", "#23262d"];
+  const COLOR_NAMES = ["빨강", "초록", "파랑", "노랑", "검정"];
   const SHAPES = ["●", "▲", "■", "★", "🌀"];
   const DIR_KEYS = { ArrowUp: 0, ArrowRight: 1, ArrowDown: 2, ArrowLeft: 3, w: 0, d: 1, s: 2, a: 3, W: 0, D: 1, S: 2, A: 3 };
   const STEP_MS = 32;
@@ -34,7 +34,7 @@
       countdown: o.countdown || 60,
       thinkLimit: o.thinkLimit === undefined ? 300 : o.thinkLimit,
       diagonals: !!o.diagonals,
-      silver: !!o.silver,
+      black: o.black === undefined ? true : !!o.black,
     };
   }
 
@@ -62,8 +62,8 @@
       <div class="rb-toggles">
         <label><input type="checkbox" id="rb-diagonals" ${opts.diagonals ? "checked" : ""} ${dis} />
           <span><b>대각선 벽</b> — 같은 색 로봇은 통과, 다른 색은 90°로 꺾여 계속 미끄러짐</span></label>
-        <label><input type="checkbox" id="rb-silver" ${opts.silver ? "checked" : ""} ${dis} />
-          <span><b>은색 로봇</b> — 목표가 없는 다섯 번째 로봇 (길을 막거나 받쳐 주는 용도)</span></label>
+        <label><input type="checkbox" id="rb-black" ${opts.black ? "checked" : ""} ${dis} />
+          <span><b>검은색 로봇</b> — 목표가 없는 다섯 번째 로봇 (길을 막거나 받쳐 주는 용도). 끄면 로봇 4대</span></label>
       </div>`;
     if (!isHost) return;
     const send = () => W().send({ type: "update_settings", gameOptions: opts });
@@ -81,8 +81,8 @@
       opts.diagonals = e.target.checked;
       send();
     });
-    $("rb-silver").addEventListener("change", (e) => {
-      opts.silver = e.target.checked;
+    $("rb-black").addEventListener("change", (e) => {
+      opts.black = e.target.checked;
       send();
     });
   }
@@ -97,34 +97,42 @@
     if (key === boardKey && $("rb-robots")) return;
     boardKey = key;
     shownPos = null;
-    const east = new Set(b.wallE);
-    const south = new Set(b.wallS);
-    const diag = {};
-    b.diags.forEach((d) => (diag[d.cell] = d));
-    const tgt = {};
-    b.targets.forEach((t, i) => (tgt[t.cell] = i));
-    let html = "";
-    for (let c = 0; c < SIZE * SIZE; c++) {
+    // Layers on a fixed 16×16 coordinate system: the grid lines are the board
+    // background, and every piece is absolutely placed at x·6.25%, y·6.25%,
+    // so nothing inside a cell can change its size.
+    const pct = (n) => `${n * 6.25}%`;
+    const at = (c) => {
       const [x, y] = cellXY(c);
-      const cls = ["rb-cell"];
-      const inCenter = (cx, cy) => (cx === 7 || cx === 8) && (cy === 7 || cy === 8);
-      // Skip the walls between the four center cells: they read as one block.
-      if (east.has(c) && !(inCenter(x, y) && inCenter(x + 1, y))) cls.push("we");
-      if (south.has(c) && !(inCenter(x, y) && inCenter(x, y + 1))) cls.push("ws");
-      if (inCenter(x, y)) cls.push("center");
-      let inner = "";
-      if (diag[c]) {
-        const d = diag[c];
-        inner += `<span class="rb-diag ${d.kind === 1 ? "slash" : "back"}" style="--dc:${COLORS[d.color]}"></span>`;
-      }
-      if (tgt[c] !== undefined) {
-        const t = b.targets[tgt[c]];
-        inner += `<span class="rb-target ${t.color < 0 ? "wild" : ""}" data-target="${tgt[c]}" style="--tc:${tColor(t)}">${SHAPES[t.symbol]}</span>`;
-      }
-      html += `<div class="${cls.join(" ")}" data-cell="${c}">${inner}</div>`;
-    }
-    html += `<div class="rb-center-chip" id="rb-center-chip"></div><div id="rb-robots" class="rb-robots"></div>`;
-    $("rb-board").innerHTML = html;
+      return `left:${pct(x)};top:${pct(y)}`;
+    };
+    const inCenter = (c) => {
+      const [x, y] = cellXY(c);
+      return (x === 7 || x === 8) && (y === 7 || y === 8);
+    };
+    let walls = "";
+    b.wallE.forEach((c) => {
+      if (inCenter(c) && inCenter(c + 1)) return;
+      const [x, y] = cellXY(c);
+      walls += `<i class="rb-wall v" style="left:${pct(x + 1)};top:${pct(y)}"></i>`;
+    });
+    b.wallS.forEach((c) => {
+      if (inCenter(c) && inCenter(c + SIZE)) return;
+      const [x, y] = cellXY(c);
+      walls += `<i class="rb-wall h" style="left:${pct(x)};top:${pct(y + 1)}"></i>`;
+    });
+    let items = "";
+    b.diags.forEach((d) => {
+      items += `<i class="rb-diag ${d.kind === 1 ? "slash" : "back"} ${d.color === 4 ? "dark" : ""}" style="${at(d.cell)};--dc:${COLORS[d.color]}"></i>`;
+    });
+    b.targets.forEach((t, i) => {
+      items += `<span class="rb-target ${t.color < 0 ? "wild" : ""}" data-target="${i}" style="${at(t.cell)};--tc:${tColor(t)}"><b>${SHAPES[t.symbol]}</b></span>`;
+    });
+    $("rb-board").innerHTML = `
+      <div class="rb-center"></div>
+      <div class="rb-layer">${items}</div>
+      <div class="rb-layer">${walls}</div>
+      <div class="rb-center-chip" id="rb-center-chip"></div>
+      <div id="rb-robots" class="rb-robots"></div>`;
   }
 
   function placeRobot(el, cell) {
@@ -273,9 +281,10 @@
       if (rv.gaveUp) return `🏳️ 최단 ${rv.par}수 풀이를 보여 드립니다`;
       return `✅ ${rv.count}수 (최단 ${rv.par}수) — +${rv.points}점`;
     }
-    if (rv.void) return "🌫️ 아무도 풀지 못해 넘어갑니다";
+    const par = rv.par ? ` 최단은 ${rv.par}수였어요.` : "";
+    if (rv.void) return `🌫️ 아무도 풀지 못해 넘어갑니다.${par}`;
     const w = g.players[rv.winner];
-    return `🏆 ${w ? w.name : "?"}님 ${rv.count}수로 칩 획득! (풀이를 다시 보여 드려요)`;
+    return `🏆 ${w ? w.name : "?"}님 ${rv.count}수로 칩 획득!${par}`;
   }
 
   function playReveal(g) {
@@ -440,9 +449,12 @@
         render(lastRoom);
         return;
       }
-      const cell = e.target.closest(".rb-cell");
-      if (!cell) return;
-      const [cx, cy] = cellXY(Number(cell.dataset.cell));
+      // Which cell was clicked, from the position on the board.
+      const box = board.getBoundingClientRect();
+      const inner = box.width - board.clientLeft * 2;
+      const cx = Math.floor(((e.clientX - box.left - board.clientLeft) / inner) * SIZE);
+      const cy = Math.floor(((e.clientY - box.top - board.clientTop) / inner) * SIZE);
+      if (cx < 0 || cy < 0 || cx >= SIZE || cy >= SIZE) return;
       const [rx, ry] = cellXY(g.myPos[selected]);
       if (cx === rx && cy !== ry) move(cy < ry ? 0 : 2);
       else if (cy === ry && cx !== rx) move(cx < rx ? 3 : 1);

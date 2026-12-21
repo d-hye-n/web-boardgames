@@ -29,7 +29,7 @@ const (
 	PhaseDone   = "done"
 )
 
-var colorNames = []string{"빨강", "초록", "파랑", "노랑", "은색"}
+var colorNames = []string{"빨강", "초록", "파랑", "노랑", "검정"}
 
 // Options are the lobby settings.
 type Options struct {
@@ -37,11 +37,11 @@ type Options struct {
 	Countdown  int  `json:"countdown"`  // seconds after the first submission
 	ThinkLimit int  `json:"thinkLimit"` // seconds before an unsolved target is dropped, 0 = none
 	Diagonals  bool `json:"diagonals"`  // colored deflectors
-	Silver     bool `json:"silver"`     // fifth robot
+	Black      bool `json:"black"`      // fifth robot with no targets, on by default
 }
 
 func DefaultOptions() Options {
-	return Options{Rounds: 8, Countdown: 60, ThinkLimit: 300}
+	return Options{Rounds: 8, Countdown: 60, ThinkLimit: 300, Black: true}
 }
 
 func defaultOptionsJSON() json.RawMessage {
@@ -109,7 +109,7 @@ type Reveal struct {
 	Moves    []Move  `json:"moves,omitempty"`
 	Paths    [][]int `json:"paths,omitempty"` // cells passed by each move, for the replay
 	Start    []int   `json:"start"`
-	Par      int     `json:"par,omitempty"`      // solo: shortest
+	Par      int     `json:"par,omitempty"`      // shortest from the round start, 0 = not found
 	ParMoves []Move  `json:"parMoves,omitempty"` // solo: a shortest solution
 	ParPaths [][]int `json:"parPaths,omitempty"`
 	Points   int     `json:"points,omitempty"` // solo
@@ -174,7 +174,7 @@ func newWithRng(players []game.PlayerInfo, cfg game.Config, rng *mrand.Rand, now
 	}
 	opts := parseOptions(cfg.Options)
 	n := 4
-	if opts.Silver {
+	if opts.Black {
 		n = 5
 	}
 	g := &Game{opts: opts, rng: rng, now: now, solo: len(players) == 1}
@@ -466,14 +466,18 @@ func (g *Game) resolve(gaveUp bool) {
 				win = p
 			}
 		}
+		// The shortest line, for the "best was N" note; the budget keeps it light.
+		if par := solve(g.board, g.robots, g.target()); len(par) > 0 {
+			rv.Par = len(par)
+		}
 		if win == nil {
 			rv.Void = true
-			g.addLog("🌫️ 아무도 풀지 못해 이 목표는 넘어갑니다")
+			g.addLog("🌫️ 아무도 풀지 못해 이 목표는 넘어갑니다" + parNote(rv.Par))
 		} else {
 			rv.Winner, rv.Count, rv.Moves, rv.Paths = win.Seat, win.Best, win.BestMoves, g.paths(win.BestMoves)
 			win.Chips = append(win.Chips, g.cur)
 			g.robots = g.replay(win.BestMoves)
-			g.addLog(fmt.Sprintf("🏆 %s님 %d수로 %s 칩 획득", win.Name, win.Best, targetLabel(g.target())))
+			g.addLog(fmt.Sprintf("🏆 %s님 %d수로 %s 칩 획득", win.Name, win.Best, targetLabel(g.target())) + parNote(rv.Par))
 		}
 	}
 	g.reveal = rv
@@ -554,4 +558,11 @@ func (g *Game) Standings() []game.Standing {
 		}
 	}
 	return out
+}
+
+func parNote(par int) string {
+	if par == 0 {
+		return ""
+	}
+	return fmt.Sprintf(" (최단 %d수)", par)
 }

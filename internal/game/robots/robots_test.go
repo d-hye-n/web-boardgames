@@ -432,17 +432,44 @@ func TestGameEnds(t *testing.T) {
 }
 
 func TestOptions(t *testing.T) {
-	raw, _ := NormalizeOptions(json.RawMessage(`{"rounds":99,"countdown":7,"thinkLimit":0,"diagonals":true,"silver":true}`))
+	raw, _ := NormalizeOptions(json.RawMessage(`{"rounds":99,"countdown":7,"thinkLimit":0,"diagonals":true}`))
 	var o Options
 	_ = json.Unmarshal(raw, &o)
-	if o.Rounds != 8 || o.Countdown != 60 || o.ThinkLimit != 0 || !o.Diagonals || !o.Silver {
+	if o.Rounds != 8 || o.Countdown != 60 || o.ThinkLimit != 0 || !o.Diagonals || !o.Black {
 		t.Fatalf("%+v", o)
 	}
 	g, _ := newGame(t, 2, o, 1)
 	if len(g.robots) != 5 || len(g.board.Diags) != 8 {
-		t.Fatal("silver robot and diagonals")
+		t.Fatal("black robot (default on) and diagonals")
 	}
 	if key, _ := g.PhaseTimerSpec(); key != "" {
 		t.Fatal("no think limit, no clock")
+	}
+}
+
+func TestBlackRobotOff(t *testing.T) {
+	raw, _ := NormalizeOptions(json.RawMessage(`{"black":false}`))
+	var o Options
+	_ = json.Unmarshal(raw, &o)
+	if o.Black {
+		t.Fatal("the black robot can be switched off")
+	}
+	if g, _ := newGame(t, 2, o, 1); len(g.robots) != 4 {
+		t.Fatal("four robots without the black one")
+	}
+	if !DefaultOptions().Black {
+		t.Fatal("on by default")
+	}
+}
+
+// Multiplayer reveals also tell the shortest count.
+func TestMultiplayerShowsPar(t *testing.T) {
+	g, _, line := firstSolvable(t, 2, DefaultOptions())
+	play(t, g, 0, line)
+	do(t, g, 0, "submit", nil)
+	do(t, g, 0, "ready", nil)
+	do(t, g, 1, "ready", nil)
+	if g.reveal == nil || g.reveal.Par != len(line) || g.reveal.ParMoves != nil {
+		t.Fatalf("par %d, want %d and no solution shown: %+v", g.reveal.Par, len(line), g.reveal)
 	}
 }
