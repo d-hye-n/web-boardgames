@@ -13,6 +13,22 @@ type PlayerInfo struct {
 	Name  string `json:"name"`
 	IsBot bool   `json:"isBot"`
 	Seat  int    `json:"seat"`
+	// BotLevel is BotEasy or BotHard for bots of games that offer levels.
+	BotLevel string `json:"botLevel,omitempty"`
+}
+
+// Bot strength levels a game may offer (Definition.BotLevels).
+const (
+	BotEasy = "easy"
+	BotHard = "hard"
+)
+
+// NormalizeBotLevel maps anything unknown (including "") to BotEasy.
+func NormalizeBotLevel(level string) string {
+	if level == BotHard {
+		return BotHard
+	}
+	return BotEasy
 }
 
 // Config carries room-level options supplied when a game starts.
@@ -89,16 +105,18 @@ func ActivePlayers(g Game) []string {
 
 // Definition describes a game in the catalog so the lobby can render options generically.
 type Definition struct {
-	ID          string   `json:"id"`
-	Name        string   `json:"name"`
-	Subtitle    string   `json:"subtitle"`
-	Description string   `json:"description"`
-	MinPlayers  int      `json:"minPlayers"`
-	MaxPlayers  int      `json:"maxPlayers"`
-	SupportsBot bool     `json:"supportsBot"`
-	Duration    string   `json:"duration"`
-	Tags        []string `json:"tags"`
-	Factory     func(players []PlayerInfo, cfg Config) (Game, error) `json:"-"`
+	ID          string `json:"id"`
+	Name        string `json:"name"`
+	Subtitle    string `json:"subtitle"`
+	Description string `json:"description"`
+	MinPlayers  int    `json:"minPlayers"`
+	MaxPlayers  int    `json:"maxPlayers"`
+	SupportsBot bool   `json:"supportsBot"`
+	// BotLevels: the host can pick 쉬움/어려움 when adding a bot.
+	BotLevels bool                                                 `json:"botLevels,omitempty"`
+	Duration  string                                               `json:"duration"`
+	Tags      []string                                             `json:"tags"`
+	Factory   func(players []PlayerInfo, cfg Config) (Game, error) `json:"-"`
 }
 
 var (

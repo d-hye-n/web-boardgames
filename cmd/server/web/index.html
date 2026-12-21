@@ -97,7 +97,7 @@
 
           <label class="switch-row">
             <input id="check-show-tips" type="checkbox" />
-            <span>플레이 중 실시간 전략 팁 표시</span>
+            <span>플레이 중 실시간 전략 팁 표시 (AI 봇과 할 때만)</span>
           </label>
 
           <button id="btn-create-room" class="btn btn-primary btn-block btn-lg" type="button">
@@ -194,10 +194,15 @@
               </select>
             </label>
             <label class="switch-row">
-              <input id="lobby-show-tips" type="checkbox" checked />
+              <input id="lobby-show-tips" type="checkbox" />
               <span>실시간 전략 팁 표시</span>
             </label>
+            <p id="lobby-tips-note" class="muted small hidden">팁은 AI 봇과 할 때만 쓸 수 있어요. 사람이 2명 이상 앉으면 꺼집니다.</p>
             <div class="lobby-buttons">
+              <select id="lobby-bot-level" class="bot-level-select hidden" aria-label="추가할 봇 난이도">
+                <option value="easy">쉬움</option>
+                <option value="hard">어려움</option>
+              </select>
               <button id="btn-add-bot" class="btn btn-secondary" type="button">🤖 AI 봇 추가</button>
               <button id="btn-start-game" class="btn btn-primary btn-lg" type="button">게임 시작</button>
             </div>
@@ -494,6 +499,19 @@
         <button id="btn-result-home" class="btn btn-secondary btn-lg" type="button">로비로 나가기</button>
       </div>
       <p id="result-guest-note" class="muted small center hidden">방장이 다시 하기를 누르면 다음 판이 바로 시작됩니다.</p>
+    </div>
+  </div>
+
+  <!-- ==================== CONFIRM MODAL (replaces window.confirm) ==================== -->
+  <div id="modal-confirm" class="modal hidden" role="alertdialog" aria-modal="true" aria-labelledby="confirm-title" aria-describedby="confirm-body">
+    <div class="modal-backdrop" data-confirm-cancel></div>
+    <div class="modal-panel modal-confirm-panel">
+      <h2 id="confirm-title">방에서 나갈까요?</h2>
+      <p id="confirm-body" class="muted"></p>
+      <div class="modal-actions">
+        <button id="btn-confirm-cancel" class="btn btn-secondary" type="button" data-confirm-cancel>계속 있기</button>
+        <button id="btn-confirm-ok" class="btn btn-danger" type="button">나가기</button>
+      </div>
     </div>
   </div>
 

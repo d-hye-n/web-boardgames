@@ -127,6 +127,7 @@ func init() {
 		MinPlayers:  1,
 		MaxPlayers:  8,
 		SupportsBot: true,
+		BotLevels:   true,
 		Duration:    "10~20분",
 		Tags:        []string{"주사위", "전략", "실시간", "1~8인"},
 		Factory: func(players []game.PlayerInfo, cfg game.Config) (game.Game, error) {
@@ -162,42 +163,43 @@ type Snapshot struct {
 	Ruleset          string           `json:"ruleset"`
 	RulesetLabel     string           `json:"rulesetLabel"`
 	Phase            string           `json:"phase"` // "playing" | "finished"
-	Round            int               `json:"round"`
-	TotalRounds      int               `json:"totalRounds"`
-	CurrentPlayerID  string            `json:"currentPlayerId"`
-	CurrentTurnIdx   int               `json:"currentTurnIdx"`
-	RollsLeft        int               `json:"rollsLeft"`
-	RollCount        int               `json:"rollCount"`
-	HasRolled        bool              `json:"hasRolled"`
-	Dice             [NumDice]int      `json:"dice"`
-	Held             [NumDice]bool     `json:"held"`
-	Players          []PlayerScore     `json:"players"`
-	Categories       []CategoryMeta    `json:"categories"`
-	PotentialScores  map[Category]int  `json:"potentialScores,omitempty"`
-	LastScore        *LastScore        `json:"lastScore,omitempty"`
-	Tip              *Tip              `json:"tip,omitempty"`
-	Standings        []game.Standing   `json:"standings,omitempty"`
-	UpperBonusTarget int               `json:"upperBonusTarget"`
-	UpperBonusPoints int               `json:"upperBonusPoints"`
-	IsMyTurn         bool              `json:"isMyTurn"`
+	Round            int              `json:"round"`
+	TotalRounds      int              `json:"totalRounds"`
+	CurrentPlayerID  string           `json:"currentPlayerId"`
+	CurrentTurnIdx   int              `json:"currentTurnIdx"`
+	RollsLeft        int              `json:"rollsLeft"`
+	RollCount        int              `json:"rollCount"`
+	HasRolled        bool             `json:"hasRolled"`
+	Dice             [NumDice]int     `json:"dice"`
+	Held             [NumDice]bool    `json:"held"`
+	Players          []PlayerScore    `json:"players"`
+	Categories       []CategoryMeta   `json:"categories"`
+	PotentialScores  map[Category]int `json:"potentialScores,omitempty"`
+	LastScore        *LastScore       `json:"lastScore,omitempty"`
+	Tip              *Tip             `json:"tip,omitempty"`
+	Standings        []game.Standing  `json:"standings,omitempty"`
+	UpperBonusTarget int              `json:"upperBonusTarget"`
+	UpperBonusPoints int              `json:"upperBonusPoints"`
+	IsMyTurn         bool             `json:"isMyTurn"`
 }
 
 // Game implements the Yacht Dice engine.
 type Game struct {
-	players    []*PlayerScore
-	playerIdx  map[string]int
-	turnIdx    int
-	round      int
-	rollsLeft  int
-	rollCount  int
-	hasRolled  bool
-	dice       [NumDice]int
-	held       [NumDice]bool
-	lastScore  *LastScore
-	finished   bool
-	rollDieFn  func() int
-	cfg        game.Config
-	ruleset    string
+	players   []*PlayerScore
+	playerIdx map[string]int
+	turnIdx   int
+	round     int
+	rollsLeft int
+	rollCount int
+	hasRolled bool
+	dice      [NumDice]int
+	held      [NumDice]bool
+	lastScore *LastScore
+	finished  bool
+	rollDieFn func() int
+	cfg       game.Config
+	ruleset   string
+	hardBots  map[string]bool // bot IDs that play the optimal strategy
 }
 
 // New creates a new Yacht Dice match.
@@ -208,7 +210,11 @@ func New(players []game.PlayerInfo, cfg game.Config) (*Game, error) {
 
 	ps := make([]*PlayerScore, len(players))
 	idx := make(map[string]int, len(players))
+	hard := map[string]bool{}
 	for i, p := range players {
+		if p.IsBot && game.NormalizeBotLevel(p.BotLevel) == game.BotHard {
+			hard[p.ID] = true
+		}
 		scores := make(map[Category]*int, len(AllCategories))
 		for _, c := range AllCategories {
 			scores[c.ID] = nil
@@ -231,6 +237,7 @@ func New(players []game.PlayerInfo, cfg game.Config) (*Game, error) {
 		rollDieFn: cryptoRollDie,
 		cfg:       cfg,
 		ruleset:   NormalizeRuleset(cfg.Ruleset),
+		hardBots:  hard,
 	}, nil
 }
 
@@ -685,7 +692,7 @@ func (g *Game) Snapshot(viewerID string, showTips bool) any {
 	}
 
 	if showTips && snap.IsMyTurn {
-		tip := GenerateTipWithRuleset(cur, g.dice, g.hasRolled, g.rollsLeft, g.ruleset)
+		tip := optimalTip(cur, g.dice, g.hasRolled, g.rollsLeft, g.ruleset)
 		snap.Tip = &tip
 	}
 
