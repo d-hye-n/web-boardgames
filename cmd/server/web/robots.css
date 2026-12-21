@@ -159,3 +159,4 @@
 /* Black robot: light number and rim. */
 .rb-robot[data-robot="4"] span,
 .rb-pick-btn[data-pick="4"] { color: #f1f3f8; border-color: #cfd5e3; }
+.rb-goal { font-weight: 800; padding: 1px 8px; border-radius: 999px; background: rgba(255, 255, 255, 0.12); }

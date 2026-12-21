@@ -23,7 +23,12 @@
   let keysBound = false;
 
   const cellXY = (c) => [c % SIZE, Math.floor(c / SIZE)];
-  const targetLabel = (t) => (t.color < 0 ? "🌀 아무 로봇" : `${COLOR_NAMES[t.color]} ${SHAPES[t.symbol]}`);
+  // One chip for the goal: the colored shape is the target cell and, by the
+  // rules, also the robot that has to reach it, so nothing else is said.
+  const targetChip = (t) =>
+    t.color < 0
+      ? `<span class="rb-goal">🌀</span> <span class="muted">(아무 로봇이나)</span>`
+      : `<span class="rb-goal" style="color:${COLORS[t.color]}">${COLOR_NAMES[t.color]} ${SHAPES[t.symbol]}</span>`;
   const tColor = (t) => (t.color < 0 ? "#ffffff" : COLORS[t.color]);
 
   // ==================== LOBBY ====================
@@ -224,11 +229,11 @@
 
     let banner;
     if (g.finished) banner = "게임이 끝났습니다.";
-    else if (g.phase === "reveal") banner = revealText(g);
-    else if (!me) banner = `🎯 목표: ${targetLabel(t)} — 관전 중`;
+    else if (g.phase === "reveal") banner = esc(revealText(g));
+    else if (!me) banner = `🎯 목표 ${targetChip(t)} · 관전 중`;
     else if (g.reached) banner = `✅ 도착! ${g.myMoves.length}수 — 제출하거나 더 짧은 길을 찾아보세요`;
-    else banner = `🎯 ${targetLabel(t)} 로봇을 목표 칸으로! 지금 ${(g.myMoves || []).length}수`;
-    $("rb-banner-text").textContent = banner;
+    else banner = `🎯 목표 ${targetChip(t)} · 지금 ${(g.myMoves || []).length}수`;
+    $("rb-banner-text").innerHTML = banner;
 
     // Robots: my own copy while solving; otherwise the public set (the
     // reveal replays the winning line from the round start).
