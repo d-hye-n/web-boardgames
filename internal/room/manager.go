@@ -75,19 +75,20 @@ type ChatMessage struct {
 
 // RoomSnapshot is sent to each client in a room.
 type RoomSnapshot struct {
-	Code         string        `json:"code"`
-	GameID       string        `json:"gameId"`
-	GameName     string        `json:"gameName"`
-	Status       string        `json:"status"` // "lobby" | "playing" | "finished"
-	HostID       string        `json:"hostId"`
-	MaxPlayers   int           `json:"maxPlayers"`
-	MinPlayers   int           `json:"minPlayers"`
-	ShowTips     bool          `json:"showTips"`
+	Code       string `json:"code"`
+	GameID     string `json:"gameId"`
+	GameName   string `json:"gameName"`
+	Status     string `json:"status"` // "lobby" | "playing" | "finished"
+	HostID     string `json:"hostId"`
+	MaxPlayers int    `json:"maxPlayers"`
+	MinPlayers int    `json:"minPlayers"`
+	ShowTips   bool   `json:"showTips"`
 	// TipsLocked is set while more than one human holds a seat: tips are a
 	// practice aid against bots and would be an unfair hint between people.
 	TipsLocked   bool          `json:"tipsLocked,omitempty"`
 	TurnTimer    int           `json:"turnTimer"`
 	Ruleset      string        `json:"ruleset"`
+	HandView     string        `json:"handView,omitempty"`
 	TurnDeadline int64         `json:"turnDeadline,omitempty"`
 	MyID         string        `json:"myId"`
 	IsSpectator  bool          `json:"isSpectator"`
@@ -108,6 +109,7 @@ type Room struct {
 	showTips     bool
 	turnTimer    int
 	ruleset      string
+	handView     string
 	turnDeadline int64
 	members      []*Member
 	chat         []ChatMessage
@@ -251,6 +253,7 @@ type IncomingMessage struct {
 	ShowTips   *bool       `json:"showTips,omitempty"`
 	TurnTimer  *int        `json:"turnTimer,omitempty"`
 	Ruleset    *string     `json:"ruleset,omitempty"`
+	HandView   *string     `json:"handView,omitempty"`
 	BotID      string      `json:"botId,omitempty"`
 	BotLevel   string      `json:"botLevel,omitempty"`
 	PlayerID   string      `json:"playerId,omitempty"`
@@ -375,6 +378,10 @@ func (m *Manager) createRoom(c *Client, msg IncomingMessage) error {
 	if msg.Ruleset != nil && *msg.Ruleset == "classic" {
 		ruleset = "classic"
 	}
+	handView := game.HandTracked
+	if msg.HandView != nil {
+		handView = game.NormalizeHandView(*msg.HandView)
+	}
 
 	code := m.uniqueRoomCode()
 	c.Nickname = name
@@ -399,6 +406,7 @@ func (m *Manager) createRoom(c *Client, msg IncomingMessage) error {
 		showTips:   showTips,
 		turnTimer:  turnTimer,
 		ruleset:    ruleset,
+		handView:   handView,
 		members:    []*Member{me},
 		lastActive: time.Now(),
 		botDelay:   m.botDelay,
@@ -675,6 +683,9 @@ func (r *Room) updateSettingsLocked(me *Member, msg IncomingMessage) error {
 			r.turnTimer = *msg.TurnTimer
 		}
 	}
+	if msg.HandView != nil {
+		r.handView = game.NormalizeHandView(*msg.HandView)
+	}
 	if msg.Ruleset != nil {
 		switch *msg.Ruleset {
 		case "clubhouse", "classic":
@@ -830,6 +841,7 @@ func (r *Room) launchNewMatchLocked(players []game.PlayerInfo) error {
 		ShowTips:  r.showTips,
 		TurnTimer: r.turnTimer,
 		Ruleset:   r.ruleset,
+		HandView:  r.handView,
 	})
 	if err != nil {
 		return err
@@ -1044,6 +1056,7 @@ func (r *Room) broadcastLocked() {
 			TipsLocked:   tipsLocked,
 			TurnTimer:    r.turnTimer,
 			Ruleset:      r.ruleset,
+			HandView:     r.handView,
 			TurnDeadline: r.turnDeadline,
 			MyID:         mem.ID,
 			IsSpectator:  mem.Spectator,
