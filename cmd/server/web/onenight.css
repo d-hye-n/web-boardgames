@@ -1,0 +1,49 @@
+/* ==================== 하룻밤 늑대인간 (One Night) ==================== */
+.on-step {
+  margin: 8px 0;
+  padding: 8px 12px;
+  border-radius: 10px;
+  background: rgba(20, 24, 58, 0.55);
+  border: 1px solid rgba(246, 211, 101, 0.35);
+  color: #f2f4fa;
+  font-size: 0.92rem;
+}
+.on-center {
+  display: flex;
+  gap: 10px;
+  justify-content: center;
+  margin: 12px 0 4px;
+  flex-wrap: wrap;
+}
+.on-card {
+  width: 74px;
+  min-height: 92px;
+  border-radius: 10px;
+  padding: 6px 4px;
+  background: linear-gradient(160deg, #2b3170, #14183a);
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  color: #e7eaf5;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  text-align: center;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.25);
+}
+.on-card.slot { border-style: dashed; border-color: rgba(255, 120, 117, 0.7); }
+.on-card.open { background: linear-gradient(160deg, #fdf6e3, #e9dcb8); color: #2a2a2a; }
+.on-card-face { font-size: 1.7rem; line-height: 1; }
+.on-card-name { font-size: 0.72rem; line-height: 1.2; }
+.on-deck { display: flex; flex-wrap: wrap; gap: 5px; }
+.on-chip {
+  font-size: 0.78rem;
+  padding: 3px 8px;
+  border-radius: 999px;
+  background: rgba(79, 134, 247, 0.12);
+  border: 1px solid rgba(79, 134, 247, 0.3);
+}
+.on-result { margin-top: 10px; display: flex; flex-direction: column; gap: 6px; }
+.on-result summary { cursor: pointer; font-weight: 700; margin-bottom: 6px; }
+.chat-msg.ch-spec { background: rgba(71, 85, 105, 0.12); border-left: 3px solid #64748b; font-style: italic; }
+.chat-msg.ch-shame { border-left: 3px solid #a78bfa; }

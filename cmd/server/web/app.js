@@ -630,7 +630,7 @@
     }
   }
 
-  const CHAN_LABEL = { wolf: "늑대", lovers: "연인", ghost: "유령" };
+  const CHAN_LABEL = { wolf: "늑대", lovers: "연인", ghost: "유령", spec: "관전", shame: "🙈" };
 
   function renderChat() {
     const html = (room?.chat || [])
