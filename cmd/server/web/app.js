@@ -64,7 +64,7 @@
   }
 
   function setView(name) {
-    ["home", "lobby", "game", "blind", "splendor", "island"].forEach((v) => {
+    ["home", "lobby", "game", "blind", "splendor", "island", "tabula"].forEach((v) => {
       $(`view-${v}`).classList.toggle("hidden", v !== name);
     });
     $("btn-leave-room").classList.toggle("hidden", name === "home");
@@ -221,7 +221,7 @@
 
   function applyGameEvent(ev, afterReveal = false) {
     if (ev.text) {
-      ["last-event-bar", "blind-event-bar", "sp-event-bar", "is-event-bar"].forEach((id) => {
+      ["last-event-bar", "blind-event-bar", "sp-event-bar", "is-event-bar", "tb-event-bar"].forEach((id) => {
         const bar = $(id);
         if (bar) bar.textContent = ev.text;
       });
@@ -356,6 +356,12 @@
       <path d="M20 7l11 6.5L20 20 9 13.5z" fill="#2e7d4f"/>
       <path d="M20 20l11-6.5v13L20 33z" fill="#b65a35"/>
       <path d="M14 24.5v-3.5l3-2.6 3 2.6v3.5z" fill="#fff"/>`,
+    tabula: `<rect width="40" height="40" rx="10" fill="#1b1f3b"/>
+      <path d="M10 7l7 8h6l7-8 1 13-4.5 7L20 33l-6.5-6L9 20z" fill="#9aa3b5"/>
+      <path d="M13 12l3 4-3.5 1z M27 12l-3 4 3.5 1z" fill="#5d667a"/>
+      <path d="M15.5 24.5L20 33l4.5-8.5L20 22z" fill="#e4e7ee"/>
+      <path d="M13.5 19.5l5 1.6-4.6.9z M26.5 19.5l-5 1.6 4.6.9z" fill="#f6d365"/>
+      <circle cx="20" cy="27.2" r="1.6" fill="#1b1f3b"/>`,
   };
   const ICON_UPCOMING = `<rect x="1" y="1" width="38" height="38" rx="9" fill="none" stroke="#b9b2a2" stroke-width="2" stroke-dasharray="4 3"/>
       <path d="M20 13v14M13 20h14" stroke="#b9b2a2" stroke-width="3" stroke-linecap="round"/>`;
@@ -404,11 +410,30 @@
     });
   }
 
+  function populateMaxPlayers(selectEl, def, value) {
+    if (!selectEl || !def) return;
+    const min = def.minPlayers || 1;
+    const max = def.maxPlayers || 8;
+    const opts = [];
+    for (let n = min; n <= max; n++) {
+      opts.push(`<option value="${n}">${n}명${n === 1 ? " (솔로)" : n === 2 ? " (1대1)" : ""}</option>`);
+    }
+    selectEl.innerHTML = opts.join("");
+    const clamped = Math.max(min, Math.min(max, Number(value) || max));
+    selectEl.value = String(clamped);
+  }
+
   function syncHomeOptions() {
     const def = catalog.find((g) => g.id === selectedGameId);
+    const isTabula = selectedGameId === "tabula";
     $("home-ruleset-field").classList.toggle("hidden", selectedGameId !== "yacht");
     $("home-hand-view-field").classList.toggle("hidden", selectedGameId !== "island");
     $("home-max-field").classList.toggle("hidden", !!def && def.minPlayers === def.maxPlayers);
+    $("select-turn-timer").closest(".field").classList.toggle("hidden", isTabula);
+    $("check-show-tips").closest(".switch-row").classList.toggle("hidden", isTabula);
+    if (def) {
+      populateMaxPlayers($("select-max-players"), def, isTabula ? 8 : Math.min(4, def.maxPlayers));
+    }
   }
 
   function currentGameId() {
@@ -416,6 +441,10 @@
   }
 
   function openRules() {
+    if (currentGameId() === "tabula") {
+      window.TabulaUI.openRules();
+      return;
+    }
     const id =
       currentGameId() === "blinddice"
         ? "modal-rules-blind"
@@ -431,6 +460,7 @@
     if (currentGameId() === "blinddice") window.BlindDiceUI.openTutorial();
     else if (currentGameId() === "splendor") window.SplendorUI.openTutorial();
     else if (currentGameId() === "island") window.IslandUI.openTutorial();
+    else if (currentGameId() === "tabula") window.TabulaUI.openTutorial();
     else window.Tutorial.open();
   }
 
@@ -530,6 +560,9 @@
     } else if (room.gameId === "island") {
       setView("island");
       window.IslandUI.render(room);
+    } else if (room.gameId === "tabula") {
+      setView("tabula");
+      window.TabulaUI.render(room);
     } else {
       setView("game");
       window.YachtUI.render(room);
@@ -605,16 +638,23 @@
     $("host-controls").classList.toggle("hidden", !isHost);
     $("guest-controls").classList.toggle("hidden", isHost || room.isSpectator);
 
+    const def = catalog.find((g) => g.id === room.gameId);
+    if (window.TabulaUI) window.TabulaUI.renderLobby(room);
+    const isTabula = room.gameId === "tabula";
+    $("lobby-turn-timer").closest(".field").classList.toggle("hidden", isTabula);
+    $("lobby-show-tips").closest(".switch-row").classList.toggle("hidden", isTabula);
+    $("btn-add-bot").classList.toggle("hidden", !!def && !def.supportsBot);
+
     if (isHost) {
-      $("lobby-max-players").value = String(room.maxPlayers);
+      populateMaxPlayers($("lobby-max-players"), def || { minPlayers: room.minPlayers, maxPlayers: room.maxPlayers }, room.maxPlayers);
       $("lobby-turn-timer").value = String(room.turnTimer || 0);
       $("lobby-ruleset").value = room.ruleset || "clubhouse";
       $("lobby-hand-view").value = room.handView || "tracked";
       $("lobby-show-tips").checked = !!room.showTips;
       $("lobby-show-tips").disabled = !!room.tipsLocked;
-      $("lobby-tips-note").classList.toggle("hidden", !room.tipsLocked);
+      $("lobby-tips-note").classList.toggle("hidden", !room.tipsLocked || isTabula);
       $("btn-add-bot").disabled = room.players.length >= room.maxPlayers;
-      const levels = !!catalog.find((g) => g.id === room.gameId)?.botLevels;
+      const levels = !!def?.botLevels;
       $("lobby-bot-level").classList.toggle("hidden", !levels);
       $("btn-start-game").disabled = room.players.length < room.minPlayers;
     } else if (myMem) {
@@ -624,15 +664,18 @@
     }
   }
 
+  const CHAN_LABEL = { wolf: "늑대", lovers: "연인", ghost: "유령" };
+
   function renderChat() {
     const html = (room?.chat || [])
-      .map((m) =>
-        m.system
-          ? `<div class="chat-msg system">${escapeHTML(m.text)}</div>`
-          : `<div class="chat-msg"><span class="chat-author">${escapeHTML(m.name)}</span>${escapeHTML(m.text)}</div>`
-      )
+      .map((m) => {
+        if (m.system) return `<div class="chat-msg system">${escapeHTML(m.text)}</div>`;
+        const ch = m.channel && m.channel !== "public" ? m.channel : "";
+        const tag = ch ? `<span class="chat-chan-tag">${CHAN_LABEL[ch] || ch}</span>` : "";
+        return `<div class="chat-msg${ch ? ` ch-${ch}` : ""}">${tag}<span class="chat-author">${escapeHTML(m.name)}</span>${escapeHTML(m.text)}</div>`;
+      })
       .join("");
-    ["lobby-chat-log", "game-chat-log", "blind-chat-log", "sp-chat-log", "is-chat-log"].forEach((id) => {
+    ["lobby-chat-log", "game-chat-log", "blind-chat-log", "sp-chat-log", "is-chat-log", "tb-chat-log"].forEach((id) => {
       const el = $(id);
       if (!el) return;
       el.innerHTML = html;
@@ -649,12 +692,12 @@
 
     $("result-standings").innerHTML = standings
       .map((s) => {
-        const medal = s.rank === 1 ? "🥇" : s.rank === 2 ? "🥈" : s.rank === 3 ? "🥉" : `${s.rank}위`;
+        const medal = s.medal || (s.rank === 1 ? "🥇" : s.rank === 2 ? "🥈" : s.rank === 3 ? "🥉" : `${s.rank}위`);
         return `
           <div class="standing-row ${s.rank === 1 ? "rank-1" : ""}">
             <span class="standing-rank">${medal}</span>
             <span class="standing-name">${escapeHTML(s.name)}${s.playerId === room.myId ? " (나)" : ""}</span>
-            <span class="standing-score">${s.score}점</span>
+            <span class="standing-score">${s.scoreLabel ? escapeHTML(s.scoreLabel) : `${s.score}점`}</span>
           </div>`;
       })
       .join("");
@@ -674,6 +717,8 @@
         ? "sp-timer-badge"
         : room && room.gameId === "island"
         ? "is-timer-badge"
+        : room && room.gameId === "tabula"
+        ? "tb-timer-badge"
         : "game-timer-badge";
     const badge = $(timerId);
     if (!room || room.status !== "playing" || !room.turnDeadline) {
@@ -819,6 +864,7 @@
     $("btn-copy-invite-blind").addEventListener("click", copyInviteLink);
     $("btn-copy-invite-sp").addEventListener("click", copyInviteLink);
     $("btn-copy-invite-is").addEventListener("click", copyInviteLink);
+    $("btn-copy-invite-tb").addEventListener("click", copyInviteLink);
     $("btn-toggle-ready").addEventListener("click", () => send({ type: "toggle_ready" }));
     $("btn-add-bot").addEventListener("click", () => {
       const sel = $("lobby-bot-level");
@@ -846,13 +892,18 @@
     $("btn-result-home").addEventListener("click", () => send({ type: "leave_room" }));
 
     // Chat forms.
-    ["lobby", "game", "blind", "sp", "is"].forEach((prefix) => {
+    ["lobby", "game", "blind", "sp", "is", "tb"].forEach((prefix) => {
       $(`${prefix}-chat-form`).addEventListener("submit", (e) => {
         e.preventDefault();
         const input = $(`${prefix}-chat-input`);
         const text = input.value.trim();
         if (!text) return;
-        send({ type: "chat", text });
+        const payload = { type: "chat", text };
+        if (prefix === "tb" && window.TabulaUI) {
+          const ch = window.TabulaUI.activeChatChannel();
+          if (ch) payload.channel = ch;
+        }
+        send(payload);
         input.value = "";
       });
     });
