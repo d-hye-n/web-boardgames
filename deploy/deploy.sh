@@ -9,6 +9,7 @@
 # Server settings come from deploy/.env (not committed), for example:
 #   DEPLOY_HOST=ubuntu@203.0.113.10
 #   DEPLOY_KEY=~/.ssh/oci-key
+#   ACME_EMAIL=you@example.com   # TLS account e-mail, used by `setup`
 set -euo pipefail
 
 cd "$(dirname "$0")/.."
@@ -46,6 +47,9 @@ case "${1:-}" in
     remote "for p in 80 443; do sudo iptables -C INPUT -p tcp --dport \$p -m state --state NEW -j ACCEPT 2>/dev/null || sudo iptables -I INPUT 5 -p tcp --dport \$p -m state --state NEW -j ACCEPT; done; (command -v netfilter-persistent >/dev/null && sudo netfilter-persistent save >/dev/null) || true"
     # Caddy from its official apt repository; it fetches and renews the TLS certificate itself.
     remote "command -v caddy >/dev/null || { sudo apt-get install -y -qq debian-keyring debian-archive-keyring apt-transport-https curl >/dev/null && curl -1sLf https://dl.cloudsmith.io/public/caddy/stable/gpg.key | sudo gpg --dearmor --yes -o /usr/share/keyrings/caddy-stable-archive-keyring.gpg && curl -1sLf https://dl.cloudsmith.io/public/caddy/stable/debian.deb.txt | sudo tee /etc/apt/sources.list.d/caddy-stable.list >/dev/null && sudo apt-get update -qq && sudo apt-get install -y -qq caddy >/dev/null; }"
+    # The Caddyfile reads the ACME e-mail from the caddy unit's environment.
+    : "${ACME_EMAIL:?set ACME_EMAIL in deploy/.env}"
+    remote "sudo mkdir -p /etc/systemd/system/caddy.service.d && printf '[Service]\nEnvironment=ACME_EMAIL=%s\n' '$ACME_EMAIL' | sudo tee /etc/systemd/system/caddy.service.d/acme-email.conf >/dev/null && sudo systemctl daemon-reload"
     remote "sudo tee /etc/caddy/Caddyfile >/dev/null" < deploy/Caddyfile
     remote "sudo systemctl daemon-reload && sudo systemctl enable webboardgames >/dev/null 2>&1 && sudo systemctl restart webboardgames && sudo caddy validate --config /etc/caddy/Caddyfile >/dev/null && sudo systemctl enable caddy >/dev/null 2>&1 && sudo systemctl reload-or-restart caddy; echo setup done"
     ;;

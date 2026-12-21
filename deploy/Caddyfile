@@ -1,5 +1,13 @@
-# 보드게임.도현.커뮤니티.한국 (punycode). Caddy gets and renews the Let's Encrypt certificate.
-xn--o79aq1nu1gdml.xn--hq1bn36d.xn--9i1b01onwqqzd.xn--3e0b707e {
+# Global options. The ACME account e-mail comes from the server's caddy unit
+# (Environment=ACME_EMAIL=..., kept out of the repo). With an e-mail set, Caddy
+# tries Let's Encrypt and falls back to ZeroSSL, so the shared kro.kr limit at
+# Let's Encrypt cannot block issuing or renewing.
+{
+	email {$ACME_EMAIL}
+}
+
+# Main address. Caddy gets and renews the TLS certificate; plain HTTP redirects here.
+webgames.kro.kr {
 	encode gzip
 	reverse_proxy 127.0.0.1:8080
 }
