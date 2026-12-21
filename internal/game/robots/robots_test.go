@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"fmt"
 	mrand "math/rand"
+	"strings"
 	"testing"
 	"time"
 
@@ -30,7 +31,15 @@ func newGame(t *testing.T, n int, opts Options, seed int64) (*Game, *clock) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	skipReady(g)
 	return g, c
+}
+
+// skipReady ends the pre-round countdown, if any.
+func skipReady(g *Game) {
+	for g.phase == PhaseReady {
+		g.OnPhaseTimeout()
+	}
 }
 
 func do(t *testing.T, g *Game, seat int, typ string, payload any) game.ActionResult {
@@ -303,8 +312,8 @@ func TestMultiplayerRound(t *testing.T) {
 	for i := 0; i < 3; i++ {
 		do(t, g, i, "ready", nil)
 	}
-	if g.round != 2 || g.phase != PhaseThink {
-		t.Fatal("all ready moves on")
+	if g.round != 2 || g.phase != PhaseReady {
+		t.Fatal("all ready moves on (to the next countdown)")
 	}
 }
 
@@ -383,6 +392,7 @@ func TestVoidRound(t *testing.T) {
 		t.Fatal("unsolved target is dropped after the think limit")
 	}
 	g.OnPhaseTimeout()
+	skipReady(g)
 	do(t, g, 0, "ready", nil)
 	do(t, g, 1, "ready", nil)
 	if g.phase != PhaseReveal || !g.reveal.Void || g.round != 2 {
@@ -622,5 +632,49 @@ func TestClassicGiveUpAndSolo(t *testing.T) {
 	do(t, g2, 0, "ready", nil) // give up the demonstration
 	if g2.phase != PhaseReveal || !g2.reveal.GaveUp || g2.reveal.Points != 0 {
 		t.Fatalf("a given-up demonstration shows the answer: %+v", g2.reveal)
+	}
+}
+
+func TestStartCountdownHidesTarget(t *testing.T) {
+	raw, _ := json.Marshal(DefaultOptions())
+	c := &clock{t: time.Unix(1_700_000_000, 0)}
+	g, err := newWithRng(players(3), game.Config{Options: raw}, mrand.New(mrand.NewSource(5)), c.now)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if g.phase != PhaseReady {
+		t.Fatalf("multiplayer rounds open with a countdown, got %s", g.phase)
+	}
+	snap := g.Snapshot("p0", false).(Snapshot)
+	if snap.Target != -1 || snap.MyPos != nil || snap.TimeLeft != 5 {
+		t.Fatalf("target hidden, nothing to move, 5s clock: %+v", snap)
+	}
+	for _, l := range g.log {
+		if strings.Contains(l, "라운드:") {
+			t.Fatal("the log must not reveal the target early")
+		}
+	}
+	if key, _ := g.PhaseTimerSpec(); key != "ready:1:0" {
+		t.Fatalf("timer key %s", key)
+	}
+	b, _ := json.Marshal(movePayload{Robot: 0, Dir: 0})
+	if _, err := g.ApplyAction("p0", game.Action{Type: "move", Payload: b}); err == nil {
+		t.Fatal("no moving during the countdown")
+	}
+	c.t = c.t.Add(5 * time.Second)
+	g.OnPhaseTimeout()
+	if g.phase != PhaseThink || g.Snapshot("p0", false).(Snapshot).Target != g.cur {
+		t.Fatal("the target appears when the countdown ends")
+	}
+	solo, _ := newGame(t, 1, DefaultOptions(), 5)
+	if solo.phase != PhaseThink {
+		t.Fatal("solo has no countdown")
+	}
+	opts := DefaultOptions()
+	opts.StartDelay = 0
+	raw, _ = json.Marshal(opts)
+	g0, _ := newWithRng(players(2), game.Config{Options: raw}, mrand.New(mrand.NewSource(5)), c.now)
+	if g0.phase != PhaseThink {
+		t.Fatal("start delay 0 = no countdown")
 	}
 }

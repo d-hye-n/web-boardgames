@@ -928,7 +928,10 @@
     <div class="modal-backdrop" data-close-modal="modal-rules-blind"></div>
     <div class="modal-panel modal-wide">
       <div class="modal-header">
-        <h2 id="rules-blind-title">📖 블라인드 다이스 게임 설명</h2>
+        <div>
+          <h2 id="rules-blind-title">📖 요트 듀얼 게임 설명</h2>
+          <p class="muted small"><em>피의 게임</em>의 '시크릿 다이스'에서 영감을 받은 비영리 팬메이드 게임 (공식 제품 아님)</p>
+        </div>
         <button class="modal-close" type="button" data-close-modal="modal-rules-blind" aria-label="닫기">✕</button>
       </div>
       <div class="tabs" role="tablist">
@@ -938,7 +941,6 @@
       </div>
       <div class="tab-body">
         <div id="tab-bd-basics" class="tab-pane active">
-          <p class="muted small"><em>피의 게임</em>의 '시크릿 다이스'에서 영감을 받은 비영리 팬메이드 게임으로, 공식 프로그램·제작사와 무관합니다.</p>
           <ol class="rule-steps">
             <li><strong>1대1, 12라운드.</strong> 한 라운드에 두 사람이 번갈아 한 번씩 <strong>주 플레이어</strong>가 됩니다. 점수표는 각자 따로이고, 그 턴의 주 플레이어만 점수를 적어요.</li>
             <li>주사위 3개가 랜덤으로 굴려지면, 주 플레이어가 그중 <strong>1~3개를 골라 고정</strong>합니다. 나머지는 버려져요.</li>
@@ -999,28 +1001,27 @@
     </div>
   </div>
 
-  <!-- ==================== BLIND DICE TUTORIAL ==================== -->
-  <div id="modal-tutorial-blind" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="bd-tut-title">
-    <div class="modal-backdrop" data-close-modal="modal-tutorial-blind"></div>
+  <!-- ==================== SHARED GUIDE (step tutorials) ==================== -->
+  <div id="modal-guide" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="guide-title">
+    <div class="modal-backdrop" data-close-modal="modal-guide"></div>
     <div class="modal-panel modal-wide">
       <div class="modal-header">
         <div>
-          <h2 id="bd-tut-title">🎓 블라인드 다이스 튜토리얼</h2>
-          <p class="muted small">한 턴이 어떻게 흘러가는지 예시로 따라가 봐요. · <em>피의 게임</em> '시크릿 다이스'에서 영감을 받은 팬메이드 게임 (공식 아님)</p>
+          <h2 id="guide-title">🎓 튜토리얼</h2>
+          <p id="guide-sub" class="muted small"></p>
         </div>
-        <button class="modal-close" type="button" data-close-modal="modal-tutorial-blind" aria-label="닫기">✕</button>
+        <button class="modal-close" type="button" data-close-modal="modal-guide" aria-label="닫기">✕</button>
       </div>
-      <div class="tut-body">
-        <div class="tut-instruction">
-          <span id="bd-tut-badge" class="tip-pill">STEP 1/6</span>
-          <h3 id="bd-tut-heading"></h3>
-          <p id="bd-tut-desc"></p>
-        </div>
-        <div id="bd-tut-visual" class="bd-tut-visual"></div>
+      <div id="guide-dots" class="tut-steps-bar"></div>
+      <div class="tut-instruction">
+        <span id="guide-badge" class="tip-pill">STEP 1/1</span>
+        <h3 id="guide-heading"></h3>
+        <p id="guide-desc"></p>
       </div>
+      <div id="guide-visual" class="gd-visual"></div>
       <div class="modal-footer">
-        <button id="bd-tut-prev" class="btn btn-ghost-dark" type="button">← 이전</button>
-        <button id="bd-tut-next" class="btn btn-primary" type="button">다음 →</button>
+        <button id="guide-prev" class="btn btn-ghost-dark" type="button">← 이전</button>
+        <button id="guide-next" class="btn btn-primary" type="button">다음 →</button>
       </div>
     </div>
   </div>
@@ -1030,7 +1031,10 @@
     <div class="modal-backdrop" data-close-modal="modal-rules-splendor"></div>
     <div class="modal-panel modal-wide">
       <div class="modal-header">
-        <h2 id="rules-sp-title">📖 보석 길드 게임 설명</h2>
+        <div>
+          <h2 id="rules-sp-title">📖 보석 길드 게임 설명</h2>
+          <p class="muted small"><em>Splendor</em>에서 영감을 받은 비영리 팬메이드 게임 (공식 제품 아님)</p>
+        </div>
         <button class="modal-close" type="button" data-close-modal="modal-rules-splendor" aria-label="닫기">✕</button>
       </div>
       <div class="tabs" role="tablist">
@@ -1040,7 +1044,6 @@
       </div>
       <div class="tab-body">
         <div id="tab-sp-basics" class="tab-pane active">
-          <p class="muted small">보드게임 <em>Splendor</em>(Space Cowboys)에서 영감을 받은 비영리 팬메이드 게임으로, 공식 제품과 무관합니다.</p>
           <ol class="rule-steps">
             <li><strong>목표는 명성 15점.</strong> 누군가 15점에 도달하면 그 라운드까지 모두 같은 횟수로 진행한 뒤, 점수가 가장 높은 사람이 이깁니다. (동점이면 구매한 카드가 적은 쪽 승리)</li>
             <li>내 차례에는 아래 <strong>네 가지 행동 중 하나</strong>만 합니다.
@@ -1084,37 +1087,15 @@
     </div>
   </div>
 
-  <!-- ==================== SPLENDOR TUTORIAL ==================== -->
-  <div id="modal-tutorial-splendor" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="sp-tut-title">
-    <div class="modal-backdrop" data-close-modal="modal-tutorial-splendor"></div>
-    <div class="modal-panel modal-wide">
-      <div class="modal-header">
-        <div>
-          <h2 id="sp-tut-title">🎓 보석 길드 튜토리얼</h2>
-          <p class="muted small">핵심 흐름을 1분 만에 익혀보세요. · <em>Splendor</em>에서 영감을 받은 팬메이드 게임 (공식 제품 아님)</p>
-        </div>
-        <button class="modal-close" type="button" data-close-modal="modal-tutorial-splendor" aria-label="닫기">✕</button>
-      </div>
-      <div class="tut-body">
-        <div class="tut-instruction">
-          <span id="sp-tut-badge" class="tip-pill">STEP 1/5</span>
-          <h3 id="sp-tut-heading"></h3>
-          <p id="sp-tut-desc"></p>
-        </div>
-      </div>
-      <div class="modal-footer">
-        <button id="sp-tut-prev" class="btn btn-ghost-dark" type="button">← 이전</button>
-        <button id="sp-tut-next" class="btn btn-primary" type="button">다음 →</button>
-      </div>
-    </div>
-  </div>
-
   <!-- ==================== ISLAND RULES ==================== -->
   <div id="modal-rules-island" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="rules-is-title">
     <div class="modal-backdrop" data-close-modal="modal-rules-island"></div>
     <div class="modal-panel modal-wide">
       <div class="modal-header">
-        <h2 id="rules-is-title">📖 개척의 섬 게임 설명</h2>
+        <div>
+          <h2 id="rules-is-title">📖 개척의 섬 게임 설명</h2>
+          <p class="muted small"><em>Catan</em>에서 영감을 받은 비영리 팬메이드 게임 (공식 제품 아님)</p>
+        </div>
         <button class="modal-close" type="button" data-close-modal="modal-rules-island" aria-label="닫기">✕</button>
       </div>
       <div class="tabs" role="tablist">
@@ -1124,7 +1105,6 @@
       </div>
       <div class="tab-body">
         <div id="tab-is-basics" class="tab-pane active">
-          <p class="muted small">보드게임 <em>Catan</em>에서 영감을 받은 비영리 팬메이드 게임으로, 공식 제품과 무관합니다.</p>
           <ol class="rule-steps">
             <li><strong>목표는 10점.</strong> 자기 차례에 10점 이상이 되면 바로 이깁니다. (3~4인, 지도는 매판 무작위)</li>
             <li><strong>시작 배치</strong>: 순서대로 마을+길을 하나씩, 마지막 사람부터 거꾸로 한 번 더 놓습니다. 두 번째 마을 주변 자원을 1장씩 받아요.</li>
@@ -1161,50 +1141,61 @@
     </div>
   </div>
 
-  <!-- ==================== ISLAND TUTORIAL ==================== -->
-  <div id="modal-tutorial-island" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="is-tut-title">
-    <div class="modal-backdrop" data-close-modal="modal-tutorial-island"></div>
-    <div class="modal-panel modal-wide">
-      <div class="modal-header">
-        <div>
-          <h2 id="is-tut-title">🎓 개척의 섬 튜토리얼</h2>
-          <p class="muted small">핵심 흐름을 1분 만에 익혀보세요. · <em>Catan</em>에서 영감을 받은 팬메이드 게임 (공식 제품 아님)</p>
-        </div>
-        <button class="modal-close" type="button" data-close-modal="modal-tutorial-island" aria-label="닫기">✕</button>
-      </div>
-      <div class="tut-body">
-        <div class="tut-instruction">
-          <span id="is-tut-badge" class="tip-pill">STEP 1/7</span>
-          <h3 id="is-tut-heading"></h3>
-          <p id="is-tut-desc"></p>
-        </div>
-      </div>
-      <div class="modal-footer">
-        <button id="is-tut-prev" class="btn btn-ghost-dark" type="button">← 이전</button>
-        <button id="is-tut-next" class="btn btn-primary" type="button">다음 →</button>
-      </div>
-    </div>
-  </div>
-
   <!-- ==================== TABULA RULES ==================== -->
   <div id="modal-rules-tabula" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="tb-rules-title">
     <div class="modal-backdrop" data-close-modal="modal-rules-tabula"></div>
     <div class="modal-panel modal-wide">
       <div class="modal-header">
         <div>
-          <h2 id="tb-rules-title">🐺 늑대인간 마을 규칙 &amp; 직업 안내</h2>
+          <h2 id="tb-rules-title">📖 늑대인간 마을 게임 설명</h2>
           <p class="muted small">타뷸라의 늑대에서 영감을 받은 비영리 팬메이드 게임 (공식 제품 아님)</p>
         </div>
         <button class="modal-close" type="button" data-close-modal="modal-rules-tabula" aria-label="닫기">✕</button>
       </div>
-      <div style="display:flex;flex-direction:column;gap:8px;max-height:60vh;overflow-y:auto">
-        <div class="tb-log-item"><strong>승리 조건</strong> — 마을: 늑대 전멸 / 늑대: 늑대 수 ≥ 비늑대 수 (산송장은 처음부터 빼고 셈) / 햄스터인간: 어느 진영이든 이기는 순간 살아 있으면 승리를 가로챔 / 무두장이: 낮 투표 처형 시 즉시 승리 / 악마: 늑대에게 습격당한 뒤 처형되면 승리 / 사악한 예언자: 게임이 끝날 때 자신 포함 2명 이하가 살아 있으면 승리</div>
-        <div class="tb-log-item"><strong>🎲 직업이 자리보다 많을 때</strong> — 늑대는 정한 수만큼 항상 들어가고, 켜진 특수 직업이 남은 자리보다 많으면 그중에서 무작위로 뽑습니다(2인 1조 직업은 함께 들어가거나 함께 빠짐). 켜 둔 직업은 "있을 수도 있는" 직업이며, 마녀의 새벽·공증인 유언장처럼 공개되는 진행은 실제로 뽑혔는지와 상관없이 똑같이 진행됩니다.</div>
-        <div class="tb-log-item"><strong>🎅 산타 카드 (옵션)</strong> — 밤마다 카드를 가진 사람이 1명을 골라 착한 아이/나쁜 아이를 확인합니다. 나쁜 아이는 늑대 무리·햄스터인간·사악한 예언자·예언자·점술가·영매·감별사입니다. 낮이 끝나면 카드는 왼쪽 생존자에게 넘어갑니다.</div>
-        <div class="tb-log-item"><strong>공개 토큰</strong> — 🎅 산타 카드, 🖼️ 초상화, ☠️ 해골 패는 실제 탁자 위 카드처럼 누가 갖고 있는지 모두에게 보입니다. (누가 줬는지는 비밀)</div>
-        <div class="tb-log-item"><strong>진행 순서</strong> — 밤(능력 사용) → 새벽(마녀가 있는 판만, 20초 고정) → 낮 토론(생존자 과반이 동의하면 바로 투표) → 1차 지목(득표 상위 2위까지, 동률 포함 결선 후보) → 최후 변론 → 결선 투표. 결선 후보는 투표하지 않지만, 후보가 생존자의 절반 이상이면 모두 투표합니다. 최다 득표가 동률이면 아무도 처형되지 않습니다.</div>
-        <div class="tb-log-item"><strong>채팅·관전 규칙</strong> — 밤에는 늑대/연인 전용 채팅만 열리며 전체 채팅과 리액션이 잠깁니다. 사망자와 관전자는 생존자에게 안 보이는 유령 채팅을 씁니다.</div>
-        <div id="tb-rules-roles" style="display:flex;flex-direction:column;gap:6px"></div>
+      <div class="tabs" role="tablist">
+        <button class="tab-btn active" data-tab="tb-flow" type="button">진행</button>
+        <button class="tab-btn" data-tab="tb-win" type="button">승리 조건</button>
+        <button class="tab-btn" data-tab="tb-roles" type="button">직업</button>
+        <button class="tab-btn" data-tab="tb-extra" type="button">특수 규칙</button>
+      </div>
+      <div class="tab-body">
+        <div id="tab-tb-flow" class="tab-pane active">
+          <ol class="rule-steps">
+            <li><strong>직업 확인</strong> — 시작하면 각자 자기 직업만 몰래 봅니다. 늑대끼리는 서로를 압니다.</li>
+            <li><strong>🌙 밤</strong> — 늑대는 늑대 채팅으로 상의해 1명을 습격하고, 능력이 있는 직업은 각자 능력을 씁니다.</li>
+            <li><strong>🌅 새벽</strong> — 마녀가 있는 판에만 생기는 20초짜리 단계입니다.</li>
+            <li><strong>☀️ 낮 토론</strong> — 밤사이 일을 듣고 누가 늑대인지 이야기합니다. 생존자 과반이 동의하면 바로 투표로 넘어갑니다.</li>
+            <li><strong>🗳️ 1차 지목</strong> — 득표 상위 2위까지(동률 포함)가 결선 후보가 됩니다.</li>
+            <li><strong>🎤 최후 변론 → 결선 투표</strong> — 후보는 투표하지 않지만, 후보가 생존자의 절반 이상이면 모두 투표합니다. 최다 득표가 동률이면 아무도 처형되지 않습니다.</li>
+            <li>어느 한쪽의 승리 조건이 채워질 때까지 밤과 낮을 반복합니다.</li>
+          </ol>
+          <div class="callout-note">
+            <strong>채팅</strong> — 밤에는 늑대·연인 전용 채팅만 열리고 전체 채팅과 리액션이 잠깁니다. 죽은 사람과 관전자는 생존자에게 보이지 않는 유령 채팅을 씁니다.
+          </div>
+        </div>
+        <div id="tab-tb-win" class="tab-pane">
+          <table class="rules-table">
+            <thead><tr><th>진영</th><th>이기는 조건</th></tr></thead>
+            <tbody>
+              <tr><td><strong>🧑 마을</strong></td><td>늑대를 모두 처형하거나 죽임</td></tr>
+              <tr><td><strong>🐺 늑대</strong></td><td>살아 있는 늑대 수 ≥ 늑대가 아닌 사람 수 (산송장은 처음부터 빼고 셈)</td></tr>
+              <tr><td><strong>🐹 햄스터인간</strong></td><td>어느 진영이든 이기는 순간 살아 있으면 승리를 가로챔</td></tr>
+              <tr><td><strong>무두장이</strong></td><td>낮 투표로 처형되면 즉시 승리</td></tr>
+              <tr><td><strong>악마</strong></td><td>늑대에게 습격당한 뒤 처형되면 승리</td></tr>
+              <tr><td><strong>사악한 예언자</strong></td><td>게임이 끝날 때 자신 포함 2명 이하가 살아 있으면 승리</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div id="tab-tb-roles" class="tab-pane">
+          <div id="tb-rules-roles"></div>
+        </div>
+        <div id="tab-tb-extra" class="tab-pane">
+          <div class="tips-grid">
+            <div class="tip-mini"><h4>🎲 직업이 자리보다 많을 때</h4><p>늑대는 정한 수만큼 항상 들어가고, 켜진 특수 직업이 남은 자리보다 많으면 그중에서 무작위로 뽑습니다. 2인 1조 직업은 함께 들어가거나 함께 빠집니다. 마녀의 새벽, 공증인 유언장처럼 공개되는 진행은 실제로 뽑혔는지와 상관없이 똑같이 진행됩니다.</p></div>
+            <div class="tip-mini"><h4>🎅 산타 카드 (옵션)</h4><p>밤마다 카드를 가진 사람이 1명을 골라 착한 아이/나쁜 아이를 확인합니다. 나쁜 아이는 늑대 무리·햄스터인간·사악한 예언자·예언자·점술가·영매·감별사입니다. 낮이 끝나면 카드는 왼쪽 생존자에게 넘어갑니다.</p></div>
+            <div class="tip-mini"><h4>공개 토큰</h4><p>🎅 산타 카드, 🖼️ 초상화, ☠️ 해골 패는 실제 탁자 위 카드처럼 누가 갖고 있는지 모두에게 보입니다. 누가 줬는지는 비밀입니다.</p></div>
+          </div>
+        </div>
       </div>
     </div>
   </div>
@@ -1215,46 +1206,99 @@
     <div class="modal-panel modal-wide">
       <div class="modal-header">
         <div>
-          <h2 id="on-rules-title">🌕 하룻밤 늑대인간 규칙 &amp; 직업 안내</h2>
+          <h2 id="on-rules-title">📖 하룻밤 늑대인간 게임 설명</h2>
           <p class="muted small">한밤의 늑대인간에서 영감을 받은 비영리 팬메이드 게임 (공식 제품 아님)</p>
         </div>
         <button class="modal-close" type="button" data-close-modal="modal-rules-onenight" aria-label="닫기">✕</button>
       </div>
-      <div style="display:flex;flex-direction:column;gap:8px;max-height:60vh;overflow-y:auto">
-        <div class="tb-log-item"><strong>준비</strong> — 방장이 인원 + 3장(태초의 늑대인간이 있으면 가운데 늑대 카드 1장 자동 추가)의 카드를 고릅니다. 한 장씩 받고 남은 3장은 가운데에 엎어 둡니다. 더 많이 고르면 그중 인원 + 3장을 무작위로 뽑아 쓰고, 밤에는 고른 카드의 직업을 모두 부르므로 어떤 카드가 빠졌는지 알 수 없습니다.</div>
-        <div class="tb-log-item"><strong>밤</strong> — 서버가 사회자가 되어 직업을 정해진 순서로 부릅니다. 가운데에만 있는 직업도 똑같이 불리고, 한 순서는 최소 몇 초씩 걸리므로 시간으로 누가 있는지 알 수 없습니다. 능력은 <b>처음 받은 카드</b>로 쓰고, 밤새 카드가 바뀌어도 내 카드는 다시 보지 못합니다.</div>
-        <div class="tb-log-item"><strong>낮</strong> — 토론 후 모두 동시에 다른 한 명에게 투표합니다(과반이 동의하면 바로 투표). 최다 득표자가 죽고, 동률이면 모두 죽습니다. 모두 1표씩이면 아무도 죽지 않습니다. 결과는 <b>마지막에 들고 있는 카드</b>로 판정합니다.</div>
-        <div class="tb-log-item"><strong>승리 조건</strong> — 마을: 늑대(또는 뱀파이어)가 한 명 이상 죽음 / 플레이어 중 늑대가 없으면 아무도 안 죽어야 함. 늑대 팀: 늑대가 아무도 안 죽음(무두장이가 죽으면 패배). 무두장이: 자신이 죽음. 하수인만 있으면 다른 누군가 죽고 하수인은 살아야 늑대 팀 승리.</div>
-        <div class="tb-log-item"><strong>🌆 뱀파이어 카드를 넣으면</strong> — 밤 전에 황혼 단계가 생기고 모두 표식(처음엔 결백)을 받습니다. 황혼이 끝나면 각자 자기 표식을 확인하고, 공포 표식이면 그 밤에 행동할 수 없습니다. 뱀파이어 표식을 받은 사람은 뱀파이어가 됩니다. 도플갱어는 황혼에 움직입니다.</div>
-        <div class="tb-log-item"><strong>⚔️ 정상결전</strong> — 플레이어 중에 늑대와 뱀파이어가 모두 있으면 1위와 2위가 함께 죽고(1위가 동률이면 1위들만), 모두 1표씩이면 모두 죽습니다. 마을은 늑대와 뱀파이어가 각각 한 명 이상 죽어야, 늑대·뱀파이어는 상대가 죽고 자기 편이 모두 살아야 이깁니다. 마을만 죽으면 아무도 이기지 못합니다.</div>
-        <div class="tb-log-item"><strong>표식</strong> — 결백(효과 없음), 뱀파이어(뱀파이어가 됨), 공포(밤 행동 불가), 박쥐(효과 없음), 질병(이 사람에게 투표하면 무조건 패배), 사랑(한 명이 죽으면 다른 한 명도 죽음, 면역 무시), 배신(자기 팀원이 죽고 자신은 살아야 승리), 암살(이 사람이 죽으면 암살자 승리).</div>
-        <div class="tb-log-item"><strong>🏺 유물</strong> — 유물 관리자가 아무 카드에 올려 둔 유물은 아침에 주인만 확인합니다. 공허(효과 없음), 침묵의 가면(채팅 불가), 부끄러움의 망토(다른 사람 채팅이 안 보임), 늑대인간의 발톱·마을주민의 낙인·무두장이의 곤봉(그 직업이 됨). 보너스 팩 1 직업이 있으면 사냥꾼의 활·호위병의 검·왕자의 망토, 뱀파이어 카드가 있으면 뱀파이어의 안개·배신자의 단도도 섞입니다.</div>
-        <div class="tb-log-item"><strong>우선순위</strong> — 유물 &gt; 뱀파이어 표식 &gt; 카드. 뱀파이어 표식을 받은 늑대·무두장이는 뱀파이어가 됩니다. 호위병이 투표한 사람·왕자·뱀파이어가 투표한 뱀파이어 군주는 투표와 사냥꾼에게 죽지 않지만, 사랑 표식으로는 죽습니다.</div>
-        <div id="on-rules-roles" style="display:flex;flex-direction:column;gap:6px"></div>
+      <div class="tabs" role="tablist">
+        <button class="tab-btn active" data-tab="on-flow" type="button">진행</button>
+        <button class="tab-btn" data-tab="on-win" type="button">승리 조건</button>
+        <button class="tab-btn" data-tab="on-roles" type="button">직업</button>
+        <button class="tab-btn" data-tab="on-vamp" type="button">뱀파이어 · 유물</button>
+      </div>
+      <div class="tab-body">
+        <div id="tab-on-flow" class="tab-pane active">
+          <ol class="rule-steps">
+            <li><strong>준비</strong> — 방장이 인원 + 3장의 카드를 고릅니다. 태초의 늑대인간이 있으면 가운데 늑대 카드 1장이 자동으로 추가됩니다. 한 장씩 받고 남은 3장은 가운데에 엎어 둡니다.</li>
+            <li><strong>🌙 밤</strong> — 서버가 사회자가 되어 직업을 정해진 순서로 부릅니다. 능력은 <strong>처음 받은 카드</strong>로 쓰고, 밤새 카드가 바뀌어도 내 카드는 다시 보지 못합니다.</li>
+            <li><strong>☀️ 낮</strong> — 토론한 뒤 모두 동시에 다른 한 명에게 투표합니다. 과반이 동의하면 바로 투표로 넘어갑니다.</li>
+            <li><strong>처형</strong> — 최다 득표자가 죽고, 동률이면 모두 죽습니다. 모두 1표씩이면 아무도 죽지 않습니다.</li>
+            <li><strong>판정</strong> — 승패는 <strong>마지막에 들고 있는 카드</strong>로 정합니다. 밤은 한 번뿐이라 한 판이 금방 끝납니다.</li>
+          </ol>
+          <div class="callout-note">
+            인원 + 3장보다 많이 고르면 그중에서 무작위로 뽑아 씁니다. 밤에는 고른 카드의 직업을 모두 부르고, 가운데에만 있는 직업도 똑같이 시간을 씁니다. 그래서 어떤 카드가 빠졌는지는 알 수 없습니다.
+          </div>
+        </div>
+        <div id="tab-on-win" class="tab-pane">
+          <table class="rules-table">
+            <thead><tr><th>팀</th><th>이기는 조건</th></tr></thead>
+            <tbody>
+              <tr><td><strong>🧑 마을</strong></td><td>늑대(또는 뱀파이어)가 한 명 이상 죽음. 플레이어 중 늑대가 없으면 아무도 죽지 않아야 함</td></tr>
+              <tr><td><strong>🐺 늑대</strong></td><td>늑대가 아무도 죽지 않음 (무두장이가 죽으면 패배). 하수인만 있으면 다른 누군가 죽고 하수인은 살아야 함</td></tr>
+              <tr><td><strong>🪢 무두장이</strong></td><td>자신이 죽음</td></tr>
+              <tr><td><strong>⚔️ 정상결전</strong></td><td>플레이어 중 늑대와 뱀파이어가 모두 있으면 1위와 2위가 함께 죽고(1위가 동률이면 1위들만), 모두 1표씩이면 모두 죽습니다. 마을은 두 팀에서 각각 한 명 이상 죽어야, 늑대·뱀파이어는 상대가 죽고 자기 편은 모두 살아야 이깁니다. 마을만 죽으면 아무도 이기지 못합니다.</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div id="tab-on-roles" class="tab-pane">
+          <div id="on-rules-roles"></div>
+        </div>
+        <div id="tab-on-vamp" class="tab-pane">
+          <div class="tips-grid">
+            <div class="tip-mini"><h4>🌆 황혼과 표식</h4><p>뱀파이어 카드를 넣으면 밤 전에 황혼 단계가 생기고, 모두 표식(처음엔 결백)을 받습니다. 황혼이 끝나면 각자 자기 표식을 확인합니다. 공포 표식이면 그 밤에 행동할 수 없고, 뱀파이어 표식을 받으면 뱀파이어가 됩니다. 도플갱어는 황혼에 움직입니다.</p></div>
+            <div class="tip-mini"><h4>표식 종류</h4><p>결백(효과 없음) · 뱀파이어(뱀파이어가 됨) · 공포(밤 행동 불가) · 박쥐(효과 없음) · 질병(이 사람에게 투표하면 패배) · 사랑(한 명이 죽으면 다른 한 명도 죽음, 면역 무시) · 배신(자기 팀원이 죽고 자신은 살아야 승리) · 암살(이 사람이 죽으면 암살자 승리)</p></div>
+            <div class="tip-mini"><h4>🏺 유물</h4><p>유물 관리자가 카드에 올려 둔 유물은 아침에 주인만 확인합니다. 공허 · 침묵의 가면(채팅 불가) · 부끄러움의 망토(남의 채팅이 안 보임) · 늑대인간의 발톱/마을주민의 낙인/무두장이의 곤봉(그 직업이 됨). 보너스 팩 1 직업이 있으면 사냥꾼의 활·호위병의 검·왕자의 망토, 뱀파이어 카드가 있으면 뱀파이어의 안개·배신자의 단도도 섞입니다.</p></div>
+            <div class="tip-mini"><h4>우선순위</h4><p>유물 &gt; 뱀파이어 표식 &gt; 카드. 뱀파이어 표식을 받은 늑대·무두장이는 뱀파이어가 됩니다. 호위병이 투표한 사람, 왕자, 뱀파이어가 투표한 뱀파이어 군주는 투표와 사냥꾼으로는 죽지 않지만 사랑 표식으로는 죽습니다.</p></div>
+          </div>
+        </div>
       </div>
     </div>
   </div>
 
+  <!-- ==================== ROBOTS RULES ==================== -->
   <div id="modal-rules-robots" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="rb-rules-title">
     <div class="modal-backdrop" data-close-modal="modal-rules-robots"></div>
     <div class="modal-panel modal-wide">
       <div class="modal-header">
         <div>
-          <h2 id="rb-rules-title">🤖 미끄럼 로봇 규칙</h2>
-          <p class="muted small">리코셰 로봇에서 영감을 받은 비영리 팬메이드 게임 (공식 제품 아님). 판은 매번 새로 만들어집니다.</p>
+          <h2 id="rb-rules-title">📖 미끄럼 로봇 게임 설명</h2>
+          <p class="muted small">리코셰 로봇에서 영감을 받은 비영리 팬메이드 게임 (공식 제품 아님)</p>
         </div>
         <button class="modal-close" type="button" data-close-modal="modal-rules-robots" aria-label="닫기">✕</button>
       </div>
-      <div style="display:flex;flex-direction:column;gap:8px;max-height:60vh;overflow-y:auto">
-        <div class="tb-log-item"><strong>움직이기</strong> — 로봇은 한 방향으로 밀면 벽이나 다른 로봇에 막힐 때까지 미끄러집니다. 중간에 멈출 수 없고, 한 번 미는 것이 1수입니다. 어느 색 로봇이든 움직여 길을 만들 수 있습니다.</div>
-        <div class="tb-log-item"><strong>목표</strong> — 가운데 표시된 목표(색과 모양)의 칸에 <b>같은 색 로봇</b>을 멈춰 세우면 됩니다. 🌈 무지개 목표는 아무 로봇이나 괜찮습니다.</div>
-        <div class="tb-log-item"><strong>여럿이 하기 (이지)</strong> — 모두 자기 판에서 동시에 직접 움직여 봅니다. 목표에 도착하면 그 수로 제출하고, 수는 모두에게 공개되지만 길은 비밀입니다. 첫 제출이 나오면 카운트다운이 시작되고, 그동안 누구든 더 적은 수로 다시 낼 수 있습니다. 끝나면 가장 적은 수(같으면 먼저 낸 사람)가 목표 칩을 가져가고 그 풀이를 모두에게 보여 주며, 컴퓨터가 찾은 최단 풀이도 수순으로 함께 보여 주고, 버튼을 누르면 판에서 재생합니다. 로봇은 이긴 풀이가 끝난 자리에서 다음 라운드를 시작합니다. 2수 이하로 끝나는 목표는 나오지 않습니다(그럴 땐 다른 목표를 먼저 내거나 로봇을 다시 놓습니다).</div>
-        <div class="tb-log-item"><strong>클래식 모드</strong> — 원작처럼 로봇을 움직여 보지 않고 머릿속으로만 풉니다. 찾으면 수만 선언하고(카운트다운 중 더 적은 수로 다시 선언 가능), 시간이 끝나면 선언이 가장 적은 사람(같으면 먼저 선언한 사람)부터 공개 판에서 직접 시연합니다. 되돌리기는 없고, 선언한 수 안에 도착하면 성공입니다. 실패하거나 포기하거나 1분이 지나면 무효가 되고, 로봇을 라운드 시작 위치로 돌려 다음 사람이 시연합니다. 모두 실패하면 그 목표는 넘어갑니다. 혼자 하기에서는 선언하자마자 바로 시연합니다.</div>
-        <div class="tb-log-item"><strong>혼자 하기</strong> — 1명이면 혼자 하기가 됩니다. 제출하면 컴퓨터가 계산한 최단 수와 비교해 최단이면 3점, 1수 많으면 2점, 그 이상이면 1점입니다. 포기하면 최단 풀이를 보여 줍니다.</div>
-        <div class="tb-log-item"><strong>포기 / 넘어가기</strong> — 아무도 못 찾으면 모두 포기를 누르거나 최대 고민 시간이 지나면 그 목표는 넘어갑니다. 카운트다운 중에 모두 '그만 기다리기'를 누르면 바로 결과로 갑니다.</div>
-        <div class="tb-log-item"><strong>추가 룰: 대각선 벽</strong> — 색이 있는 대각선 칸에 닿으면 같은 색 로봇은 그대로 지나가고, 다른 색 로봇은 90°로 꺾여 계속 미끄러집니다. 로봇이 무한히 도는 판은 만들지 않습니다.</div>
-        <div class="tb-log-item"><strong>흰색 로봇</strong> — 목표가 없는 다섯 번째 로봇입니다. 다른 로봇을 막아 세우는 받침으로 씁니다. 기본으로 들어가며, 로비에서 끄면 로봇 4대로 합니다.</div>
-        <div class="tb-log-item"><strong>조작</strong> — 로봇을 누르거나 숫자키(1~5)로 고르고, 방향키·WASD·화살표 버튼·스와이프로 밉니다. 로봇과 같은 줄의 칸을 눌러도 그 방향으로 갑니다. Backspace 되돌리기, Enter 제출.</div>
+      <div class="tabs" role="tablist">
+        <button class="tab-btn active" data-tab="rb-basic" type="button">기본 진행</button>
+        <button class="tab-btn" data-tab="rb-mode" type="button">이지 · 클래식</button>
+        <button class="tab-btn" data-tab="rb-extra" type="button">추가 룰 &amp; 조작</button>
+      </div>
+      <div class="tab-body">
+        <div id="tab-rb-basic" class="tab-pane active">
+          <ol class="rule-steps">
+            <li><strong>움직이기</strong> — 로봇을 한 방향으로 밀면 벽이나 다른 로봇에 막힐 때까지 미끄러집니다. 중간에 멈출 수 없고, 한 번 미는 것이 1수입니다.</li>
+            <li><strong>목표</strong> — 가운데에 나온 목표(색 + 모양) 칸에 <strong>같은 색 로봇</strong>을 멈춰 세우면 됩니다. 🌈 무지개 목표는 아무 로봇이나 됩니다.</li>
+            <li><strong>길 만들기</strong> — 어느 색 로봇이든 움직여서, 목표 로봇이 멈출 받침으로 쓸 수 있습니다.</li>
+            <li><strong>라운드</strong> — 여럿이 하면 목표가 공개되기 전에 짧은 카운트다운이 있어 모두 동시에 시작합니다. 가장 적은 수로 푼 사람이 목표 칩을 가져갑니다.</li>
+            <li><strong>로봇 위치</strong> — 로봇은 이긴 풀이가 끝난 자리에서 다음 라운드를 시작합니다. 판은 매번 새로 만들어지고, 2수 이하로 끝나는 목표는 나오지 않습니다.</li>
+            <li><strong>끝</strong> — 정한 목표 수를 다 하면 칩이 가장 많은 사람이 이깁니다. 결과 화면에서는 컴퓨터가 찾은 최단 풀이를 수순으로 보여 주고, 판에서 재생할 수 있습니다.</li>
+          </ol>
+        </div>
+        <div id="tab-rb-mode" class="tab-pane">
+          <div class="tips-grid">
+            <div class="tip-mini"><h4>🧩 이지 (기본)</h4><p>모두 자기 판에서 직접 움직여 봅니다. 목표에 도착하면 그 수로 제출하고, 수는 공개되지만 길은 비밀입니다. 첫 제출이 나오면 카운트다운이 시작되고, 그동안 더 적은 수로 다시 낼 수 있습니다. 같은 수면 먼저 낸 사람이 이깁니다.</p></div>
+            <div class="tip-mini"><h4>📣 클래식</h4><p>원작처럼 로봇을 움직여 보지 않고 머릿속으로만 풉니다. 수만 선언하고, 시간이 끝나면 선언이 적은 사람(같으면 먼저 선언한 사람)부터 공개 판에서 시연합니다. 되돌리기는 없고, 선언한 수 안에 도착하면 성공입니다. 실패·포기·1분 초과는 무효이고, 다음 사람이 처음 위치에서 시연합니다.</p></div>
+            <div class="tip-mini"><h4>🤖 혼자 하기</h4><p>1명이면 혼자 하기가 됩니다. 최단 수와 비교해 최단이면 3점, 1수 많으면 2점, 그 이상이면 1점입니다. 포기하면 최단 풀이를 보여 줍니다.</p></div>
+            <div class="tip-mini"><h4>🏳️ 넘어가기</h4><p>모두 포기를 누르거나 최대 고민 시간이 지나면 그 목표는 넘어갑니다. 카운트다운 중에 모두 '그만 기다리기'를 누르면 바로 결과(클래식은 시연)로 갑니다.</p></div>
+          </div>
+        </div>
+        <div id="tab-rb-extra" class="tab-pane">
+          <div class="tips-grid">
+            <div class="tip-mini"><h4>↗️ 대각선 벽 (옵션)</h4><p>색이 있는 대각선 칸에 닿으면 같은 색 로봇은 그대로 지나가고, 다른 색 로봇은 90°로 꺾여 계속 미끄러집니다. 로봇이 무한히 도는 판은 만들지 않습니다.</p></div>
+            <div class="tip-mini"><h4>⚪ 흰색 로봇</h4><p>목표가 없는 다섯 번째 로봇입니다. 다른 로봇을 막아 세우는 받침으로 씁니다. 기본으로 들어가며, 로비에서 끄면 로봇 4대로 합니다.</p></div>
+            <div class="tip-mini"><h4>⌨️ 조작</h4><p>로봇을 누르거나 숫자키(1~5)로 고르고, 방향키·WASD·화살표 버튼·스와이프로 밉니다. 로봇과 같은 줄의 칸을 눌러도 그쪽으로 갑니다. 이지 모드에서는 Backspace로 되돌리고 Enter로 제출합니다.</p></div>
+            <div class="tip-mini"><h4>⏱️ 목표 공개 전 카운트다운</h4><p>여럿이 할 때 목표가 공개되기 전에 기다리는 시간입니다. 로비에서 바로/3초/5초/10초 중에 고릅니다(기본 5초).</p></div>
+          </div>
+        </div>
       </div>
     </div>
   </div>
@@ -1262,6 +1306,7 @@
   <script src="audio.js"></script>
   <script src="registry.js"></script>
   <script src="tutorial.js"></script>
+  <script src="guide.js"></script>
   <script src="yacht.js"></script>
   <script src="blinddice.js"></script>
   <script src="splendor.js"></script>

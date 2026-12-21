@@ -416,57 +416,52 @@
   }
 
   // ==================== TUTORIAL ====================
-  const TUT = [
-    {
-      h: "목표: 명성 15점",
-      d: "보석 토큰을 모아 개발 카드를 사고, 카드가 주는 보너스(영구 할인)와 명성 점수를 쌓습니다. 누군가 15점에 도달하면 그 라운드까지 진행하고 가장 점수가 높은 사람이 이겨요.",
-    },
-    {
-      h: "토큰 가져오기",
-      d: "내 차례에 ① 서로 다른 색 3개를 가져오거나 ② 더미에 4개 이상 남은 한 색을 2개 가져올 수 있어요. 토큰은 최대 10개까지만 보유합니다.",
-    },
-    {
-      h: "카드 구매 = 영구 할인",
-      d: "모은 토큰으로 개발 카드를 사면, 카드 색 보너스가 1 늘어 다음 구매 때 그 색 비용을 영구히 1 깎아줍니다. 보너스가 쌓일수록 비싼 카드도 토큰 없이 살 수 있어요.",
-    },
-    {
-      h: "황금과 예약",
-      d: "카드를 '예약'하면 비공개로 손에 넣고 황금(조커) 1개를 받습니다. 황금은 어떤 색 대신으로도 쓸 수 있어 비싼 카드를 노릴 때 유용해요. 예약은 최대 3장입니다.",
-    },
-    {
-      h: "귀족의 방문",
-      d: "보너스 카드가 귀족 타일의 조건(예: 다이아 4 + 사파이어 4)을 충족하면 턴이 끝날 때 귀족이 방문해 3점을 더 줍니다. 토큰이 아니라 '보너스 카드 수'로 판정해요.",
-    },
-  ];
-  let tutStep = 0;
-  function renderTut() {
-    const s = TUT[tutStep];
-    $("sp-tut-badge").textContent = `STEP ${tutStep + 1}/${TUT.length}`;
-    $("sp-tut-heading").textContent = s.h;
-    $("sp-tut-desc").textContent = s.d;
-    $("sp-tut-prev").disabled = tutStep === 0;
-    $("sp-tut-next").textContent = tutStep === TUT.length - 1 ? "끝내기" : "다음 →";
-  }
+  // ==================== TUTORIAL (shared guide) ====================
+  // Pictures reuse the table's own card, token and noble markup.
+  const tok = (c, n = "") => `<div class="sp-token sp-${c}" title="${GEM_LABEL[c]}"><span class="sp-token-count">${n}</span></div>`;
+  const pcard = (bonus, pts, cost) =>
+    `<div class="sp-card sp-bonus-${bonus} gd-sp-card"><div class="sp-card-top"><span class="sp-card-pts">${pts || ""}</span><span class="sp-card-bonus sp-${bonus}"></span></div><div class="sp-card-cost">${costPips(cost)}</div></div>`;
+  const noble = (req) =>
+    `<div class="sp-noble"><div class="sp-noble-pts">3</div><div class="sp-noble-req">${req.map((r) => `<span class="sp-cost sp-${r.color}">${r.count}</span>`).join("")}</div></div>`;
   function openTutorial() {
-    tutStep = 0;
-    renderTut();
-    $("modal-tutorial-splendor").classList.remove("hidden");
+    const G = window.Guide;
+    G.open({
+      title: "🎓 보석 길드 튜토리얼",
+      sub: "Splendor에서 영감을 받은 팬메이드 게임 (공식 아님)",
+      steps: [
+        {
+          h: "목표: 명성 15점",
+          d: "보석 토큰을 모아 **개발 카드**를 사고, 카드의 점수와 귀족 점수를 쌓습니다. 누군가 15점에 도달하면 그 라운드까지 진행하고, 점수가 가장 높은 사람이 이겨요.",
+          v: () =>
+            G.row(pcard("green", 0, [{ color: "red", count: 3 }]), pcard("blue", 2, [{ color: "white", count: 5 }]), pcard("red", 4, [{ color: "black", count: 7 }]), noble([{ color: "white", count: 4 }, { color: "blue", count: 4 }])) +
+            G.cap("왼쪽 위 숫자가 점수, 오른쪽 위 보석이 보너스"),
+        },
+        {
+          h: "내 차례엔 행동 하나",
+          d: "① **서로 다른 색 3개**를 가져오거나, ② 4개 이상 남은 **한 색 2개**를 가져오거나, ③ 카드를 **예약**하거나, ④ 카드를 **구매**합니다. 토큰은 10개까지만 가질 수 있어요.",
+          v: () => G.row(tok("white", 1), tok("blue", 1), tok("red", 1)) + G.cap("서로 다른 3개") + G.row(tok("green", 2)) + G.cap("또는 같은 색 2개 (그 색이 4개 이상 남았을 때)"),
+        },
+        {
+          h: "카드 = 영구 할인",
+          d: "카드를 사면 그 카드의 **보너스 보석**이 생깁니다. 보너스는 다음 구매부터 그 색 비용을 영구히 1씩 깎아 줘요. 보너스가 쌓이면 비싼 카드도 토큰 없이 살 수 있습니다.",
+          v: () =>
+            G.row(pcard("green", 0, [{ color: "red", count: 3 }]), G.arrow("−"), G.chip("내 빨강 보너스 ×2", "gold"), G.arrow("="), tok("red", 1)) +
+            G.cap("빨강 3개짜리 카드를 빨강 토큰 **1개**로 구매"),
+        },
+        {
+          h: "예약과 황금",
+          d: "카드를 **예약**하면 비공개로 손에 넣고 **황금(조커)** 1개를 받습니다. 황금은 어떤 색 대신으로도 쓸 수 있어요. 예약은 최대 3장이고, 상대가 노리는 카드를 가로챌 때도 씁니다.",
+          v: () => G.row(G.back("예약"), G.arrow("+"), tok("gold", 1)) + G.cap("예약한 카드는 나만 보고, 나중에 구매할 수 있습니다"),
+        },
+        {
+          h: "귀족의 방문",
+          d: "보너스가 귀족의 조건을 채우면 턴이 끝날 때 귀족이 찾아와 **3점**을 줍니다. 토큰이 아니라 **보너스 카드 수**로 판정해요.",
+          v: () =>
+            G.row(noble([{ color: "white", count: 4 }, { color: "blue", count: 4 }]), G.arrow("←"), G.chip("다이아 보너스 4"), G.chip("사파이어 보너스 4")) + G.cap("조건 충족 → 자동 방문, **+3점**"),
+        },
+      ],
+    });
   }
-
-  document.addEventListener("DOMContentLoaded", () => {
-    $("sp-tut-prev").addEventListener("click", () => {
-      if (tutStep > 0) tutStep--;
-      renderTut();
-    });
-    $("sp-tut-next").addEventListener("click", () => {
-      if (tutStep < TUT.length - 1) {
-        tutStep++;
-        renderTut();
-      } else {
-        $("modal-tutorial-splendor").classList.add("hidden");
-      }
-    });
-  });
 
   window.GameRegistry.register({
     id: "splendor",

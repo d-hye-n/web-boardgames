@@ -750,65 +750,116 @@
   }
 
   // ==================== TUTORIAL ====================
-  const TUT = [
-    {
-      h: "목표: 10점",
-      d: "섬에 길·마을·도시를 지어 먼저 10점을 만든 사람이 이깁니다. 마을 1점, 도시 2점, 최장 교역로·최강 기사단 각 2점, 승리 점수 카드 1점이에요.",
-    },
-    {
-      h: "시작 배치",
-      d: "순서대로 마을 1개와 길 1개를 놓고, 마지막 사람부터 거꾸로 한 번 더 놓습니다. 두 번째 마을 주변 타일의 자원을 1장씩 받고 시작해요.",
-    },
-    {
-      h: "주사위와 생산",
-      d: "내 차례에 주사위 2개를 굴립니다. 합과 같은 숫자 타일에 붙은 마을은 그 자원 1장, 도시는 2장을 받아요. 숫자 아래 점이 많을수록(빨간 6·8) 자주 나옵니다.",
-    },
-    {
-      h: "7과 도적",
-      d: "7이 나오면 카드가 8장 이상인 사람은 절반을 버리고, 굴린 사람이 도적을 다른 타일로 옮겨 그 옆 상대에게서 카드 1장을 빼앗습니다. 도적이 있는 타일은 생산하지 않아요.",
-    },
-    {
-      h: "건설",
-      d: "길(나무+흙)은 내 길·건물에 이어서, 마을(나무+흙+양털+밀)은 내 길이 닿고 이웃 교차점이 모두 빈 곳에, 도시(밀 2+철 3)는 내 마을 자리에 짓습니다.",
-    },
-    {
-      h: "거래",
-      d: "은행과는 4:1, 항구에 건물이 있으면 3:1이나 2:1로 바꿀 수 있어요. 다른 사람에게 거래를 제안하면 상대가 수락·거절·역제안하고, 제안한 사람이 거래할 상대를 고릅니다.",
-    },
-    {
-      h: "개척 카드",
-      d: "양털+밀+철로 뽑습니다. 기사(도적 이동), 길 건설, 독점, 풍년, 승리 점수 카드가 있어요. 한 턴에 1장만, 산 턴이 지나야 쓸 수 있습니다.",
-    },
-  ];
-  let tutStep = 0;
-  function renderTut() {
-    const s = TUT[tutStep];
-    $("is-tut-badge").textContent = `STEP ${tutStep + 1}/${TUT.length}`;
-    $("is-tut-heading").textContent = s.h;
-    $("is-tut-desc").textContent = s.d;
-    $("is-tut-prev").disabled = tutStep === 0;
-    $("is-tut-next").textContent = tutStep === TUT.length - 1 ? "끝내기" : "다음 →";
-  }
-  function openTutorial() {
-    tutStep = 0;
-    renderTut();
-    $("modal-tutorial-island").classList.remove("hidden");
-  }
-
-  document.addEventListener("DOMContentLoaded", () => {
-    $("is-tut-prev").addEventListener("click", () => {
-      if (tutStep > 0) tutStep--;
-      renderTut();
-    });
-    $("is-tut-next").addEventListener("click", () => {
-      if (tutStep < TUT.length - 1) {
-        tutStep++;
-        renderTut();
-      } else {
-        $("modal-tutorial-island").classList.add("hidden");
+  // ==================== TUTORIAL (shared guide) ====================
+  // A few pointy-top hexes for the pictures: tiles [{ q, r, res, n, robber }],
+  // settlements/cities as [x, y] points in hex-size units, roads as segments.
+  function miniHexes(tiles, { houses = [], cities = [], roads = [], hot = 0 } = {}) {
+    const S = 34;
+    const cx = (t) => S * Math.sqrt(3) * (t.q + t.r / 2);
+    const cy = (t) => S * 1.5 * t.r;
+    const xs = tiles.map(cx);
+    const ys = tiles.map(cy);
+    const minX = Math.min(...xs) - S - 6;
+    const minY = Math.min(...ys) - S - 6;
+    const w = Math.max(...xs) - minX + S + 6;
+    const h = Math.max(...ys) - minY + S + 6;
+    let svg = "";
+    tiles.forEach((t) => {
+      const x = cx(t);
+      const y = cy(t);
+      const pts = [0, 1, 2, 3, 4, 5]
+        .map((k) => {
+          const a = (Math.PI / 180) * (60 * k - 30);
+          return `${x + S * 0.97 * Math.cos(a)},${y + S * 0.97 * Math.sin(a)}`;
+        })
+        .join(" ");
+      const lit = hot && t.n === hot;
+      svg += `<polygon points="${pts}" fill="${RES_COLOR[t.res]}" stroke="${lit ? "#f6d365" : "#0f2f24"}" stroke-width="${lit ? 4 : 2}"/>`;
+      svg += `<text x="${x}" y="${y - 9}" text-anchor="middle" font-size="16">${RES_ICON[t.res]}</text>`;
+      if (t.n) {
+        svg += `<circle cx="${x}" cy="${y + 10}" r="10" fill="#f6f1e3"/><text x="${x}" y="${y + 14}" text-anchor="middle" font-size="11" font-weight="800" fill="${t.n === 6 || t.n === 8 ? "#c0392b" : "#2b2b2b"}">${t.n}</text>`;
       }
+      if (t.robber) svg += `<g class="is-robber" transform="translate(${x + 17},${y + 2}) scale(0.85)"><ellipse cx="0" cy="12" rx="9" ry="3.5"/><path d="M-7 11 Q-8 -2 0 -3 Q8 -2 7 11Z"/><circle cx="0" cy="-8" r="6"/></g>`;
     });
-  });
+    const P = ([px0, py0]) => [px0 * S, py0 * S];
+    roads.forEach(([a, b]) => {
+      const [x1, y1] = P(a);
+      const [x2, y2] = P(b);
+      svg += `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${SEAT_COLOR[0]}" stroke-width="7" stroke-linecap="round"/>`;
+    });
+    houses.forEach((pt) => {
+      const [x, y] = P(pt);
+      svg += `<path d="M${x - 7},${y + 6} v-7 l7,-6 l7,6 v7 z" fill="${SEAT_COLOR[0]}" stroke="#fff" stroke-width="1.5"/>`;
+    });
+    cities.forEach((pt) => {
+      const [x, y] = P(pt);
+      svg += `<path d="M${x - 10},${y + 7} v-9 l5,-5 l5,5 v-3 h10 v12 z" fill="${SEAT_COLOR[0]}" stroke="#fff" stroke-width="1.5"/>`;
+    });
+    return `<svg class="is-mini" viewBox="${minX} ${minY} ${w} ${h}" width="${Math.round(w)}" height="${Math.round(h)}">${svg}</svg>`;
+  }
+  const resChips = (list) => list.map((r) => `<span class="gd-chip">${RES_ICON[r]} ${RES_LABEL[r]}</span>`).join("");
+  const resIcons = (list) => `<span class="gd-chip">${list.map((r) => RES_ICON[r]).join("")}</span>`;
+  // Three tiles meeting at one corner: (√3/2, 1/2) in hex-size units.
+  const TRIO = [
+    { q: 0, r: 0, res: "wood", n: 8 },
+    { q: 1, r: 0, res: "wheat", n: 5 },
+    { q: 0, r: 1, res: "brick", n: 10 },
+  ];
+  const CORNER = [Math.sqrt(3) / 2, 0.5];
+
+  function openTutorial() {
+    const G = window.Guide;
+    G.open({
+      title: "🎓 개척의 섬 튜토리얼",
+      sub: "Catan에서 영감을 받은 팬메이드 게임 (공식 아님)",
+      steps: [
+        {
+          h: "목표: 먼저 10점",
+          d: "섬에 길·마을·도시를 지어 점수를 모읍니다. **마을 1점, 도시 2점**, 최장 교역로와 최강 기사단이 각 2점, 승리 점수 카드가 1점이에요. 자기 차례에 10점이 되면 바로 이깁니다.",
+          v: () => G.row(G.chip("🏠 마을 1점"), G.chip("🏙️ 도시 2점"), G.chip("🛤️ 최장 교역로 +2"), G.chip("⚔️ 최강 기사단 +2"), G.chip("🏆 승점 카드 1점")),
+        },
+        {
+          h: "시작 배치",
+          d: "순서대로 **마을 1개 + 길 1개**를 놓고, 마지막 사람부터 거꾸로 한 번 더 놓습니다. 마을은 타일이 만나는 꼭짓점에 지어서, 붙은 타일들의 자원을 받아요.",
+          v: () => miniHexes(TRIO, { houses: [CORNER], roads: [[CORNER, [0, 1]]] }) + G.cap("나무·밀·흙 타일 세 개가 만나는 자리에 마을"),
+        },
+        {
+          h: "주사위 → 생산",
+          d: "내 차례에 주사위 2개를 굴립니다. 합과 **같은 숫자 타일**에 붙은 마을은 그 자원 1장, 도시는 2장을 받아요(상대도 받습니다). 빨간 6·8이 가장 자주 나옵니다.",
+          v: () =>
+            G.row(G.chip("🎲 3 + 5 = 8", "gold")) +
+            miniHexes(TRIO, { houses: [CORNER], hot: 8 }) +
+            G.row(G.arrow("→"), G.chip("🌲 나무 +1", "good")),
+        },
+        {
+          h: "7이 나오면 도적",
+          d: "7이 나오면 카드가 **8장 이상**인 사람은 절반을 버립니다. 굴린 사람은 도적을 다른 타일로 옮기고, 그 타일에 건물이 있는 상대에게서 1장을 빼앗아요. 도적이 있는 타일은 생산하지 않습니다.",
+          v: () => G.row(G.chip("🎲 3 + 4 = 7", "bad")) + miniHexes([{ ...TRIO[0], robber: true }, TRIO[1], TRIO[2]], { houses: [CORNER] }) + G.cap("도적이 나무 타일을 막았습니다"),
+        },
+        {
+          h: "건설",
+          d: "**길**은 내 길·건물에 이어서, **마을**은 내 길이 닿고 이웃 꼭짓점이 모두 빈 곳에 짓습니다. **도시**는 내 마을을 업그레이드해 생산이 2배가 돼요.",
+          v: () =>
+            `<table class="rules-table"><tbody>
+              <tr><td>🛤️ 길</td><td>${resIcons(["wood", "brick"])}</td></tr>
+              <tr><td>🏠 마을</td><td>${resIcons(["wood", "brick", "sheep", "wheat"])}</td></tr>
+              <tr><td>🏙️ 도시</td><td>${resIcons(["wheat", "wheat", "ore", "ore", "ore"])}</td></tr>
+              <tr><td>🃏 개척 카드</td><td>${resIcons(["sheep", "wheat", "ore"])}</td></tr>
+            </tbody></table>`,
+        },
+        {
+          h: "거래",
+          d: "은행과는 **4:1**로 바꿀 수 있고, 항구에 건물이 있으면 3:1이나 2:1이 됩니다. 다른 사람에게 거래를 제안하면 상대가 수락·거절·역제안하고, 제안한 사람이 거래 상대를 고릅니다.",
+          v: () => G.row(resIcons(["wood", "wood", "wood", "wood"]), G.arrow("→"), resIcons(["ore"])) + G.cap("은행 4:1 · 3:1 항구 · 자원별 2:1 항구"),
+        },
+        {
+          h: "개척 카드",
+          d: "양털+밀+철로 뽑습니다. **기사**는 도적을 옮기고, 길 건설·독점·풍년은 한 번 쓰고 버리고, 승리 점수 카드는 가지고만 있어도 1점이에요. 한 턴에 1장만, 산 턴이 지나야 쓸 수 있습니다.",
+          v: () => G.row(resChips(["sheep", "wheat", "ore"])) + G.row(G.chip("⚔️ 기사"), G.chip("🛤️ 길 건설"), G.chip("💰 독점"), G.chip("🌾 풍년"), G.chip("🏆 승리 점수")),
+        },
+      ],
+    });
+  }
 
   window.GameRegistry.register({
     id: "island",

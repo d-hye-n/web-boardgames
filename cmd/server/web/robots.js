@@ -24,6 +24,9 @@
   let keysBound = false;
   let bidN = 8; // classic: the count on the declare stepper
   let bidRound = -1;
+  let readyTimer = null; // ticks the pre-round countdown
+  let readyEnd = 0;
+  let readyKey = "";
 
   const cellXY = (c) => [c % SIZE, Math.floor(c / SIZE)];
   // One chip for the goal: the colored shape is the target cell and, by the
@@ -46,6 +49,7 @@
       diagonals: !!o.diagonals,
       white: o.white === undefined ? true : !!o.white,
       classic: !!o.classic,
+      startDelay: o.startDelay === undefined ? 5 : o.startDelay,
     };
   }
 
@@ -69,6 +73,7 @@
         <label>방식 ${sel("rb-mode", [["easy", "이지 — 각자 판에서 움직여 보고 제출"], ["classic", "클래식 — 수만 선언, 적은 사람부터 시연"]], opts.classic ? "classic" : "easy")}</label>
         <label>목표 수 ${sel("rb-rounds", [[5, "5개"], [8, "8개"], [12, "12개"], [17, "17개 (전부)"]], opts.rounds)}</label>
         <label>첫 ${opts.classic ? "선언" : "제출"} 후 ${sel("rb-countdown", [[30, "30초"], [60, "60초"], [90, "90초"], [120, "120초"]], opts.countdown)}</label>
+        <label>목표 공개 전 ${sel("rb-start", [[0, "바로"], [3, "3초"], [5, "5초"], [10, "10초"]], opts.startDelay)}</label>
         <label>최대 고민 시간 ${sel("rb-think", [[0, "무제한"], [180, "3분"], [300, "5분"], [600, "10분"]], opts.thinkLimit)}</label>
       </div>
       <div class="rb-toggles">
@@ -83,6 +88,7 @@
       ["rb-rounds", "rounds"],
       ["rb-countdown", "countdown"],
       ["rb-think", "thinkLimit"],
+      ["rb-start", "startDelay"],
     ].forEach(([id, key]) =>
       $(id).addEventListener("change", (e) => {
         opts[key] = Number(e.target.value);
@@ -223,7 +229,9 @@
     const verifying = g.phase === "verify" && g.verifier >= 0;
     const amVerifier = verifying && g.verifier === g.mySeat;
     g.verifyMoves = g.verifyMoves || [];
-    const t = g.board.targets[g.target];
+    const waiting = g.phase === "ready"; // target hidden until the countdown ends
+    const t = waiting ? null : g.board.targets[g.target];
+    tickReady(g, waiting);
     if (selected >= g.robots.length) selected = 0;
 
     W().updateTimerBadge();
@@ -231,6 +239,7 @@
     $("rb-spectator-badge").classList.toggle("hidden", me);
     const phaseText = {
       think: g.solo ? "🧩 풀이 중" : "🧩 각자 풀이 중",
+      ready: "⏱️ 곧 공개",
       count: "⏳ 카운트다운",
       verify: "🧪 검증",
       reveal: "📣 결과",
@@ -243,10 +252,11 @@
       el.classList.toggle("current", i === g.target && !g.finished);
       el.classList.toggle("won", g.players.some((p) => p.chips.includes(i)));
     });
-    $("rb-center-chip").innerHTML = g.finished ? "🏁" : `<span style="color:${tColor(t)}">${sym(t)}</span>`;
+    if (!waiting) $("rb-center-chip").innerHTML = g.finished ? "🏁" : `<span style="color:${tColor(t)}">${sym(t)}</span>`;
 
     let banner;
     if (g.finished) banner = "게임이 끝났습니다.";
+    else if (waiting) banner = `⏱️ ${g.round}라운드 목표가 곧 공개됩니다 — 준비하세요!`;
     else if (g.phase === "reveal") banner = esc(revealText(g));
     else if (verifying) {
       const v = g.players[g.verifier];
@@ -305,6 +315,28 @@
       .map((l) => `<div class="tb-log-item">${esc(l)}</div>`)
       .join("");
     renderResult(g);
+  }
+
+  // Big number in the board centre while the next target is hidden.
+  function tickReady(g, waiting) {
+    if (!waiting) {
+      clearInterval(readyTimer);
+      readyTimer = null;
+      readyKey = "";
+      return;
+    }
+    const key = `${g.round}`;
+    if (key !== readyKey) {
+      readyKey = key;
+      readyEnd = Date.now() + (g.timeLeft || 0) * 1000;
+    }
+    const draw = () => {
+      const left = Math.max(0, Math.ceil((readyEnd - Date.now()) / 1000));
+      const chip = $("rb-center-chip");
+      if (chip) chip.innerHTML = `<span class="rb-count">${left || "!"}</span>`;
+    };
+    draw();
+    if (!readyTimer) readyTimer = setInterval(draw, 200);
   }
 
   function revealText(g) {
@@ -597,6 +629,9 @@
   }
 
   function reset() {
+    clearInterval(readyTimer);
+    readyTimer = null;
+    readyKey = "";
     stopAnim();
     boardKey = "";
     shownPos = null;
@@ -609,6 +644,78 @@
 
   function openRules() {
     $("modal-rules-robots").classList.remove("hidden");
+  }
+
+  // A small n×n board for the tutorial pictures. Cells are y*n+x; e/s list
+  // cells with a wall on their east/south side; robots are [cell, color];
+  // target is [cell, color] (color -1 = rainbow); path cells are shaded.
+  function miniBoard({ n = 6, e = [], s = [], robots = [], target = null, path = [] }) {
+    let cells = "";
+    for (let c = 0; c < n * n; c++) {
+      const cls = [e.includes(c) ? "e" : "", s.includes(c) ? "s" : "", path.includes(c) ? "p" : ""].join(" ");
+      let inner = "";
+      if (target && target[0] === c) {
+        inner += target[1] < 0 ? `<b class="t"><i class="rb-wild"></i></b>` : `<b class="t" style="color:${COLORS[target[1]]}">★</b>`;
+      }
+      robots.forEach(([rc, col]) => {
+        if (rc === c) inner += `<span class="r" style="--rc:${COLORS[col]}">${col + 1}</span>`;
+      });
+      cells += `<i class="${cls}">${inner}</i>`;
+    }
+    return `<div class="rb-mini" style="--n:${n}">${cells}</div>`;
+  }
+
+  function openTutorial() {
+    const G = window.Guide;
+    const step = (r, d) => `<span class="rb-step"><i style="--rc:${COLORS[r]}">${r + 1}</i>${ARROWS[d]}</span>`;
+    G.open({
+      title: "🎓 미끄럼 로봇 튜토리얼",
+      sub: "리코셰 로봇에서 영감을 받은 팬메이드 게임 (공식 아님)",
+      steps: [
+        {
+          h: "목표: 같은 색 로봇을 목표 칸에",
+          d: "가운데에 목표가 나옵니다. **빨강 ★**이면 빨강 로봇을 그 칸에 멈춰 세우면 돼요. 가장 적은 수로 보내는 사람이 목표 칩을 가져갑니다.",
+          v: () => miniBoard({ s: [4], e: [], robots: [[34, 0], [11, 2]], target: [10, 0] }) + G.cap("빨강 ★ 칸에 **빨강 로봇(1)**"),
+        },
+        {
+          h: "벽까지 미끄러져요",
+          d: "로봇은 한 방향으로 밀면 **벽이나 다른 로봇에 막힐 때까지** 미끄러집니다. 중간에 멈출 수 없고, 한 번 미는 게 1수예요. 목표 칸 위에 벽이 있으니 위로 밀면 딱 멈춥니다.",
+          v: () => miniBoard({ s: [4], robots: [[10, 0], [11, 2]], target: [10, 0], path: [28, 22, 16, 10] }) + G.row(step(0, 0)) + G.cap("빨강 ↑ 한 번 = **1수**"),
+        },
+        {
+          h: "다른 로봇을 받침으로",
+          d: "벽이 없는 곳은 그냥 지나쳐 버립니다. 이럴 땐 **다른 색 로봇**을 먼저 움직여 받침으로 세우세요. 어떤 로봇을 움직여도 1수로 셉니다.",
+          v: () =>
+            miniBoard({ e: [6], robots: [[7, 2], [31, 0]], target: [13, 0], path: [10, 9, 8, 25, 19, 13] }) +
+            G.row(step(2, 3), step(0, 0)) +
+            G.cap("① 파랑을 ←로 보내 받침 → ② 빨강 ↑ 하면 ★에서 멈춤 = **2수**"),
+        },
+        {
+          h: "라운드 진행 (이지 모드)",
+          d: "목표 공개 전 **짧은 카운트다운**이 있어 모두 동시에 시작합니다. 각자 자기 판에서 움직여 보고 도착하면 제출하세요. 첫 제출이 나오면 카운트다운이 돌고, 그 안에 더 적은 수로 다시 낼 수 있어요.",
+          v: () =>
+            G.row(G.chip("⏱️ 5·4·3·2·1"), G.arrow(), G.chip("🎯 목표 공개"), G.arrow(), G.chip("✋ 7수 제출")) +
+            G.row(G.chip("⏳ 60초"), G.arrow(), G.chip("✋ 5수 제출"), G.arrow(), G.chip("🏆 5수 승리", "gold")),
+        },
+        {
+          h: "클래식 모드: 선언하고 시연",
+          d: "원작처럼 로봇을 **움직여 보지 않고** 머릿속으로만 풉니다. 수만 선언하고, 시간이 끝나면 적게 선언한 사람부터 공개 판에서 시연해요. 되돌리기는 없고, 실패하면 무효라 다음 사람에게 넘어갑니다.",
+          v: () =>
+            G.row(G.chip("📣 친구1: 7수"), G.chip("📣 친구2: 5수", "gold")) +
+            G.row(G.chip("🧪 친구2 시연"), G.arrow(), G.chip("❌ 실패", "bad"), G.arrow(), G.chip("🧪 친구1 시연"), G.arrow(), G.chip("✅ 성공", "good")),
+        },
+        {
+          h: "무지개 목표와 흰 로봇",
+          d: "**무지개 목표**는 아무 로봇이나 들어가면 됩니다. **흰 로봇**은 목표가 없는 받침용 로봇이에요. 대각선 벽을 켜면 다른 색 로봇이 90°로 꺾여 계속 미끄러집니다.",
+          v: () => miniBoard({ e: [19], robots: [[23, 4], [3, 1]], target: [20, -1], path: [22, 21, 20] }) + G.row(step(4, 3)) + G.cap("흰 로봇(5)도 무지개 칸이면 OK"),
+        },
+        {
+          h: "끝나면 최단 풀이 공개",
+          d: "라운드가 끝나면 이긴 풀이를 판에서 재생하고, 컴퓨터가 찾은 **최단 풀이**도 수순으로 보여 줍니다. 혼자 하면 최단 수와 비교해 점수를 받아요. 로봇은 이긴 풀이가 끝난 자리에서 다음 라운드를 시작합니다.",
+          v: () => `<div class="rb-par"><span class="gd-cap">최단 4수</span>${step(3, 0)}${step(4, 3)}${step(3, 1)}${step(3, 0)}</div>` + G.cap("▶ 최단 풀이 보기 버튼으로 판에서 재생"),
+        },
+      ],
+    });
   }
 
   window.GameRegistry.register({
@@ -625,7 +732,7 @@
     renderLobby,
     reset,
     openRules,
-    openTutorial: openRules,
+    openTutorial,
     options: { turnTimer: false, showTips: false, defaultMaxPlayers: 4 },
   });
 })();

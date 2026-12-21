@@ -25,6 +25,7 @@ const (
 
 // Phases.
 const (
+	PhaseReady  = "ready"  // short countdown before the target is shown (multiplayer)
 	PhaseThink  = "think"  // everyone works on their own copy of the board
 	PhaseCount  = "count"  // someone submitted (classic: declared): the countdown runs
 	PhaseVerify = "verify" // classic: the lowest declaration is demonstrated on the shared board
@@ -46,10 +47,13 @@ type Options struct {
 	// move only during that demonstration. Off = everyone solves on their own
 	// copy and submits the line (easy).
 	Classic bool `json:"classic"`
+	// StartDelay: seconds of countdown before each target is shown, so
+	// everyone starts looking at the same moment (multiplayer only).
+	StartDelay int `json:"startDelay"`
 }
 
 func DefaultOptions() Options {
-	return Options{Rounds: 8, Countdown: 60, ThinkLimit: 300, White: true}
+	return Options{Rounds: 8, Countdown: 60, ThinkLimit: 300, White: true, StartDelay: 5}
 }
 
 func defaultOptionsJSON() json.RawMessage {
@@ -68,6 +72,7 @@ func NormalizeOptions(raw json.RawMessage) (json.RawMessage, error) {
 	opts.Rounds = pickAllowed(opts.Rounds, []int{5, 8, 12, 17}, 8)
 	opts.Countdown = pickAllowed(opts.Countdown, []int{30, 60, 90, 120}, 60)
 	opts.ThinkLimit = pickAllowed(opts.ThinkLimit, []int{0, 180, 300, 600}, 300)
+	opts.StartDelay = pickAllowed(opts.StartDelay, []int{0, 3, 5, 10}, 5)
 	b, _ := json.Marshal(opts)
 	return b, nil
 }
@@ -296,20 +301,32 @@ func (g *Game) drawTarget(allowEasy bool) bool {
 }
 
 // startRound opens the drawn target for everyone.
+// With a start delay (multiplayer) the target stays hidden for a short
+// countdown first.
 func (g *Game) startRound() {
 	g.round++
-	g.phase = PhaseThink
 	g.verifyQ, g.verifyIdx, g.verifiedWin = nil, 0, nil
 	g.vPos, g.vMoves, g.vLastPath, g.vLastRobot = nil, nil, nil, -1
-	g.deadline = time.Time{}
-	if !g.solo && g.opts.ThinkLimit > 0 {
-		g.deadline = g.now().Add(time.Duration(g.opts.ThinkLimit) * time.Second)
-	}
 	for _, p := range g.players {
 		p.Moves, p.LastPath, p.BestMoves = nil, nil, nil
 		p.Pos = append([]int(nil), g.robots...)
 		p.Best, p.BestSeq, p.LastRobot = 0, 0, -1
 		p.Ready = false
+	}
+	if !g.solo && g.opts.StartDelay > 0 {
+		g.phase = PhaseReady
+		g.deadline = g.now().Add(time.Duration(g.opts.StartDelay) * time.Second)
+		return
+	}
+	g.beginThink()
+}
+
+// beginThink shows the target and starts the clock.
+func (g *Game) beginThink() {
+	g.phase = PhaseThink
+	g.deadline = time.Time{}
+	if !g.solo && g.opts.ThinkLimit > 0 {
+		g.deadline = g.now().Add(time.Duration(g.opts.ThinkLimit) * time.Second)
 	}
 	g.addLog(fmt.Sprintf("🎯 %d라운드: %s", g.round, targetLabel(g.target())))
 }
@@ -723,6 +740,9 @@ func (g *Game) ActivePlayerIDs() []string {
 	if v := g.verifier(); v >= 0 {
 		return []string{g.players[v].ID}
 	}
+	if g.phase == PhaseReady {
+		return nil
+	}
 	var out []string
 	for _, p := range g.players {
 		if !p.Ready {
@@ -748,6 +768,8 @@ func (g *Game) OnPhaseTimeout() (game.ActionResult, bool) {
 		return game.ActionResult{}, false
 	}
 	switch g.phase {
+	case PhaseReady:
+		g.beginThink()
 	case PhaseThink:
 		g.resolve(true)
 	case PhaseCount:

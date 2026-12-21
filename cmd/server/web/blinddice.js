@@ -1,4 +1,4 @@
-// Blind Dice table UI. Rendered by app.js when room.gameId === "blinddice".
+// Yacht Duel (blinddice) table UI. Rendered by app.js when room.gameId === "blinddice".
 (function () {
   const $ = (id) => document.getElementById(id);
   const W = () => window.WBG;
@@ -381,12 +381,12 @@
     {
       h: "1대1, 12라운드",
       d: "한 라운드에 두 사람이 번갈아 한 번씩 '주 플레이어'가 됩니다. 점수표는 각자 따로이고, 점수는 그 턴의 주 플레이어만 적어요.",
-      v: () => `<div class="bd-tut-row">${dieHTML(0, "", "A")}<span class="bd-tut-arrow">⇄</span>${dieHTML(0, "", "B")}</div>`,
+      v: () => `<div class="gd-row">${dieHTML(0, "", "A")}<span class="gd-arrow">⇄</span>${dieHTML(0, "", "B")}</div>`,
     },
     {
       h: "주사위 3개가 굴려집니다",
       d: "주 플레이어 앞에 주사위 3개가 랜덤으로 나옵니다. 이 중 1~3개를 골라 고정하고, 나머지는 버려요.",
-      v: () => `<div class="bd-tut-row">${dieHTML(2, "bd-discarded")}${dieHTML(4, "bd-discarded")}${dieHTML(5, "held")}</div><p class="muted small center">예: 5 하나만 고정</p>`,
+      v: () => `<div class="gd-row">${dieHTML(2, "bd-discarded")}${dieHTML(4, "bd-discarded")}${dieHTML(5, "held")}</div><p class="gd-cap">예: 5 하나만 고정</p>`,
     },
     {
       h: "고정 개수에 따라 나눠 갖기",
@@ -398,51 +398,26 @@
       h: "몰래 고르고 동시에 공개",
       d: "나는 5를 더 모으려고 5·5를, 상대는 그걸 막으려고 1·3을 몰래 골랐습니다. 둘 다 확정하면 한 번에 공개돼요.",
       v: () =>
-        `<div class="bd-tut-row">${dieHTML(5, "held")}<span class="bd-tut-plus">+</span>${dieHTML(5)}${dieHTML(5)}<span class="bd-tut-plus">+</span>${dieHTML(0, "bd-hidden", "?")}${dieHTML(0, "bd-hidden", "?")}</div>`,
+        `<div class="gd-row">${dieHTML(5, "held")}<span class="gd-arrow">+</span>${dieHTML(5)}${dieHTML(5)}<span class="gd-arrow">+</span>${dieHTML(0, "bd-hidden", "?")}${dieHTML(0, "bd-hidden", "?")}</div>`,
     },
     {
       h: "5개로 한 칸 채우기",
       d: "5·5·5·1·3 → '5' 칸에 15점. 조건을 만족하는 칸이 있으면 그중에서 골라야 하고, 하나도 없을 때만 원하는 칸에 0점을 적습니다.",
-      v: () => `<div class="bd-tut-row">${[5, 5, 5, 1, 3].map((f) => dieHTML(f)).join("")}</div><p class="center"><strong>5 칸 → 15점</strong></p>`,
+      v: () => `<div class="gd-row">${[5, 5, 5, 1, 3].map((f) => dieHTML(f)).join("")}</div><p class="gd-cap"><strong>5 칸 → 15점</strong></p>`,
     },
     {
       h: "1과 6은 이어져 있어요",
       d: "5·6·1·2도 4연속입니다. 그래서 서로 다른 눈 5개면 항상 5연속이에요. 상대는 고정된 눈과 같은 눈을 줘서 연속을 깨거나, 다른 눈을 줘서 4 다이스를 막습니다. 팁을 켜두면 매 단계 추천을 보여줘요.",
-      v: () => `<div class="bd-tut-row">${[5, 6, 1, 2, 2].map((f) => dieHTML(f)).join("")}</div><p class="center"><strong>4연속 → 20점</strong></p>`,
+      v: () => `<div class="gd-row">${[5, 6, 1, 2, 2].map((f) => dieHTML(f)).join("")}</div><p class="gd-cap"><strong>4연속 → 20점</strong></p>`,
     },
   ];
-  let tutStep = 0;
-
-  function renderTut() {
-    const s = TUT[tutStep];
-    $("bd-tut-badge").textContent = `STEP ${tutStep + 1}/${TUT.length}`;
-    $("bd-tut-heading").textContent = s.h;
-    $("bd-tut-desc").textContent = s.d;
-    $("bd-tut-visual").innerHTML = s.v();
-    $("bd-tut-prev").disabled = tutStep === 0;
-    $("bd-tut-next").textContent = tutStep === TUT.length - 1 ? "끝내기" : "다음 →";
-  }
-
   function openTutorial() {
-    tutStep = 0;
-    renderTut();
-    $("modal-tutorial-blind").classList.remove("hidden");
+    window.Guide.open({
+      title: "🎓 요트 듀얼 튜토리얼",
+      sub: "피의 게임 '시크릿 다이스'에서 영감을 받은 팬메이드 게임 (공식 아님)",
+      steps: TUT,
+    });
   }
-
-  document.addEventListener("DOMContentLoaded", () => {
-    $("bd-tut-prev").addEventListener("click", () => {
-      if (tutStep > 0) tutStep--;
-      renderTut();
-    });
-    $("bd-tut-next").addEventListener("click", () => {
-      if (tutStep < TUT.length - 1) {
-        tutStep++;
-        renderTut();
-      } else {
-        $("modal-tutorial-blind").classList.add("hidden");
-      }
-    });
-  });
 
   window.GameRegistry.register({
     id: "blinddice",

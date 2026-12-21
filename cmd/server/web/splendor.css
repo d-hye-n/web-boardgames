@@ -106,3 +106,5 @@ button.sp-noble-choose:hover { box-shadow: 0 0 0 2px var(--gold); }
   .sp-tier-cards { grid-template-columns: repeat(2, 1fr); }
   .sp-reserved { grid-template-columns: repeat(2, 1fr); }
 }
+.gd-sp-card { width: 86px; min-height: 96px; }
+.gd-visual .sp-token { cursor: default; }
