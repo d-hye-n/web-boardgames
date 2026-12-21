@@ -161,8 +161,8 @@ func (g *Game) BotAction(playerID string) (game.Action, bool) {
 	}
 	me := g.players[seat]
 	if g.phase == PhaseArrange {
-		if me.Ready {
-			return game.Action{}, false
+		if len(me.Hold) == 0 {
+			return game.Action{}, false // bots placed theirs at the deal
 		}
 		return act("arrange", map[string][]int{"slots": g.arrangeSlots(seat)}), true
 	}
@@ -181,7 +181,7 @@ func (g *Game) BotAction(playerID string) (game.Action, bool) {
 		t, ok := g.bestGuess(seat, me.Hard)
 		if !ok {
 			if g.phase == PhaseDecide {
-				return act("stop", nil), true
+				return g.stopAction(seat), true
 			}
 			if t, ok = g.anyGuess(seat); !ok {
 				return game.Action{}, false
@@ -197,14 +197,13 @@ func (g *Game) BotAction(playerID string) (game.Action, bool) {
 				}
 			}
 			if t.p < need {
-				return act("stop", nil), true
+				return g.stopAction(seat), true
 			}
 		}
-		p := map[string]int{"target": t.seat, "index": t.index, "num": t.num}
-		if g.drawn >= 0 && isJoker(g.drawn) && g.slot < 0 {
-			p["slot"] = g.jokerSlot(seat)
-		}
-		return act("guess", p), true
+		return act("guess", map[string]int{"target": t.seat, "index": t.index, "num": t.num}), true
+	case PhasePlace:
+		// The joker is face up already: its place tells nobody anything.
+		return act("place", map[string]int{"slot": g.rng.Intn(len(me.Row) + 1)}), true
 	case PhasePenalty:
 		var hidden []int
 		for i, id := range me.Row {
@@ -233,9 +232,17 @@ func (g *Game) BotAction(playerID string) (game.Action, bool) {
 // TimeoutAction implements game.TimeoutHandler: the bot's move.
 func (g *Game) TimeoutAction(playerID string) (game.Action, bool) {
 	if g.phase == PhaseDecide {
-		return act("stop", nil), true
+		return g.stopAction(g.seatOf(playerID)), true
 	}
 	return g.BotAction(playerID)
+}
+
+// stopAction stops guessing, choosing a gap when the drawn tile is a joker.
+func (g *Game) stopAction(seat int) game.Action {
+	if g.drawn >= 0 && isJoker(g.drawn) {
+		return act("stop", map[string]int{"slot": g.jokerSlot(seat)})
+	}
+	return act("stop", nil)
 }
 
 func act(t string, payload any) game.Action {

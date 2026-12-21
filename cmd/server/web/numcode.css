@@ -98,6 +98,12 @@
 .nc-num.on { outline: 3px solid #3e8bff; outline-offset: 1px; opacity: 1; }
 .nc-num:disabled { opacity: 0.15; text-decoration: line-through; cursor: not-allowed; }
 .nc-hint { color: #fde68a; }
+.nc-scale { display: flex; align-items: center; gap: 8px; margin-top: 6px; font-size: 0.68rem; color: rgba(226, 238, 232, 0.6); }
+.nc-scale i {
+  flex: 1; height: 7px;
+  background: linear-gradient(90deg, rgba(240, 180, 41, 0.15), rgba(240, 180, 41, 0.6));
+  clip-path: polygon(0 45%, 100% 0, 100% 100%, 0 55%);
+}
 .nc-tile.back { background: linear-gradient(160deg, #4b5563, #374151); border-color: #6b7280; }
 .nc-tile.back b::after { content: ""; }
 .nc-num.joker { grid-column: 1 / -1; letter-spacing: 0.05em; }

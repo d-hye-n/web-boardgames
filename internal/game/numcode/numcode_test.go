@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"strings"
 	"testing"
+	"time"
 
 	"webboardgames/internal/game"
 )
@@ -185,6 +186,7 @@ func TestBeliefsNeverExcludeTheTruth(t *testing.T) {
 	for seed := int64(0); seed < 300; seed++ {
 		n := 2 + int(seed%3)
 		g, _ := newWithSeed(players(n, true), seed, Options{Jokers: seed%2 == 0})
+		finishArrange(t, g)
 		for step := 0; step < 400 && g.phase != PhaseDone; step++ {
 			for v := -1; v < n; v++ {
 				bs := g.beliefs(v)
@@ -251,77 +253,133 @@ func TestSnapshotHidesNumbers(t *testing.T) {
 	}
 }
 
+// finishArrange skips the opening wait (bots place their jokers at once).
+func finishArrange(t testing.TB, g *Game) {
+	if g.phase != PhaseArrange {
+		return
+	}
+	late := g.arrangeMax.Add(time.Second)
+	g.clock = func() time.Time { return late }
+	if _, ok := g.Wake(); !ok {
+		t.Fatal("arrange did not end")
+	}
+	g.clock = time.Now
+}
+
 func TestDealtJokersAreArranged(t *testing.T) {
-	seen := false
-	for seed := int64(0); seed < 60; seed++ {
-		g, _ := newWithSeed(players(3, false), seed, Options{Jokers: true})
+	humanHeld, nobodyHuman := false, false
+	for seed := int64(0); seed < 80; seed++ {
+		ps := players(3, true)
+		ps[0].IsBot = false
+		g, _ := newWithSeed(ps, seed, Options{Jokers: true})
 		if g.phase != PhaseArrange {
 			t.Fatal("no arrange phase with jokers on")
 		}
+		if wait := g.arrangeMin.Sub(time.Now()); wait < ArrangeMin-time.Second || wait > ArrangeMin+ArrangeSpread {
+			t.Fatalf("opening wait %v", wait)
+		}
+		now := g.arrangeMin.Add(-time.Millisecond)
+		g.clock = func() time.Time { return now }
 		total := len(g.pool)
-		holder := -1
 		for i, p := range g.players {
 			total += len(p.Row) + len(p.Hold)
-			if len(p.Hold) > 0 {
-				holder = i
+			if i > 0 && len(p.Hold) > 0 {
+				t.Fatal("bot did not place its joker at the deal")
 			}
 		}
 		if total != NumTiles {
 			t.Fatalf("tiles %d", total)
 		}
-		if holder < 0 {
-			continue
+		if ids := g.ActivePlayerIDs(); len(ids) != 0 || g.CurrentTurnPlayerID() != "" {
+			t.Fatal("someone listed as active while arranging")
 		}
-		seen = true
-		other := (holder + 1) % 3
-		snap := g.Snapshot(g.players[other].ID, true).(Snapshot)
-		if len(snap.Players[holder].Tiles) != 0 || len(snap.Players[other].Tiles) == 0 {
-			t.Fatal("rows shown before everyone arranged")
+		// Nobody sees anyone else's row or anything per player while arranging.
+		raw, _ := json.Marshal(g.Snapshot("b", true))
+		if strings.Contains(string(raw), "ready") {
+			t.Fatal("snapshot tells who is ready")
 		}
-		h := g.players[holder]
-		if _, err := g.ApplyAction(h.ID, act("arrange", map[string][]int{"slots": {}})); err == nil && len(h.Hold) > 0 {
-			t.Fatal("arrange without joker slots accepted")
+		if snap := g.Snapshot("b", true).(Snapshot); len(snap.Players[0].Tiles) != 0 || len(snap.Players[2].Tiles) != 0 {
+			t.Fatal("rows shown while arranging")
 		}
-		if _, err := g.ApplyAction(g.players[g.turn].ID, act("draw", map[string]int{"color": Black})); err == nil {
+		if _, err := g.ApplyAction("b", act("draw", map[string]int{"color": Black})); err == nil {
 			t.Fatal("draw during arrange accepted")
 		}
+		if _, ok := g.Wake(); ok {
+			t.Fatal("started before the wait")
+		}
+		now = g.arrangeMin
+		h := g.players[0]
+		if len(h.Hold) == 0 {
+			nobodyHuman = true
+			if _, ok := g.Wake(); !ok || g.phase != PhaseDraw {
+				t.Fatal("did not start after the wait")
+			}
+			continue
+		}
+		humanHeld = true
+		if _, ok := g.Wake(); ok {
+			t.Fatal("started while a human still holds a joker")
+		}
+		if g.WakeAfter() != g.arrangeMax.Sub(g.arrangeMin) {
+			t.Fatalf("wake after %v", g.WakeAfter())
+		}
+		if _, err := g.ApplyAction("a", act("arrange", map[string][]int{"slots": {}})); err == nil {
+			t.Fatal("arrange without joker slots accepted")
+		}
 		joker := h.Hold[0]
-		slots := make([]int, len(h.Hold))
-		do(t, g, holder, "arrange", map[string][]int{"slots": slots})
-		if h.Row[0] != joker || g.phase != PhaseArrange {
+		do(t, g, 0, "arrange", map[string][]int{"slots": make([]int, len(h.Hold))})
+		if h.Row[0] != joker || g.phase != PhaseDraw {
 			t.Fatalf("row %v phase %s", h.Row, g.phase)
 		}
-		for i, p := range g.players {
-			if !p.Ready {
-				do(t, g, i, "arrange", map[string][]int{"slots": make([]int, len(p.Hold))})
-			}
-		}
-		if g.phase != PhaseDraw {
-			t.Fatalf("phase %s after arranging", g.phase)
-		}
 	}
-	if !seen {
-		t.Fatal("no seed dealt a joker")
+	if !humanHeld || !nobodyHuman {
+		t.Fatal("seeds did not cover both cases")
 	}
 }
 
-func TestDrawnJokerGoesWhereChosen(t *testing.T) {
+func TestArrangeTimesOut(t *testing.T) {
+	for seed := int64(0); seed < 80; seed++ {
+		ps := players(2, false)
+		g, _ := newWithSeed(ps, seed, Options{Jokers: true})
+		if len(g.players[0].Hold)+len(g.players[1].Hold) == 0 {
+			continue
+		}
+		finishArrange(t, g)
+		for _, p := range g.players {
+			if len(p.Hold) != 0 || len(p.Row) != 4 {
+				t.Fatalf("row %v hold %v", p.Row, p.Hold)
+			}
+		}
+		if g.phase != PhaseDraw {
+			t.Fatal(g.phase)
+		}
+		return
+	}
+	t.Fatal("no seed dealt a human a joker")
+}
+
+func TestDrawnJokerPlacedWhenStopping(t *testing.T) {
 	g := rig(t)
 	g.opts.Jokers = true
 	g.pool = []int{tileID(White, JokerNum)}
 	do(t, g, 0, "draw", map[string]int{"color": White})
-	snap := g.Snapshot("a", false).(Snapshot)
-	if !snap.NeedSlot || snap.Drawn.Num != JokerNum {
-		t.Fatalf("snapshot %+v", snap.Drawn)
+	if snap := g.Snapshot("a", false).(Snapshot); snap.NeedSlot || snap.Drawn.Num != JokerNum {
+		t.Fatal("slot asked for before stopping")
 	}
 	if other := g.Snapshot("b", false).(Snapshot); other.NeedSlot || other.Drawn.Num != -1 || other.Phase != PhaseGuess {
 		t.Fatal("joker draw leaks to the opponent")
 	}
-	if _, err := g.ApplyAction("a", act("guess", map[string]int{"target": 1, "index": 0, "num": 2})); err == nil {
-		t.Fatal("guess without a joker slot accepted")
+	do(t, g, 0, "guess", map[string]int{"target": 1, "index": 0, "num": 2})
+	if snap := g.Snapshot("a", false).(Snapshot); !snap.NeedSlot {
+		t.Fatal("no slot asked for when stopping")
 	}
-	do(t, g, 0, "guess", map[string]int{"target": 1, "index": 0, "num": 2, "slot": 0})
-	do(t, g, 0, "stop", nil)
+	if other := g.Snapshot("b", false).(Snapshot); other.NeedSlot || other.Phase != PhaseDecide {
+		t.Fatal("decide phase differs for the opponent")
+	}
+	if _, err := g.ApplyAction("a", act("stop", nil)); err == nil {
+		t.Fatal("stop without a joker slot accepted")
+	}
+	do(t, g, 0, "stop", map[string]int{"slot": 0})
 	if g.players[0].Row[0] != tileID(White, JokerNum) || g.revealed[tileID(White, JokerNum)] {
 		t.Fatalf("row %v", g.players[0].Row)
 	}
@@ -332,6 +390,24 @@ func TestDrawnJokerGoesWhereChosen(t *testing.T) {
 	s.insert(tileID(White, 2))
 	if s.Row[0] != tileID(Black, 0) || s.Row[1] != tileID(White, JokerNum) || s.Row[3] != tileID(White, 2) {
 		t.Fatalf("row %v", s.Row)
+	}
+}
+
+func TestRevealedJokerIsPlacedAfterAWrongGuess(t *testing.T) {
+	g := rig(t)
+	g.opts.Jokers = true
+	g.pool = []int{tileID(Black, JokerNum)}
+	do(t, g, 0, "draw", map[string]int{"color": Black})
+	do(t, g, 0, "guess", map[string]int{"target": 1, "index": 0, "num": 5})
+	if g.phase != PhasePlace || !g.revealed[tileID(Black, JokerNum)] || g.turn != 0 {
+		t.Fatalf("phase %s", g.phase)
+	}
+	if _, err := g.ApplyAction("a", act("place", map[string]int{"slot": 9})); err == nil {
+		t.Fatal("bad gap accepted")
+	}
+	do(t, g, 0, "place", map[string]int{"slot": 1})
+	if g.players[0].Row[1] != tileID(Black, JokerNum) || g.turn != 1 {
+		t.Fatalf("row %v turn %d", g.players[0].Row, g.turn)
 	}
 }
 

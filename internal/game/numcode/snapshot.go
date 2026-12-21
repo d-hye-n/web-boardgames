@@ -23,7 +23,6 @@ type PlayerView struct {
 	Tiles  []TileView `json:"tiles"`
 	Hidden int        `json:"hidden"`
 	Out    bool       `json:"out"`
-	Ready  bool       `json:"ready"` // arrange phase: confirmed the opening row
 }
 
 // StandingView adds a label for the result screen.
@@ -42,7 +41,7 @@ type Snapshot struct {
 	PoolBlack int            `json:"poolBlack"`
 	PoolWhite int            `json:"poolWhite"`
 	Drawn     *TileView      `json:"drawn,omitempty"` // colour public, number only for its owner
-	NeedSlot  bool           `json:"needSlot"`        // I drew a joker and must pick its place with my first guess
+	NeedSlot  bool           `json:"needSlot"`        // I hold a drawn joker and stopping/placing needs its gap
 	Jokers    bool           `json:"jokers"`
 	Hold      []TileView     `json:"hold,omitempty"` // arrange phase: my dealt jokers to place
 	Last      *Guess         `json:"last,omitempty"`
@@ -68,7 +67,7 @@ func (g *Game) Snapshot(viewerID string, showTips bool) any {
 		know = g.beliefs(me)
 	}
 	for i, p := range g.players {
-		pv := PlayerView{ID: p.ID, Name: p.Name, IsBot: p.IsBot, Seat: i, Out: p.Out, Hidden: g.hiddenCount(i) + len(p.Hold), Tiles: []TileView{}, Ready: p.Ready}
+		pv := PlayerView{ID: p.ID, Name: p.Name, IsBot: p.IsBot, Seat: i, Out: p.Out, Hidden: g.hiddenCount(i) + len(p.Hold), Tiles: []TileView{}}
 		if arranging && i != me {
 			// Rows are shown once everyone has placed their jokers: an
 			// unplaced joker would give itself away.
@@ -93,10 +92,12 @@ func (g *Game) Snapshot(viewerID string, showTips bool) any {
 		s.Players = append(s.Players, pv)
 	}
 	if g.drawn >= 0 {
-		d := TileView{Color: colorOf(g.drawn), Num: -1}
-		if me == g.turn {
+		d := TileView{Color: colorOf(g.drawn), Num: -1, Revealed: g.revealed[g.drawn]}
+		if me == g.turn || d.Revealed {
 			d.Num = numOf(g.drawn)
-			s.NeedSlot = isJoker(g.drawn) && g.slot < 0
+		}
+		if me == g.turn {
+			s.NeedSlot = isJoker(g.drawn) && (g.phase == PhaseDecide || g.phase == PhasePlace)
 		}
 		s.Drawn = &d
 	}

@@ -170,11 +170,7 @@ func baselineAction(g *Game, seat int) map[string]int {
 			nums = append(nums, k)
 		}
 	}
-	m := map[string]int{"target": o.p, "index": o.i, "num": nums[g.rng.Intn(len(nums))]}
-	if g.drawn >= 0 && isJoker(g.drawn) && g.slot < 0 {
-		m["slot"] = g.rng.Intn(len(g.players[seat].Row) + 1)
-	}
-	return m
+	return map[string]int{"target": o.p, "index": o.i, "num": nums[g.rng.Intn(len(nums))]}
 }
 
 // duel plays 2-player games between two styles and returns how often
@@ -193,6 +189,7 @@ func duel(t *testing.T, a, b string, jokers bool, games int) float64 {
 		ps[as].BotLevel, ps[1-as].BotLevel = level(a), level(b)
 		style := map[int]string{as: a, 1 - as: b}
 		g, _ := newWithSeed(ps, seed, Options{Jokers: jokers})
+		finishArrange(t, g)
 		for step := 0; step < 500 && g.phase != PhaseDone; step++ {
 			id := g.CurrentTurnPlayerID()
 			seat := g.seatOf(id)
@@ -202,7 +199,7 @@ func duel(t *testing.T, a, b string, jokers bool, games int) float64 {
 			}
 			if style[seat] == "base" && (g.phase == PhaseGuess || g.phase == PhaseDecide) {
 				if m := baselineAction(g, seat); m == nil {
-					act1 = act("stop", nil)
+					act1 = g.stopAction(seat)
 				} else {
 					act1 = act("guess", m)
 				}
@@ -239,6 +236,7 @@ func TestBotLevels(t *testing.T) {
 // A mid-game 4-player table: the heaviest snapshot case.
 func BenchmarkBeliefs4p(b *testing.B) {
 	g, _ := newWithSeed(players(4, true), 3, Options{Jokers: true})
+	finishArrange(b, g)
 	for step := 0; step < 30 && g.phase != PhaseDone; step++ {
 		id := g.CurrentTurnPlayerID()
 		a, _ := g.BotAction(id)

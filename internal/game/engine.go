@@ -113,6 +113,15 @@ type TimeoutHandler interface {
 	TimeoutAction(playerID string) (Action, bool)
 }
 
+// Waker is optionally implemented by turn-based games that sometimes need
+// to move on by themselves after a while, with nobody acting (e.g. a short
+// hidden setup). After every action the room asks WakeAfter; a positive
+// duration schedules one Wake call then (dropped if anything happens first).
+type Waker interface {
+	WakeAfter() time.Duration
+	Wake() (ActionResult, bool)
+}
+
 // PhaseTimer is optionally implemented by games with phase-based countdowns
 // (e.g. day discussion, voting, night) instead of the room's single turnTimer.
 type PhaseTimer interface {

@@ -10,10 +10,12 @@
 // out; the last one standing wins.
 //
 // With jokers (the default) one black and one white joker are shuffled in
-// with the rest. A joker may sit anywhere in a row: whoever is dealt one
-// places it before the first turn (everyone confirms their row then, so
-// nobody learns who got one), whoever draws one picks its place with their
-// first guess, and guessing it means naming "joker".
+// with the rest. A joker may sit anywhere in a row. Whoever is dealt one
+// places it before the first turn; the table waits a random 3–5 s (longer
+// only while a human is still placing) and nobody sees who was busy. Whoever
+// draws one picks its place when they stop guessing — the same moment
+// anyone else hides a drawn tile — or, if a wrong guess reveals it, right
+// after. Guessing a joker means naming "joker".
 package numcode
 
 import (
@@ -23,6 +25,7 @@ import (
 	"fmt"
 	"math/big"
 	mrand "math/rand"
+	"time"
 
 	"webboardgames/internal/game"
 )
@@ -78,6 +81,7 @@ const (
 	PhaseGuess   = "guess"   // the first guess of the turn is required
 	PhaseDecide  = "decide"  // after a right guess: guess again or stop
 	PhasePenalty = "penalty" // wrong guess with nothing drawn: reveal one of your own tiles
+	PhasePlace   = "place"   // a wrong guess revealed the drawn joker: choose where it goes
 	PhaseDone    = "done"
 )
 
@@ -132,7 +136,6 @@ type Seat struct {
 	Out   bool
 	Hard  bool  // bot level (humans count as hard for timeouts)
 	Hold  []int // dealt jokers not placed yet (arrange phase)
-	Ready bool  // confirmed the opening row
 }
 
 // insert puts a numbered tile right after the last smaller numbered tile
@@ -166,23 +169,25 @@ type Guess struct {
 
 // Game is the engine.
 type Game struct {
-	players  []*Seat
-	turn     int
-	phase    string
-	pool     []int // shuffled, face down
-	drawn    int   // tile drawn this turn, -1 none
-	slot     int   // where a drawn joker goes in the row, -1 not chosen yet
-	opts     Options
-	revealed [NumTiles]bool
-	wrong    map[int][]int // tile id → numbers already guessed wrong (public)
-	places   [NumTiles]int // 0 = dealt; else how many gaps its row had when it was placed (public)
-	guesses  []guessRec    // every guess and what the guesser held then (public)
-	outOrder []int         // seats in the order they went out
-	last     *Guess
-	seq      int
-	streak   int // right guesses this turn
-	log      []string
-	rng      *mrand.Rand
+	players    []*Seat
+	turn       int
+	phase      string
+	pool       []int     // shuffled, face down
+	drawn      int       // tile drawn this turn, -1 none
+	arrangeMin time.Time // arrange phase: start no earlier than this
+	arrangeMax time.Time // arrange phase: place leftover jokers at this time
+	clock      func() time.Time
+	opts       Options
+	revealed   [NumTiles]bool
+	wrong      map[int][]int // tile id → numbers already guessed wrong (public)
+	places     [NumTiles]int // 0 = dealt; else how many gaps its row had when it was placed (public)
+	guesses    []guessRec    // every guess and what the guesser held then (public)
+	outOrder   []int         // seats in the order they went out
+	last       *Guess
+	seq        int
+	streak     int // right guesses this turn
+	log        []string
+	rng        *mrand.Rand
 }
 
 func init() {
@@ -226,7 +231,7 @@ func newWithSeed(players []game.PlayerInfo, seed int64, opts Options) (*Game, er
 	if len(players) < MinPlayers || len(players) > MaxPlayers {
 		return nil, fmt.Errorf("숫자 암호는 %d~%d명이 플레이합니다", MinPlayers, MaxPlayers)
 	}
-	g := &Game{rng: mrand.New(mrand.NewSource(seed)), wrong: map[int][]int{}, drawn: -1, slot: -1, opts: opts}
+	g := &Game{rng: mrand.New(mrand.NewSource(seed)), wrong: map[int][]int{}, drawn: -1, opts: opts, clock: time.Now}
 	if opts.Jokers {
 		g.pool = g.rng.Perm(NumTiles)
 	} else {
@@ -257,7 +262,16 @@ func newWithSeed(players []game.PlayerInfo, seed int64, opts Options) (*Game, er
 	g.logf("🔢 게임 시작! 각자 타일 %d개를 받았습니다.", hand)
 	if opts.Jokers {
 		g.phase = PhaseArrange
-		g.logf("🃏 받은 조커가 있으면 자리를 정하고, 모두 준비를 누르면 시작합니다.")
+		now := g.clock()
+		g.arrangeMin = now.Add(ArrangeMin + time.Duration(g.rng.Int63n(int64(ArrangeSpread))))
+		g.arrangeMax = now.Add(ArrangeMax)
+		for i, p := range g.players {
+			if p.IsBot && len(p.Hold) > 0 {
+				p.Row = arrangeRow(p.Row, p.Hold, g.arrangeSlots(i))
+				p.Hold = nil
+			}
+		}
+		g.logf("🃏 조커를 받은 사람은 자리를 정합니다. 잠시 후 시작해요.")
 		return g, nil
 	}
 	g.logf("%s님부터 시작합니다.", g.players[g.turn].Name)
@@ -282,13 +296,75 @@ func arrangeRow(nums, jokers, slots []int) []int {
 	return out
 }
 
+// Opening timing: everyone waits ArrangeMin plus up to ArrangeSpread, so a
+// table where nobody got a joker looks the same as one where a bot placed
+// one. A human holding a joker has until ArrangeMax.
+const (
+	ArrangeMin    = 3 * time.Second
+	ArrangeSpread = 2 * time.Second
+	ArrangeMax    = 40 * time.Second
+)
+
+func (g *Game) pendingArrange() bool {
+	for _, p := range g.players {
+		if len(p.Hold) > 0 {
+			return true
+		}
+	}
+	return false
+}
+
+// startPlay ends the arrange phase.
+func (g *Game) startPlay() game.ActionResult {
+	g.logf("모두 배치를 마쳤습니다. %s님부터 시작합니다.", g.players[g.turn].Name)
+	g.beginTurn()
+	return game.ActionResult{Events: []game.Event{{Kind: "info", Text: "게임 시작!"}}}
+}
+
+// WakeAfter implements game.Waker: how long until the arrange phase should
+// be looked at again.
+func (g *Game) WakeAfter() time.Duration {
+	if g.phase != PhaseArrange {
+		return 0
+	}
+	at := g.arrangeMin
+	if g.pendingArrange() {
+		at = g.arrangeMax
+	}
+	return max(at.Sub(g.clock()), time.Millisecond)
+}
+
+// Wake implements game.Waker: start once the wait is over, placing any
+// jokers still held when time is up.
+func (g *Game) Wake() (game.ActionResult, bool) {
+	if g.phase != PhaseArrange {
+		return game.ActionResult{}, false
+	}
+	now := g.clock()
+	if g.pendingArrange() {
+		if now.Before(g.arrangeMax) {
+			return game.ActionResult{}, false
+		}
+		for i, p := range g.players {
+			if len(p.Hold) > 0 {
+				p.Row = arrangeRow(p.Row, p.Hold, g.arrangeSlots(i))
+				p.Hold = nil
+			}
+		}
+	}
+	if now.Before(g.arrangeMin) {
+		return game.ActionResult{}, false
+	}
+	return g.startPlay(), true
+}
+
 func (g *Game) arrange(seat int, slots []int) (game.ActionResult, error) {
 	if g.phase != PhaseArrange {
 		return game.ActionResult{}, errors.New("지금은 타일을 배치할 때가 아닙니다")
 	}
 	s := g.players[seat]
-	if s.Ready {
-		return game.ActionResult{}, errors.New("이미 준비했습니다")
+	if len(s.Hold) == 0 {
+		return game.ActionResult{}, errors.New("배치할 조커가 없습니다")
 	}
 	if len(slots) != len(s.Hold) {
 		return game.ActionResult{}, errors.New("받은 조커마다 자리를 골라야 합니다")
@@ -300,31 +376,17 @@ func (g *Game) arrange(seat int, slots []int) (game.ActionResult, error) {
 	}
 	s.Row = arrangeRow(s.Row, s.Hold, slots)
 	s.Hold = nil
-	s.Ready = true
-	for _, p := range g.players {
-		if !p.Ready {
-			return game.ActionResult{}, nil
-		}
+	if !g.pendingArrange() && !g.clock().Before(g.arrangeMin) {
+		return g.startPlay(), nil
 	}
-	g.logf("모두 준비 완료! %s님부터 시작합니다.", g.players[g.turn].Name)
-	g.beginTurn()
-	return game.ActionResult{Events: []game.Event{{Kind: "info", Text: "모두 준비 완료, 게임 시작!"}}}, nil
+	return game.ActionResult{}, nil
 }
 
-// ActivePlayerIDs implements game.MultiActor: everyone not ready while
-// arranging, otherwise whoever's turn it is.
+// ActivePlayerIDs implements game.MultiActor. While arranging nobody is
+// listed (that would tell who got a joker); Wake moves the game on.
 func (g *Game) ActivePlayerIDs() []string {
-	switch g.phase {
-	case PhaseDone:
+	if g.phase == PhaseDone || g.phase == PhaseArrange {
 		return nil
-	case PhaseArrange:
-		var out []string
-		for _, p := range g.players {
-			if !p.Ready {
-				out = append(out, p.ID)
-			}
-		}
-		return out
 	}
 	return []string{g.players[g.turn].ID}
 }
@@ -338,7 +400,6 @@ func (g *Game) logf(format string, a ...any) {
 
 func (g *Game) beginTurn() {
 	g.drawn = -1
-	g.slot = -1
 	g.streak = 0
 	if len(g.pool) > 0 {
 		g.phase = PhaseDraw
@@ -439,17 +500,27 @@ func (g *Game) ApplyAction(playerID string, a game.Action) (game.ActionResult, e
 		return g.draw(p.Color)
 	case "guess":
 		var p struct {
-			Target int  `json:"target"`
-			Index  int  `json:"index"`
-			Num    int  `json:"num"`
-			Slot   *int `json:"slot"` // where a drawn joker goes, with the first guess
+			Target int `json:"target"`
+			Index  int `json:"index"`
+			Num    int `json:"num"`
 		}
 		if err := json.Unmarshal(a.Payload, &p); err != nil {
 			return game.ActionResult{}, errors.New("잘못된 요청입니다")
 		}
-		return g.guess(p.Target, p.Index, p.Num, p.Slot)
-	case "stop":
-		return g.stop()
+		return g.guess(p.Target, p.Index, p.Num)
+	case "stop", "place":
+		var p struct {
+			Slot *int `json:"slot"` // where a drawn joker goes
+		}
+		if len(a.Payload) > 0 {
+			if err := json.Unmarshal(a.Payload, &p); err != nil {
+				return game.ActionResult{}, errors.New("잘못된 요청입니다")
+			}
+		}
+		if a.Type == "place" {
+			return g.placeJoker(p.Slot)
+		}
+		return g.stop(p.Slot)
 	case "reveal":
 		var p struct {
 			Index int `json:"index"`
@@ -499,29 +570,50 @@ func (g *Game) maxGuess() int {
 	return MaxNum
 }
 
-// placeDrawn puts the drawn tile into the current player's row.
-func (g *Game) placeDrawn() {
+// placeDrawn puts the drawn tile into the current player's row (a joker at
+// gap slot, clamped).
+func (g *Game) placeDrawn(slot int) {
 	if g.drawn < 0 {
 		return
 	}
 	me := g.players[g.turn]
 	g.places[g.drawn] = len(me.Row) + 1
 	if isJoker(g.drawn) {
-		me.insertAt(min(max(g.slot, 0), len(me.Row)), g.drawn)
+		me.insertAt(min(max(slot, 0), len(me.Row)), g.drawn)
 	} else {
 		me.insert(g.drawn)
 	}
-	g.drawn, g.slot = -1, -1
+	g.drawn = -1
 }
 
-func (g *Game) guess(target, index, num int, slot *int) (game.ActionResult, error) {
+// jokerSlotArg checks the gap sent for a drawn joker (any value is fine for
+// a numbered tile, which places itself).
+func (g *Game) jokerSlotArg(slot *int) (int, error) {
+	if g.drawn < 0 || !isJoker(g.drawn) {
+		return 0, nil
+	}
+	if slot == nil || *slot < 0 || *slot > len(g.players[g.turn].Row) {
+		return 0, errors.New("뽑은 조커를 놓을 자리를 고르세요")
+	}
+	return *slot, nil
+}
+
+// placeJoker finishes a turn whose wrong guess revealed the drawn joker.
+func (g *Game) placeJoker(slot *int) (game.ActionResult, error) {
+	if g.phase != PhasePlace {
+		return game.ActionResult{}, errors.New("지금은 조커를 놓을 때가 아닙니다")
+	}
+	k, err := g.jokerSlotArg(slot)
+	if err != nil {
+		return game.ActionResult{}, err
+	}
+	g.placeDrawn(k)
+	return g.endTurn(nil)
+}
+
+func (g *Game) guess(target, index, num int) (game.ActionResult, error) {
 	if g.phase != PhaseGuess && g.phase != PhaseDecide {
 		return game.ActionResult{}, errors.New("지금은 추리할 때가 아닙니다")
-	}
-	if g.drawn >= 0 && isJoker(g.drawn) && g.slot < 0 {
-		if slot == nil || *slot < 0 || *slot > len(g.players[g.turn].Row) {
-			return game.ActionResult{}, errors.New("뽑은 조커를 놓을 자리를 먼저 고르세요")
-		}
 	}
 	if target < 0 || target >= len(g.players) || target == g.turn {
 		return game.ActionResult{}, errors.New("다른 사람의 타일을 골라야 합니다")
@@ -539,9 +631,6 @@ func (g *Game) guess(target, index, num int, slot *int) (game.ActionResult, erro
 	}
 	if num < 0 || num > g.maxGuess() {
 		return game.ActionResult{}, fmt.Errorf("숫자는 0~%d 사이입니다", MaxNum)
-	}
-	if g.drawn >= 0 && isJoker(g.drawn) && g.slot < 0 {
-		g.slot = *slot
 	}
 	me := g.players[g.turn]
 	rec := guessRec{seat: g.turn, tile: tileID(colorOf(id), num)}
@@ -579,20 +668,29 @@ func (g *Game) guess(target, index, num int, slot *int) (game.ActionResult, erro
 	if g.drawn >= 0 {
 		id := g.drawn
 		g.revealed[id] = true
-		g.placeDrawn()
 		g.logf("%s님이 뽑은 %s 타일이 공개되었습니다.", me.Name, tileName(id))
+		if isJoker(id) {
+			// Public now, so choosing its place gives nothing away.
+			g.phase = PhasePlace
+			return game.ActionResult{Events: ev}, nil
+		}
+		g.placeDrawn(0)
 		return g.endTurn(ev)
 	}
 	g.phase = PhasePenalty
 	return game.ActionResult{Events: ev}, nil
 }
 
-func (g *Game) stop() (game.ActionResult, error) {
+func (g *Game) stop(slot *int) (game.ActionResult, error) {
 	if g.phase != PhaseDecide {
 		return game.ActionResult{}, errors.New("한 번은 맞혀야 멈출 수 있습니다")
 	}
+	k, err := g.jokerSlotArg(slot)
+	if err != nil {
+		return game.ActionResult{}, err
+	}
 	me := g.players[g.turn]
-	g.placeDrawn()
+	g.placeDrawn(k)
 	g.logf("%s님이 멈추고 뽑은 타일을 숨긴 채 줄에 넣었습니다.", me.Name)
 	return g.endTurn(nil)
 }
@@ -635,7 +733,7 @@ func (g *Game) endTurn(ev []game.Event) (game.ActionResult, error) {
 }
 
 func (g *Game) finish(ev []game.Event) (game.ActionResult, error) {
-	g.placeDrawn()
+	g.placeDrawn(len(g.players[g.turn].Row))
 	g.phase = PhaseDone
 	w := g.players[g.alive()[0]]
 	g.logf("🏆 %s님이 끝까지 살아남았습니다!", w.Name)

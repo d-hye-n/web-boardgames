@@ -44,6 +44,9 @@
     return `가능성: ${shown.join(" · ")}${list.length > 5 ? ` 외 ${list.length - 5}개` : ""}`;
   }
 
+  // Under every row: which way the numbers grow.
+  const SCALE = `<div class="nc-scale" aria-hidden="true"><span>작은 수</span><i></i><span>큰 수 ▶</span></div>`;
+
   // ==================== RENDER ====================
   function render(room) {
     lastRoom = room;
@@ -83,24 +86,23 @@
     W().updateTimerBadge();
 
     let banner;
-    const iAmReady = me >= 0 && g.players[me].ready;
+    // While arranging everyone without a joker to place sees the same line,
+    // so nobody can tell who got one.
+    const placing = arranging && hold.length > 0;
     if (g.finished) banner = "게임이 끝났습니다.";
-    else if (arranging && (me < 0 || iAmReady)) {
-      const left = g.players.filter((p) => !p.ready).length;
-      banner = `⏳ 다른 사람들이 타일을 배치하는 중… (${left}명 남음)`;
-    } else if (arranging)
-      banner = hold.length
-        ? `🃏 조커를 받았어요! 내 줄의 <b>▼</b>를 눌러 조커 자리를 정하고 <b>준비</b>를 누르세요.`
-        : "🔢 내 타일을 확인하고 <b>준비</b>를 누르세요. (모두 준비하면 시작)";
+    else if (placing) banner = `🃏 조커를 받았어요! 내 줄의 <b>▼</b>를 눌러 자리를 정하고 <b>배치 완료</b>를 누르세요.`;
+    else if (arranging) banner = "🔢 모두 타일을 배치하는 중… 곧 시작합니다.";
     else if (!myTurn) {
-      const verb = { draw: "타일을 뽑는 중", guess: "추리하는 중", decide: "더 맞힐지 고민 중", penalty: "공개할 타일을 고르는 중" }[g.phase] || "";
+      const verb = { draw: "타일을 뽑는 중", guess: "추리하는 중", decide: "더 맞힐지 고민 중", penalty: "공개할 타일을 고르는 중", place: "공개된 조커를 놓는 중" }[g.phase] || "";
       banner = `${esc(turnName)}님이 ${verb}…`;
     } else if (g.phase === "draw") banner = "🂠 더미에서 <b>검정</b>이나 <b>흰색</b> 타일을 한 장 뽑으세요.";
-    else if (g.needSlot && slotPick === null) banner = "🃏 <b>조커</b>를 뽑았어요! 내 줄에서 조커를 넣을 자리(▼)를 먼저 고르세요.";
     else if (g.phase === "guess") banner = "🔍 상대의 숨은 타일을 누르고 숫자를 맞혀 보세요.";
+    else if (g.phase === "decide" && g.needSlot)
+      banner = `🎯 정답! (${g.streak}연속) 더 맞히거나, 멈추려면 내 줄에서 <b>조커를 숨길 자리(▼)</b>를 고르세요.`;
     else if (g.phase === "decide") banner = `🎯 정답! (${g.streak}연속) 더 맞히거나, 멈추고 뽑은 타일을 숨기세요.`;
+    else if (g.phase === "place") banner = "😵 틀려서 뽑은 <b>조커</b>가 공개됐어요. 내 줄에서 놓을 자리(▼)를 고르세요.";
     else if (g.phase === "penalty") banner = "😵 틀렸습니다. 뽑은 타일이 없으니 <b>내 숨은 타일 하나</b>를 공개해야 해요.";
-    $("nc-banner").className = "turn-banner" + (myTurn || (arranging && me >= 0 && !iAmReady) ? " my-turn" : "");
+    $("nc-banner").className = "turn-banner" + (myTurn || placing ? " my-turn" : "");
     $("nc-banner-text").innerHTML = banner;
 
     renderTable(g, me, myTurn);
@@ -131,8 +133,9 @@
         if (arranging && !mine) {
           return `<div class="nc-seat">
               <div class="nc-seat-head"><span class="nc-name">${p.isBot ? "🤖 " : ""}${esc(p.name)}</span>
-              <span class="nc-left">${p.ready ? "✅ 준비 완료" : "⏳ 타일 배치 중…"}</span></div>
+              <span class="nc-left">타일 배치 중…</span></div>
               <div class="nc-row">${Array.from({ length: p.hidden }, () => `<span class="nc-tile back"><b></b></span>`).join("")}</div>
+              ${SCALE}
             </div>`;
         }
         const parts = p.tiles.map((t, i) => {
@@ -142,7 +145,7 @@
           return tileHTML(t, { mine, pick, sel: isSel, flash, data: `data-seat="${s}" data-idx="${i}"` });
         });
         let tiles;
-        if (mine && arranging && hold.length && !p.ready) {
+        if (mine && arranging && hold.length) {
           // Opening: placed jokers sit in their gaps (click to take back); ▼ gaps while some are left.
           const left = arrangePicks.some((k) => k === null);
           tiles = "";
@@ -179,6 +182,7 @@
               ${flag}
             </div>
             <div class="nc-row">${tiles}${drawn}</div>
+            ${SCALE}
           </div>`;
       })
       .join("");
@@ -223,9 +227,9 @@
 
   function renderControls(g, me, myTurn) {
     const el = $("nc-controls");
-    if (g.phase === "arrange" && me >= 0 && !g.players[me].ready) {
+    if (g.phase === "arrange" && (g.hold || []).length) {
       const ready = arrangePicks.every((k) => k !== null);
-      el.innerHTML = `<button type="button" class="btn btn-primary" id="nc-ready" ${ready ? "" : "disabled"}>✅ ${ready ? "준비" : "조커 자리를 먼저 고르세요"}</button>`;
+      el.innerHTML = `<button type="button" class="btn btn-primary" id="nc-ready" ${ready ? "" : "disabled"}>✅ ${ready ? "배치 완료" : "조커 자리를 먼저 고르세요"}</button>`;
       $("nc-ready").addEventListener("click", () => sendAction("arrange", { slots: arrangePicks.slice() }));
       return;
     }
@@ -249,19 +253,21 @@
           const unlikely = maybe && !maybe.has(n);
           return `<button type="button" class="nc-num ${t.color ? "white" : "black"} ${n === JOKER ? "joker" : ""} ${pickNum === n ? "on" : ""} ${unlikely ? "dim" : ""}" data-num="${n}" ${off ? "disabled" : ""} >${n === JOKER ? "★ 조커" : n}</button>`;
         }).join("");
-        const waitSlot = g.needSlot && slotPick === null;
-        const label = waitSlot ? "조커 자리를 먼저 고르세요" : pickNum === null ? "숫자를 고르세요" : pickNum === JOKER ? "조커라고 추리" : `${pickNum}(이)라고 추리`;
+        const label = pickNum === null ? "숫자를 고르세요" : pickNum === JOKER ? "조커라고 추리" : `${pickNum}(이)라고 추리`;
         html = `<div class="nc-guess">
             <div class="muted small">${esc(p.name)}님의 ${t.color ? "흰색" : "검정"} 타일은 몇일까요?${maybe ? ` <span class="nc-hint">💡 ${hintText(t)}</span>` : ""}</div>
             <div class="nc-nums">${nums}</div>
-            <button type="button" class="btn btn-primary" id="nc-guess" ${pickNum === null || waitSlot ? "disabled" : ""}>🔍 ${label}</button>
+            <button type="button" class="btn btn-primary" id="nc-guess" ${pickNum === null ? "disabled" : ""}>🔍 ${label}</button>
           </div>`;
       } else {
         html = `<p class="muted small center" style="margin:0">위에서 상대의 숨은 타일을 누르세요.</p>`;
       }
       if (g.phase === "decide") {
-        html += `<button type="button" class="btn btn-secondary" id="nc-stop">✋ 멈추기${g.drawn ? " (뽑은 타일은 숨긴 채로)" : ""}</button>`;
+        const wait = g.needSlot && slotPick === null;
+        html += `<button type="button" class="btn btn-secondary" id="nc-stop" ${wait ? "disabled" : ""}>✋ 멈추기${wait ? " (조커 자리를 먼저 고르세요)" : g.drawn ? " (뽑은 타일은 숨긴 채로)" : ""}</button>`;
       }
+    } else if (g.phase === "place") {
+      html = `<button type="button" class="btn btn-primary" id="nc-place" ${slotPick === null ? "disabled" : ""}>🃏 ${slotPick === null ? "놓을 자리(▼)를 고르세요" : "여기에 놓기"}</button>`;
     }
     el.innerHTML = html;
     el.querySelectorAll("[data-draw]").forEach((b) => b.addEventListener("click", () => sendAction("draw", { color: Number(b.dataset.draw) })));
@@ -275,16 +281,13 @@
     if (gb)
       gb.addEventListener("click", () => {
         if (!sel || pickNum === null) return;
-        const payload = { target: sel.target, index: sel.index, num: pickNum };
-        if (g.needSlot) {
-          if (slotPick === null) return;
-          payload.slot = slotPick;
-        }
-        sendAction("guess", payload);
+        sendAction("guess", { target: sel.target, index: sel.index, num: pickNum });
         pickNum = null;
       });
     const sb = $("nc-stop");
-    if (sb) sb.addEventListener("click", () => sendAction("stop"));
+    if (sb) sb.addEventListener("click", () => sendAction("stop", g.needSlot ? { slot: slotPick } : {}));
+    const pb = $("nc-place");
+    if (pb) pb.addEventListener("click", () => slotPick !== null && sendAction("place", { slot: slotPick }));
   }
 
   function renderSide(g, me) {
@@ -292,7 +295,7 @@
       .map((p, s) => {
         const blacks = p.tiles.filter((t) => t.color === 0).length;
         return `<div class="rb-player ${s === me ? "me" : ""}">
-          <div><strong>${p.isBot ? "🤖 " : ""}${esc(p.name)}${s === me ? " (나)" : ""}</strong>${g.phase === "arrange" ? (p.ready ? " · 준비 완료" : " · 배치 중") : s === g.turn && !g.finished ? " · 차례" : ""}</div>
+          <div><strong>${p.isBot ? "🤖 " : ""}${esc(p.name)}${s === me ? " (나)" : ""}</strong>${g.phase === "arrange" ? "" : s === g.turn && !g.finished ? " · 차례" : ""}</div>
           <span class="muted small">${p.out ? "💥 탈락" : g.phase === "arrange" ? `타일 ${p.hidden}장` : `타일 ${p.tiles.length}장 (검정 ${blacks} · 흰색 ${p.tiles.length - blacks}) · 숨김 ${p.hidden}`}</span>
         </div>`;
       })
@@ -371,7 +374,7 @@
         },
         {
           h: "조커 ★ (방 설정)",
-          d: "조커를 켜면 검정·흰색 조커가 한 장씩 처음부터 섞입니다. 조커는 숫자 규칙과 상관없이 **어디에나** 놓을 수 있어요. 처음에 받으면 **시작 전에** 자리(▼)를 정하고(누가 받았는지 모르게 모두 준비 버튼을 눌러요), 나중에 뽑으면 첫 추리 때 **넣을 자리를 한 번** 고릅니다. 맞힐 때는 숫자 대신 **★(조커)**를 고르면 돼요.",
+          d: "조커를 켜면 검정·흰색 조커가 한 장씩 처음부터 섞입니다. 조커는 숫자 규칙과 상관없이 **어디에나** 놓을 수 있어요. 처음에 받으면 **시작 전에** 자리(▼)를 정해요(누가 받았는지 모르게 모두 잠깐 기다렸다 시작). 게임 중에 뽑으면 맞힌 뒤 **멈출 때** 숨길 자리를 고르고, 틀려서 공개되면 그때 놓을 자리를 고릅니다. 맞힐 때는 숫자 대신 **★(조커)**를 고르면 돼요.",
           v: () => G.row(T(0, 2, { mine: true }), T(1, 12, { mine: true }), T(0, 5, { mine: true }), T(1, 9, { mine: true })) + G.cap("조커는 2와 5 사이처럼 아무 데나 둘 수 있어요"),
         },
         {
