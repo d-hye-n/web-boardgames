@@ -27,6 +27,14 @@ func (g *Game) ChatChannels(senderID string, isSpectator bool) []game.ChatChanne
 		return []game.ChatChannel{{ID: ChanGhost, Label: "유령(관전)"}}
 	}
 	seat := g.seatOf(senderID)
+	if seat >= 0 && !g.players[seat].Alive && g.isVoter(seat) {
+		// A revealed dead-alive keeps the day's public chat, but never the
+		// ghosts' (that would feed the living what the dead know).
+		if g.isDayChatPhase() {
+			return []game.ChatChannel{{ID: ChanPublic, Label: "전체"}}
+		}
+		return nil
+	}
 	if seat < 0 || !g.players[seat].Alive {
 		return []game.ChatChannel{{ID: ChanGhost, Label: "유령"}}
 	}
@@ -80,7 +88,7 @@ func (g *Game) ChatVisible(viewerID string, isSpectator bool, channel string) bo
 	p := g.players[seat]
 	switch channel {
 	case ChanGhost:
-		return !p.Alive
+		return !p.Alive && !g.isVoter(seat)
 	case ChanWolf:
 		return isWolfTeam(p.Role)
 	case ChanLovers:
@@ -100,7 +108,7 @@ func (g *Game) ReactionsAllowed(senderID string, isSpectator bool) bool {
 		return false
 	}
 	seat := g.seatOf(senderID)
-	return seat >= 0 && g.players[seat].Alive && g.isDayChatPhase()
+	return seat >= 0 && g.isVoter(seat) && g.isDayChatPhase()
 }
 
 // PlayerView is one player's sanitized view in Snapshot.
@@ -127,43 +135,53 @@ type WolfPick struct {
 
 // ActionPrompt describes the secret interactive choice a viewer owes right now.
 type ActionPrompt struct {
-	Kind    string `json:"kind"` // wolf|seer|shaman|guard|owl|mytho|cupid|witch|hunter|nominate|vote
-	Label   string `json:"label"`
-	Targets []int  `json:"targets"`
-	Multi   int    `json:"multi,omitempty"` // 2 for cupid
-	Chosen  []int  `json:"chosen,omitempty"`
+	Kind     string `json:"kind"` // wolf|seer|dark|shaman|guard|owl|mytho|santa|portrait|skull|necro|twofaced|cupid|witch|hunter|nominate|vote
+	Label    string `json:"label"`
+	Targets  []int  `json:"targets"`
+	Multi    int    `json:"multi,omitempty"` // 2 for cupid
+	Chosen   []int  `json:"chosen,omitempty"`
+	Optional bool   `json:"optional,omitempty"` // may pass (sends target -1)
+	Done     bool   `json:"done,omitempty"`     // already answered tonight (pass included)
 }
 
 // Snapshot is the viewer-specific state serialized to the client.
 type Snapshot struct {
-	GameID        string           `json:"gameId"`
-	Phase         string           `json:"phase"`
-	Day           int              `json:"day"`
-	Finished      bool             `json:"finished"`
-	WinTeam       string           `json:"winTeam,omitempty"`
-	WinReason     string           `json:"winReason,omitempty"`
-	IsSpectator   bool             `json:"isSpectator"`
-	MySeat        int              `json:"mySeat"`
-	MyRole        *RoleMeta        `json:"myRole,omitempty"`
-	MyAlive       bool             `json:"myAlive"`
-	MyLoverName   string           `json:"myLoverName,omitempty"`
-	WolfTeamNames []string         `json:"wolfTeamNames,omitempty"`
-	WolfPicks     []WolfPick       `json:"wolfPicks,omitempty"`
-	WitchVictim   string           `json:"witchVictim,omitempty"`
-	WitchHealLeft bool             `json:"witchHealLeft,omitempty"`
-	WitchPoisLeft bool             `json:"witchPoisLeft,omitempty"`
-	SkipCount     int              `json:"skipCount"`
-	SkipNeed      int              `json:"skipNeed"`
-	SkipMine      bool             `json:"skipMine"`
-	Candidates    []int            `json:"candidates,omitempty"`
-	OwlMarked     int              `json:"owlMarked"`
-	Players       []PlayerView     `json:"players"`
-	Clues         []Clue           `json:"clues,omitempty"`
-	PublicLog     []PublicLogEntry `json:"publicLog"`
-	Prompts       []ActionPrompt   `json:"prompts,omitempty"`
-	RoleCatalog   []RoleMeta       `json:"roleCatalog"`
-	Options       Options          `json:"options"`
-	Standings     []game.Standing  `json:"standings,omitempty"`
+	GameID         string           `json:"gameId"`
+	Phase          string           `json:"phase"`
+	Day            int              `json:"day"`
+	Finished       bool             `json:"finished"`
+	WinTeam        string           `json:"winTeam,omitempty"`
+	WinReason      string           `json:"winReason,omitempty"`
+	IsSpectator    bool             `json:"isSpectator"`
+	MySeat         int              `json:"mySeat"`
+	MyRole         *RoleMeta        `json:"myRole,omitempty"`
+	MyAlive        bool             `json:"myAlive"`
+	MyLoverName    string           `json:"myLoverName,omitempty"`
+	MyVoter        bool             `json:"myVoter"`
+	MyTrigger      *bool            `json:"myTrigger,omitempty"` // portrait/avenger: use the death power
+	MyPowerUsed    bool             `json:"myPowerUsed,omitempty"`
+	WillsOpen      bool             `json:"willsOpen,omitempty"`
+	MyWill         string           `json:"myWill,omitempty"`
+	SantaHolder    int              `json:"santaHolder"`
+	PortraitHolder int              `json:"portraitHolder"`
+	SkullHolder    int              `json:"skullHolder"`
+	WolfTeamNames  []string         `json:"wolfTeamNames,omitempty"`
+	WolfPicks      []WolfPick       `json:"wolfPicks,omitempty"`
+	WitchVictim    string           `json:"witchVictim,omitempty"`
+	WitchHealLeft  bool             `json:"witchHealLeft,omitempty"`
+	WitchPoisLeft  bool             `json:"witchPoisLeft,omitempty"`
+	SkipCount      int              `json:"skipCount"`
+	SkipNeed       int              `json:"skipNeed"`
+	SkipMine       bool             `json:"skipMine"`
+	Candidates     []int            `json:"candidates,omitempty"`
+	OwlMarked      int              `json:"owlMarked"`
+	Players        []PlayerView     `json:"players"`
+	Clues          []Clue           `json:"clues,omitempty"`
+	PublicLog      []PublicLogEntry `json:"publicLog"`
+	Prompts        []ActionPrompt   `json:"prompts,omitempty"`
+	RoleCatalog    []RoleMeta       `json:"roleCatalog"`
+	Options        Options          `json:"options"`
+	Standings      []game.Standing  `json:"standings,omitempty"`
 }
 
 // Snapshot implements game.Game with strict privacy for spectators and players.
@@ -187,7 +205,7 @@ func (g *Game) Snapshot(viewerID string, _ bool) any {
 			IsCandidate: (g.phase == PhaseDefense || g.phase == PhaseVote) && len(g.candidates) > 0 && g.isCandidate(p.Seat),
 			Winner:      g.finished && g.winners[p.Seat],
 		}
-		showRole := g.finished || (me != nil && p.Seat == me.Seat) || (g.opts.RevealOnDeath && !p.Alive)
+		showRole := g.finished || (me != nil && p.Seat == me.Seat) || (g.opts.RevealOnDeath && !p.Alive) || p.Revealed
 		if showRole {
 			m := roleMeta(p.Role)
 			pv.Role = m.ID
@@ -199,22 +217,26 @@ func (g *Game) Snapshot(viewerID string, _ bool) any {
 	}
 
 	snap := Snapshot{
-		GameID:      GameID,
-		Phase:       g.phase,
-		Day:         g.day,
-		Finished:    g.finished,
-		WinTeam:     g.winTeam,
-		WinReason:   g.winReason,
-		IsSpectator: isSpec,
-		MySeat:      seat,
-		OwlMarked:   g.owlMarked,
-		SkipCount:   len(g.skipReady),
-		SkipNeed:    g.livingCount()/2 + 1,
-		Candidates:  g.candidates,
-		Players:     players,
-		PublicLog:   g.publicLog,
-		RoleCatalog: AllRoles,
-		Options:     g.opts,
+		GameID:         GameID,
+		Phase:          g.phase,
+		Day:            g.day,
+		Finished:       g.finished,
+		WinTeam:        g.winTeam,
+		WinReason:      g.winReason,
+		IsSpectator:    isSpec,
+		MySeat:         seat,
+		OwlMarked:      g.owlMarked,
+		SantaHolder:    g.santaHolder,
+		PortraitHolder: g.portraitHolder,
+		SkullHolder:    g.skullHolder,
+		WillsOpen:      g.willsOpen(),
+		SkipCount:      len(g.skipReady),
+		SkipNeed:       g.voterCount()/2 + 1,
+		Candidates:     g.candidates,
+		Players:        players,
+		PublicLog:      g.publicLog,
+		RoleCatalog:    AllRoles,
+		Options:        g.opts,
 	}
 
 	if g.finished {
@@ -224,6 +246,13 @@ func (g *Game) Snapshot(viewerID string, _ bool) any {
 		m := roleMeta(me.Role)
 		snap.MyRole = &m
 		snap.MyAlive = me.Alive
+		snap.MyVoter = g.isVoter(me.Seat)
+		snap.MyWill = me.Will
+		if me.Role == RolePortrait || me.Role == RoleAvenger {
+			on := me.Trigger
+			snap.MyTrigger = &on
+		}
+		snap.MyPowerUsed = me.PowerUsed
 		snap.SkipMine = g.skipReady[me.Seat]
 		snap.Clues = me.Clues
 		if me.Lover >= 0 {
@@ -279,22 +308,59 @@ func (g *Game) buildPrompts(p *Player) []ActionPrompt {
 		return ts
 	}
 
+	one := func(v int, ok bool) []int {
+		if ok && v >= 0 {
+			return []int{v}
+		}
+		return nil
+	}
+
 	switch g.phase {
 	case PhaseNight:
+		// The necromancer's call works from the grave too.
+		if g.canNecro(p) {
+			var chosen []int
+			if g.necroChosen && g.necroUse {
+				chosen = []int{1}
+			}
+			out = append(out, ActionPrompt{Kind: "necro", Label: "강령술: 오늘 밤 늑대에게 죽는 사람을 되살릴까요? (게임 중 1회)", Optional: true, Chosen: chosen, Done: g.necroChosen})
+		}
 		if !p.Alive {
-			return nil
+			return out
 		}
 		if g.nightAttackActive() && isWolfTeam(p.Role) {
-			var chosen []int
-			if v, ok := g.wolfVotes[p.Seat]; ok {
-				chosen = []int{v}
+			v, ok := g.wolfVotes[p.Seat]
+			ts := livingNonWolves()
+			label := "습격할 생존자 선택"
+			if p.Role == RoleTraitorWolf {
+				ts = livingExcept(p.Seat)
+				label = "습격할 생존자 선택 (동료 늑대를 고르면 그 늑대가 습격당합니다)"
 			}
-			out = append(out, ActionPrompt{Kind: "wolf", Label: "습격할 생존자 선택", Targets: livingNonWolves(), Chosen: chosen})
+			out = append(out, ActionPrompt{Kind: "wolf", Label: label, Targets: ts, Chosen: one(v, ok)})
+		}
+		if g.seerNight() && p.Role == RoleDarkSeer {
+			out = append(out, ActionPrompt{Kind: "dark", Label: "늑대인지 확인할 생존자 선택", Targets: livingExcept(p.Seat), Chosen: one(g.darkTarget, true)})
+		}
+		if g.canSanta(p) {
+			out = append(out, ActionPrompt{Kind: "santa", Label: "🎅 산타 카드: 착한 아이인지 확인할 생존자 선택", Targets: livingExcept(p.Seat), Chosen: one(g.santaTarget, true)})
+		}
+		if g.canPortrait(p) {
+			out = append(out, ActionPrompt{Kind: "portrait", Label: "초상화를 줄 생존자 선택 (모두에게 공개)", Targets: livingExcept(p.Seat), Chosen: one(g.portraitPick, true)})
+		}
+		if g.canSkull(p) {
+			label := "☠️ 해골 패를 넘길 생존자 선택"
+			if g.day == 1 {
+				label = "해골 패를 놓을 생존자 선택 (모두에게 공개)"
+			}
+			out = append(out, ActionPrompt{Kind: "skull", Label: label, Targets: livingExcept(p.Seat), Chosen: one(g.skullPick, true)})
+		}
+		if g.canTwoFaced(p) {
+			out = append(out, ActionPrompt{Kind: "twofaced", Label: "🌗 처치할 생존자 선택 (게임 중 1회)", Targets: livingExcept(p.Seat), Chosen: one(g.twoTarget, g.twoChosen), Optional: true, Done: g.twoChosen})
 		}
 		if g.day == 1 && p.Role == RoleCupid && g.cupidPair[0] < 0 {
 			out = append(out, ActionPrompt{Kind: "cupid", Label: "연인으로 연결할 2명 선택", Targets: livingExcept(-1), Multi: 2})
 		}
-		if (g.day > 1 || g.opts.SeerFirstNight) && p.Role == RoleSeer {
+		if g.seerNight() && isSeerLike(p.Role) {
 			var chosen []int
 			if v, ok := g.seerTargets[p.Seat]; ok {
 				chosen = []int{v}
@@ -348,7 +414,7 @@ func (g *Game) buildPrompts(p *Player) []ActionPrompt {
 			out = append(out, ActionPrompt{Kind: "hunter", Label: "동반 탈락시킬 생존자 선택", Targets: livingExcept(p.Seat)})
 		}
 	case PhaseNominate:
-		if p.Alive {
+		if g.isVoter(p.Seat) {
 			var chosen []int
 			if v, ok := g.nominations[p.Seat]; ok {
 				chosen = []int{v}

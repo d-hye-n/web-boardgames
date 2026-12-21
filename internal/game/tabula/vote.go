@@ -12,7 +12,7 @@ func (g *Game) applySkipVote(seat int) (game.ActionResult, error) {
 	if g.phase != PhaseDay && g.phase != PhaseDefense {
 		return game.ActionResult{}, errors.New("지금은 조기 투표를 요청할 수 없습니다")
 	}
-	if !g.players[seat].Alive {
+	if !g.isVoter(seat) {
 		return game.ActionResult{}, errors.New("생존자만 참여할 수 있습니다")
 	}
 	if g.skipReady[seat] {
@@ -20,7 +20,7 @@ func (g *Game) applySkipVote(seat int) (game.ActionResult, error) {
 	} else {
 		g.skipReady[seat] = true
 	}
-	if len(g.skipReady)*2 > g.livingCount() {
+	if len(g.skipReady)*2 > g.voterCount() {
 		if g.phase == PhaseDay {
 			return g.startVotingPhase(), nil
 		}
@@ -55,14 +55,14 @@ func (g *Game) applyNominate(seat, target int) (game.ActionResult, error) {
 	if g.phase != PhaseNominate {
 		return game.ActionResult{}, errors.New("지금은 지목 시간이 아닙니다")
 	}
-	if !g.players[seat].Alive {
+	if !g.isVoter(seat) {
 		return game.ActionResult{}, errors.New("생존자만 지목할 수 있습니다")
 	}
 	if target < 0 || target >= len(g.players) || !g.players[target].Alive || target == seat {
 		return game.ActionResult{}, errors.New("다른 생존자를 지목하세요")
 	}
 	g.nominations[seat] = target
-	if len(g.nominations) >= g.livingCount() {
+	if len(g.nominations) >= g.voterCount() {
 		return g.resolveNominations(), nil
 	}
 	return game.ActionResult{}, nil
@@ -150,13 +150,13 @@ func (g *Game) isCandidate(seat int) bool {
 }
 
 func (g *Game) canVoteNow(seat int) bool {
-	if !g.players[seat].Alive {
+	if !g.isVoter(seat) {
 		return false
 	}
 	// In runoff mode candidates sit out the vote, but only while the other
 	// voters outnumber them; otherwise (e.g. 6 tied candidates out of 7) one
 	// or two people would decide the execution alone.
-	if len(g.candidates) > 0 && g.livingCount() > 2*len(g.candidates) && g.isCandidate(seat) {
+	if len(g.candidates) > 0 && g.voterCount() > 2*len(g.candidates) && g.isCandidate(seat) {
 		return false
 	}
 	return true
@@ -228,24 +228,34 @@ func (g *Game) resolveVotes() game.ActionResult {
 	}
 
 	victim := top[0]
-	g.lastLynched = victim
 	g.owlMarked = -1
 	died := g.applyDeathsWithCascade(map[int]string{victim: "lynch"})
+	vp := g.players[victim]
+	// The portrait's owner can walk off the gallows; then nobody was executed
+	// for the medium to read.
+	g.lastLynched = -1
+	if !vp.Alive {
+		g.lastLynched = victim
+	}
 	msg := fmt.Sprintf("⚖️ 투표 결과 %s님이 처형되었습니다. (%d표)", g.deathLabel(victim), best)
+	if vp.Alive {
+		msg = fmt.Sprintf("⚖️ 투표 결과 %s님이 처형대에 올랐습니다. (%d표)", vp.Name, best)
+	}
 	g.addPublicLog(msg)
-	g.flushLoverLogs()
+	g.flushPendingLogs()
 	evs := []game.Event{g.publicEvent("info", msg, true)}
 
 	// Tanner wins immediately on day lynch!
-	if g.players[victim].Role == RoleTanner {
-		g.finished = true
-		g.setPhase(PhaseDone)
-		g.winTeam = TeamSolo
-		g.winReason = fmt.Sprintf("🪢 무두장이 %s님이 처형당해 단독 승리했습니다!", g.players[victim].Name)
-		g.winners = map[int]bool{victim: true}
-		g.addPublicLog(g.winReason)
-		evs = append(evs, g.publicEvent("finish", g.winReason, true))
-		return game.ActionResult{Events: evs, Finished: true}
+	if vp.Role == RoleTanner && !vp.Alive {
+		return g.soloWin(victim, fmt.Sprintf("🪢 무두장이 %s님이 처형당해 단독 승리했습니다!", vp.Name), evs)
+	}
+	// The devil wins on the gallows once the pack has bitten it. A living
+	// hamster still steals any win.
+	if vp.Role == RoleDevil && !vp.Alive && vp.DevilMarked {
+		if hs := g.aliveRoleSeat(RoleHamster); hs >= 0 {
+			return g.soloWin(hs, fmt.Sprintf("🐹 악마가 승리를 거머쥐는 순간, 살아남은 햄스터인간 %s님이 승리를 가로챘습니다!", g.players[hs].Name), evs)
+		}
+		return g.soloWin(victim, fmt.Sprintf("😈 늑대에게 습격당했던 악마 %s님이 처형당해 단독 승리했습니다!", vp.Name), evs)
 	}
 
 	if g.queueHunters(died, PhaseNight) {
@@ -254,20 +264,39 @@ func (g *Game) resolveVotes() game.ActionResult {
 	return g.afterDeaths(PhaseNight, evs)
 }
 
+// soloWin ends the game with a single winner.
+func (g *Game) soloWin(seat int, reason string, evs []game.Event) game.ActionResult {
+	g.finished = true
+	g.setPhase(PhaseDone)
+	g.winTeam = TeamSolo
+	g.winReason = reason
+	g.winners = map[int]bool{seat: true}
+	g.addPublicLog(reason)
+	evs = append(evs, g.publicEvent("finish", reason, true))
+	return game.ActionResult{Events: evs, Finished: true}
+}
+
 func (g *Game) checkWin() bool {
 	wolves, nonWolves := 0, 0
 	hamsterSeats := []int{}
+	darkSeer := -1
 	for _, p := range g.players {
 		if !p.Alive {
 			continue
 		}
-		if isWolfTeam(p.Role) {
+		switch {
+		case isWolfTeam(p.Role):
 			wolves++
-		} else {
+		case p.Role == RoleDeadAlive:
+			// Counted as dead from the start.
+		default:
 			nonWolves++
 		}
 		if p.Role == RoleHamster {
 			hamsterSeats = append(hamsterSeats, p.Seat)
+		}
+		if p.Role == RoleDarkSeer {
+			darkSeer = p.Seat
 		}
 	}
 
@@ -284,10 +313,18 @@ func (g *Game) checkWin() bool {
 			g.addPublicLog(g.winReason)
 			return true
 		}
+		if darkSeer >= 0 && g.livingCount() <= 2 {
+			g.winTeam = TeamSolo
+			g.winners[darkSeer] = true
+			g.winReason = fmt.Sprintf("👁️ 사악한 예언자 %s님이 마지막까지 살아남아 단독 승리했습니다!", g.players[darkSeer].Name)
+			g.addPublicLog(g.winReason)
+			return true
+		}
 		if wolves == 0 {
 			g.winTeam = TeamVillage
 			for _, p := range g.players {
-				if !isWolfTeam(p.Role) && p.Role != RoleMinion && p.Role != RoleHamster && p.Role != RoleTanner {
+				// A dark seer who died first shares the village's win.
+				if roleMeta(p.Role).Team == TeamVillage || (p.Role == RoleDarkSeer && !p.Alive) {
 					g.winners[p.Seat] = true
 				}
 			}
@@ -297,7 +334,7 @@ func (g *Game) checkWin() bool {
 		}
 		g.winTeam = TeamWolf
 		for _, p := range g.players {
-			if isWolfTeam(p.Role) || p.Role == RoleMinion {
+			if winsWithWolves(p.Role) {
 				g.winners[p.Seat] = true
 			}
 		}

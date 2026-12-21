@@ -21,7 +21,9 @@
     { id: "wolf", name: "늑대인간", icon: "🐺", team: "wolf", count: 1, toggleable: false, desc: "밤마다 늑대 채팅으로 상의해 1명을 습격" },
     { id: "stealth_wolf", name: "은신 늑대", icon: "🕶️", team: "wolf", count: 1, toggleable: true, desc: "예언자·영매 조사에 시민으로 보이는 늑대" },
     { id: "shaman_wolf", name: "주술 늑대", icon: "🔮", team: "wolf", count: 1, toggleable: true, desc: "밤마다 생존자 1명의 정확한 직업을 확인" },
+    { id: "traitor_wolf", name: "배신 늑대", icon: "🗡️", team: "wolf", count: 1, toggleable: true, desc: "동료 늑대를 습격 대상으로 고르면 그 늑대가 습격당함" },
     { id: "minion", name: "광인", icon: "🤡", team: "wolf", count: 1, toggleable: true, desc: "늑대 팀 승리 시 승리, 서로 누군지 모름" },
+    { id: "werecow", name: "젖소인간", icon: "🐄", team: "wolf", count: 1, toggleable: true, desc: "늑대를 알고 시작(늑대는 모름), 조사엔 늑대·승패 계산엔 시민" },
     { id: "seer", name: "예언자", icon: "🌙", team: "village", count: 1, toggleable: true, desc: "매일 밤 1명이 늑대인지 확인 (햄스터 조사 시 사망)" },
     { id: "medium", name: "영매", icon: "🕯️", team: "village", count: 1, toggleable: true, desc: "전날 낮 처형자가 늑대였는지 확인" },
     { id: "bodyguard", name: "보디가드", icon: "🛡️", team: "village", count: 1, toggleable: true, desc: "1명을 늑대 습격에서 보호 (본인·연속 불가)" },
@@ -32,10 +34,21 @@
     { id: "cupid", name: "큐피드", icon: "💘", team: "village", count: 1, toggleable: true, desc: "첫날 밤 2명을 연인으로 연결" },
     { id: "elder", name: "장로", icon: "🧓", team: "village", count: 1, toggleable: true, desc: "늑대 습격을 1회 버팀" },
     { id: "mytho", name: "신화광", icon: "🎭", team: "village", count: 1, toggleable: true, desc: "둘째 날 밤 1명의 직업을 복사" },
+    { id: "fortune", name: "점술가", icon: "🃏", team: "village", count: 1, toggleable: true, desc: "예언자와 같은 능력의 두 번째 조사자 (서로 모름)" },
+    { id: "detector", name: "감별사", icon: "🔍", team: "village", count: 1, toggleable: true, desc: "둘째 날 밤부터 살아 있는 악한 존재 수를 앎" },
+    { id: "notary", name: "공증인", icon: "📜", team: "village", count: 1, toggleable: true, desc: "모두 유언장을 쓰고, 공증인이 죽으면 그때까지의 유언이 공개" },
+    { id: "necro", name: "강령술사", icon: "🧟", team: "village", count: 1, toggleable: true, desc: "1회, 그날 밤 늑대에게 죽은 사람을 되살림 (죽은 뒤에도 사용)" },
+    { id: "twofaced", name: "이중인격자", icon: "🌗", team: "village", count: 1, toggleable: true, desc: "둘째 날 밤부터 1회, 보디가드로 못 막는 처치" },
+    { id: "portrait", name: "초상화의 주인", icon: "🖼️", team: "village", count: 1, toggleable: true, desc: "첫날 밤 초상화를 주고, 내가 죽을 때 그 사람이 대신 죽음 (1회)" },
+    { id: "avenger", name: "해골의 복수자", icon: "☠️", team: "village", count: 1, toggleable: true, desc: "해골 패가 매일 밤 옮겨 다니고, 내가 죽을 때 소지자도 함께 죽음" },
+    { id: "deadalive", name: "산송장", icon: "⚰️", team: "village", count: 1, toggleable: true, desc: "처음부터 죽은 사람 취급, 죽어도 끝까지 토론·투표 참여" },
     { id: "villager", name: "마을주민", icon: "🧑", team: "village", count: 1, toggleable: false, desc: "남은 자리에 자동 배정" },
     { id: "hamster", name: "햄스터인간", icon: "🐹", team: "solo", count: 1, toggleable: true, desc: "습격 면역·조사 시 사망, 끝까지 생존 시 단독 승리" },
     { id: "tanner", name: "무두장이", icon: "🪢", team: "solo", count: 1, toggleable: true, desc: "낮 투표로 처형되면 즉시 단독 승리" },
+    { id: "devil", name: "악마", icon: "😈", team: "solo", count: 1, toggleable: true, desc: "습격 면역·조사엔 늑대, 습격당한 뒤 처형되면 단독 승리" },
+    { id: "dark_seer", name: "사악한 예언자", icon: "👁️", team: "solo", count: 1, toggleable: true, desc: "밤마다 조사, 끝까지 2명 이하로 살아남으면 승리 (먼저 죽으면 마을과 함께)" },
   ];
+  const PACK_EXTRAS = ["stealth_wolf", "shaman_wolf", "traitor_wolf"];
 
   let activeChannel = "";
   let cupidPick = [];
@@ -47,6 +60,7 @@
       wolfCount: 2,
       roles: { minion: true, seer: true, medium: true, bodyguard: true },
       revealOnDeath: false,
+      santa: false,
       firstNightAttack: false,
       seerFirstNight: true,
       voteMode: "runoff",
@@ -67,15 +81,13 @@
   }
 
   function countRoles(opts) {
-    let extraWolves = 0;
-    if (opts.roles.stealth_wolf) extraWolves++;
-    if (opts.roles.shaman_wolf) extraWolves++;
+    const extraWolves = PACK_EXTRAS.filter((id) => opts.roles[id]).length;
     let baseWolves = Math.max(0, (opts.wolfCount || 1) - extraWolves);
     if (extraWolves === 0 && baseWolves < 1) baseWolves = 1;
     const wolves = extraWolves + baseWolves;
     let total = wolves;
     ROLE_CATALOG.forEach((r) => {
-      if (r.toggleable && r.id !== "stealth_wolf" && r.id !== "shaman_wolf" && opts.roles[r.id]) {
+      if (r.toggleable && !PACK_EXTRAS.includes(r.id) && opts.roles[r.id]) {
         total += r.count || 1;
       }
     });
@@ -179,6 +191,7 @@
         <label><input type="checkbox" id="tb-reveal" ${opts.revealOnDeath ? "checked" : ""} ${isHost ? "" : "disabled"} /> 사망 시 직업 공개</label>
         <label><input type="checkbox" id="tb-first-attack" ${opts.firstNightAttack ? "checked" : ""} ${isHost ? "" : "disabled"} /> 첫날 밤 늑대 습격</label>
         <label><input type="checkbox" id="tb-seer-first" ${opts.seerFirstNight ? "checked" : ""} ${isHost ? "" : "disabled"} /> 첫날 밤 예언자 조사</label>
+        <label title="밤마다 카드를 가진 사람이 1명을 골라 착한 아이/나쁜 아이를 확인하고, 낮이 끝나면 왼쪽 생존자에게 넘깁니다."><input type="checkbox" id="tb-santa" ${opts.santa ? "checked" : ""} ${isHost ? "" : "disabled"} /> 🎅 산타 카드</label>
       </div>`;
 
     if (!isHost) return;
@@ -230,6 +243,10 @@
       opts.seerFirstNight = e.target.checked;
       sendOpts(opts);
     });
+    $("tb-santa").addEventListener("change", (e) => {
+      opts.santa = e.target.checked;
+      sendOpts(opts);
+    });
   }
 
   function render(room) {
@@ -258,7 +275,10 @@
     } else if (g.isSpectator) {
       banner.className = "turn-banner";
       btext.textContent = "관전 중 — 공개 정보만 보이며, 유령(관전) 채팅만 사용할 수 있습니다.";
-    } else if (!g.myAlive) {
+    } else if (!g.myAlive && g.myVoter) {
+      banner.className = g.prompts && g.prompts.length ? "turn-banner my-turn" : "turn-banner";
+      btext.textContent = "⚰️ 산송장 — 죽었지만 게임이 끝날 때까지 낮 토론과 투표에 참여합니다.";
+    } else if (!g.myAlive && !(g.prompts && g.prompts.length)) {
       banner.className = "turn-banner";
       btext.textContent = "사망했습니다 — 유령 채팅으로 대화할 수 있습니다. (생존자에게 안 보임)";
     } else if (g.prompts && g.prompts.length > 0) {
@@ -282,6 +302,9 @@
       if (g.myRole.id === "witch") {
         extras.push(`회복약: ${g.witchHealLeft ? "보유" : "사용됨"} · 독약: ${g.witchPoisLeft ? "보유" : "사용됨"}`);
       }
+      if (["necro", "twofaced", "portrait"].includes(g.myRole.id)) {
+        extras.push(g.myPowerUsed ? "능력: 사용함" : "능력: 남아 있음");
+      }
       roleBox.className = `tb-role-card team-${g.myRole.team}`;
       roleBox.innerHTML = `
         <div class="tb-role-icon">${g.myRole.icon}</div>
@@ -289,7 +312,15 @@
           <div class="tb-role-title">${esc(g.myRole.name)} <span class="badge ${g.myRole.team === "wolf" ? "badge-host" : "badge-ready"}">${teamLabel}</span></div>
           <div class="tb-role-desc">${esc(g.myRole.desc)}</div>
           ${extras.length ? `<div class="tb-role-extra">${esc(extras.join(" · "))}</div>` : ""}
+          ${
+            g.myTrigger !== undefined && g.myAlive
+              ? `<button type="button" class="btn btn-xs ${g.myTrigger ? "btn-primary" : "btn-secondary"}" id="tb-trigger" title="죽게 되었을 때 정체를 밝히고 능력을 쓸지 정합니다">
+                  ${g.myRole.id === "portrait" ? "🖼️ 죽을 때 초상화 발동" : "☠️ 죽을 때 해골 발동"}: ${g.myTrigger ? "켬" : "끔"}</button>`
+              : ""
+          }
         </div>`;
+      const trig = $("tb-trigger");
+      if (trig) trig.addEventListener("click", () => sendAction("set_trigger", { on: !g.myTrigger }));
     } else {
       roleBox.classList.add("hidden");
     }
@@ -306,6 +337,9 @@
         const tags = [];
         if (p.isCandidate) tags.push("후보");
         if (g.owlMarked === p.seat) tags.push("🦉");
+        if (g.santaHolder === p.seat) tags.push("🎅");
+        if (g.portraitHolder === p.seat) tags.push("🖼️");
+        if (g.skullHolder === p.seat) tags.push("☠️ 해골 패");
         if (!p.alive) tags.push(`${p.deathDay}일 사망`);
         const roleTag = p.roleName ? `${p.roleIcon || ""} ${p.roleName}` : "";
         return `
@@ -322,7 +356,7 @@
     // Action panel.
     const actEl = $("tb-actions");
     const blocks = [];
-    if (!g.finished && (g.phase === "day" || g.phase === "defense") && g.myAlive) {
+    if (!g.finished && (g.phase === "day" || g.phase === "defense") && g.myVoter) {
       blocks.push(`
         <div class="tb-prompt">
           <div class="tb-prompt-title">조기 투표 진행 (${g.skipCount}/${g.skipNeed}명 동의)</div>
@@ -343,6 +377,16 @@
                 )
                 .join("")}
               <button type="button" class="btn btn-sm btn-primary" id="tb-cupid-ok" ${cupidPick.length !== 2 ? "disabled" : ""}>연결</button>
+            </div>
+          </div>`);
+      } else if (pr.kind === "necro") {
+        const using = (pr.chosen || []).length > 0;
+        blocks.push(`
+          <div class="tb-prompt">
+            <div class="tb-prompt-title">${esc(pr.label)}</div>
+            <div class="tb-target-btns">
+              <button type="button" class="tb-target-btn ${pr.done && using ? "chosen" : ""}" data-act-kind="necro" data-act-target="1">🧟 오늘 밤 사용</button>
+              <button type="button" class="tb-target-btn ${pr.done && !using ? "chosen" : ""}" data-act-kind="necro" data-act-target="-1">이번 밤은 쓰지 않기</button>
             </div>
           </div>`);
       } else if (pr.kind === "witch") {
@@ -380,6 +424,7 @@
                 )
                 .join("")}
               ${pr.kind === "vote" ? `<button type="button" class="tb-target-btn ${chosen.includes(-1) ? "chosen" : ""}" data-act-kind="vote" data-act-target="-1">기권</button>` : ""}
+              ${pr.optional ? `<button type="button" class="tb-target-btn ${pr.done && !chosen.length ? "chosen" : ""}" data-act-kind="${pr.kind}" data-act-target="-1">이번 밤은 쓰지 않기</button>` : ""}
             </div>
           </div>`);
       }
@@ -443,6 +488,8 @@
       clueCard.classList.add("hidden");
     }
 
+    renderWill(g);
+
     // Chat channels.
     renderChatControls(room);
 
@@ -471,6 +518,29 @@
         g.winTeam === "wolf" ? "늑대 진영 승리" : g.winTeam === "solo" ? "단독 진영 승리" : g.winTeam === "village" ? "마을 진영 승리" : "";
     } else {
       $("tb-result-roles").classList.add("hidden");
+    }
+  }
+
+  // The will box keeps what the player is typing: it is only refilled from
+  // the server while it is not focused.
+  function renderWill(g) {
+    const card = $("tb-will-card");
+    if (!card) return;
+    const show = !!g.willsOpen && g.myAlive && !g.isSpectator && !g.finished;
+    card.classList.toggle("hidden", !show);
+    if (!show) return;
+    const box = $("tb-will-text");
+    if (document.activeElement !== box && box.dataset.dirty !== "1") box.value = g.myWill || "";
+    $("tb-will-status").textContent = g.myWill ? "저장된 유언장이 있습니다." : "아직 유언장이 비어 있습니다.";
+    if (!card.dataset.wired) {
+      card.dataset.wired = "1";
+      box.addEventListener("input", () => (box.dataset.dirty = "1"));
+      $("tb-will-save").addEventListener("click", () => {
+        if (sendAction("set_will", { text: box.value })) {
+          box.dataset.dirty = "";
+          W().showToast("유언장을 저장했습니다.");
+        }
+      });
     }
   }
 

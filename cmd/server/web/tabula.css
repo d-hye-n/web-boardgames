@@ -225,3 +225,22 @@
 @media (max-width: 960px) {
   #view-tabula .game-layout { grid-template-columns: 1fr; }
 }
+
+.tb-will-text {
+  width: 100%;
+  box-sizing: border-box;
+  resize: vertical;
+  font: inherit;
+  font-size: 0.86rem;
+  padding: 8px;
+  border-radius: 8px;
+  border: 1px solid rgba(0, 0, 0, 0.15);
+}
+.tb-will-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  margin-top: 6px;
+}
+.tb-role-card .btn { margin-top: 6px; }

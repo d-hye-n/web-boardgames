@@ -620,6 +620,15 @@
         </div>
 
         <div class="scoreboard-column">
+          <div id="tb-will-card" class="card hidden">
+            <h3>📜 내 유언장</h3>
+            <p class="muted small">공증인이 죽으면 그때까지 죽은 사람들의 유언장이 공개됩니다. 죽는 순간의 내용이 봉인됩니다.</p>
+            <textarea id="tb-will-text" class="tb-will-text" maxlength="200" rows="3" placeholder="남기고 싶은 말 (200자)"></textarea>
+            <div class="tb-will-row">
+              <span id="tb-will-status" class="muted small"></span>
+              <button id="tb-will-save" class="btn btn-xs btn-primary" type="button">저장</button>
+            </div>
+          </div>
           <div id="tb-clue-card" class="card hidden">
             <h3>내 비밀 단서</h3>
             <div id="tb-clues" class="tb-log-list"></div>
@@ -1070,7 +1079,9 @@
         <button class="modal-close" type="button" data-close-modal="modal-rules-tabula" aria-label="닫기">✕</button>
       </div>
       <div style="display:flex;flex-direction:column;gap:8px;max-height:60vh;overflow-y:auto">
-        <div class="tb-log-item"><strong>승리 조건</strong> — 마을: 늑대 전멸 / 늑대: 늑대 수 ≥ 비늑대 수 / 햄스터인간: 끝까지 생존 시 단독 승리 / 무두장이: 낮 투표 처형 시 즉시 단독 승리</div>
+        <div class="tb-log-item"><strong>승리 조건</strong> — 마을: 늑대 전멸 / 늑대: 늑대 수 ≥ 비늑대 수 (산송장은 처음부터 빼고 셈) / 햄스터인간: 어느 진영이든 이기는 순간 살아 있으면 승리를 가로챔 / 무두장이: 낮 투표 처형 시 즉시 승리 / 악마: 늑대에게 습격당한 뒤 처형되면 승리 / 사악한 예언자: 게임이 끝날 때 자신 포함 2명 이하가 살아 있으면 승리</div>
+        <div class="tb-log-item"><strong>🎅 산타 카드 (옵션)</strong> — 밤마다 카드를 가진 사람이 1명을 골라 착한 아이/나쁜 아이를 확인합니다. 나쁜 아이는 늑대 무리·햄스터인간·사악한 예언자·예언자·점술가·영매·감별사입니다. 낮이 끝나면 카드는 왼쪽 생존자에게 넘어갑니다.</div>
+        <div class="tb-log-item"><strong>공개 토큰</strong> — 🎅 산타 카드, 🖼️ 초상화, ☠️ 해골 패는 실제 탁자 위 카드처럼 누가 갖고 있는지 모두에게 보입니다. (누가 줬는지는 비밀)</div>
         <div class="tb-log-item"><strong>진행 순서</strong> — 밤(능력 사용) → 새벽(마녀가 있는 판만, 20초 고정) → 낮 토론(생존자 과반이 동의하면 바로 투표) → 1차 지목(득표 상위 2위까지, 동률 포함 결선 후보) → 최후 변론 → 결선 투표. 결선 후보는 투표하지 않지만, 후보가 생존자의 절반 이상이면 모두 투표합니다. 최다 득표가 동률이면 아무도 처형되지 않습니다.</div>
         <div class="tb-log-item"><strong>채팅·관전 규칙</strong> — 밤에는 늑대/연인 전용 채팅만 열리며 전체 채팅과 리액션이 잠깁니다. 사망자와 관전자는 생존자에게 안 보이는 유령 채팅을 씁니다.</div>
         <div id="tb-rules-roles" style="display:flex;flex-direction:column;gap:6px"></div>
