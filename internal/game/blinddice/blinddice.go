@@ -10,6 +10,7 @@ import (
 	"errors"
 	"fmt"
 	"math/big"
+	mrand "math/rand"
 	"sort"
 
 	"webboardgames/internal/game"
@@ -257,6 +258,8 @@ type Game struct {
 	history   []TurnRecord
 	finished  bool
 	rollDieFn func() int
+	hardBots  map[string]bool // bots that play the equilibrium strategy
+	rng       *mrand.Rand     // the hard bots' mixing
 }
 
 // New creates a match for exactly two players.
@@ -268,8 +271,12 @@ func newWithRoller(players []game.PlayerInfo, roll func() int) (*Game, error) {
 	if len(players) != 2 {
 		return nil, errors.New("블라인드 다이스는 2명이 플레이하는 1대1 게임입니다")
 	}
-	g := &Game{round: 1, rollDieFn: roll, picks: map[string][]int{}}
+	g := &Game{round: 1, rollDieFn: roll, picks: map[string][]int{}, hardBots: map[string]bool{},
+		rng: mrand.New(mrand.NewSource(cryptoSeed()))}
 	for i, p := range players {
+		if p.IsBot && game.NormalizeBotLevel(p.BotLevel) == game.BotHard {
+			g.hardBots[p.ID] = true
+		}
 		sc := make(map[Category]*int, len(Categories))
 		for _, m := range Categories {
 			sc[m.ID] = nil
@@ -289,12 +296,21 @@ func init() {
 		MinPlayers:  2,
 		MaxPlayers:  2,
 		SupportsBot: true,
+		BotLevels:   true,
 		Duration:    "15~25분",
 		Tags:        []string{"주사위", "심리전", "1대1"},
 		Factory: func(players []game.PlayerInfo, cfg game.Config) (game.Game, error) {
 			return New(players, cfg)
 		},
 	})
+}
+
+func cryptoSeed() int64 {
+	n, err := rand.Int(rand.Reader, big.NewInt(1<<62))
+	if err != nil {
+		return 1
+	}
+	return n.Int64()
 }
 
 func cryptoRollDie() int {
@@ -673,7 +689,7 @@ func (g *Game) Snapshot(viewerID string, showTips bool) any {
 		snap.Legal = LegalCategories(g.main().Scores, g.dice)
 	}
 	if showTips && isActive {
-		snap.Tip = g.tipFor(viewerID)
+		snap.Tip = g.eqTip(viewerID)
 	}
 	return snap
 }
