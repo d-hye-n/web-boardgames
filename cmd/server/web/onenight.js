@@ -106,8 +106,12 @@
     if (!show) return;
     const isHost = room.hostId === room.myId;
     const opts = currentOpts(room);
-    const n = Math.max(room.players.length, room.minPlayers || 3);
+    // Plan for the room's max players; with fewer players the extra cards are
+    // simply left out at random, so only the current count is a hard minimum.
+    const minP = room.minPlayers || 3;
+    const n = Math.max(room.maxPlayers || minP, minP);
     const need = n + 3;
+    const nowNeed = Math.max(room.players.length, minP) + 3;
     const total = Object.values(opts.cards).reduce((a, b) => a + b, 0);
     const vampMode = ROLES.some((r) => r.pack === "vampire" && opts.cards[r.id] > 0);
     const hasAlpha = opts.cards.alpha_wolf > 0;
@@ -116,9 +120,15 @@
       <div class="tabula-lobby-head">
         <strong>🌕 하룻밤 늑대인간 카드 고르기</strong>
         <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap">
-          <span class="tabula-balance ${total < need ? "bad" : ""}">${
-            total > need ? `🎲 후보 ${total}장 중 ${need}장 무작위` : `선택 ${total}장 / 필요 ${need}장`
-          } (인원 ${n} + 가운데 3)</span>
+          <span class="tabula-balance ${total < nowNeed ? "bad" : ""}">선택 ${total}장 · 최대 ${n}명이면 ${need}장 필요${
+            total < nowNeed
+              ? ` · ⚠️ 지금 인원으로도 ${nowNeed}장은 있어야 시작`
+              : total < need
+                ? ` · 지금 인원(${nowNeed}장)으로는 시작 가능`
+                : total > nowNeed
+                  ? ` · 🎲 실제 인원 + 3장만 무작위로 씀`
+                  : ""
+          }</span>
           ${
             isHost
               ? `<button type="button" class="btn btn-xs btn-secondary" data-on-preset="base">기본판 추천</button>

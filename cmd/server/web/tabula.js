@@ -123,10 +123,14 @@
 
     const isHost = room.hostId === room.myId;
     const opts = currentOpts(room);
-    const playerCount = Math.max(room.players.length, room.minPlayers || 5);
+    // Plan for the room's max players; whoever actually joins is dealt from
+    // the switched-on roles at random, so fewer players still works.
+    const minP = room.minPlayers || 5;
+    const playerCount = Math.max(room.maxPlayers || minP, minP);
     const { wolves, total } = countRoles(opts);
     const villagers = playerCount - total;
-    const bad = wolves * 2 >= playerCount;
+    const startFrom = wolves * 2 + 1; // wolves must be under half
+    const bad = startFrom > playerCount;
     const drawn = total > playerCount;
 
     const renderGroup = (team, label) => {
@@ -152,11 +156,11 @@
         <strong>🐺 늑대인간 마을 직업·규칙 설정</strong>
         <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap">
           <span class="tabula-balance ${bad ? "bad" : ""}">
-            늑대 ${wolves}명 · ${
+            최대 ${playerCount}명 기준 · 늑대 ${wolves}명 · ${
               drawn
                 ? `🎲 특수 후보 ${total - wolves}명 중 ${playerCount - wolves}자리 무작위`
-                : `특수합 ${total}/${playerCount} · 마을주민 ${villagers}명`
-            }
+                : `특수 ${total - wolves}명 · 마을주민 ${villagers}명`
+            }${startFrom > minP ? ` · ${bad ? "⚠️ " : ""}늑대가 ${wolves}명이라 ${startFrom}명 이상부터 시작 가능` : ""}
           </span>
           ${isHost ? `<button type="button" class="btn btn-xs btn-secondary" id="tb-preset-btn">추천 조합</button>` : ""}
         </div>
