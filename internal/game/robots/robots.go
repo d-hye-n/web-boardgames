@@ -29,7 +29,7 @@ const (
 	PhaseDone   = "done"
 )
 
-var colorNames = []string{"빨강", "초록", "파랑", "노랑", "검정"}
+var colorNames = []string{"빨강", "초록", "파랑", "노랑", "흰색"}
 
 // Options are the lobby settings.
 type Options struct {
@@ -37,11 +37,11 @@ type Options struct {
 	Countdown  int  `json:"countdown"`  // seconds after the first submission
 	ThinkLimit int  `json:"thinkLimit"` // seconds before an unsolved target is dropped, 0 = none
 	Diagonals  bool `json:"diagonals"`  // colored deflectors
-	Black      bool `json:"black"`      // fifth robot with no targets, on by default
+	White      bool `json:"white"`      // fifth robot with no targets, on by default
 }
 
 func DefaultOptions() Options {
-	return Options{Rounds: 8, Countdown: 60, ThinkLimit: 300, Black: true}
+	return Options{Rounds: 8, Countdown: 60, ThinkLimit: 300, White: true}
 }
 
 func defaultOptionsJSON() json.RawMessage {
@@ -174,7 +174,7 @@ func newWithRng(players []game.PlayerInfo, cfg game.Config, rng *mrand.Rand, now
 	}
 	opts := parseOptions(cfg.Options)
 	n := 4
-	if opts.Black {
+	if opts.White {
 		n = 5
 	}
 	g := &Game{opts: opts, rng: rng, now: now, solo: len(players) == 1}

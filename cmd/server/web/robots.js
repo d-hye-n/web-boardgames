@@ -6,8 +6,8 @@
   const sendAction = (type, payload) => W().send({ type: "game_action", action: { type, payload: payload || {} } });
 
   const SIZE = 16;
-  const COLORS = ["#e5484d", "#30a46c", "#3e63dd", "#f5c518", "#23262d"];
-  const COLOR_NAMES = ["빨강", "초록", "파랑", "노랑", "검정"];
+  const COLORS = ["#e5484d", "#30a46c", "#3e63dd", "#f5c518", "#f2f2ee"];
+  const COLOR_NAMES = ["빨강", "초록", "파랑", "노랑", "흰색"];
   const SHAPES = ["●", "▲", "■", "★", "🌀"];
   const DIR_KEYS = { ArrowUp: 0, ArrowRight: 1, ArrowDown: 2, ArrowLeft: 3, w: 0, d: 1, s: 2, a: 3, W: 0, D: 1, S: 2, A: 3 };
   const STEP_MS = 32;
@@ -39,7 +39,7 @@
       countdown: o.countdown || 60,
       thinkLimit: o.thinkLimit === undefined ? 300 : o.thinkLimit,
       diagonals: !!o.diagonals,
-      black: o.black === undefined ? true : !!o.black,
+      white: o.white === undefined ? true : !!o.white,
     };
   }
 
@@ -67,8 +67,8 @@
       <div class="rb-toggles">
         <label><input type="checkbox" id="rb-diagonals" ${opts.diagonals ? "checked" : ""} ${dis} />
           <span><b>대각선 벽</b> — 같은 색 로봇은 통과, 다른 색은 90°로 꺾여 계속 미끄러짐</span></label>
-        <label><input type="checkbox" id="rb-black" ${opts.black ? "checked" : ""} ${dis} />
-          <span><b>검은색 로봇</b> — 목표가 없는 다섯 번째 로봇 (길을 막거나 받쳐 주는 용도). 끄면 로봇 4대</span></label>
+        <label><input type="checkbox" id="rb-white" ${opts.white ? "checked" : ""} ${dis} />
+          <span><b>흰색 로봇</b> — 목표가 없는 다섯 번째 로봇 (길을 막거나 받쳐 주는 용도). 끄면 로봇 4대</span></label>
       </div>`;
     if (!isHost) return;
     const send = () => W().send({ type: "update_settings", gameOptions: opts });
@@ -86,8 +86,8 @@
       opts.diagonals = e.target.checked;
       send();
     });
-    $("rb-black").addEventListener("change", (e) => {
-      opts.black = e.target.checked;
+    $("rb-white").addEventListener("change", (e) => {
+      opts.white = e.target.checked;
       send();
     });
   }
@@ -127,7 +127,7 @@
     });
     let items = "";
     b.diags.forEach((d) => {
-      items += `<i class="rb-diag ${d.kind === 1 ? "slash" : "back"} ${d.color === 4 ? "dark" : ""}" style="${at(d.cell)};--dc:${COLORS[d.color]}"></i>`;
+      items += `<i class="rb-diag ${d.kind === 1 ? "slash" : "back"}" style="${at(d.cell)};--dc:${COLORS[d.color]}"></i>`;
     });
     b.targets.forEach((t, i) => {
       items += `<span class="rb-target ${t.color < 0 ? "wild" : ""}" data-target="${i}" style="${at(t.cell)};--tc:${tColor(t)}"><b>${SHAPES[t.symbol]}</b></span>`;

@@ -22,7 +22,7 @@ func TestRandomGames(t *testing.T) {
 	for gi := 0; gi < games; gi++ {
 		rng := mrand.New(mrand.NewSource(int64(gi)))
 		n := 1 + rng.Intn(MaxPlayers)
-		opts := Options{Rounds: []int{5, 8}[rng.Intn(2)], Countdown: 30, ThinkLimit: 180, Diagonals: rng.Intn(2) == 0, Black: rng.Intn(3) != 0}
+		opts := Options{Rounds: []int{5, 8}[rng.Intn(2)], Countdown: 30, ThinkLimit: 180, Diagonals: rng.Intn(2) == 0, White: rng.Intn(3) != 0}
 		raw, _ := json.Marshal(opts)
 		c := &clock{t: time.Unix(1_700_000_000, 0)}
 		g, err := newWithRng(players(n), game.Config{Options: raw}, rng, c.now)

@@ -55,9 +55,6 @@
 }
 .rb-diag.slash { background: linear-gradient(to bottom right, transparent 42%, var(--dc) 42%, var(--dc) 58%, transparent 58%); }
 .rb-diag.back { background: linear-gradient(to top right, transparent 42%, var(--dc) 42%, var(--dc) 58%, transparent 58%); }
-/* The black deflector gets a light rim so it shows on the dark board. */
-.rb-diag.slash.dark { background: linear-gradient(to bottom right, transparent 38%, #cfd5e3 38%, #cfd5e3 42%, var(--dc) 42%, var(--dc) 58%, #cfd5e3 58%, #cfd5e3 62%, transparent 62%); }
-.rb-diag.back.dark { background: linear-gradient(to top right, transparent 38%, #cfd5e3 38%, #cfd5e3 42%, var(--dc) 42%, var(--dc) 58%, #cfd5e3 58%, #cfd5e3 62%, transparent 62%); }
 .rb-target {
   position: absolute;
   width: 6.25%;
@@ -156,7 +153,4 @@
 .rb-chips { font-size: 1.05rem; letter-spacing: 2px; }
 .rb-toggles { display: flex; flex-direction: column; gap: 6px; margin-top: 8px; font-size: 0.88rem; }
 .rb-toggles label { display: flex; gap: 8px; align-items: flex-start; }
-/* Black robot: light number and rim. */
-.rb-robot[data-robot="4"] span,
-.rb-pick-btn[data-pick="4"] { color: #f1f3f8; border-color: #cfd5e3; }
 .rb-goal { font-weight: 800; padding: 1px 8px; border-radius: 999px; background: rgba(255, 255, 255, 0.12); }
