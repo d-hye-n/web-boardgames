@@ -59,6 +59,7 @@ type Member struct {
 	Connected bool   `json:"connected"`
 	Spectator bool   `json:"spectator"`
 	Seat      int    `json:"seat"`
+	BotLevel  string `json:"botLevel,omitempty"`
 	client    *Client
 }
 
@@ -82,6 +83,9 @@ type RoomSnapshot struct {
 	MaxPlayers   int           `json:"maxPlayers"`
 	MinPlayers   int           `json:"minPlayers"`
 	ShowTips     bool          `json:"showTips"`
+	// TipsLocked is set while more than one human holds a seat: tips are a
+	// practice aid against bots and would be an unfair hint between people.
+	TipsLocked   bool          `json:"tipsLocked,omitempty"`
 	TurnTimer    int           `json:"turnTimer"`
 	Ruleset      string        `json:"ruleset"`
 	TurnDeadline int64         `json:"turnDeadline,omitempty"`
@@ -248,6 +252,7 @@ type IncomingMessage struct {
 	TurnTimer  *int        `json:"turnTimer,omitempty"`
 	Ruleset    *string     `json:"ruleset,omitempty"`
 	BotID      string      `json:"botId,omitempty"`
+	BotLevel   string      `json:"botLevel,omitempty"`
 	PlayerID   string      `json:"playerId,omitempty"`
 	Action     game.Action `json:"action,omitempty"`
 	Text       string      `json:"text,omitempty"`
@@ -300,7 +305,7 @@ func (m *Manager) HandleMessage(c *Client, msg IncomingMessage) {
 		})
 	case "add_bot":
 		err = m.withRoom(c, func(r *Room, me *Member) error {
-			return r.addBotLocked(me)
+			return r.addBotLocked(me, msg.BotLevel)
 		})
 	case "remove_bot":
 		err = m.withRoom(c, func(r *Room, me *Member) error {
@@ -679,7 +684,7 @@ func (r *Room) updateSettingsLocked(me *Member, msg IncomingMessage) error {
 	return nil
 }
 
-func (r *Room) addBotLocked(me *Member) error {
+func (r *Room) addBotLocked(me *Member, level string) error {
 	if !me.IsHost {
 		return errors.New("방장만 AI 봇을 추가할 수 있습니다")
 	}
@@ -701,8 +706,15 @@ func (r *Room) addBotLocked(me *Member) error {
 		Connected: true,
 		Seat:      r.playerCountLocked(),
 	}
+	joined := fmt.Sprintf("%s이(가) 참가했습니다.", botName)
+	if r.gameDef.BotLevels {
+		bot.BotLevel = game.NormalizeBotLevel(level)
+		if bot.BotLevel == game.BotHard {
+			joined = fmt.Sprintf("%s(어려움)이(가) 참가했습니다.", botName)
+		}
+	}
 	r.members = append(r.members, bot)
-	r.addSystemChatLocked(fmt.Sprintf("%s이(가) 참가했습니다.", botName))
+	r.addSystemChatLocked(joined)
 	return nil
 }
 
@@ -807,7 +819,7 @@ func (r *Room) rematchLocked(me *Member) error {
 	r.reseatLocked()
 	players := make([]game.PlayerInfo, len(seated))
 	for i, mem := range seated {
-		players[i] = game.PlayerInfo{ID: mem.ID, Name: mem.Name, IsBot: mem.IsBot, Seat: i}
+		players[i] = game.PlayerInfo{ID: mem.ID, Name: mem.Name, IsBot: mem.IsBot, Seat: i, BotLevel: mem.BotLevel}
 	}
 	r.addSystemChatLocked("🔄 새 게임이 시작되었습니다!")
 	return r.launchNewMatchLocked(players)
@@ -1013,10 +1025,13 @@ func (r *Room) broadcastLocked() {
 	chatCopy := make([]ChatMessage, len(r.chat))
 	copy(chatCopy, r.chat)
 
+	tipsLocked := r.seatedHumansLocked() > 1
 	for _, mem := range r.members {
 		if mem.IsBot || !mem.Connected || mem.client == nil {
 			continue
 		}
+		// Watchers never get tips: they could pass them to the one human player.
+		tips := r.showTips && !tipsLocked && !mem.Spectator
 		snap := RoomSnapshot{
 			Code:         r.code,
 			GameID:       r.gameDef.ID,
@@ -1025,7 +1040,8 @@ func (r *Room) broadcastLocked() {
 			HostID:       r.hostID,
 			MaxPlayers:   r.maxPlayers,
 			MinPlayers:   r.gameDef.MinPlayers,
-			ShowTips:     r.showTips,
+			ShowTips:     tips,
+			TipsLocked:   tipsLocked,
 			TurnTimer:    r.turnTimer,
 			Ruleset:      r.ruleset,
 			TurnDeadline: r.turnDeadline,
@@ -1036,7 +1052,7 @@ func (r *Room) broadcastLocked() {
 			Chat:         chatCopy,
 		}
 		if r.engine != nil {
-			snap.Game = r.engine.Snapshot(mem.ID, r.showTips)
+			snap.Game = r.engine.Snapshot(mem.ID, tips)
 		}
 		mem.client.send(map[string]any{
 			"type": "room_state",
@@ -1094,6 +1110,18 @@ func (r *Room) playerCountLocked() int {
 	n := 0
 	for _, mem := range r.members {
 		if !mem.Spectator {
+			n++
+		}
+	}
+	return n
+}
+
+// seatedHumansLocked counts people holding a seat, connected or not, so a
+// dropped player's reconnect cannot unlock tips for the other one.
+func (r *Room) seatedHumansLocked() int {
+	n := 0
+	for _, mem := range r.members {
+		if !mem.Spectator && !mem.IsBot {
 			n++
 		}
 	}
@@ -1163,10 +1191,11 @@ func (r *Room) activePlayersInfoLocked() []game.PlayerInfo {
 			continue
 		}
 		out = append(out, game.PlayerInfo{
-			ID:    mem.ID,
-			Name:  mem.Name,
-			IsBot: mem.IsBot,
-			Seat:  seat,
+			ID:       mem.ID,
+			Name:     mem.Name,
+			IsBot:    mem.IsBot,
+			Seat:     seat,
+			BotLevel: mem.BotLevel,
 		})
 		seat++
 	}

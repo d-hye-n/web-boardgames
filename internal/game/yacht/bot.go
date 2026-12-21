@@ -20,6 +20,9 @@ func (g *Game) BotAction(playerID string) (game.Action, bool) {
 	if !g.hasRolled {
 		return game.Action{Type: "roll"}, true
 	}
+	if g.hardBots[playerID] {
+		return g.optimalBotAction(cur), true
+	}
 
 	// Lock in immediate high-value hands.
 	if cur.Scores[CatYacht] == nil && ScoreCategoryWithRuleset(g.dice, CatYacht, g.ruleset) == 50 {

@@ -426,6 +426,29 @@ button, input, select {
   margin-bottom: 0;
 }
 
+.game-tile {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+}
+
+.game-tile-body {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.game-icon {
+  flex: 0 0 auto;
+  width: 40px;
+  height: 40px;
+  display: block;
+}
+
+.game-icon-sm {
+  width: 30px;
+  height: 30px;
+}
+
 .game-tile-title {
   display: flex;
   justify-content: space-between;
@@ -651,6 +674,15 @@ button, input, select {
   gap: 10px;
   justify-content: flex-end;
   flex-wrap: wrap;
+}
+
+.bot-level-select {
+  padding: 8px 10px;
+  border-radius: 10px;
+  border: 1px solid var(--surface-line);
+  background: var(--surface);
+  color: inherit;
+  font: inherit;
 }
 
 .guest-controls {
@@ -1426,6 +1458,33 @@ button, input, select {
 /* Result Modal */
 .modal-result-panel {
   text-align: center;
+}
+
+.modal-confirm-panel {
+  max-width: 380px;
+  text-align: center;
+}
+
+.modal-confirm-panel h2 {
+  margin: 4px 0 8px;
+}
+
+.modal-confirm-panel p {
+  margin: 0 0 18px;
+  word-break: keep-all;
+}
+
+#modal-confirm {
+  z-index: 95;
+}
+
+.btn-danger {
+  background: #d64545;
+  color: #fff;
+}
+
+.btn-danger:hover:not(:disabled) {
+  background: #bd3535;
 }
 
 .result-crown {

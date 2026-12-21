@@ -198,13 +198,25 @@
         break;
       case "error":
         showToast(msg.message || "오류가 발생했습니다", "error");
+        // Forward onto a room that is gone or full: drop the dead ?room= so
+        // the address bar matches the home screen.
+        if (!room && history.state && history.state.wbgRoom) {
+          const url = new URL(location.href);
+          url.searchParams.delete("room");
+          history.replaceState({ wbgHome: true }, "", url.toString());
+        }
         break;
       case "left_room": {
         room = null;
         const url = new URL(location.href);
         if (url.searchParams.has("room")) {
-          url.searchParams.delete("room");
-          history.replaceState({}, "", url.toString());
+          // Left with a button: step back onto the home entry renderRoom put
+          // under the room, so Forward can re-enter. Left with Back: already there.
+          if (history.state && history.state.wbgRoom) history.back();
+          else {
+            url.searchParams.delete("room");
+            history.replaceState({}, "", url.toString());
+          }
         }
         pendingZeroCat = null;
         lastRollCount = -1;
@@ -304,6 +316,7 @@
         if (r.spectators) people.push(`관전 ${r.spectators}`);
         return `
         <li class="room-row">
+          ${gameIcon(r.gameId, "game-icon game-icon-sm")}
           <div class="room-row-main">
             <div class="room-row-title">
               <span>${escapeHTML(r.gameName)}</span>
@@ -340,26 +353,58 @@
     syncHomeOptions();
   }
 
+  // Small drawn badges so each game is recognisable at a glance (original art,
+  // not the publishers').
+  const GAME_ICONS = {
+    yacht: `<rect width="40" height="40" rx="10" fill="#1f7a5a"/>
+      <rect x="9" y="9" width="22" height="22" rx="5" fill="#fff"/>
+      <g fill="#1f7a5a"><circle cx="14.5" cy="14.5" r="2.4"/><circle cx="25.5" cy="14.5" r="2.4"/>
+      <circle cx="20" cy="20" r="2.4"/><circle cx="14.5" cy="25.5" r="2.4"/><circle cx="25.5" cy="25.5" r="2.4"/></g>`,
+    blinddice: `<rect width="40" height="40" rx="10" fill="#3d2f66"/>
+      <rect x="12" y="23" width="16" height="11" rx="3" fill="#fff"/>
+      <circle cx="16.5" cy="29.5" r="1.8" fill="#3d2f66"/><circle cx="23.5" cy="29.5" r="1.8" fill="#3d2f66"/>
+      <path d="M9 7h22l-3 19H12z" fill="#9b8cf0"/>
+      <text x="20" y="21" text-anchor="middle" font-size="13" font-weight="900" fill="#fff" font-family="sans-serif">?</text>`,
+    splendor: `<rect width="40" height="40" rx="10" fill="#173a5e"/>
+      <path d="M11 15l5-6h8l5 6-9 17z" fill="#3fd0c2"/>
+      <path d="M11 15h18l-9 17z" fill="#22a99c"/>
+      <path d="M16 9h8l-2 6h-4z" fill="#a8f4ec"/>
+      <circle cx="31" cy="30" r="3.2" fill="#f2c14e"/>`,
+  };
+  const ICON_UPCOMING = `<rect x="1" y="1" width="38" height="38" rx="9" fill="none" stroke="#b9b2a2" stroke-width="2" stroke-dasharray="4 3"/>
+      <path d="M20 13v14M13 20h14" stroke="#b9b2a2" stroke-width="3" stroke-linecap="round"/>`;
+
+  function gameIcon(id, cls = "game-icon") {
+    const body = GAME_ICONS[id] || (id ? GAME_ICONS.yacht : ICON_UPCOMING);
+    return `<svg class="${cls}" viewBox="0 0 40 40" aria-hidden="true">${body}</svg>`;
+  }
+
   function renderCatalog() {
     const el = $("game-catalog");
     const playable = catalog
       .map(
         (g) => `
       <button type="button" class="game-tile ${g.id === selectedGameId ? "selected" : ""}" data-game-id="${escapeHTML(g.id)}">
-        <div class="game-tile-title">
-          <span>🎲 ${escapeHTML(g.subtitle)}</span>
-          <span class="badge badge-ready">${g.minPlayers === g.maxPlayers ? g.minPlayers : `${g.minPlayers}~${g.maxPlayers}`}인</span>
+        ${gameIcon(g.id)}
+        <div class="game-tile-body">
+          <div class="game-tile-title">
+            <span>${escapeHTML(g.subtitle)}</span>
+            <span class="badge badge-ready">${g.minPlayers === g.maxPlayers ? g.minPlayers : `${g.minPlayers}~${g.maxPlayers}`}인</span>
+          </div>
+          <div class="game-tile-meta">${escapeHTML(g.name)} · ${escapeHTML(g.duration)}</div>
         </div>
-        <div class="game-tile-meta">${escapeHTML(g.name)} · ${escapeHTML(g.duration)}</div>
       </button>`
       )
       .join("");
 
     const upcoming = `
       <div class="game-tile coming-soon">
-        <div class="game-tile-title">
-          <span>➕ 다음 게임 예정</span>
-          <span class="badge badge-wait">준비 중</span>
+        ${gameIcon("")}
+        <div class="game-tile-body">
+          <div class="game-tile-title">
+            <span>다음 게임 예정</span>
+            <span class="badge badge-wait">준비 중</span>
+          </div>
         </div>
       </div>`;
 
@@ -399,6 +444,66 @@
     else window.Tutorial.open();
   }
 
+  function roomURL(code) {
+    const url = new URL(location.href);
+    url.searchParams.set("room", code);
+    return url.toString();
+  }
+
+  // In-page replacement for window.confirm (whose title shows the raw
+  // punycode host). Resolves true for OK; backdrop, Cancel and Esc give false.
+  let confirmResolve = null;
+  function askConfirm({ title, body = "", ok = "확인", cancel = "취소" }) {
+    if (confirmResolve) confirmResolve(false);
+    $("confirm-title").textContent = title;
+    $("confirm-body").textContent = body;
+    $("confirm-body").classList.toggle("hidden", !body);
+    $("btn-confirm-ok").textContent = ok;
+    $("btn-confirm-cancel").textContent = cancel;
+    $("modal-confirm").classList.remove("hidden");
+    $("btn-confirm-ok").focus();
+    return new Promise((resolve) => {
+      confirmResolve = resolve;
+    });
+  }
+  function closeConfirm(answer) {
+    $("modal-confirm").classList.add("hidden");
+    const resolve = confirmResolve;
+    confirmResolve = null;
+    if (resolve) resolve(answer);
+  }
+
+  // Leaving mid-match costs the seat, so ask first; leaving a lobby or
+  // stopping watching does not.
+  async function leaveRoom({ always = false } = {}) {
+    if (!room) return;
+    const seated = room.status === "playing" && !room.isSpectator;
+    if (seated || always) {
+      const sure = await askConfirm({
+        title: "방에서 나갈까요?",
+        body: seated ? "게임이 진행 중이에요. 나가면 자리를 비운 채로 게임이 계속됩니다." : "",
+        ok: "나가기",
+        cancel: "계속 있기",
+      });
+      if (!sure || !room) return;
+    }
+    send({ type: "leave_room" });
+  }
+
+  // Back/Forward between the home entry and a room entry.
+  function onHistoryNav() {
+    const code = new URLSearchParams(location.search).get("room");
+    if (room && code !== room.code) {
+      // Stay on the room entry while asking; left_room steps back once it is done.
+      history.pushState({ wbgRoom: room.code }, "", roomURL(room.code));
+      leaveRoom();
+      return;
+    }
+    if (!room && code && history.state && history.state.wbgRoom === code) {
+      send({ type: "join_room", code, nickname: getNickname() });
+    }
+  }
+
   function getNickname() {
     const val = $("input-nickname").value.trim();
     const nick = val || "플레이어";
@@ -412,11 +517,15 @@
       setView("home");
       return;
     }
-    // Update URL query lightly so sharing/refreshing keeps room code.
-    const url = new URL(location.href);
-    if (url.searchParams.get("room") !== room.code) {
-      url.searchParams.set("room", room.code);
-      history.replaceState({}, "", url.toString());
+    // The room gets its own history entry (?room=CODE) on top of a home entry,
+    // so the browser's Back button leaves the room instead of the site, and a
+    // refresh keeps the room code. A reload keeps history.state, so it does not
+    // stack a second entry.
+    if (!(history.state && history.state.wbgRoom === room.code)) {
+      const home = new URL(location.href);
+      home.searchParams.delete("room");
+      history.replaceState({ wbgHome: true }, "", home.toString());
+      history.pushState({ wbgRoom: room.code }, "", roomURL(room.code));
     }
 
     if (room.status === "lobby") {
@@ -455,7 +564,7 @@
         if (!p.connected && !p.isBot) cls.push("offline");
         const badges = [];
         if (p.isHost) badges.push(`<span class="badge badge-host">방장</span>`);
-        if (p.isBot) badges.push(`<span class="badge badge-bot">AI 봇</span>`);
+        if (p.isBot) badges.push(`<span class="badge badge-bot">AI 봇${p.botLevel === "hard" ? " · 어려움" : p.botLevel === "easy" ? " · 쉬움" : ""}</span>`);
         if (!p.connected && !p.isBot) badges.push(`<span class="badge badge-off">연결 끊김</span>`);
         else if (p.ready || p.isHost || p.isBot) badges.push(`<span class="badge badge-ready">준비 완료</span>`);
         else badges.push(`<span class="badge badge-wait">대기 중</span>`);
@@ -507,7 +616,11 @@
       $("lobby-turn-timer").value = String(room.turnTimer || 0);
       $("lobby-ruleset").value = room.ruleset || "clubhouse";
       $("lobby-show-tips").checked = !!room.showTips;
+      $("lobby-show-tips").disabled = !!room.tipsLocked;
+      $("lobby-tips-note").classList.toggle("hidden", !room.tipsLocked);
       $("btn-add-bot").disabled = room.players.length >= room.maxPlayers;
+      const levels = !!catalog.find((g) => g.id === room.gameId)?.botLevels;
+      $("lobby-bot-level").classList.toggle("hidden", !levels);
       $("btn-start-game").disabled = room.players.length < room.minPlayers;
     } else if (myMem) {
       const readyBtn = $("btn-toggle-ready");
@@ -1079,10 +1192,14 @@
     }
 
     // Home actions.
-    $("btn-brand").addEventListener("click", () => {
-      if (room && confirm("현재 방에서 나가시겠어요?")) {
-        send({ type: "leave_room" });
-      }
+    // The logo is easy to hit by accident, so it always asks.
+    $("btn-brand").addEventListener("click", () => leaveRoom({ always: true }));
+    $("btn-confirm-ok").addEventListener("click", () => closeConfirm(true));
+    document.querySelectorAll("[data-confirm-cancel]").forEach((el) =>
+      el.addEventListener("click", () => closeConfirm(false))
+    );
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "Escape" && confirmResolve) closeConfirm(false);
     });
     $("btn-create-room").addEventListener("click", () => {
       send({
@@ -1120,9 +1237,7 @@
       const on = window.SoundFX.toggle();
       $("btn-toggle-sound").textContent = on ? "🔊 소리" : "🔇 음소거";
     });
-    $("btn-leave-room").addEventListener("click", () => {
-      send({ type: "leave_room" });
-    });
+    $("btn-leave-room").addEventListener("click", () => leaveRoom());
 
     // Close modals.
     document.querySelectorAll("[data-close-modal]").forEach((el) => {
@@ -1147,7 +1262,10 @@
     $("btn-copy-invite-blind").addEventListener("click", copyInviteLink);
     $("btn-copy-invite-sp").addEventListener("click", copyInviteLink);
     $("btn-toggle-ready").addEventListener("click", () => send({ type: "toggle_ready" }));
-    $("btn-add-bot").addEventListener("click", () => send({ type: "add_bot" }));
+    $("btn-add-bot").addEventListener("click", () => {
+      const sel = $("lobby-bot-level");
+      send({ type: "add_bot", botLevel: sel.classList.contains("hidden") ? "" : sel.value });
+    });
     $("btn-start-game").addEventListener("click", () => send({ type: "start_game" }));
     $("lobby-max-players").addEventListener("change", () =>
       send({ type: "update_settings", maxPlayers: Number($("lobby-max-players").value) })
@@ -1198,6 +1316,7 @@
       const tag = (e.target && e.target.tagName) || "";
       if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") return;
       if (!$("modal-tutorial").classList.contains("hidden") || !$("modal-rules").classList.contains("hidden")) return;
+      if (confirmResolve) return;
       if (isRevealing()) return;
 
       if (e.code === "Space") {
@@ -1222,6 +1341,7 @@
       send({ type: "join_room", code: btn.dataset.joinCode, nickname: getNickname() });
     });
     $("btn-refresh-rooms").addEventListener("click", loadRoomList);
+    window.addEventListener("popstate", onHistoryNav);
     document.addEventListener("visibilitychange", loadRoomList);
     setInterval(loadRoomList, 5000);
 
