@@ -591,11 +591,67 @@
     const body = $("tb-rules-roles");
     if (body && !body.dataset.built) {
       body.dataset.built = "1";
-      body.innerHTML = ROLE_CATALOG.map(
-        (r) => `<div class="tb-log-item"><strong>${r.icon} ${esc(r.name)}</strong> — ${esc(r.desc)}</div>`
-      ).join("");
+      const of = (team) => ROLE_CATALOG.filter((r) => r.team === team);
+      body.innerHTML = window.Guide.roleGrid([
+        { title: "🐺 늑대 진영", roles: of("wolf") },
+        { title: "🧑 마을 진영", roles: of("village") },
+        { title: "🎭 제3세력", roles: of("solo") },
+      ]);
     }
     $("modal-rules-tabula").classList.remove("hidden");
+  }
+
+  // Step tutorial (shared guide).
+  function openTutorial() {
+    const G = window.Guide;
+    G.open({
+      title: "🎓 늑대인간 마을 튜토리얼",
+      sub: "타뷸라의 늑대에서 영감을 받은 팬메이드 게임 (공식 아님)",
+      steps: [
+        {
+          h: "두 진영의 싸움",
+          d: "마을 사람들 사이에 **늑대**가 숨어 있습니다. 마을은 늑대를 모두 찾아 처형하면, 늑대는 살아 있는 늑대 수가 나머지 수 이상이 되면 이깁니다. 어느 편도 아닌 제3세력도 있어요.",
+          v: () =>
+            G.row(G.card("🐺", "늑대인간", "wolf"), G.arrow("⚔️"), G.card("🧑", "마을주민"), G.card("🌙", "예언자"), G.card("🐹", "햄스터인간", "solo")) +
+            G.cap("마을: 늑대 전멸 · 늑대: 늑대 수 ≥ 나머지 수"),
+        },
+        {
+          h: "내 직업은 나만 봅니다",
+          d: "시작하면 각자 직업을 몰래 확인합니다. 다른 사람의 직업은 알 수 없고, **늑대끼리만** 서로를 압니다. 말과 행동으로 정체를 추리하는 게임이에요.",
+          v: () => G.row(G.back("친구1"), G.back("친구2"), G.card("🌙", "예언자", "village", "나"), G.back("친구3")) + G.cap("내 카드만 앞면으로 보입니다"),
+        },
+        {
+          h: "🌙 밤: 늑대의 습격",
+          d: "밤에는 전체 채팅이 잠기고, 늑대는 **늑대 채팅**으로 상의해 1명을 습격합니다. 예언자·보디가드처럼 능력이 있는 직업은 이때 능력을 씁니다.",
+          v: () =>
+            G.row(G.card("🐺", "늑대", "wolf"), G.arrow("→"), G.player("친구2", " 💀")) +
+            G.row(G.card("🌙", "예언자"), G.arrow("→"), G.chip("친구3은 늑대가 아님", "good")) +
+            G.cap("습격당한 사람은 아침에 공개됩니다"),
+        },
+        {
+          h: "☀️ 낮: 토론",
+          d: "아침이 되면 밤사이 일어난 일이 공개되고 모두 토론합니다. 능력자는 정보를 밝힐지 숨길지 고민해야 해요. 생존자 **과반이 동의하면** 바로 투표로 넘어갑니다.",
+          v: () =>
+            G.row(G.chip("💬 어젯밤 친구2가 당했어"), G.chip("💬 나 예언자야, 친구3은 시민")) + G.row(G.chip("🙋 투표하자 3/5", "gold")),
+        },
+        {
+          h: "🗳️ 투표와 처형",
+          d: "1차 지목에서 득표 상위 2위까지가 결선 후보가 됩니다. 후보가 **최후 변론**을 한 뒤 결선 투표로 1명을 처형합니다. 최다 득표가 동률이면 아무도 처형되지 않아요.",
+          v: () =>
+            G.row(G.chip("1차 지목"), G.arrow(), G.chip("결선 후보 2명", "gold"), G.arrow(), G.chip("최후 변론"), G.arrow(), G.chip("결선 투표", "bad")),
+        },
+        {
+          h: "죽어도 끝이 아니에요",
+          d: "죽은 사람은 **유령 채팅**에서 관전자와 이야기할 수 있지만, 살아 있는 사람에게는 보이지 않습니다. 승패가 날 때까지 밤과 낮을 반복합니다.",
+          v: () => G.row(G.card("🧑", "마을주민", "village", "사망"), G.arrow("→"), G.chip("👻 유령 채팅")) + G.cap("유령 채팅은 생존자에게 보이지 않습니다"),
+        },
+        {
+          h: "방장: 직업 고르기",
+          d: "로비에서 직업 29종과 산타 카드를 켜고 끌 수 있습니다. 켠 직업이 자리보다 많으면 그중에서 **무작위로** 뽑으니, 누가 들어왔는지도 추리 거리가 됩니다. 자세한 직업 설명은 게임 설명의 '직업' 탭에 있어요.",
+          v: () => G.row(G.chip("✅ 예언자"), G.chip("✅ 영매"), G.chip("✅ 마녀"), G.chip("✅ 사냥꾼"), G.chip("⬜ 큐피드", "dim")) + G.cap("남는 자리는 마을주민으로 채워집니다"),
+        },
+      ],
+    });
   }
 
   window.GameRegistry.register({
@@ -613,7 +669,7 @@
     renderLobby,
     chatChannel: () => activeChannel,
     openRules,
-    openTutorial: openRules,
+    openTutorial,
     options: { turnTimer: false, showTips: false, defaultMaxPlayers: 8 },
   });
 })();

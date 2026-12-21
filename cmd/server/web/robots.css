@@ -170,3 +170,13 @@
 .rb-target.wild b { opacity: 1; }
 .rb-target.wild.won b { opacity: 0.25; }
 .rb-bid b { min-width: 2.2em; text-align: center; font-size: 1.3rem; color: #e8ecf5; }
+.rb-count { font-weight: 900; color: #f5c518; font-size: 7cqw; animation: rb-pop 1s ease-in-out infinite; }
+@keyframes rb-pop { 0% { transform: scale(1.25); } 40% { transform: scale(1); } }
+/* Tutorial mini board. */
+.rb-mini { display: grid; grid-template-columns: repeat(var(--n), 34px); background: #222a3b; border: 3px solid #e8ecf5; border-radius: 6px; }
+.rb-mini i { position: relative; width: 34px; height: 34px; box-sizing: border-box; border-right: 1px solid rgba(255, 255, 255, 0.08); border-bottom: 1px solid rgba(255, 255, 255, 0.08); display: flex; align-items: center; justify-content: center; font-style: normal; }
+.rb-mini i.e { border-right: 4px solid #e8ecf5; }
+.rb-mini i.s { border-bottom: 4px solid #e8ecf5; }
+.rb-mini i.p { background: rgba(245, 197, 24, 0.2); }
+.rb-mini .t { font-size: 20px; line-height: 1; }
+.rb-mini .r { position: absolute; inset: 5px; border-radius: 50%; background: var(--rc); border: 2px solid rgba(0, 0, 0, 0.45); color: #111; font-size: 0.72rem; font-weight: 800; display: flex; align-items: center; justify-content: center; box-shadow: 0 2px 4px rgba(0, 0, 0, 0.5); }

@@ -517,15 +517,68 @@
     const body = $("on-rules-roles");
     if (body && !body.dataset.built) {
       body.dataset.built = "1";
-      body.innerHTML = PACKS.map(
-        (pk) =>
-          `<div class="tb-log-item"><strong>── ${esc(pk.label)} ──</strong></div>` +
-          ROLES.filter((r) => r.pack === pk.id)
-            .map((r) => `<div class="tb-log-item"><strong>${r.icon} ${esc(r.name)}</strong> (${esc(TEAM_LABEL[r.team] || "")}, 최대 ${r.max}장) — ${esc(r.desc)}</div>`)
-            .join("")
-      ).join("");
+      body.innerHTML = window.Guide.roleGrid(
+        PACKS.map((pk) => ({
+          title: pk.label,
+          roles: ROLES.filter((r) => r.pack === pk.id).map((r) => ({
+            ...r,
+            note: `${TEAM_LABEL[r.team] || ""}${r.max > 1 ? ` · 최대 ${r.max}장` : ""}`,
+          })),
+        }))
+      );
     }
     $("modal-rules-onenight").classList.remove("hidden");
+  }
+
+  // Step tutorial (shared guide).
+  function openTutorial() {
+    const G = window.Guide;
+    G.open({
+      title: "🎓 하룻밤 늑대인간 튜토리얼",
+      sub: "한밤의 늑대인간에서 영감을 받은 팬메이드 게임 (공식 아님)",
+      steps: [
+        {
+          h: "밤은 딱 한 번",
+          d: "한 판은 **밤 한 번 → 토론 → 투표 한 번**으로 끝납니다. 투표로 늑대를 한 명이라도 죽이면 마을이, 늑대가 모두 살아남으면 늑대가 이겨요.",
+          v: () => G.row(G.chip("🌙 밤"), G.arrow(), G.chip("☀️ 토론"), G.arrow(), G.chip("🗳️ 투표 한 번", "gold"), G.arrow(), G.chip("🏁 끝")),
+        },
+        {
+          h: "카드 받기 + 가운데 3장",
+          d: "방장이 인원보다 **3장 많게** 카드를 고릅니다. 한 장씩 받고 남은 3장은 가운데에 엎어 둡니다. 그래서 어떤 직업이 판에 없는지도 모릅니다.",
+          v: () =>
+            G.row(G.card("🔮", "예언자", "village", "나"), G.back("친구1"), G.back("친구2"), G.back("친구3")) +
+            G.row(G.back("가운데"), G.back("가운데"), G.back("가운데")) +
+            G.cap("내 카드만 보고 시작합니다"),
+        },
+        {
+          h: "🌙 밤: 순서대로 능력 사용",
+          d: "서버가 사회자가 되어 직업을 순서대로 부릅니다. 늑대는 서로를 확인하고, 예언자는 카드를 엿보고, 강도와 말썽쟁이는 **카드를 몰래 바꿉니다.**",
+          v: () =>
+            G.row(G.card("🦹", "강도"), G.arrow("⇄"), G.card("🐺", "늑대인간", "wolf")) +
+            G.cap("강도가 늑대와 카드를 바꾸면, 강도가 늑대가 되고 원래 늑대는 강도가 됩니다"),
+        },
+        {
+          h: "내 카드가 바뀌었을 수도",
+          d: "능력은 **처음 받은 카드**로 쓰지만, 밤새 바뀐 내 카드는 다시 볼 수 없습니다. 그래서 늑대였던 사람이 아침엔 마을 편일 수도 있어요.",
+          v: () => G.row(G.card("🐺", "늑대인간", "wolf", "처음"), G.arrow("→"), G.back("지금은?")) + G.cap("승패는 마지막에 들고 있는 카드로 정해집니다"),
+        },
+        {
+          h: "☀️ 토론하고 동시에 투표",
+          d: "누가 무엇을 했는지 말로 맞춰 봅니다. 거짓말도 됩니다. 모두 **동시에** 다른 한 명을 가리키고, 최다 득표자가 죽습니다. 동률이면 모두 죽고, 모두 1표씩이면 아무도 죽지 않아요.",
+          v: () => G.row(G.player("친구1", " ← 2표"), G.player("친구2", " ← 1표"), G.player("나", " ← 0표")) + G.cap("**친구1** 처형 → 카드를 뒤집어 판정"),
+        },
+        {
+          h: "승리 판정",
+          d: "마지막 카드로 팀을 정합니다. 마을은 늑대가 한 명이라도 죽으면 이기고, 늑대는 아무도 안 죽으면 이깁니다. **무두장이**는 자기가 죽으면 혼자 이겨요.",
+          v: () => G.row(G.card("🧑", "마을", "village", "늑대 1명 이상 사망"), G.card("🐺", "늑대", "wolf", "늑대 전원 생존"), G.card("🪢", "무두장이", "tanner", "내가 죽음")),
+        },
+        {
+          h: "확장 카드",
+          d: "데이브레이크·뱀파이어·보너스 팩 직업 44종을 카드 단위로 넣을 수 있어요. 뱀파이어 카드를 넣으면 **황혼과 표식**이 생기고, 유물 관리자는 **유물**을 올립니다. 자세한 건 게임 설명의 '직업'과 '뱀파이어 · 유물' 탭에 있어요.",
+          v: () => G.row(G.card("🧛", "뱀파이어", "vampire"), G.card("🏺", "유물 관리자"), G.card("🛡️", "경비병"), G.card("✨", "영기 예언자")),
+        },
+      ],
+    });
   }
 
   function reset() {
@@ -548,7 +601,7 @@
     renderLobby,
     reset,
     openRules,
-    openTutorial: openRules,
+    openTutorial,
     options: { turnTimer: false, showTips: false, defaultMaxPlayers: 8 },
   });
 })();

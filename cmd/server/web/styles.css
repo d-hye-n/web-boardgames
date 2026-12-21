@@ -1892,3 +1892,97 @@ button, input, select {
   color: #fecaca;
   border: 1px solid rgba(248, 113, 113, 0.55);
 }
+
+/* ==================== GUIDE (shared step tutorial) ==================== */
+.gd-visual {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  min-height: 170px;
+  padding: 18px 14px;
+  margin-top: 4px;
+  border-radius: 16px;
+  background: linear-gradient(135deg, #174837, #0f2f24);
+  color: #fff;
+}
+.gd-visual .rules-table { background: var(--surface); color: var(--ink); }
+.gd-row { display: flex; gap: 10px; align-items: center; justify-content: center; flex-wrap: wrap; }
+.gd-cap { margin: 0; font-size: 0.86rem; color: rgba(255, 255, 255, 0.82); text-align: center; }
+.gd-cap strong { color: #f6d365; }
+.gd-arrow { font-size: 1.5rem; font-weight: 900; color: #f6d365; }
+.gd-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 5px 10px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.12);
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  font-weight: 700;
+  font-size: 0.88rem;
+}
+.gd-chip.gold { background: rgba(246, 211, 101, 0.2); border-color: #f6d365; color: #fff3c4; }
+.gd-chip.bad { background: rgba(229, 72, 77, 0.22); border-color: #e5484d; }
+.gd-chip.good { background: rgba(48, 164, 108, 0.25); border-color: #30a46c; }
+.gd-chip.dim { opacity: 0.55; }
+.gd-card {
+  width: 78px;
+  min-height: 98px;
+  padding: 8px 4px 6px;
+  border-radius: 10px;
+  background: #f8f5ec;
+  color: #1f2a24;
+  border-top: 6px solid #30a46c;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+  gap: 2px;
+  text-align: center;
+  box-shadow: 0 3px 8px rgba(0, 0, 0, 0.35);
+}
+.gd-card b { font-size: 0.78rem; line-height: 1.15; }
+.gd-card small { font-size: 0.68rem; color: #66706a; }
+.gd-card-icon { font-size: 1.7rem; line-height: 1.2; }
+.gd-card.wolf { border-top-color: #e5484d; }
+.gd-card.solo { border-top-color: #9b8cf0; }
+.gd-card.back {
+  background: repeating-linear-gradient(45deg, #2c3f7a, #2c3f7a 6px, #23336a 6px, #23336a 12px);
+  border: 2px solid #c9b46a;
+  color: #fff;
+  justify-content: center;
+}
+.gd-card.back small { color: #f6d365; }
+.gd-card.hl { outline: 3px solid #f6d365; outline-offset: 2px; }
+.gd-card.dead { filter: grayscale(1); opacity: 0.6; }
+.gd-player {
+  padding: 5px 10px;
+  border-radius: 10px;
+  background: rgba(0, 0, 0, 0.25);
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  font-weight: 700;
+  font-size: 0.86rem;
+}
+
+/* Rules modal: role cards in a grid, grouped by team. */
+.rule-section-title { margin: 14px 0 6px; font-size: 0.95rem; }
+.rule-roles { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 8px; }
+.rule-role {
+  display: grid;
+  grid-template-columns: 34px 1fr;
+  gap: 2px 8px;
+  padding: 8px 10px;
+  border-radius: 10px;
+  background: var(--surface-2, #f4efe3);
+  border-left: 5px solid #30a46c;
+  font-size: 0.84rem;
+  line-height: 1.4;
+}
+.rule-role.wolf { border-left-color: #e5484d; }
+.rule-role.solo { border-left-color: #9b8cf0; }
+.rule-role .ri { grid-row: span 2; font-size: 1.5rem; text-align: center; }
+.rule-role .rn { font-weight: 800; }
+.rule-role .rn small { font-weight: 600; color: #6b756f; margin-left: 4px; }
+.rule-role .rd { color: #3d4b44; }

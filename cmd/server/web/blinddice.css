@@ -1,4 +1,4 @@
-/* ==================== BLIND DICE ==================== */
+/* ==================== YACHT DUEL (blinddice) ==================== */
 .bd-players {
   display: grid;
   grid-template-columns: 1fr 1fr;
@@ -89,11 +89,7 @@
 .bd-hist-result { font-weight: 700; text-align: right; white-space: nowrap; }
 
 .bd-fix-table { margin-top: 8px; max-width: 320px; }
-.bd-tut-visual { display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 18px; background: var(--bg-felt); border-radius: var(--radius); color: #fff; min-height: 140px; justify-content: center; }
-.bd-tut-visual .rules-table { background: var(--surface); color: var(--ink); }
-.bd-tut-row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; justify-content: center; }
-.bd-tut-arrow, .bd-tut-plus { font-size: 1.4rem; font-weight: 800; }
-.bd-tut-row .die-btn:not(.empty):not(.bd-hidden) { color: var(--ink); font-weight: 900; font-size: 1.3rem; }
+.gd-row .bd-die:not(.empty):not(.bd-hidden) { color: var(--ink); font-weight: 900; font-size: 1.3rem; }
 
 @media (max-width: 640px) {
   .bd-players { grid-template-columns: 1fr; }

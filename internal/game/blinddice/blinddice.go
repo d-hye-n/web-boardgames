@@ -49,7 +49,7 @@ type TurnRecord struct {
 	Points    int      `json:"points"`
 }
 
-// Game is the Blind Dice engine.
+// Game is the Yacht Duel (blinddice) engine.
 type Game struct {
 	players   [2]*PlayerState
 	mainIdx   int
@@ -73,7 +73,7 @@ func New(players []game.PlayerInfo, _ game.Config) (*Game, error) {
 
 func newWithRoller(players []game.PlayerInfo, roll func() int) (*Game, error) {
 	if len(players) != 2 {
-		return nil, errors.New("블라인드 다이스는 2명이 플레이하는 1대1 게임입니다")
+		return nil, errors.New("요트 듀얼은 2명이 플레이하는 1대1 게임입니다")
 	}
 	g := &Game{round: 1, rollDieFn: roll, picks: map[string][]int{}, hardBots: map[string]bool{},
 		rng: mrand.New(mrand.NewSource(cryptoSeed()))}
@@ -95,8 +95,8 @@ func init() {
 	game.Register(game.Definition{
 		ID:          GameID,
 		Order:       2,
-		Name:        "Blind Dice",
-		Subtitle:    "블라인드 다이스",
+		Name:        "Yacht Duel",
+		Subtitle:    "요트 듀얼",
 		Description: "굴린 주사위 중 일부를 고정하고, 나머지 눈은 두 사람이 몰래 정해 동시에 공개하는 1대1 심리전 주사위 게임입니다.",
 		MinPlayers:  2,
 		MaxPlayers:  2,

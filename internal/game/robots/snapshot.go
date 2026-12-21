@@ -74,7 +74,7 @@ func (g *Game) Snapshot(viewerID string, _ bool) any {
 		Board:     BoardView{Size: Size, WallE: nonNil(east), WallS: nonNil(south), Diags: append([]Diagonal{}, g.board.Diags...), Targets: g.board.Targets},
 		Robots:    append([]int(nil), g.robots...),
 		Target:    g.cur,
-		Log:       append([]string(nil), g.log...),
+		Log:       append([]string{}, g.log...),
 		Reveal:    g.reveal,
 		Countdown: g.opts.Countdown,
 		Finished:  g.finished,
@@ -93,6 +93,9 @@ func (g *Game) Snapshot(viewerID string, _ bool) any {
 		s.VerifyMoves = append([]Move{}, g.vMoves...)
 		s.VerifyLastPath = append([]int(nil), g.vLastPath...)
 		s.VerifyLastRobot = g.vLastRobot
+	}
+	if g.phase == PhaseReady {
+		s.Target = -1 // hidden until the countdown ends
 	}
 	if g.reveal != nil {
 		// The round's start positions, so the winning line replays from there.
