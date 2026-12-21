@@ -435,29 +435,29 @@ func TestOptions(t *testing.T) {
 	raw, _ := NormalizeOptions(json.RawMessage(`{"rounds":99,"countdown":7,"thinkLimit":0,"diagonals":true}`))
 	var o Options
 	_ = json.Unmarshal(raw, &o)
-	if o.Rounds != 8 || o.Countdown != 60 || o.ThinkLimit != 0 || !o.Diagonals || !o.Black {
+	if o.Rounds != 8 || o.Countdown != 60 || o.ThinkLimit != 0 || !o.Diagonals || !o.White {
 		t.Fatalf("%+v", o)
 	}
 	g, _ := newGame(t, 2, o, 1)
 	if len(g.robots) != 5 || len(g.board.Diags) != 8 {
-		t.Fatal("black robot (default on) and diagonals")
+		t.Fatal("white robot (default on) and diagonals")
 	}
 	if key, _ := g.PhaseTimerSpec(); key != "" {
 		t.Fatal("no think limit, no clock")
 	}
 }
 
-func TestBlackRobotOff(t *testing.T) {
-	raw, _ := NormalizeOptions(json.RawMessage(`{"black":false}`))
+func TestWhiteRobotOff(t *testing.T) {
+	raw, _ := NormalizeOptions(json.RawMessage(`{"white":false}`))
 	var o Options
 	_ = json.Unmarshal(raw, &o)
-	if o.Black {
-		t.Fatal("the black robot can be switched off")
+	if o.White {
+		t.Fatal("the white robot can be switched off")
 	}
 	if g, _ := newGame(t, 2, o, 1); len(g.robots) != 4 {
-		t.Fatal("four robots without the black one")
+		t.Fatal("four robots without the white one")
 	}
-	if !DefaultOptions().Black {
+	if !DefaultOptions().White {
 		t.Fatal("on by default")
 	}
 }
