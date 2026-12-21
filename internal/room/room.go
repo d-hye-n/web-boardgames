@@ -322,6 +322,23 @@ func (r *Room) scheduleTurnAutomationLocked() {
 			r.afterActionLocked(res)
 		}()
 	}
+	if w, ok := r.engine.(game.Waker); ok {
+		if d := w.WakeAfter(); d > 0 {
+			go func() {
+				time.Sleep(d)
+				r.mu.Lock()
+				defer r.mu.Unlock()
+				if r.generation != gen || r.turnStep != step || r.status != "playing" || r.engine == nil {
+					return
+				}
+				if res, ok := w.Wake(); ok {
+					r.afterActionLocked(res)
+				} else {
+					r.scheduleTurnAutomationLocked() // not yet: ask again
+				}
+			}()
+		}
+	}
 	if len(humans) == 0 {
 		r.turnDeadline = 0
 		return

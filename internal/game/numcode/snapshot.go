@@ -11,6 +11,7 @@ type TileView struct {
 	Revealed bool  `json:"revealed"`
 	Not      []int `json:"not,omitempty"`   // numbers already guessed wrong
 	Maybe    []int `json:"maybe,omitempty"` // tip: numbers still possible for me
+	Pct      []int `json:"pct,omitempty"`   // tip: their chances (%), same order
 }
 
 // PlayerView is one seat.
@@ -40,6 +41,9 @@ type Snapshot struct {
 	PoolBlack int            `json:"poolBlack"`
 	PoolWhite int            `json:"poolWhite"`
 	Drawn     *TileView      `json:"drawn,omitempty"` // colour public, number only for its owner
+	NeedSlot  bool           `json:"needSlot"`        // I hold a drawn joker and stopping/placing needs its gap
+	Jokers    bool           `json:"jokers"`
+	Hold      []TileView     `json:"hold,omitempty"` // arrange phase: my dealt jokers to place
 	Last      *Guess         `json:"last,omitempty"`
 	Streak    int            `json:"streak"`
 	Log       []string       `json:"log"`
@@ -55,29 +59,45 @@ func (g *Game) Snapshot(viewerID string, showTips bool) any {
 		GameID: GameID, Phase: g.phase, Turn: g.turn, MySeat: me,
 		PoolBlack: g.poolCount(Black), PoolWhite: g.poolCount(White),
 		Last: g.last, Streak: g.streak, Log: append([]string{}, g.log...), Finished: done,
+		Jokers: g.opts.Jokers,
 	}
-	var know knowledge
-	if showTips && me >= 0 && !done {
-		know = g.knowledgeOf(me)
+	var know []rowProbs
+	arranging := g.phase == PhaseArrange
+	if showTips && me >= 0 && !done && !arranging {
+		know = g.beliefs(me)
 	}
 	for i, p := range g.players {
-		pv := PlayerView{ID: p.ID, Name: p.Name, IsBot: p.IsBot, Seat: i, Out: p.Out, Hidden: g.hiddenCount(i), Tiles: []TileView{}}
+		pv := PlayerView{ID: p.ID, Name: p.Name, IsBot: p.IsBot, Seat: i, Out: p.Out, Hidden: g.hiddenCount(i) + len(p.Hold), Tiles: []TileView{}}
+		if arranging && i != me {
+			// Rows are shown once everyone has placed their jokers: an
+			// unplaced joker would give itself away.
+			s.Players = append(s.Players, pv)
+			continue
+		}
+		if arranging {
+			for _, id := range p.Hold {
+				s.Hold = append(s.Hold, TileView{Color: colorOf(id), Num: numOf(id)})
+			}
+		}
 		for k, id := range p.Row {
 			tv := TileView{Color: colorOf(id), Num: -1, Revealed: g.revealed[id], Not: append([]int(nil), g.wrong[id]...)}
 			if tv.Revealed || i == me || done {
 				tv.Num = numOf(id)
 			}
 			if know != nil && i != me && !tv.Revealed {
-				tv.Maybe = know.candidates(g, i, k)
+				tv.Maybe, tv.Pct = maybeOf(know[i][k])
 			}
 			pv.Tiles = append(pv.Tiles, tv)
 		}
 		s.Players = append(s.Players, pv)
 	}
 	if g.drawn >= 0 {
-		d := TileView{Color: colorOf(g.drawn), Num: -1}
-		if me == g.turn {
+		d := TileView{Color: colorOf(g.drawn), Num: -1, Revealed: g.revealed[g.drawn]}
+		if me == g.turn || d.Revealed {
 			d.Num = numOf(g.drawn)
+		}
+		if me == g.turn {
+			s.NeedSlot = isJoker(g.drawn) && (g.phase == PhaseDecide || g.phase == PhasePlace)
 		}
 		s.Drawn = &d
 	}
@@ -93,69 +113,14 @@ func (g *Game) Snapshot(viewerID string, showTips bool) any {
 	return s
 }
 
-// knowledge is the set of tiles whose place a seat knows.
-type knowledge map[int]bool
-
-func (g *Game) knowledgeOf(seat int) knowledge {
-	k := knowledge{}
-	for id := 0; id < NumTiles; id++ {
-		if g.revealed[id] {
-			k[id] = true
+// maybeOf lists the numbers (JokerNum last) a slot can still be, with their
+// chances in whole percent.
+func maybeOf(p [numKinds]float64) (nums, pct []int) {
+	for n := 0; n < numKinds; n++ {
+		if p[n] > 1e-6 {
+			nums = append(nums, n)
+			pct = append(pct, int(p[n]*100+0.5))
 		}
 	}
-	if seat >= 0 {
-		for _, id := range g.players[seat].Row {
-			k[id] = true
-		}
-		if seat == g.turn && g.drawn >= 0 {
-			k[g.drawn] = true
-		}
-	}
-	return k
-}
-
-// candidates lists the numbers the hidden tile at players[p].Row[i] can still
-// be, for someone who knows the tiles in k: its colour, the row order around
-// the nearest tiles they can see, the tiles they know are elsewhere and the
-// wrong guesses already made on it.
-func (k knowledge) candidates(g *Game, p, i int) []int {
-	row := g.players[p].Row
-	id := row[i]
-	c := colorOf(id)
-	lo, hi := -1, 2*(MaxNum+1)
-	for j := i - 1; j >= 0; j-- {
-		if k[row[j]] {
-			lo = sortKey(row[j]) + (i - j - 1)
-			break
-		}
-	}
-	if lo < 0 {
-		lo = i - 1 // i tiles before it need i distinct smaller keys
-	}
-	for j := i + 1; j < len(row); j++ {
-		if k[row[j]] {
-			hi = sortKey(row[j]) - (j - i - 1)
-			break
-		}
-	}
-	if hi == 2*(MaxNum+1) {
-		hi = 2*(MaxNum+1) - (len(row) - i - 1)
-	}
-	wrong := map[int]bool{}
-	for _, n := range g.wrong[id] {
-		wrong[n] = true
-	}
-	var out []int
-	for n := 0; n <= MaxNum; n++ {
-		t := tileID(c, n)
-		key := sortKey(t)
-		if key <= lo || key >= hi || wrong[n] || (k[t] && t != id) {
-			continue
-		}
-		if k[t] && t == id {
-			continue // it is known only when revealed, which callers skip
-		}
-		out = append(out, n)
-	}
-	return out
+	return nums, pct
 }

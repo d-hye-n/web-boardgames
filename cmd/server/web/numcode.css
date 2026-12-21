@@ -98,9 +98,31 @@
 .nc-num.on { outline: 3px solid #3e8bff; outline-offset: 1px; opacity: 1; }
 .nc-num:disabled { opacity: 0.15; text-decoration: line-through; cursor: not-allowed; }
 .nc-hint { color: #fde68a; }
+.nc-scale { display: flex; align-items: center; gap: 8px; margin-top: 6px; font-size: 0.68rem; color: rgba(226, 238, 232, 0.6); }
+.nc-scale i {
+  flex: 1; height: 7px;
+  background: linear-gradient(90deg, rgba(240, 180, 41, 0.15), rgba(240, 180, 41, 0.6));
+  clip-path: polygon(0 45%, 100% 0, 100% 100%, 0 55%);
+}
+.nc-tile.back { background: linear-gradient(160deg, #4b5563, #374151); border-color: #6b7280; }
+.nc-tile.back b::after { content: ""; }
+.nc-num.joker { grid-column: 1 / -1; letter-spacing: 0.05em; }
+.nc-tile.joker b { color: #f0b429; font-size: 1.6rem; }
+.nc-tile.joker.open b { color: #e5484d; }
+.nc-tile.joker::after { content: "JOKER"; position: absolute; top: 4px; font-size: 0.42rem; font-weight: 800; letter-spacing: 0.08em; opacity: 0.6; }
+.nc-slot {
+  display: inline-flex; align-items: center; justify-content: center;
+  min-width: 20px; height: 62px; padding: 0 2px; margin: 0 -4px;
+  border: 2px dashed rgba(240, 180, 41, 0.55); border-radius: 8px;
+  background: rgba(240, 180, 41, 0.08); color: #f0b429; font: inherit; font-size: 0.8rem; cursor: pointer;
+}
+.nc-slot:hover { background: rgba(240, 180, 41, 0.22); }
+.nc-slot.on { border-style: solid; border-color: #f0b429; padding: 0; margin: 0; background: none; }
+.nc-slot.on .nc-tile { box-shadow: 0 0 0 3px rgba(240, 180, 41, 0.45); }
 @media (max-width: 560px) {
   .nc-tile { width: 36px; height: 52px; }
   .nc-tile b { font-size: 1.2rem; }
+  .nc-slot { height: 52px; }
   .nc-nums { grid-template-columns: repeat(6, 38px); }
 }
 .nc-felt .muted, .nc-guess .muted { color: #c9dcd3; }
