@@ -17,6 +17,7 @@ import (
 
 	"webboardgames/internal/game"
 	_ "webboardgames/internal/game/blinddice"
+	_ "webboardgames/internal/game/island"
 	_ "webboardgames/internal/game/splendor"
 	_ "webboardgames/internal/game/yacht"
 	"webboardgames/internal/room"

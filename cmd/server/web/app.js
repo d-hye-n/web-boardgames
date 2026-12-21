@@ -77,7 +77,7 @@
   }
 
   function setView(name) {
-    ["home", "lobby", "game", "blind", "splendor"].forEach((v) => {
+    ["home", "lobby", "game", "blind", "splendor", "island"].forEach((v) => {
       $(`view-${v}`).classList.toggle("hidden", v !== name);
     });
     $("btn-leave-room").classList.toggle("hidden", name === "home");
@@ -249,7 +249,7 @@
 
   function applyGameEvent(ev, afterReveal = false) {
     if (ev.text) {
-      ["last-event-bar", "blind-event-bar", "sp-event-bar"].forEach((id) => {
+      ["last-event-bar", "blind-event-bar", "sp-event-bar", "is-event-bar"].forEach((id) => {
         const bar = $(id);
         if (bar) bar.textContent = ev.text;
       });
@@ -273,6 +273,15 @@
     } else if (ev.kind === "buy") {
       window.SoundFX.score();
     } else if (ev.kind === "take" || ev.kind === "reserve" || ev.kind === "discard") {
+      window.SoundFX.hold(true);
+    } else if (ev.kind === "dice") {
+      window.SoundFX.roll(); // the island view pops the dice up itself
+    } else if (ev.kind === "award") {
+      window.SoundFX.bonus();
+      showToast(ev.text, "highlight");
+    } else if (ev.kind === "build") {
+      window.SoundFX.score();
+    } else if (ev.kind === "trade" || ev.kind === "steal" || ev.kind === "robber" || ev.kind === "dev") {
       window.SoundFX.hold(true);
     } else if (ev.kind === "finish") {
       window.SoundFX.yacht();
@@ -370,6 +379,11 @@
       <path d="M11 15h18l-9 17z" fill="#22a99c"/>
       <path d="M16 9h8l-2 6h-4z" fill="#a8f4ec"/>
       <circle cx="31" cy="30" r="3.2" fill="#f2c14e"/>`,
+    island: `<rect width="40" height="40" rx="10" fill="#2a6f97"/>
+      <path d="M20 7l11 6.5v13L20 33 9 26.5v-13z" fill="#e6c24a"/>
+      <path d="M20 7l11 6.5L20 20 9 13.5z" fill="#2e7d4f"/>
+      <path d="M20 20l11-6.5v13L20 33z" fill="#b65a35"/>
+      <path d="M14 24.5v-3.5l3-2.6 3 2.6v3.5z" fill="#fff"/>`,
   };
   const ICON_UPCOMING = `<rect x="1" y="1" width="38" height="38" rx="9" fill="none" stroke="#b9b2a2" stroke-width="2" stroke-dasharray="4 3"/>
       <path d="M20 13v14M13 20h14" stroke="#b9b2a2" stroke-width="3" stroke-linecap="round"/>`;
@@ -421,6 +435,7 @@
   function syncHomeOptions() {
     const def = catalog.find((g) => g.id === selectedGameId);
     $("home-ruleset-field").classList.toggle("hidden", selectedGameId !== "yacht");
+    $("home-hand-view-field").classList.toggle("hidden", selectedGameId !== "island");
     $("home-max-field").classList.toggle("hidden", !!def && def.minPlayers === def.maxPlayers);
   }
 
@@ -434,6 +449,8 @@
         ? "modal-rules-blind"
         : currentGameId() === "splendor"
         ? "modal-rules-splendor"
+        : currentGameId() === "island"
+        ? "modal-rules-island"
         : "modal-rules";
     $(id).classList.remove("hidden");
   }
@@ -441,6 +458,7 @@
   function openTutorial() {
     if (currentGameId() === "blinddice") window.BlindDiceUI.openTutorial();
     else if (currentGameId() === "splendor") window.SplendorUI.openTutorial();
+    else if (currentGameId() === "island") window.IslandUI.openTutorial();
     else window.Tutorial.open();
   }
 
@@ -537,6 +555,9 @@
     } else if (room.gameId === "splendor") {
       setView("splendor");
       window.SplendorUI.render(room);
+    } else if (room.gameId === "island") {
+      setView("island");
+      window.IslandUI.render(room);
     } else {
       setView("game");
       renderGame();
@@ -550,6 +571,7 @@
     $("lobby-ruleset-badge").textContent = room.ruleset === "classic" ? "클래식 룰" : "아소비 51 룰";
     $("lobby-ruleset-badge").classList.toggle("hidden", !isYacht);
     $("lobby-ruleset-field").classList.toggle("hidden", !isYacht);
+    $("lobby-hand-view-field").classList.toggle("hidden", room.gameId !== "island");
     $("lobby-max-field").classList.toggle("hidden", room.minPlayers === room.maxPlayers);
     $("lobby-room-code").textContent = room.code;
     $("lobby-player-count").textContent = `${room.players.length} / ${room.maxPlayers}`;
@@ -615,6 +637,7 @@
       $("lobby-max-players").value = String(room.maxPlayers);
       $("lobby-turn-timer").value = String(room.turnTimer || 0);
       $("lobby-ruleset").value = room.ruleset || "clubhouse";
+      $("lobby-hand-view").value = room.handView || "tracked";
       $("lobby-show-tips").checked = !!room.showTips;
       $("lobby-show-tips").disabled = !!room.tipsLocked;
       $("lobby-tips-note").classList.toggle("hidden", !room.tipsLocked);
@@ -637,7 +660,7 @@
           : `<div class="chat-msg"><span class="chat-author">${escapeHTML(m.name)}</span>${escapeHTML(m.text)}</div>`
       )
       .join("");
-    ["lobby-chat-log", "game-chat-log", "blind-chat-log", "sp-chat-log"].forEach((id) => {
+    ["lobby-chat-log", "game-chat-log", "blind-chat-log", "sp-chat-log", "is-chat-log"].forEach((id) => {
       const el = $(id);
       if (!el) return;
       el.innerHTML = html;
@@ -1121,6 +1144,8 @@
         ? "blind-timer-badge"
         : room && room.gameId === "splendor"
         ? "sp-timer-badge"
+        : room && room.gameId === "island"
+        ? "is-timer-badge"
         : "game-timer-badge";
     const badge = $(timerId);
     if (!room || room.status !== "playing" || !room.turnDeadline) {
@@ -1166,6 +1191,7 @@
     showToast,
     updateTimerBadge,
     renderResultModal,
+    askConfirm,
     get room() {
       return room;
     },
@@ -1210,6 +1236,7 @@
         showTips: $("check-show-tips").checked,
         turnTimer: Number($("select-turn-timer").value),
         ruleset: $("select-ruleset").value,
+        handView: $("select-hand-view").value,
       });
     });
     $("btn-join-room").addEventListener("click", () => {
@@ -1261,6 +1288,7 @@
     $("btn-copy-invite-game").addEventListener("click", copyInviteLink);
     $("btn-copy-invite-blind").addEventListener("click", copyInviteLink);
     $("btn-copy-invite-sp").addEventListener("click", copyInviteLink);
+    $("btn-copy-invite-is").addEventListener("click", copyInviteLink);
     $("btn-toggle-ready").addEventListener("click", () => send({ type: "toggle_ready" }));
     $("btn-add-bot").addEventListener("click", () => {
       const sel = $("lobby-bot-level");
@@ -1275,6 +1303,9 @@
     );
     $("lobby-ruleset").addEventListener("change", () =>
       send({ type: "update_settings", ruleset: $("lobby-ruleset").value })
+    );
+    $("lobby-hand-view").addEventListener("change", () =>
+      send({ type: "update_settings", handView: $("lobby-hand-view").value })
     );
     $("lobby-show-tips").addEventListener("change", () =>
       send({ type: "update_settings", showTips: $("lobby-show-tips").checked })
@@ -1292,7 +1323,7 @@
     $("btn-result-home").addEventListener("click", () => send({ type: "leave_room" }));
 
     // Chat forms.
-    ["lobby", "game", "blind", "sp"].forEach((prefix) => {
+    ["lobby", "game", "blind", "sp", "is"].forEach((prefix) => {
       $(`${prefix}-chat-form`).addEventListener("submit", (e) => {
         e.preventDefault();
         const input = $(`${prefix}-chat-input`);

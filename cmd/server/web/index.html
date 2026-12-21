@@ -95,6 +95,15 @@
             </select>
           </label>
 
+          <label class="field hidden" id="home-hand-view-field">
+            <span>상대 손패 표시</span>
+            <select id="select-hand-view">
+              <option value="count">장수만 (정식 룰처럼 직접 기억)</option>
+              <option value="tracked" selected>공개된 카드 추적 (권장)</option>
+              <option value="open">손패 공개 (모두의 카드가 보임)</option>
+            </select>
+          </label>
+
           <label class="switch-row">
             <input id="check-show-tips" type="checkbox" />
             <span>플레이 중 실시간 전략 팁 표시 (AI 봇과 할 때만)</span>
@@ -191,6 +200,14 @@
               <select id="lobby-ruleset">
                 <option value="clubhouse">아소비 51 룰 (보너스 +35 · 권장)</option>
                 <option value="classic">클래식 룰 (원조 Yacht · 보너스 없음)</option>
+              </select>
+            </label>
+            <label class="field hidden" id="lobby-hand-view-field">
+              <span>상대 손패 표시</span>
+              <select id="lobby-hand-view">
+                <option value="count">장수만 (정식 룰처럼 직접 기억)</option>
+                <option value="tracked">공개된 카드 추적 (권장)</option>
+                <option value="open">손패 공개 (모두의 카드가 보임)</option>
               </select>
             </label>
             <label class="switch-row">
@@ -478,6 +495,91 @@
             <div id="sp-chat-log" class="chat-log chat-log-compact"></div>
             <form id="sp-chat-form" class="chat-form">
               <input id="sp-chat-input" type="text" maxlength="200" placeholder="친구에게 한마디..." />
+              <button class="btn btn-primary btn-sm" type="submit">전송</button>
+            </form>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== ISLAND TABLE ==================== -->
+    <section id="view-island" class="view hidden">
+      <div class="game-layout">
+        <div class="table-column">
+          <div class="table-felt is-felt">
+            <div class="table-status-bar">
+              <div class="status-pills">
+                <span id="is-room-badge" class="pill pill-dark">방 ----</span>
+                <span id="is-turn-badge" class="pill pill-gold">시작 배치</span>
+                <span class="pill pill-gold">목표 10점</span>
+                <span id="is-timer-badge" class="pill pill-warn hidden">60초</span>
+                <span id="is-spectator-badge" class="pill pill-info hidden">관전 중</span>
+              </div>
+              <div class="status-right">
+                <div id="is-dice" class="is-dice"></div>
+                <button id="btn-copy-invite-is" class="btn btn-xs btn-ghost" type="button">🔗 초대</button>
+              </div>
+            </div>
+
+            <div id="is-banner" class="turn-banner"><span id="is-banner-text">게임을 불러오는 중...</span></div>
+
+            <div class="is-board-wrap">
+              <div id="is-board" class="is-board"></div>
+              <div id="is-roll-pop" class="is-roll-pop hidden" aria-live="polite"></div>
+            </div>
+            <div id="is-hand" class="is-hand"></div>
+            <div id="is-actions" class="is-actions hidden"></div>
+            <div id="is-event-bar" class="last-event-bar"></div>
+          </div>
+        </div>
+
+        <div class="scoreboard-column is-side">
+          <div class="card">
+            <div class="scoreboard-head">
+              <h3>플레이어</h3>
+              <span class="muted small">공개 점수 · 카드 수</span>
+            </div>
+            <div id="is-players" class="is-players"></div>
+          </div>
+
+          <div id="is-tip-card" class="tip-card hidden">
+            <div class="tip-card-head">
+              <span class="tip-pill">팁</span>
+              <strong id="is-tip-title"></strong>
+            </div>
+            <p id="is-tip-detail" class="tip-detail"></p>
+          </div>
+
+          <div class="card is-cost-card">
+            <h3>건설 비용</h3>
+            <div class="is-costs">
+              <span>길</span><span>🌲🧱</span>
+              <span>마을 (1점)</span><span>🌲🧱🐑🌾</span>
+              <span>도시 (2점)</span><span>🌾×2 ⛰️×3</span>
+              <span>개척 카드</span><span>🐑🌾⛰️</span>
+            </div>
+          </div>
+
+          <div class="card">
+            <h3>기록</h3>
+            <div id="is-log" class="is-log"></div>
+          </div>
+
+          <div class="card compact-social is-social">
+            <div class="reaction-bar">
+              <span class="muted small">리액션</span>
+              <div class="reaction-btns">
+                <button class="react-btn" data-emoji="🎲" type="button">🎲</button>
+                <button class="react-btn" data-emoji="🔥" type="button">🔥</button>
+                <button class="react-btn" data-emoji="😱" type="button">😱</button>
+                <button class="react-btn" data-emoji="👏" type="button">👏</button>
+                <button class="react-btn" data-emoji="😂" type="button">😂</button>
+                <button class="react-btn" data-emoji="🎉" type="button">🎉</button>
+              </div>
+            </div>
+            <div id="is-chat-log" class="chat-log chat-log-compact"></div>
+            <form id="is-chat-form" class="chat-form">
+              <input id="is-chat-input" type="text" maxlength="200" placeholder="거래하실 분?" />
               <button class="btn btn-primary btn-sm" type="submit">전송</button>
             </form>
           </div>
@@ -815,10 +917,88 @@
     </div>
   </div>
 
+  <!-- ==================== ISLAND RULES ==================== -->
+  <div id="modal-rules-island" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="rules-is-title">
+    <div class="modal-backdrop" data-close-modal="modal-rules-island"></div>
+    <div class="modal-panel modal-wide">
+      <div class="modal-header">
+        <h2 id="rules-is-title">📖 개척의 섬 게임 설명</h2>
+        <button class="modal-close" type="button" data-close-modal="modal-rules-island" aria-label="닫기">✕</button>
+      </div>
+      <div class="tabs" role="tablist">
+        <button class="tab-btn active" data-tab="is-basics" type="button">기본 진행</button>
+        <button class="tab-btn" data-tab="is-build" type="button">건설 &amp; 카드</button>
+        <button class="tab-btn" data-tab="is-trade" type="button">거래 &amp; 도적</button>
+      </div>
+      <div class="tab-body">
+        <div id="tab-is-basics" class="tab-pane active">
+          <p class="muted small">보드게임 <em>Catan</em>에서 영감을 받은 비영리 팬메이드 게임으로, 공식 제품과 무관합니다.</p>
+          <ol class="rule-steps">
+            <li><strong>목표는 10점.</strong> 자기 차례에 10점 이상이 되면 바로 이깁니다. (3~4인, 지도는 매판 무작위)</li>
+            <li><strong>시작 배치</strong>: 순서대로 마을+길을 하나씩, 마지막 사람부터 거꾸로 한 번 더 놓습니다. 두 번째 마을 주변 자원을 1장씩 받아요.</li>
+            <li>내 차례: <strong>주사위 굴리기</strong> → 합과 같은 숫자 타일에 붙은 마을은 1장, 도시는 2장 생산 (모두 받음)</li>
+            <li>그다음 원하는 만큼 <strong>건설·거래·개척 카드</strong>를 하고 차례를 마칩니다.</li>
+            <li>자원: 🌲 나무 · 🧱 흙 · 🐑 양털 · 🌾 밀 · ⛰️ 철. 사막은 아무것도 나오지 않아요.</li>
+          </ol>
+        </div>
+        <div id="tab-is-build" class="tab-pane">
+          <table class="rules-table">
+            <thead><tr><th>건설</th><th>비용</th><th>규칙</th></tr></thead>
+            <tbody>
+              <tr><td><strong>길</strong></td><td>🌲🧱</td><td>내 길이나 건물에 이어서. 최대 15개</td></tr>
+              <tr><td><strong>마을</strong> (1점)</td><td>🌲🧱🐑🌾</td><td>내 길이 닿고, 바로 이웃한 교차점이 모두 빈 곳. 최대 5개</td></tr>
+              <tr><td><strong>도시</strong> (2점)</td><td>🌾🌾⛰️⛰️⛰️</td><td>내 마을을 업그레이드, 생산 2배. 최대 4개</td></tr>
+              <tr><td><strong>개척 카드</strong></td><td>🐑🌾⛰️</td><td>25장 중 1장 무작위</td></tr>
+            </tbody>
+          </table>
+          <div class="callout-note">
+            <strong>개척 카드</strong> — 기사 14 · 승리 점수 5 · 길 건설 2 · 독점 2 · 풍년 2. 한 턴에 1장, 산 턴에는 못 씁니다(승리 점수 카드는 가지고만 있어도 1점).<br />
+            <strong>최장 교역로</strong>: 끊기지 않은 길 5개 이상 중 가장 긴 사람 +2점 · <strong>최강 기사단</strong>: 기사 3장 이상 쓴 사람 중 가장 많은 사람 +2점. 동점이면 먼저 가진 사람이 지킵니다.
+          </div>
+        </div>
+        <div id="tab-is-trade" class="tab-pane">
+          <div class="tips-grid">
+            <div class="tip-mini"><h4>은행·항구</h4><p>같은 자원 4장 → 원하는 자원 1장. 3:1 항구에 건물이 있으면 3장, 특정 자원 2:1 항구면 그 자원 2장으로 바꿉니다.</p></div>
+            <div class="tip-mini"><h4>플레이어 거래</h4><p>자기 차례(주사위 뒤)에 제안을 보내면 다른 사람이 수락·거절·역제안하고, 제안한 사람이 거래할 상대를 고릅니다. 받을 사람을 골라 보낼 수도 있고, 요청한 카드가 없는 사람은 자동으로 넘어갑니다. 한 턴에 4번까지.</p></div>
+            <div class="tip-mini"><h4>손패</h4><p>자원 카드는 장수만 공개됩니다. 생산·거래·건설은 모두 공개라, 플레이어 목록에 지금까지 드러난 카드와 도적 때문에 모르는 카드(?)를 표시해요. 방 설정의 <strong>상대 손패 표시</strong>에서 장수만(정식 룰처럼 직접 기억) / 공개된 카드 추적 / 손패 공개를 고를 수 있어요. AI 봇은 설정과 관계없이 공개된 카드를 기억합니다.</p></div>
+            <div class="tip-mini"><h4>7이 나오면</h4><p>카드가 8장 이상인 사람은 절반(내림)을 버리고, 굴린 사람이 도적을 옮긴 뒤 그 타일에 건물이 있는 상대에게서 1장을 빼앗습니다.</p></div>
+            <div class="tip-mini"><h4>도적</h4><p>도적이 있는 타일은 숫자가 나와도 생산하지 않습니다. 기사 카드로 옮길 수 있어요(주사위 전에도 가능).</p></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== ISLAND TUTORIAL ==================== -->
+  <div id="modal-tutorial-island" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="is-tut-title">
+    <div class="modal-backdrop" data-close-modal="modal-tutorial-island"></div>
+    <div class="modal-panel modal-wide">
+      <div class="modal-header">
+        <div>
+          <h2 id="is-tut-title">🎓 개척의 섬 튜토리얼</h2>
+          <p class="muted small">핵심 흐름을 1분 만에 익혀보세요. · <em>Catan</em>에서 영감을 받은 팬메이드 게임 (공식 제품 아님)</p>
+        </div>
+        <button class="modal-close" type="button" data-close-modal="modal-tutorial-island" aria-label="닫기">✕</button>
+      </div>
+      <div class="tut-body">
+        <div class="tut-instruction">
+          <span id="is-tut-badge" class="tip-pill">STEP 1/7</span>
+          <h3 id="is-tut-heading"></h3>
+          <p id="is-tut-desc"></p>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button id="is-tut-prev" class="btn btn-ghost-dark" type="button">← 이전</button>
+        <button id="is-tut-next" class="btn btn-primary" type="button">다음 →</button>
+      </div>
+    </div>
+  </div>
+
   <script src="audio.js"></script>
   <script src="tutorial.js"></script>
   <script src="blinddice.js"></script>
   <script src="splendor.js"></script>
+  <script src="island.js"></script>
   <script src="app.js"></script>
 </body>
 </html>

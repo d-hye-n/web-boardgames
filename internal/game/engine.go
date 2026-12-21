@@ -36,6 +36,24 @@ type Config struct {
 	ShowTips  bool   `json:"showTips"`
 	TurnTimer int    `json:"turnTimer"` // seconds, 0 = unlimited
 	Ruleset   string `json:"ruleset,omitempty"`
+	// HandView says how much of other hands to show in games that hide them:
+	// HandCount (sizes only), HandTracked (what public play revealed, the
+	// default) or HandOpen (every card).
+	HandView string `json:"handView,omitempty"`
+}
+
+const (
+	HandCount   = "count"
+	HandTracked = "tracked"
+	HandOpen    = "open"
+)
+
+// NormalizeHandView maps unknown values to the default.
+func NormalizeHandView(v string) string {
+	if v == HandCount || v == HandOpen {
+		return v
+	}
+	return HandTracked
 }
 
 // Action is a player move sent from the client (or bot).
