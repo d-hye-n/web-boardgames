@@ -7,6 +7,7 @@ package tabula
 import (
 	"encoding/json"
 	"fmt"
+	mrand "math/rand"
 )
 
 const (
@@ -268,8 +269,11 @@ func pickAllowed(v int, allowed []int, fallback int) int {
 }
 
 // buildDeck validates the toggled roles against playerCount and returns the
-// role slice to shuffle and deal.
-func buildDeck(playerCount int, opts Options) ([]string, error) {
+// role slice to shuffle and deal. Wolves are always dealt as configured; when
+// more special roles are on than there are seats left, a random subset of them
+// is dealt (a role with Count>1 comes in or stays out as a whole), so players
+// only know which roles might be in the game.
+func buildDeck(playerCount int, opts Options, rng *mrand.Rand) ([]string, error) {
 	var deck []string
 	// Wolf pack: wolfCount counts total wolves including the pack extras
 	// when toggled ON, while always ensuring at least 1 wolf-team member.
@@ -295,6 +299,7 @@ func buildDeck(playerCount int, opts Options) ([]string, error) {
 		return nil, fmt.Errorf("늑대(%d명)는 전체 인원(%d명)의 절반 미만이어야 합니다", totalWolves, playerCount)
 	}
 
+	var units []RoleMeta
 	for _, r := range AllRoles {
 		// Pack extras were already added above; the minion and werecow are
 		// wolf-side but not wolves, so they are dealt here.
@@ -302,16 +307,35 @@ func buildDeck(playerCount int, opts Options) ([]string, error) {
 			continue
 		}
 		if opts.Roles[r.ID] {
-			for i := 0; i < r.Count; i++ {
-				deck = append(deck, r.ID)
-			}
+			units = append(units, r)
 		}
 	}
-	if len(deck) > playerCount {
-		return nil, fmt.Errorf("켜진 특수 직업(%d명)이 현재 인원(%d명)보다 많습니다. 일부 직업을 꺼주세요", len(deck), playerCount)
+	if candidateSeats(units) > playerCount-len(deck) {
+		rng.Shuffle(len(units), func(i, j int) { units[i], units[j] = units[j], units[i] })
+	}
+	for _, r := range units {
+		if len(deck)+r.Count > playerCount {
+			continue
+		}
+		for i := 0; i < r.Count; i++ {
+			deck = append(deck, r.ID)
+		}
 	}
 	for len(deck) < playerCount {
 		deck = append(deck, RoleVillager)
 	}
 	return deck, nil
 }
+
+func candidateSeats(units []RoleMeta) int {
+	n := 0
+	for _, r := range units {
+		n += r.Count
+	}
+	return n
+}
+
+// possible reports whether a role was switched on for this game. With more
+// roles on than seats it may not have been dealt, so anything public (the
+// witch's dawn phase, the notary's wills) goes by this, not by the deal.
+func (o Options) possible(role string) bool { return o.Roles[role] }

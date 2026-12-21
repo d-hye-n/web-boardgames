@@ -169,11 +169,10 @@ func newWithRng(players []game.PlayerInfo, cfg game.Config, rng *mrand.Rand, now
 		return nil, fmt.Errorf("하룻밤 늑대인간은 %d~%d명까지 플레이할 수 있습니다", MinPlayers, MaxPlayers)
 	}
 	opts := parseOptions(cfg.Options)
-	deck, err := buildDeck(n, opts)
+	deck, err := buildDeck(n, opts, rng)
 	if err != nil {
 		return nil, err
 	}
-	rng.Shuffle(len(deck), func(i, j int) { deck[i], deck[j] = deck[j], deck[i] })
 
 	g := &Game{
 		n:          n,

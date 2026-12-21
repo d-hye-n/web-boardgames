@@ -126,7 +126,8 @@
     const playerCount = Math.max(room.players.length, room.minPlayers || 5);
     const { wolves, total } = countRoles(opts);
     const villagers = playerCount - total;
-    const bad = wolves * 2 >= playerCount || total > playerCount;
+    const bad = wolves * 2 >= playerCount;
+    const drawn = total > playerCount;
 
     const renderGroup = (team, label) => {
       const list = ROLE_CATALOG.filter((r) => r.team === team && r.toggleable);
@@ -151,7 +152,11 @@
         <strong>🐺 늑대인간 마을 직업·규칙 설정</strong>
         <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap">
           <span class="tabula-balance ${bad ? "bad" : ""}">
-            늑대 ${wolves}명 · 특수합 ${total}/${playerCount} · 마을주민 ${villagers >= 0 ? villagers : 0}명
+            늑대 ${wolves}명 · ${
+              drawn
+                ? `🎲 특수 후보 ${total - wolves}명 중 ${playerCount - wolves}자리 무작위`
+                : `특수합 ${total}/${playerCount} · 마을주민 ${villagers}명`
+            }
           </span>
           ${isHost ? `<button type="button" class="btn btn-xs btn-secondary" id="tb-preset-btn">추천 조합</button>` : ""}
         </div>

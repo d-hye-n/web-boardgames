@@ -162,7 +162,7 @@ func newWithRng(players []game.PlayerInfo, cfg game.Config, rng *mrand.Rand) (*G
 		return nil, fmt.Errorf("늑대인간 마을은 %d~%d명까지 플레이할 수 있습니다", MinPlayers, MaxPlayers)
 	}
 	opts := parseOptions(cfg.Options)
-	deck, err := buildDeck(len(players), opts)
+	deck, err := buildDeck(len(players), opts, rng)
 	if err != nil {
 		return nil, err
 	}
@@ -231,8 +231,12 @@ func newWithRng(players []game.PlayerInfo, cfg game.Config, rng *mrand.Rand) (*G
 	if g.santaHolder >= 0 {
 		g.addPublicLog(fmt.Sprintf("🎅 산타 카드는 %s님이 먼저 갖습니다.", ps[g.santaHolder].Name))
 	}
-	if g.inDeck(RoleNotary) {
-		g.addPublicLog("📜 이번 판에는 공증인이 있습니다. 유언장을 미리 써 두세요.")
+	if opts.possible(RoleNotary) {
+		if g.inDeck(RoleNotary) && !g.rolesDrawn() {
+			g.addPublicLog("📜 이번 판에는 공증인이 있습니다. 유언장을 미리 써 두세요.")
+		} else {
+			g.addPublicLog("📜 이번 판에는 공증인이 있을 수 있습니다. 유언장을 미리 써 두세요.")
+		}
 	}
 	return g, nil
 }
@@ -312,7 +316,17 @@ func (g *Game) inDeck(role string) bool {
 
 // willsOpen reports whether wills are being collected.
 func (g *Game) willsOpen() bool {
-	return !g.notaryDone && g.inDeck(RoleNotary)
+	return !g.notaryDone && g.opts.possible(RoleNotary)
+}
+
+// rolesDrawn reports whether some switched-on role may have been left out.
+func (g *Game) rolesDrawn() bool {
+	for id, on := range g.opts.Roles {
+		if on && !g.inDeck(id) {
+			return true
+		}
+	}
+	return false
 }
 
 // isVoter: the living, plus a revealed dead-alive who keeps talking and voting.

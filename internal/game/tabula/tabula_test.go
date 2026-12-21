@@ -53,7 +53,8 @@ func act(t *testing.T, g *Game, seat int, typ string, payload any) game.ActionRe
 func TestBuildDeckValidation(t *testing.T) {
 	opts := DefaultOptions()
 	opts.WolfCount = 3
-	if _, err := buildDeck(6, opts); err == nil {
+	rng := mrand.New(mrand.NewSource(1))
+	if _, err := buildDeck(6, opts, rng); err == nil {
 		t.Fatal("expected error when wolves are half of players")
 	}
 	opts = DefaultOptions()
@@ -61,12 +62,36 @@ func TestBuildDeckValidation(t *testing.T) {
 	opts.Roles = map[string]bool{
 		RoleSeer: true, RoleMedium: true, RoleBodyguard: true, RoleMason: true, RoleOwl: true,
 	}
-	if _, err := buildDeck(5, opts); err == nil {
-		t.Fatal("expected error when special roles exceed player count")
+	// 6 special seats for 4 places: a random subset is dealt, masons together.
+	seen := map[string]bool{}
+	for i := 0; i < 200; i++ {
+		deck, err := buildDeck(5, opts, rng)
+		if err != nil {
+			t.Fatalf("unexpected error: %v", err)
+		}
+		if len(deck) != 5 {
+			t.Fatalf("expected 5 cards, got %d", len(deck))
+		}
+		count := map[string]int{}
+		for _, r := range deck {
+			count[r]++
+			seen[r] = true
+		}
+		if count[RoleWolf] != 1 {
+			t.Fatalf("wolves are always dealt: %v", deck)
+		}
+		if count[RoleMason] != 0 && count[RoleMason] != 2 {
+			t.Fatalf("masons come as a pair: %v", deck)
+		}
+	}
+	for id := range opts.Roles {
+		if !seen[id] {
+			t.Fatalf("%s never dealt in 200 draws", id)
+		}
 	}
 	opts.Roles[RoleOwl] = false
 	opts.Roles[RoleMason] = false
-	deck, err := buildDeck(5, opts)
+	deck, err := buildDeck(5, opts, rng)
 	if err != nil {
 		t.Fatalf("unexpected error: %v", err)
 	}
@@ -282,5 +307,26 @@ func TestStealthWolfShamanWolfAndMytho(t *testing.T) {
 
 	if g.players[3].Role != RoleWolf {
 		t.Fatalf("expected mytho to become wolf after copying stealth wolf, got %s", g.players[3].Role)
+	}
+}
+
+// A witch that was switched on but not dealt still gets the dawn phase, so its
+// absence can't be read off the night; wills stay open for an undealt notary.
+func TestUndealtWitchKeepsDawn(t *testing.T) {
+	opts := DefaultOptions()
+	opts.WolfCount = 1
+	opts.FirstNightAttack = true
+	opts.Roles = map[string]bool{RoleWitch: true, RoleNotary: true}
+	g := newTestGame(t, []string{RoleWolf, RoleVillager, RoleVillager, RoleVillager, RoleVillager}, opts)
+	if !g.willsOpen() {
+		t.Fatal("wills must stay open while the notary may be in play")
+	}
+	act(t, g, 0, "night_target", map[string]any{"kind": "wolf", "target": 1})
+	if g.phase != PhaseWitch {
+		t.Fatalf("expected the dawn phase without a dealt witch, got %s", g.phase)
+	}
+	g.OnPhaseTimeout()
+	if g.players[1].Alive {
+		t.Fatal("wolf attack should land")
 	}
 }

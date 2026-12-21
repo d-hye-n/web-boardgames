@@ -39,14 +39,13 @@ func TestRandomFullGames(t *testing.T) {
 	for gi := 0; gi < games; gi++ {
 		rng := mrand.New(mrand.NewSource(int64(gi)))
 		n := MinPlayers + rng.Intn(MaxPlayers-MinPlayers+1)
-		cards := randomCards(rng, n+3, gi%2 == 0)
-		total := 0
-		for _, v := range cards {
-			total += v
+		// Every third game selects extra cards, so a random subset is dealt.
+		extra := 0
+		if gi%3 == 0 {
+			extra = 1 + rng.Intn(5)
+			stats["extra-cards"]++
 		}
-		if total != n+3 {
-			continue
-		}
+		cards := randomCards(rng, n+3+extra, gi%2 == 0)
 		raw, _ := json.Marshal(Options{Cards: cards})
 		c := &clock{t: time.Unix(1_700_000_000, 0)}
 		g, err := newWithRng(players(n), game.Config{Options: raw}, rng, c.now)
