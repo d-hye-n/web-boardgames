@@ -127,11 +127,17 @@ func (g *Game) Snapshot(viewerID string, showTips bool) any {
 	return s
 }
 
-// BotAction implements game.Game.
+// BotAction implements game.Game. Hard bots use brain.go (look-ahead on the
+// chance to win the match, plausibility-weighted inference); easy bots keep
+// the simple rule below.
 func (g *Game) BotAction(playerID string) (game.Action, bool) {
 	me := g.seatOf(playerID)
 	if me < 0 || g.phase == PhaseDone || me != g.actor() {
 		return game.Action{}, false
+	}
+	if g.p[me].Hard {
+		b, _ := json.Marshal(map[string]int{"tile": g.smartTile(me, true)})
+		return game.Action{Type: "play", Payload: b}, true
 	}
 	inf := g.infer(me)
 	best, bestV := 0, -1e9

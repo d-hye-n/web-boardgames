@@ -64,6 +64,7 @@ type seat struct {
 	ID    string
 	Name  string
 	IsBot bool
+	Hard  bool               // bot level: look-ahead with weighted inference (brain.go)
 	Hand  [NumTiles + 1]bool // Hand[n]: still holds tile n
 	Wins  int
 }
@@ -89,6 +90,7 @@ func init() {
 		MinPlayers:  2,
 		MaxPlayers:  2,
 		SupportsBot: true,
+		BotLevels:   true,
 		Duration:    "5~10분",
 		Tags:        []string{"심리전", "추리", "1대1"},
 		Factory: func(players []game.PlayerInfo, cfg game.Config) (game.Game, error) {
@@ -116,7 +118,7 @@ func newWithSeed(players []game.PlayerInfo, seed int64) (*Game, error) {
 	}
 	g := &Game{rng: mrand.New(mrand.NewSource(seed)), phase: PhaseLead}
 	for i, pi := range players {
-		s := &seat{ID: pi.ID, Name: pi.Name, IsBot: pi.IsBot}
+		s := &seat{ID: pi.ID, Name: pi.Name, IsBot: pi.IsBot, Hard: pi.IsBot && game.NormalizeBotLevel(pi.BotLevel) == game.BotHard}
 		for n := 1; n <= NumTiles; n++ {
 			s.Hand[n] = true
 		}
