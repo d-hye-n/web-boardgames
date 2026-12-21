@@ -27,6 +27,11 @@
   let readyTimer = null; // ticks the pre-round countdown
   let readyEnd = 0;
   let readyKey = "";
+  let endTimer = null; // ticks the last seconds of a running clock
+  let endAt = 0;
+  let endKey = "";
+  let endShown = -1;
+  const HURRY = 10; // seconds left when the big countdown appears
 
   const cellXY = (c) => [c % SIZE, Math.floor(c / SIZE)];
   // One chip for the goal: the colored shape is the target cell and, by the
@@ -232,6 +237,7 @@
     const waiting = g.phase === "ready"; // target hidden until the countdown ends
     const t = waiting ? null : g.board.targets[g.target];
     tickReady(g, waiting);
+    tickEnd(g);
     if (selected >= g.robots.length) selected = 0;
 
     W().updateTimerBadge();
@@ -337,6 +343,59 @@
     };
     draw();
     if (!readyTimer) readyTimer = setInterval(draw, 200);
+  }
+
+  // The last seconds of a running clock (think limit, countdown after the
+  // first submission, classic demonstration): a big number over the board
+  // and a pulsing frame, since eyes are on the robots, not the badge.
+  function tickEnd(g) {
+    const running = !g.solo && !g.finished && g.timeLeft > 0 && ["think", "count", "verify"].includes(g.phase);
+    const board = $("rb-board");
+    if (!running) {
+      clearInterval(endTimer);
+      endTimer = null;
+      endKey = "";
+      endShown = -1;
+      if (board) board.classList.remove("rb-hurry");
+      const o = $("rb-end-count");
+      if (o) o.remove();
+      return;
+    }
+    const key = `${g.phase}:${g.round}:${g.verifier}`;
+    const at = Date.now() + g.timeLeft * 1000;
+    // Resync on a new clock, or when the server moved it (e.g. countdown
+    // started early); ignore the sub-second jitter of each snapshot.
+    if (key !== endKey || Math.abs(at - endAt) > 1500) {
+      endKey = key;
+      endAt = at;
+    }
+    const draw = () => {
+      const b = $("rb-board");
+      if (!b) return;
+      const left = Math.max(0, Math.ceil((endAt - Date.now()) / 1000));
+      let o = $("rb-end-count");
+      if (left > HURRY || left === 0) {
+        b.classList.remove("rb-hurry");
+        if (o) o.remove();
+        endShown = -1;
+        return;
+      }
+      b.classList.add("rb-hurry");
+      if (!o) {
+        o = document.createElement("div");
+        o.id = "rb-end-count";
+        o.className = "rb-end-count";
+        b.appendChild(o);
+      }
+      if (left !== endShown) {
+        endShown = left;
+        o.innerHTML = `<span>${left}</span>`;
+        o.classList.toggle("last", left <= 3);
+        if (left <= 5 && window.SoundFX) window.SoundFX.tick(left === 1);
+      }
+    };
+    draw();
+    if (!endTimer) endTimer = setInterval(draw, 200);
   }
 
   function revealText(g) {
@@ -632,6 +691,10 @@
     clearInterval(readyTimer);
     readyTimer = null;
     readyKey = "";
+    clearInterval(endTimer);
+    endTimer = null;
+    endKey = "";
+    endShown = -1;
     stopAnim();
     boardKey = "";
     shownPos = null;
