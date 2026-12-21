@@ -204,6 +204,24 @@ func hasConsecutive(counts [7]int, need int) bool {
 	return false
 }
 
+// isYacht reports five equal dice.
+func isYacht(dice [NumDice]int) bool {
+	for _, d := range dice {
+		if d < 1 || d != dice[0] {
+			return false
+		}
+	}
+	return true
+}
+
+// yachtBonusDue: these dice are a yacht and the Yacht box already holds 50,
+// so writing them anywhere (the Yacht box is full) earns YachtBonusPoints.
+// Only the clubhouse rules pay it; classic Yacht has no bonuses.
+func yachtBonusDue(p *PlayerScore, dice [NumDice]int, ruleset string) bool {
+	v := p.Scores[CatYacht]
+	return NormalizeRuleset(ruleset) == RulesetClubhouse && isYacht(dice) && v != nil && *v == 50
+}
+
 func (p *PlayerScore) recompute(ruleset string) {
 	upper, lower, filled := 0, 0, 0
 	for _, meta := range CategoriesForRuleset(ruleset) {
@@ -225,6 +243,6 @@ func (p *PlayerScore) recompute(ruleset string) {
 	p.UpperSubtotal = upper
 	p.UpperBonus = bonus
 	p.LowerSubtotal = lower
-	p.Total = upper + bonus + lower
+	p.Total = upper + bonus + lower + p.YachtBonus
 	p.FilledCount = filled
 }

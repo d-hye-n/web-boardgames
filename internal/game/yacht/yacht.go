@@ -18,6 +18,9 @@ const (
 	MaxRollsPerTurn  = 3
 	UpperBonusTarget = 63
 	UpperBonusPoints = 35
+	// YachtBonusPoints is added for every yacht rolled after the Yacht box
+	// already holds 50, whichever box it is written in.
+	YachtBonusPoints = 50
 
 	// actionTimeout is what the room plays for a turn whose timer ran out.
 	actionTimeout = "timeout"
@@ -57,6 +60,7 @@ type PlayerScore struct {
 	Total         int               `json:"total"`
 	FilledCount   int               `json:"filledCount"`
 	YachtCount    int               `json:"yachtCount"`
+	YachtBonus    int               `json:"yachtBonus"` // extra-yacht bonus total
 }
 
 // Game implements the Yacht Dice engine.
@@ -306,10 +310,15 @@ func (g *Game) applyScore(cur *PlayerScore, cat Category) (game.ActionResult, er
 	}
 
 	prevBonus := cur.UpperBonus
+	extraYacht := yachtBonusDue(cur, g.dice, g.ruleset)
 	pts := ScoreCategoryWithRuleset(g.dice, cat, g.ruleset)
 	cur.Scores[cat] = &pts
 	if cat == CatYacht && pts == 50 {
 		cur.YachtCount++
+	}
+	if extraYacht {
+		cur.YachtCount++
+		cur.YachtBonus += YachtBonusPoints
 	}
 	cur.recompute(g.ruleset)
 
@@ -340,6 +349,15 @@ func (g *Game) applyScore(cur *PlayerScore, cat Category) (game.ActionResult, er
 			Kind:     "score",
 			PlayerID: cur.ID,
 			Text:     fmt.Sprintf("%s님이 %s에 %d점을 기록했습니다", cur.Name, meta.Label, pts),
+		})
+	}
+
+	if extraYacht {
+		events = append(events, game.Event{
+			Kind:      "yacht",
+			PlayerID:  cur.ID,
+			Text:      fmt.Sprintf("🎉 %s님 %d번째 YACHT! 보너스 +%d점", cur.Name, cur.YachtCount, YachtBonusPoints),
+			Highlight: true,
 		})
 	}
 
