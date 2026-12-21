@@ -19,7 +19,7 @@ var par = map[Category]int{
 // value (score - par) and raw score.
 func bestChoice(scores map[Category]*int, d [5]int) (Category, int, int) {
 	var best Category
-	bestV, bestS := -1 << 30, 0
+	bestV, bestS := -1<<30, 0
 	for _, c := range LegalCategories(scores, d) {
 		s := Score(d, c)
 		v := s - par[c]
@@ -191,6 +191,17 @@ func (g *Game) BotAction(playerID string) (game.Action, bool) {
 	mk := func(typ string, v any) (game.Action, bool) {
 		raw, _ := json.Marshal(v)
 		return game.Action{Type: typ, Payload: raw}, true
+	}
+	if g.hardBots[playerID] {
+		switch g.phase {
+		case PhaseFix:
+			return mk("fix", map[string]any{"indices": g.hardFix()})
+		case PhasePick:
+			return mk("pick", map[string]any{"faces": g.hardPick(playerID, g.rng)})
+		case PhaseScore:
+			return mk("score", map[string]any{"category": g.hardScore()})
+		}
+		return game.Action{}, false
 	}
 	switch g.phase {
 	case PhaseFix:
