@@ -13,11 +13,12 @@ import (
 
 // Bot styles for the comparison:
 //
-//	base   the current bot (BotAction)
+//	base   the simple rule alone (the old easy bot)
+//	easy   the easy bot (BotAction: the simple rule, half the time any tile)
 //	random any tile
-//	bluff  the current bot, but half the time any tile instead
 //	look   1: look-ahead on match-winning chance, worlds counted once
-//	lookw  1+2: look-ahead with plausibility-weighted worlds
+//	lookw  1+2: look-ahead with plausibility-weighted worlds, best tile always
+//	hard   the hard bot (lookw with randomised leads)
 func styleTile(g *Game, seat int, style string) int {
 	var legal []int
 	for n := 1; n <= NumTiles; n++ {
@@ -29,14 +30,14 @@ func styleTile(g *Game, seat int, style string) int {
 	switch style {
 	case "random":
 		return anyTile()
-	case "bluff":
-		if g.rng.Intn(2) == 0 {
-			return anyTile()
-		}
+	case "base":
+		return g.simpleTile(seat)
 	case "look":
-		return g.smartTile(seat, false)
+		return g.smartTile(seat, false, 0)
 	case "lookw":
-		return g.smartTile(seat, true)
+		return g.smartTile(seat, true, 0)
+	case "hard":
+		return g.smartTile(seat, true, hardLeadTemp)
 	}
 	a, _ := g.BotAction(g.p[seat].ID)
 	var p struct {
@@ -73,7 +74,7 @@ func match(t *testing.T, a, b string, games int) float64 {
 }
 
 // TestHardBot: a hard bot plays legal moves through BotAction and clearly
-// beats the easy rule and a half-random bluffer.
+// beats the easy bot and the old simple rule.
 func TestHardBot(t *testing.T) {
 	g, _ := newWithSeed([]game.PlayerInfo{{ID: "a", Name: "A", IsBot: true, BotLevel: game.BotHard}, {ID: "b", Name: "B", IsBot: true, Seat: 1}}, 3)
 	if !g.p[0].Hard || g.p[1].Hard {
@@ -92,11 +93,11 @@ func TestHardBot(t *testing.T) {
 	if testing.Short() {
 		return
 	}
-	if s := match(t, "lookw", "base", 200); s < 0.8 {
+	if s := match(t, "hard", "easy", 200); s < 0.7 {
 		t.Errorf("hard vs easy %.0f%%", s*100)
 	}
-	if s := match(t, "lookw", "bluff", 200); s < 0.65 {
-		t.Errorf("hard vs bluffer %.0f%%", s*100)
+	if s := match(t, "hard", "base", 200); s < 0.85 {
+		t.Errorf("hard vs the simple rule %.0f%%", s*100)
 	}
 }
 
@@ -108,8 +109,8 @@ func TestCompareBots(t *testing.T) {
 	}
 	const games = 1000
 	start := time.Now()
-	rows := []string{"base", "look", "lookw"}
-	cols := []string{"base", "random", "bluff", "look", "lookw"}
+	rows := []string{"base", "easy", "look", "lookw", "hard"}
+	cols := []string{"base", "easy", "random", "lookw", "hard"}
 	out := "\nvs →     "
 	for _, c := range cols {
 		out += fmt.Sprintf("%8s", c)

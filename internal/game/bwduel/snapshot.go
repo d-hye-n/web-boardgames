@@ -127,18 +127,50 @@ func (g *Game) Snapshot(viewerID string, showTips bool) any {
 	return s
 }
 
+// Bot tuning (see TestCompareBots): a hard bot's leads are drawn with this
+// softmax temperature over its winning chances (about a quarter of its leads
+// are not its top pick, for a 1–4 point cost), and an easy bot plays any
+// tile this often, which keeps it as strong as before but much harder for
+// a reader to exploit.
+const (
+	hardLeadTemp = 0.04
+	easyBluff    = 0.5
+)
+
 // BotAction implements game.Game. Hard bots use brain.go (look-ahead on the
-// chance to win the match, plausibility-weighted inference); easy bots keep
-// the simple rule below.
+// chance to win the match, plausibility-weighted inference); easy bots use
+// the simple rule below, with random bluffs mixed in.
 func (g *Game) BotAction(playerID string) (game.Action, bool) {
 	me := g.seatOf(playerID)
 	if me < 0 || g.phase == PhaseDone || me != g.actor() {
 		return game.Action{}, false
 	}
-	if g.p[me].Hard {
-		b, _ := json.Marshal(map[string]int{"tile": g.smartTile(me, true)})
-		return game.Action{Type: "play", Payload: b}, true
+	tile := 0
+	switch {
+	case g.p[me].Hard:
+		tile = g.smartTile(me, true, hardLeadTemp)
+	case g.p[me].IsBot && g.rng.Float64() < easyBluff:
+		var legal []int
+		for n := 1; n <= NumTiles; n++ {
+			if g.p[me].Hand[n] {
+				legal = append(legal, n)
+			}
+		}
+		tile = legal[g.rng.Intn(len(legal))]
+	default:
+		tile = g.simpleTile(me)
 	}
+	if tile == 0 {
+		return game.Action{}, false
+	}
+	b, _ := json.Marshal(map[string]int{"tile": tile})
+	return game.Action{Type: "play", Payload: b}, true
+}
+
+// simpleTile is the easy rule: follow by winning cheaply when likely, else
+// throwing a small tile; lead by a rough chance to win minus the tile's
+// worth, with noise.
+func (g *Game) simpleTile(me int) int {
 	inf := g.infer(me)
 	best, bestV := 0, -1e9
 	for t := 1; t <= NumTiles; t++ {
@@ -174,11 +206,7 @@ func (g *Game) BotAction(playerID string) (game.Action, bool) {
 			best, bestV = t, v
 		}
 	}
-	if best == 0 {
-		return game.Action{}, false
-	}
-	b, _ := json.Marshal(map[string]int{"tile": best})
-	return game.Action{Type: "play", Payload: b}, true
+	return best
 }
 
 // TimeoutAction implements game.TimeoutHandler.

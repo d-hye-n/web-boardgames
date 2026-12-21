@@ -260,13 +260,16 @@ func followModel(h mask, c int, myLeft mask) []float64 {
 	return probs
 }
 
-// smartTile picks the tile with the best match-winning chance.
-func (g *Game) smartTile(me int, weighted bool) int {
+// smartTile picks the tile with the best match-winning chance. When leading
+// with temp > 0 it picks at random, favouring good tiles (softmax over the
+// winning chances with temperature temp), so its leads are hard to read.
+func (g *Game) smartTile(me int, weighted bool, temp float64) int {
 	b := newBrain()
 	ws := g.worlds(me, weighted)
 	mine := handMask(g.p[me].Hand)
 	diff := g.p[me].Wins - g.p[1-me].Wins
 	best, bestV := 0, -1.0
+	var vals [NumTiles + 1]float64
 	for t := 1; t <= NumTiles; t++ {
 		if mine&(1<<t) == 0 {
 			continue
@@ -289,8 +292,25 @@ func (g *Game) smartTile(me int, weighted bool) int {
 		if tot > 0 {
 			v /= tot
 		}
+		vals[t] = v
 		if v > bestV+1e-9 || (math.Abs(v-bestV) <= 1e-9 && g.rng.Intn(2) == 0) {
 			best, bestV = t, v
+		}
+	}
+	if temp > 0 && g.phase == PhaseLead {
+		var w [NumTiles + 1]float64
+		sum := 0.0
+		for t := 1; t <= NumTiles; t++ {
+			if mine&(1<<t) != 0 {
+				w[t] = math.Exp((vals[t] - bestV) / temp)
+				sum += w[t]
+			}
+		}
+		r := g.rng.Float64() * sum
+		for t := 1; t <= NumTiles; t++ {
+			if r -= w[t]; w[t] > 0 && r < 0 {
+				return t
+			}
 		}
 	}
 	return best
