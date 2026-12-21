@@ -519,11 +519,22 @@
     $("modal-rules-tabula").classList.remove("hidden");
   }
 
-  window.TabulaUI = {
-    renderLobby,
+  window.GameRegistry.register({
+    id: "tabula",
+    // Lobby badge (original art, not the publisher's).
+    icon: `<rect width="40" height="40" rx="10" fill="#1b1f3b"/>
+      <path d="M10 7l7 8h6l7-8 1 13-4.5 7L20 33l-6.5-6L9 20z" fill="#9aa3b5"/>
+      <path d="M13 12l3 4-3.5 1z M27 12l-3 4 3.5 1z" fill="#5d667a"/>
+      <path d="M15.5 24.5L20 33l4.5-8.5L20 22z" fill="#e4e7ee"/>
+      <path d="M13.5 19.5l5 1.6-4.6.9z M26.5 19.5l-5 1.6 4.6.9z" fill="#f6d365"/>
+      <circle cx="20" cy="27.2" r="1.6" fill="#1b1f3b"/>`,
+    view: "tabula",
+    prefix: "tb",
     render,
-    activeChatChannel: () => activeChannel,
+    renderLobby,
+    chatChannel: () => activeChannel,
     openRules,
     openTutorial: openRules,
-  };
+    options: { turnTimer: false, showTips: false, defaultMaxPlayers: 8 },
+  });
 })();

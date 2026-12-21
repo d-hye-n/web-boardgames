@@ -444,5 +444,18 @@
     });
   });
 
-  window.BlindDiceUI = { render, openTutorial };
+  window.GameRegistry.register({
+    id: "blinddice",
+    // Lobby badge (original art, not the publisher's).
+    icon: `<rect width="40" height="40" rx="10" fill="#3d2f66"/>
+      <rect x="12" y="23" width="16" height="11" rx="3" fill="#fff"/>
+      <circle cx="16.5" cy="29.5" r="1.8" fill="#3d2f66"/><circle cx="23.5" cy="29.5" r="1.8" fill="#3d2f66"/>
+      <path d="M9 7h22l-3 19H12z" fill="#9b8cf0"/>
+      <text x="20" y="21" text-anchor="middle" font-size="13" font-weight="900" fill="#fff" font-family="sans-serif">?</text>`,
+    view: "blind",
+    prefix: "blind",
+    render,
+    rulesModal: "modal-rules-blind",
+    openTutorial,
+  });
 })();

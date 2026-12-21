@@ -353,22 +353,18 @@ func (r *Room) scheduleTurnAutomationLocked() {
 					return
 				}
 				r.addSystemChatLocked("⏰ 제한 시간이 끝나 자동으로 진행합니다.")
-				if th, ok := r.engine.(game.TimeoutHandler); ok {
-					for _, id := range humans {
-						if !isActive(id) {
-							continue
-						}
-						if act, ok := th.TimeoutAction(id); ok {
-							if res, err := r.engine.ApplyAction(id, act); err == nil {
-								r.afterActionLocked(res)
-							}
-						}
-					}
+				th, ok := r.engine.(game.TimeoutHandler)
+				if !ok {
 					return
 				}
 				for _, id := range humans {
-					if isActive(id) {
-						r.autoFinishTurnLocked(id)
+					if !isActive(id) {
+						continue
+					}
+					if act, ok := th.TimeoutAction(id); ok {
+						if res, err := r.engine.ApplyAction(id, act); err == nil {
+							r.afterActionLocked(res)
+						}
 					}
 				}
 			}
@@ -393,24 +389,6 @@ func strictSubset(a, b []string) bool {
 		}
 	}
 	return true
-}
-
-func (r *Room) autoFinishTurnLocked(playerID string) {
-	// For Yacht: roll once if needed, then pick lowest/best slot via snapshot inspection or default action.
-	if r.gameDef.ID == "yacht" {
-		if _, err := r.engine.ApplyAction(playerID, game.Action{Type: "roll"}); err == nil {
-			// continue to score
-		}
-		cats := []string{"aces", "deuces", "threes", "fours", "fives", "sixes", "choice", "four_of_a_kind", "full_house", "small_straight", "large_straight", "yacht"}
-		for _, c := range cats {
-			payload, _ := json.Marshal(map[string]string{"category": c})
-			res, err := r.engine.ApplyAction(playerID, game.Action{Type: "score", Payload: payload})
-			if err == nil {
-				r.afterActionLocked(res)
-				return
-			}
-		}
-	}
 }
 
 func (r *Room) schedulePhaseTimerLocked(pt game.PhaseTimer) {

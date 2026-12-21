@@ -28,6 +28,10 @@
   // ==================== DOM HELPERS ====================
   const $ = (id) => document.getElementById(id);
 
+  // Per-game hooks registered by each game's UI file (see registry.js).
+  const Games = window.GameRegistry;
+  const gameOf = (id) => Games.get(id);
+
   // Folder of the current page ("/" or e.g. "/boardgame/"), so the app also works under a sub-path.
   const basePath = () => location.pathname.replace(/[^/]*$/, "");
 
@@ -64,7 +68,7 @@
   }
 
   function setView(name) {
-    ["home", "lobby", "game", "blind", "splendor", "island", "tabula"].forEach((v) => {
+    ["home", "lobby", ...Games.all().map((g) => g.view)].forEach((v) => {
       $(`view-${v}`).classList.toggle("hidden", v !== name);
     });
     $("btn-leave-room").classList.toggle("hidden", name === "home");
@@ -206,7 +210,7 @@
           }
         }
         clearInterval(timerInterval);
-        if (window.YachtUI) window.YachtUI.reset();
+        Games.all().forEach((g) => g.reset && g.reset());
         setView("home");
         break;
       }
@@ -215,14 +219,15 @@
 
   function handleGameEvent(ev) {
     if (!ev) return;
-    if (window.YachtUI && window.YachtUI.handleEvent(ev)) return;
+    const g = room && gameOf(room.gameId);
+    if (g && g.handleEvent && g.handleEvent(ev)) return;
     applyGameEvent(ev);
   }
 
   function applyGameEvent(ev, afterReveal = false) {
     if (ev.text) {
-      ["last-event-bar", "blind-event-bar", "sp-event-bar", "is-event-bar", "tb-event-bar"].forEach((id) => {
-        const bar = $(id);
+      Games.all().forEach((g) => {
+        const bar = $(`${g.prefix}-event-bar`);
         if (bar) bar.textContent = ev.text;
       });
     }
@@ -336,38 +341,12 @@
 
   // Small drawn badges so each game is recognisable at a glance (original art,
   // not the publishers').
-  const GAME_ICONS = {
-    yacht: `<rect width="40" height="40" rx="10" fill="#1f7a5a"/>
-      <rect x="9" y="9" width="22" height="22" rx="5" fill="#fff"/>
-      <g fill="#1f7a5a"><circle cx="14.5" cy="14.5" r="2.4"/><circle cx="25.5" cy="14.5" r="2.4"/>
-      <circle cx="20" cy="20" r="2.4"/><circle cx="14.5" cy="25.5" r="2.4"/><circle cx="25.5" cy="25.5" r="2.4"/></g>`,
-    blinddice: `<rect width="40" height="40" rx="10" fill="#3d2f66"/>
-      <rect x="12" y="23" width="16" height="11" rx="3" fill="#fff"/>
-      <circle cx="16.5" cy="29.5" r="1.8" fill="#3d2f66"/><circle cx="23.5" cy="29.5" r="1.8" fill="#3d2f66"/>
-      <path d="M9 7h22l-3 19H12z" fill="#9b8cf0"/>
-      <text x="20" y="21" text-anchor="middle" font-size="13" font-weight="900" fill="#fff" font-family="sans-serif">?</text>`,
-    splendor: `<rect width="40" height="40" rx="10" fill="#173a5e"/>
-      <path d="M11 15l5-6h8l5 6-9 17z" fill="#3fd0c2"/>
-      <path d="M11 15h18l-9 17z" fill="#22a99c"/>
-      <path d="M16 9h8l-2 6h-4z" fill="#a8f4ec"/>
-      <circle cx="31" cy="30" r="3.2" fill="#f2c14e"/>`,
-    island: `<rect width="40" height="40" rx="10" fill="#2a6f97"/>
-      <path d="M20 7l11 6.5v13L20 33 9 26.5v-13z" fill="#e6c24a"/>
-      <path d="M20 7l11 6.5L20 20 9 13.5z" fill="#2e7d4f"/>
-      <path d="M20 20l11-6.5v13L20 33z" fill="#b65a35"/>
-      <path d="M14 24.5v-3.5l3-2.6 3 2.6v3.5z" fill="#fff"/>`,
-    tabula: `<rect width="40" height="40" rx="10" fill="#1b1f3b"/>
-      <path d="M10 7l7 8h6l7-8 1 13-4.5 7L20 33l-6.5-6L9 20z" fill="#9aa3b5"/>
-      <path d="M13 12l3 4-3.5 1z M27 12l-3 4 3.5 1z" fill="#5d667a"/>
-      <path d="M15.5 24.5L20 33l4.5-8.5L20 22z" fill="#e4e7ee"/>
-      <path d="M13.5 19.5l5 1.6-4.6.9z M26.5 19.5l-5 1.6 4.6.9z" fill="#f6d365"/>
-      <circle cx="20" cy="27.2" r="1.6" fill="#1b1f3b"/>`,
-  };
   const ICON_UPCOMING = `<rect x="1" y="1" width="38" height="38" rx="9" fill="none" stroke="#b9b2a2" stroke-width="2" stroke-dasharray="4 3"/>
       <path d="M20 13v14M13 20h14" stroke="#b9b2a2" stroke-width="3" stroke-linecap="round"/>`;
 
   function gameIcon(id, cls = "game-icon") {
-    const body = GAME_ICONS[id] || (id ? GAME_ICONS.yacht : ICON_UPCOMING);
+    const g = id && (gameOf(id) || Games.all()[0]);
+    const body = g ? g.icon || "" : ICON_UPCOMING;
     return `<svg class="${cls}" viewBox="0 0 40 40" aria-hidden="true">${body}</svg>`;
   }
 
@@ -425,43 +404,38 @@
 
   function syncHomeOptions() {
     const def = catalog.find((g) => g.id === selectedGameId);
-    const isTabula = selectedGameId === "tabula";
-    $("home-ruleset-field").classList.toggle("hidden", selectedGameId !== "yacht");
-    $("home-hand-view-field").classList.toggle("hidden", selectedGameId !== "island");
+    const opts = gameOptions(selectedGameId);
+    $("home-ruleset-field").classList.toggle("hidden", !opts.ruleset);
+    $("home-hand-view-field").classList.toggle("hidden", !opts.handView);
     $("home-max-field").classList.toggle("hidden", !!def && def.minPlayers === def.maxPlayers);
-    $("select-turn-timer").closest(".field").classList.toggle("hidden", isTabula);
-    $("check-show-tips").closest(".switch-row").classList.toggle("hidden", isTabula);
+    $("select-turn-timer").closest(".field").classList.toggle("hidden", !opts.turnTimer);
+    $("check-show-tips").closest(".switch-row").classList.toggle("hidden", !opts.showTips);
     if (def) {
-      populateMaxPlayers($("select-max-players"), def, isTabula ? 8 : Math.min(4, def.maxPlayers));
+      populateMaxPlayers($("select-max-players"), def, Math.min(opts.defaultMaxPlayers, def.maxPlayers));
     }
   }
 
-  function currentGameId() {
-    return room ? room.gameId : selectedGameId;
+  // Shared room options a game uses; an unknown id gets the defaults.
+  function gameOptions(id) {
+    const g = gameOf(id);
+    return g ? g.options : { ruleset: false, handView: false, turnTimer: true, showTips: true, defaultMaxPlayers: 4 };
+  }
+
+  // The game the rules/tutorial buttons are about; the first registered
+  // game stands in when nothing is selected.
+  function currentGame() {
+    return gameOf(room ? room.gameId : selectedGameId) || Games.all()[0];
   }
 
   function openRules() {
-    if (currentGameId() === "tabula") {
-      window.TabulaUI.openRules();
-      return;
-    }
-    const id =
-      currentGameId() === "blinddice"
-        ? "modal-rules-blind"
-        : currentGameId() === "splendor"
-        ? "modal-rules-splendor"
-        : currentGameId() === "island"
-        ? "modal-rules-island"
-        : "modal-rules";
-    $(id).classList.remove("hidden");
+    const g = currentGame();
+    if (g.openRules) g.openRules();
+    else if (g.rulesModal) $(g.rulesModal).classList.remove("hidden");
   }
 
   function openTutorial() {
-    if (currentGameId() === "blinddice") window.BlindDiceUI.openTutorial();
-    else if (currentGameId() === "splendor") window.SplendorUI.openTutorial();
-    else if (currentGameId() === "island") window.IslandUI.openTutorial();
-    else if (currentGameId() === "tabula") window.TabulaUI.openTutorial();
-    else window.Tutorial.open();
+    const g = currentGame();
+    if (g.openTutorial) g.openTutorial();
   }
 
   function roomURL(code) {
@@ -551,32 +525,25 @@
     if (room.status === "lobby") {
       setView("lobby");
       renderLobby();
-    } else if (room.gameId === "blinddice") {
-      setView("blind");
-      window.BlindDiceUI.render(room);
-    } else if (room.gameId === "splendor") {
-      setView("splendor");
-      window.SplendorUI.render(room);
-    } else if (room.gameId === "island") {
-      setView("island");
-      window.IslandUI.render(room);
-    } else if (room.gameId === "tabula") {
-      setView("tabula");
-      window.TabulaUI.render(room);
     } else {
-      setView("game");
-      window.YachtUI.render(room);
+      const g = gameOf(room.gameId);
+      if (!g) {
+        showToast(`이 게임 화면을 불러오지 못했어요 (${room.gameId})`, "error");
+        return;
+      }
+      setView(g.view);
+      g.render(room);
     }
     renderChat();
   }
 
   function renderLobby() {
-    $("lobby-game-name").textContent = room.gameName || "요트 다이스";
-    const isYacht = room.gameId === "yacht";
+    $("lobby-game-name").textContent = room.gameName || room.gameId;
+    const opts = gameOptions(room.gameId);
     $("lobby-ruleset-badge").textContent = room.ruleset === "classic" ? "클래식 룰" : "아소비 51 룰";
-    $("lobby-ruleset-badge").classList.toggle("hidden", !isYacht);
-    $("lobby-ruleset-field").classList.toggle("hidden", !isYacht);
-    $("lobby-hand-view-field").classList.toggle("hidden", room.gameId !== "island");
+    $("lobby-ruleset-badge").classList.toggle("hidden", !opts.ruleset);
+    $("lobby-ruleset-field").classList.toggle("hidden", !opts.ruleset);
+    $("lobby-hand-view-field").classList.toggle("hidden", !opts.handView);
     $("lobby-max-field").classList.toggle("hidden", room.minPlayers === room.maxPlayers);
     $("lobby-room-code").textContent = room.code;
     $("lobby-player-count").textContent = `${room.players.length} / ${room.maxPlayers}`;
@@ -639,10 +606,9 @@
     $("guest-controls").classList.toggle("hidden", isHost || room.isSpectator);
 
     const def = catalog.find((g) => g.id === room.gameId);
-    if (window.TabulaUI) window.TabulaUI.renderLobby(room);
-    const isTabula = room.gameId === "tabula";
-    $("lobby-turn-timer").closest(".field").classList.toggle("hidden", isTabula);
-    $("lobby-show-tips").closest(".switch-row").classList.toggle("hidden", isTabula);
+    Games.all().forEach((g) => g.renderLobby && g.renderLobby(room));
+    $("lobby-turn-timer").closest(".field").classList.toggle("hidden", !opts.turnTimer);
+    $("lobby-show-tips").closest(".switch-row").classList.toggle("hidden", !opts.showTips);
     $("btn-add-bot").classList.toggle("hidden", !!def && !def.supportsBot);
 
     if (isHost) {
@@ -652,7 +618,7 @@
       $("lobby-hand-view").value = room.handView || "tracked";
       $("lobby-show-tips").checked = !!room.showTips;
       $("lobby-show-tips").disabled = !!room.tipsLocked;
-      $("lobby-tips-note").classList.toggle("hidden", !room.tipsLocked || isTabula);
+      $("lobby-tips-note").classList.toggle("hidden", !room.tipsLocked || !opts.showTips);
       $("btn-add-bot").disabled = room.players.length >= room.maxPlayers;
       const levels = !!def?.botLevels;
       $("lobby-bot-level").classList.toggle("hidden", !levels);
@@ -675,7 +641,8 @@
         return `<div class="chat-msg${ch ? ` ch-${ch}` : ""}">${tag}<span class="chat-author">${escapeHTML(m.name)}</span>${escapeHTML(m.text)}</div>`;
       })
       .join("");
-    ["lobby-chat-log", "game-chat-log", "blind-chat-log", "sp-chat-log", "is-chat-log", "tb-chat-log"].forEach((id) => {
+    ["lobby", ...Games.all().map((g) => g.prefix)].forEach((prefix) => {
+      const id = `${prefix}-chat-log`;
       const el = $(id);
       if (!el) return;
       el.innerHTML = html;
@@ -710,18 +677,10 @@
 
   function updateTimerBadge() {
     clearInterval(timerInterval);
-    const timerId =
-      room && room.gameId === "blinddice"
-        ? "blind-timer-badge"
-        : room && room.gameId === "splendor"
-        ? "sp-timer-badge"
-        : room && room.gameId === "island"
-        ? "is-timer-badge"
-        : room && room.gameId === "tabula"
-        ? "tb-timer-badge"
-        : "game-timer-badge";
-    const badge = $(timerId);
-    if (!room || room.status !== "playing" || !room.turnDeadline) {
+    const g = room && gameOf(room.gameId);
+    const badge = g && $(`${g.prefix}-timer-badge`);
+    if (!badge) return;
+    if (room.status !== "playing" || !room.turnDeadline) {
       badge.classList.add("hidden");
       return;
     }
@@ -860,11 +819,7 @@
 
     // Lobby controls.
     $("btn-copy-invite").addEventListener("click", copyInviteLink);
-    $("btn-copy-invite-game").addEventListener("click", copyInviteLink);
-    $("btn-copy-invite-blind").addEventListener("click", copyInviteLink);
-    $("btn-copy-invite-sp").addEventListener("click", copyInviteLink);
-    $("btn-copy-invite-is").addEventListener("click", copyInviteLink);
-    $("btn-copy-invite-tb").addEventListener("click", copyInviteLink);
+    Games.all().forEach((g) => $(`btn-copy-invite-${g.prefix}`).addEventListener("click", copyInviteLink));
     $("btn-toggle-ready").addEventListener("click", () => send({ type: "toggle_ready" }));
     $("btn-add-bot").addEventListener("click", () => {
       const sel = $("lobby-bot-level");
@@ -892,17 +847,15 @@
     $("btn-result-home").addEventListener("click", () => send({ type: "leave_room" }));
 
     // Chat forms.
-    ["lobby", "game", "blind", "sp", "is", "tb"].forEach((prefix) => {
-      $(`${prefix}-chat-form`).addEventListener("submit", (e) => {
+    [{ prefix: "lobby" }, ...Games.all()].forEach((g) => {
+      $(`${g.prefix}-chat-form`).addEventListener("submit", (e) => {
         e.preventDefault();
-        const input = $(`${prefix}-chat-input`);
+        const input = $(`${g.prefix}-chat-input`);
         const text = input.value.trim();
         if (!text) return;
         const payload = { type: "chat", text };
-        if (prefix === "tb" && window.TabulaUI) {
-          const ch = window.TabulaUI.activeChatChannel();
-          if (ch) payload.channel = ch;
-        }
+        const ch = g.chatChannel && g.chatChannel();
+        if (ch) payload.channel = ch;
         send(payload);
         input.value = "";
       });

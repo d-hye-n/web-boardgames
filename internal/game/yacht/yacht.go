@@ -19,6 +19,9 @@ const (
 	UpperBonusTarget = 63
 	UpperBonusPoints = 35
 
+	// actionTimeout is what the room plays for a turn whose timer ran out.
+	actionTimeout = "timeout"
+
 	RulesetClubhouse = "clubhouse" // 아소비 대전 51 기준 (기본)
 	RulesetClassic   = "classic"   // 클래식 Yacht 기준
 )
@@ -199,9 +202,34 @@ func (g *Game) ApplyAction(playerID string, action game.Action) (game.ActionResu
 			return game.ActionResult{}, errors.New("잘못된 점수 기록 요청입니다")
 		}
 		return g.applyScore(cur, p.Category)
+	case actionTimeout:
+		return g.applyTimeout(cur)
 	default:
 		return game.ActionResult{}, fmt.Errorf("알 수 없는 액션: %s", action.Type)
 	}
+}
+
+// TimeoutAction implements game.TimeoutHandler for the current player.
+func (g *Game) TimeoutAction(playerID string) (game.Action, bool) {
+	if g.finished || g.CurrentTurnPlayerID() != playerID {
+		return game.Action{}, false
+	}
+	return game.Action{Type: actionTimeout}, true
+}
+
+// applyTimeout finishes a timed-out turn: roll once more if a roll is left
+// (keeping held dice), then record the first open category in display order.
+func (g *Game) applyTimeout(cur *PlayerScore) (game.ActionResult, error) {
+	_, _ = g.applyRoll(cur) // no rolls left or all dice held: score as is
+	if !g.hasRolled {
+		return game.ActionResult{}, errors.New("주사위를 굴리지 못했습니다")
+	}
+	for _, c := range CategoriesForRuleset(g.ruleset) {
+		if cur.Scores[c.ID] == nil {
+			return g.applyScore(cur, c.ID)
+		}
+	}
+	return game.ActionResult{}, errors.New("기록할 점수 칸이 없습니다")
 }
 
 func (g *Game) applyRoll(cur *PlayerScore) (game.ActionResult, error) {
