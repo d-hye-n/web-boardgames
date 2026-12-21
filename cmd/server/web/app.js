@@ -544,7 +544,10 @@
     $("lobby-ruleset-badge").classList.toggle("hidden", !opts.ruleset);
     $("lobby-ruleset-field").classList.toggle("hidden", !opts.ruleset);
     $("lobby-hand-view-field").classList.toggle("hidden", !opts.handView);
-    $("lobby-max-field").classList.toggle("hidden", room.minPlayers === room.maxPlayers);
+    // Hide only for fixed-size games: comparing against room.maxPlayers hid the
+    // picker for good once the host chose the minimum.
+    const gameDef = catalog.find((g) => g.id === room.gameId);
+    $("lobby-max-field").classList.toggle("hidden", !!gameDef && gameDef.minPlayers === gameDef.maxPlayers);
     $("lobby-room-code").textContent = room.code;
     $("lobby-player-count").textContent = `${room.players.length} / ${room.maxPlayers}`;
 
