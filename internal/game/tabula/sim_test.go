@@ -31,9 +31,14 @@ func TestRandomFullGames(t *testing.T) {
 		opts := DefaultOptions()
 		opts.WolfCount = 1 + rng.Intn(4)
 		opts.Roles = map[string]bool{}
-		// About a quarter of the 28 toggles: enough variety, few rejected decks.
+		// About a quarter of the 28 toggles; every third game about half, so
+		// more roles are on than seats and a random subset is dealt.
+		odds := 4
+		if i%3 == 0 {
+			odds = 2
+		}
 		for _, id := range toggles {
-			opts.Roles[id] = rng.Intn(4) == 0
+			opts.Roles[id] = rng.Intn(odds) == 0
 		}
 		opts.Santa = rng.Intn(3) == 0
 		opts.RevealOnDeath = rng.Intn(2) == 0
@@ -298,7 +303,7 @@ func TestEveryToggledRoleIsDealt(t *testing.T) {
 		opts := DefaultOptions()
 		opts.WolfCount = 1
 		opts.Roles = map[string]bool{r.ID: true}
-		deck, err := buildDeck(9, opts)
+		deck, err := buildDeck(9, opts, mrand.New(mrand.NewSource(1)))
 		if err != nil {
 			t.Fatalf("%s: %v", r.ID, err)
 		}

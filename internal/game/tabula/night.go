@@ -340,10 +340,10 @@ func (g *Game) pickWolfVictim() int {
 func (g *Game) finishNightPhase() game.ActionResult {
 	g.wolfVictim = g.pickWolfVictim()
 
-	// When the witch is in the deck, every attack night gets a fixed-length
+	// When the witch is switched on, every attack night gets a fixed-length
 	// dawn phase. It always runs its full timer, so its presence or length never
-	// reveals whether the witch is still alive or has potions left.
-	if g.inDeck(RoleWitch) && g.nightAttackActive() {
+	// reveals whether the witch was dealt, is still alive or has potions left.
+	if g.opts.possible(RoleWitch) && g.nightAttackActive() {
 		g.witchDone = !g.witchCanAct()
 		g.setPhase(PhaseWitch)
 		return game.ActionResult{}

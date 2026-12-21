@@ -116,7 +116,9 @@
       <div class="tabula-lobby-head">
         <strong>🌕 하룻밤 늑대인간 카드 고르기</strong>
         <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap">
-          <span class="tabula-balance ${total !== need ? "bad" : ""}">선택 ${total}장 / 필요 ${need}장 (인원 ${n} + 가운데 3)</span>
+          <span class="tabula-balance ${total < need ? "bad" : ""}">${
+            total > need ? `🎲 후보 ${total}장 중 ${need}장 무작위` : `선택 ${total}장 / 필요 ${need}장`
+          } (인원 ${n} + 가운데 3)</span>
           ${
             isHost
               ? `<button type="button" class="btn btn-xs btn-secondary" data-on-preset="base">기본판 추천</button>
@@ -127,7 +129,7 @@
           }
         </div>
       </div>
-      <p class="muted small" style="margin:0 0 6px">카드를 누를 때마다 한 장씩 늘고, 최대 장수를 넘기면 0장으로 돌아갑니다.${
+      <p class="muted small" style="margin:0 0 6px">카드를 누를 때마다 한 장씩 늘고, 최대 장수를 넘기면 0장으로 돌아갑니다. 필요한 장수보다 많이 고르면 그중에서 무작위로 뽑아 씁니다(밤 순서는 고른 카드 전부를 부르므로 빠진 카드는 알 수 없음).${
         hasAlpha ? " 태초의 늑대인간이 있으면 가운데 늑대 카드 1장이 자동으로 더해집니다." : ""
       }${vampMode ? " <b>🌆 뱀파이어 카드가 있어 황혼·표식·정상결전 규칙이 켜집니다.</b>" : ""}</p>
       ${PACKS.map(
@@ -348,6 +350,10 @@
     $("on-deck").innerHTML = Object.keys(counts)
       .map((id) => `<span class="on-chip" title="${esc(meta(id).desc)}">${meta(id).icon} ${esc(meta(id).name)}${counts[id] > 1 ? ` ×${counts[id]}` : ""}</span>`)
       .join("");
+    const used = (g.players || []).length + 3;
+    if ((g.deck || []).length > used) {
+      $("on-deck").innerHTML += `<p class="muted small" style="margin:6px 0 0;width:100%">🎲 후보 ${g.deck.length}장 중 ${used}장만 무작위로 쓰였습니다. 어떤 카드가 빠졌는지는 아무도 모릅니다.</p>`;
+    }
     $("on-log").innerHTML = (g.log || [])
       .slice()
       .reverse()

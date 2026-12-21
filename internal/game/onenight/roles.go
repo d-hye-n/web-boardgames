@@ -8,6 +8,7 @@ package onenight
 import (
 	"encoding/json"
 	"fmt"
+	mrand "math/rand"
 	"sort"
 )
 
@@ -347,9 +348,11 @@ func pickAllowed(v int, allowed []int, fallback int) int {
 	return fallback
 }
 
-// buildDeck returns the selected cards in catalog order. The alpha wolf's
-// extra center werewolf card is added by New, outside the count.
-func buildDeck(playerCount int, opts Options) ([]string, error) {
+// buildDeck returns the cards to deal. With more cards selected than players+3,
+// a random players+3 of them are used; the night order, vampire rules and
+// artifacts still follow every selected card, so nobody can tell which were
+// left out. The alpha wolf's extra center werewolf card is added by New.
+func buildDeck(playerCount int, opts Options, rng *mrand.Rand) ([]string, error) {
 	var deck []string
 	for _, r := range AllRoles {
 		for i := 0; i < opts.Cards[r.ID]; i++ {
@@ -357,10 +360,11 @@ func buildDeck(playerCount int, opts Options) ([]string, error) {
 		}
 	}
 	need := playerCount + 3
-	if len(deck) != need {
-		return nil, fmt.Errorf("카드는 인원(%d명) + 3 = %d장을 골라야 합니다 (지금 %d장)", playerCount, need, len(deck))
+	if len(deck) < need {
+		return nil, fmt.Errorf("카드는 인원(%d명) + 3 = %d장 이상 골라야 합니다 (지금 %d장)", playerCount, need, len(deck))
 	}
-	return deck, nil
+	rng.Shuffle(len(deck), func(i, j int) { deck[i], deck[j] = deck[j], deck[i] })
+	return deck[:need], nil
 }
 
 // vampireMode: any vampire-expansion card brings dusk, marks and the epic battle.

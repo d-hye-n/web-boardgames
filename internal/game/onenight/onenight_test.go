@@ -644,3 +644,41 @@ func TestDeckSizeChecked(t *testing.T) {
 		t.Fatal(err)
 	}
 }
+
+// More cards than players+3: a random players+3 are used, but the night still
+// calls every selected role so a left-out card can't be spotted.
+func TestExtraCardsDrawnAtRandom(t *testing.T) {
+	cards := map[string]int{RoleWerewolf: 2, RoleSeer: 1, RoleRobber: 1, RoleTroublemaker: 1,
+		RoleDrunk: 1, RoleInsomniac: 1, RoleVampire: 1, RoleAlphaWolf: 1}
+	raw, _ := json.Marshal(Options{Cards: cards})
+	seen := map[string]bool{}
+	for seed := int64(0); seed < 200; seed++ {
+		g, err := newWithRng(players(3), game.Config{Options: raw}, mrand.New(mrand.NewSource(seed)), time.Now)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if len(g.cards) != 3+3+1 {
+			t.Fatalf("want 6 cards plus the alpha slot, got %d", len(g.cards))
+		}
+		for _, c := range g.cards[:6] {
+			seen[c.Role] = true
+		}
+		if !g.vampMode || !g.hasSlot {
+			t.Fatal("vampire rules and alpha slot follow the selection")
+		}
+		steps := map[string]bool{}
+		for _, s := range g.plan {
+			steps[s.Role] = true
+		}
+		for _, r := range []string{RoleSeer, RoleRobber, RoleTroublemaker, RoleDrunk, RoleInsomniac} {
+			if !steps[r] {
+				t.Fatalf("seed %d: %s missing from the night order", seed, r)
+			}
+		}
+	}
+	for id := range cards {
+		if !seen[id] {
+			t.Fatalf("%s never drawn", id)
+		}
+	}
+}
