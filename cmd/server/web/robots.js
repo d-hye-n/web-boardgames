@@ -9,6 +9,7 @@
   const COLORS = ["#e5484d", "#30a46c", "#3e63dd", "#f5c518", "#f2f2ee"];
   const COLOR_NAMES = ["빨강", "초록", "파랑", "노랑", "흰색"];
   const SHAPES = ["●", "▲", "■", "★", "🌀"];
+  const ARROWS = ["↑", "→", "↓", "←"];
   const DIR_KEYS = { ArrowUp: 0, ArrowRight: 1, ArrowDown: 2, ArrowLeft: 3, w: 0, d: 1, s: 2, a: 3, W: 0, D: 1, S: 2, A: 3 };
   const STEP_MS = 32;
 
@@ -310,10 +311,44 @@
     );
   }
 
+  // The shortest line as robot chips and arrows, with a button that plays it
+  // on the board from the round start and then puts the robots back.
+  function parLine(g) {
+    const rv = g.reveal;
+    if (g.phase !== "reveal" || !rv || !rv.parMoves || !rv.parMoves.length) return "";
+    const steps = rv.parMoves
+      .map((m) => `<span class="rb-step"><i style="--rc:${COLORS[m.robot]}">${m.robot + 1}</i>${ARROWS[m.dir]}</span>`)
+      .join("");
+    return `<div class="rb-par"><span class="muted small">최단 ${rv.parMoves.length}수</span>${steps}
+      <button type="button" class="btn btn-xs btn-ghost" id="rb-show-par">▶ 최단 풀이 보기</button></div>`;
+  }
+
+  function showPar(g) {
+    const rv = g.reveal;
+    if (!rv || !rv.parMoves || !rv.parPaths) return;
+    const round = g.round;
+    animate(
+      rv.parMoves.map((m, i) => [m.robot, rv.parPaths[i] || []]),
+      rv.start,
+      false,
+      () =>
+        setTimeout(() => {
+          const now = lastRoom && lastRoom.game;
+          if (!anim && now && now.round === round && now.phase === "reveal") {
+            shownPos = now.robots.slice();
+            drawRobots(shownPos, false);
+          }
+        }, 1200)
+    );
+  }
+
   function renderControls(g, solving) {
     const el = $("rb-controls");
+    const par = parLine(g);
     if (g.finished || g.mySeat < 0) {
-      el.innerHTML = "";
+      el.innerHTML = par;
+      const b = $("rb-show-par");
+      if (b) b.addEventListener("click", () => showPar(g));
       return;
     }
     let readyLabel = "";
@@ -345,6 +380,7 @@
             ${g.myBest ? `<p class="muted small" style="margin:0">내 제출: ${g.myBest}수 — 더 적은 수로만 다시 낼 수 있어요</p>` : ""}`
           : ""
       }
+      ${par}
       ${readyLabel ? `<div class="rb-row"><button type="button" class="btn btn-sm ${g.myReady ? "btn-ghost" : "btn-secondary"}" id="rb-ready">${readyLabel}</button></div>` : ""}
       ${solving ? `<p class="muted small" style="margin:0">로봇을 누르거나 숫자키로 고르고, 방향키·WASD·버튼·밀기(스와이프)로 움직입니다. 로봇과 같은 줄의 칸을 눌러도 그쪽으로 갑니다. Backspace 되돌리기, Enter 제출.</p>` : ""}`;
     el.querySelectorAll("[data-pick]").forEach((b) =>
@@ -359,6 +395,7 @@
     on("rb-reset", () => sendAction("reset"));
     on("rb-submit", () => sendAction("submit"));
     on("rb-ready", () => sendAction("ready"));
+    on("rb-show-par", () => showPar(g));
   }
 
   function renderPlayers(g) {

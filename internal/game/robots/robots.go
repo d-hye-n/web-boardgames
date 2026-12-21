@@ -110,7 +110,7 @@ type Reveal struct {
 	Paths    [][]int `json:"paths,omitempty"` // cells passed by each move, for the replay
 	Start    []int   `json:"start"`
 	Par      int     `json:"par,omitempty"`      // shortest from the round start, 0 = not found
-	ParMoves []Move  `json:"parMoves,omitempty"` // solo: a shortest solution
+	ParMoves []Move  `json:"parMoves,omitempty"` // a shortest solution, shown in the reveal
 	ParPaths [][]int `json:"parPaths,omitempty"`
 	Points   int     `json:"points,omitempty"` // solo
 	GaveUp   bool    `json:"gaveUp,omitempty"`
@@ -223,14 +223,47 @@ func targetLabel(t Target) string {
 	return fmt.Sprintf("%s %s", colorNames[t.Color], shapes[t.Symbol])
 }
 
-// nextRound draws the next target, skipping one the right robot already sits
-// on (and, solo, one with no solution found within the solver budget).
+// minPar: a round whose target can be reached in fewer slides than this is
+// not dealt (1–2 move rounds are over before anyone has looked).
+const minPar = 3
+
+// reshuffleTries bounds how often the robots are re-placed when every target
+// left in the deck is too easy from where they stand.
+const reshuffleTries = 30
+
+// nextRound draws the next target. A target that is already reached or
+// solvable in under minPar slides goes to the back of the deck (the robots
+// will have moved by the time it comes up again); solo, one with no solution
+// within the solver budget is dropped. If every target left is too easy, the
+// robots are re-placed; after reshuffleTries an easy one is played anyway.
 func (g *Game) nextRound() {
 	g.reveal = nil
-	for len(g.deck) > 0 && g.round < g.total {
-		g.cur = g.deck[0]
+	if g.round >= g.total {
+		g.finish()
+		return
+	}
+	for try := 0; len(g.deck) > 0 && try <= 2*reshuffleTries; try++ {
+		if try > 0 {
+			g.robots = placeRobots(g.rng, g.board, len(g.robots))
+		}
+		allowEasy := try > reshuffleTries
+		if g.drawTarget(allowEasy) {
+			g.startRound()
+			return
+		}
+	}
+	g.finish()
+}
+
+// drawTarget makes one pass over the deck and sets g.cur (and the solo par)
+// to the first playable target, removing it from the deck.
+func (g *Game) drawTarget(allowEasy bool) bool {
+	for n := len(g.deck); n > 0 && len(g.deck) > 0; n-- {
+		c := g.deck[0]
 		g.deck = g.deck[1:]
-		if g.reached(g.robots) {
+		g.cur = c
+		if g.reached(g.robots) || (!allowEasy && solvableWithin(g.board, g.robots, g.target(), minPar-1)) {
+			g.deck = append(g.deck, c)
 			continue
 		}
 		if g.solo {
@@ -239,22 +272,26 @@ func (g *Game) nextRound() {
 				continue
 			}
 		}
-		g.round++
-		g.phase = PhaseThink
-		g.deadline = time.Time{}
-		if !g.solo && g.opts.ThinkLimit > 0 {
-			g.deadline = g.now().Add(time.Duration(g.opts.ThinkLimit) * time.Second)
-		}
-		for _, p := range g.players {
-			p.Moves, p.LastPath, p.BestMoves = nil, nil, nil
-			p.Pos = append([]int(nil), g.robots...)
-			p.Best, p.BestSeq, p.LastRobot = 0, 0, -1
-			p.Ready = false
-		}
-		g.addLog(fmt.Sprintf("🎯 %d라운드: %s", g.round, targetLabel(g.target())))
-		return
+		return true
 	}
-	g.finish()
+	return false
+}
+
+// startRound opens the drawn target for everyone.
+func (g *Game) startRound() {
+	g.round++
+	g.phase = PhaseThink
+	g.deadline = time.Time{}
+	if !g.solo && g.opts.ThinkLimit > 0 {
+		g.deadline = g.now().Add(time.Duration(g.opts.ThinkLimit) * time.Second)
+	}
+	for _, p := range g.players {
+		p.Moves, p.LastPath, p.BestMoves = nil, nil, nil
+		p.Pos = append([]int(nil), g.robots...)
+		p.Best, p.BestSeq, p.LastRobot = 0, 0, -1
+		p.Ready = false
+	}
+	g.addLog(fmt.Sprintf("🎯 %d라운드: %s", g.round, targetLabel(g.target())))
 }
 
 func (g *Game) finish() {
@@ -466,9 +503,10 @@ func (g *Game) resolve(gaveUp bool) {
 				win = p
 			}
 		}
-		// The shortest line, for the "best was N" note; the budget keeps it light.
+		// The shortest line, shown with the result; the budget keeps it light.
+		// Paths are taken from the round start, before the robots move.
 		if par := solve(g.board, g.robots, g.target()); len(par) > 0 {
-			rv.Par = len(par)
+			rv.Par, rv.ParMoves, rv.ParPaths = len(par), par, g.paths(par)
 		}
 		if win == nil {
 			rv.Void = true

@@ -154,3 +154,6 @@
 .rb-toggles { display: flex; flex-direction: column; gap: 6px; margin-top: 8px; font-size: 0.88rem; }
 .rb-toggles label { display: flex; gap: 8px; align-items: flex-start; }
 .rb-goal { font-weight: 800; padding: 1px 8px; border-radius: 999px; background: rgba(255, 255, 255, 0.12); }
+.rb-par { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; justify-content: center; }
+.rb-step { display: inline-flex; align-items: center; gap: 2px; font-weight: 800; color: #e8ecf5; }
+.rb-step i { font-style: normal; width: 20px; height: 20px; border-radius: 50%; background: var(--rc); color: #111; font-size: 0.75rem; display: inline-flex; align-items: center; justify-content: center; border: 1px solid rgba(0, 0, 0, 0.45); }
