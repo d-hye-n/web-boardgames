@@ -11,6 +11,8 @@
   <link rel="stylesheet" href="tabula.css" />
   <link rel="stylesheet" href="onenight.css" />
   <link rel="stylesheet" href="robots.css" />
+  <link rel="stylesheet" href="numcode.css" />
+  <link rel="stylesheet" href="bwduel.css" />
 </head>
 <body>
   <div id="toast-root" class="toast-root" aria-live="polite"></div>
@@ -778,6 +780,109 @@
         </div>
       </div>
     </section>
+    <section id="view-numcode" class="view hidden">
+      <div class="game-layout">
+        <div class="table-column">
+          <div class="table-felt nc-felt">
+            <div class="table-status-bar">
+              <div class="status-pills">
+                <span id="nc-room-badge" class="pill pill-dark">방 ----</span>
+                <span id="nc-phase-badge" class="pill pill-gold">🂠</span>
+                <span id="nc-timer-badge" class="pill pill-warn hidden">--초</span>
+                <span id="nc-spectator-badge" class="pill pill-info hidden">관전 중</span>
+              </div>
+              <div class="status-right">
+                <button id="btn-copy-invite-nc" class="btn btn-xs btn-ghost" type="button">🔗 초대</button>
+              </div>
+            </div>
+            <div id="nc-banner" class="turn-banner"><span id="nc-banner-text">게임을 불러오는 중...</span></div>
+            <div id="nc-table" class="nc-table"></div>
+            <div id="nc-controls" class="nc-controls"></div>
+            <div id="nc-event-bar" class="last-event-bar"></div>
+          </div>
+        </div>
+        <div class="scoreboard-column">
+          <div class="card">
+            <h3>플레이어</h3>
+            <div id="nc-players"></div>
+          </div>
+          <div class="card">
+            <h3>진행 기록</h3>
+            <div id="nc-log" class="tb-log-list"></div>
+          </div>
+          <div class="card compact-social">
+            <div class="reaction-bar">
+              <span class="muted small">리액션</span>
+              <div class="reaction-btns">
+                <button class="react-btn" data-emoji="🤔" type="button">🤔</button>
+                <button class="react-btn" data-emoji="😱" type="button">😱</button>
+                <button class="react-btn" data-emoji="😏" type="button">😏</button>
+                <button class="react-btn" data-emoji="😂" type="button">😂</button>
+                <button class="react-btn" data-emoji="👏" type="button">👏</button>
+              </div>
+            </div>
+            <div id="nc-chat-log" class="chat-log chat-log-compact"></div>
+            <form id="nc-chat-form" class="chat-form">
+              <input id="nc-chat-input" type="text" maxlength="200" placeholder="메시지를 입력하세요..." />
+              <button class="btn btn-primary btn-sm" type="submit">전송</button>
+            </form>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="view-bwduel" class="view hidden">
+      <div class="game-layout">
+        <div class="table-column">
+          <div class="table-felt bw-felt">
+            <div class="table-status-bar">
+              <div class="status-pills">
+                <span id="bw-room-badge" class="pill pill-dark">방 ----</span>
+                <span id="bw-round-badge" class="pill pill-gold">1 / 9 라운드</span>
+                <span id="bw-timer-badge" class="pill pill-warn hidden">--초</span>
+                <span id="bw-spectator-badge" class="pill pill-info hidden">관전 중</span>
+              </div>
+              <div class="status-right">
+                <button id="btn-copy-invite-bw" class="btn btn-xs btn-ghost" type="button">🔗 초대</button>
+              </div>
+            </div>
+            <div id="bw-banner" class="turn-banner"><span id="bw-banner-text">게임을 불러오는 중...</span></div>
+            <div id="bw-score" class="bw-score"></div>
+            <div id="bw-arena" class="bw-arena"></div>
+            <div id="bw-hand" class="bw-hand"></div>
+            <div id="bw-event-bar" class="last-event-bar"></div>
+          </div>
+        </div>
+        <div class="scoreboard-column">
+          <div id="bw-tip" class="card bw-tip hidden"></div>
+          <div class="card">
+            <h3>라운드 기록</h3>
+            <div id="bw-history"></div>
+          </div>
+          <div class="card">
+            <h3>진행 기록</h3>
+            <div id="bw-log" class="tb-log-list"></div>
+          </div>
+          <div class="card compact-social">
+            <div class="reaction-bar">
+              <span class="muted small">리액션</span>
+              <div class="reaction-btns">
+                <button class="react-btn" data-emoji="🤔" type="button">🤔</button>
+                <button class="react-btn" data-emoji="😱" type="button">😱</button>
+                <button class="react-btn" data-emoji="😏" type="button">😏</button>
+                <button class="react-btn" data-emoji="😂" type="button">😂</button>
+                <button class="react-btn" data-emoji="👏" type="button">👏</button>
+              </div>
+            </div>
+            <div id="bw-chat-log" class="chat-log chat-log-compact"></div>
+            <form id="bw-chat-form" class="chat-form">
+              <input id="bw-chat-input" type="text" maxlength="200" placeholder="메시지를 입력하세요..." />
+              <button class="btn btn-primary btn-sm" type="submit">전송</button>
+            </form>
+          </div>
+        </div>
+      </div>
+    </section>
   </main>
 
   <!-- ==================== RESULT MODAL ==================== -->
@@ -1257,6 +1362,80 @@
   </div>
 
   <!-- ==================== ROBOTS RULES ==================== -->
+  <div id="modal-rules-numcode" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="nc-rules-title">
+    <div class="modal-backdrop" data-close-modal="modal-rules-numcode"></div>
+    <div class="modal-panel modal-wide">
+      <div class="modal-header">
+        <div>
+          <h2 id="nc-rules-title">📖 숫자 암호 게임 설명</h2>
+          <p class="muted small">다빈치 코드에서 영감을 받은 비영리 팬메이드 게임 (공식 제품 아님)</p>
+        </div>
+        <button class="modal-close" type="button" data-close-modal="modal-rules-numcode" aria-label="닫기">✕</button>
+      </div>
+      <div class="tabs" role="tablist">
+        <button class="tab-btn active" data-tab="nc-basic" type="button">진행</button>
+        <button class="tab-btn" data-tab="nc-tips" type="button">추리 요령</button>
+      </div>
+      <div class="tab-body">
+        <div id="tab-nc-basic" class="tab-pane active">
+          <ol class="rule-steps">
+            <li><strong>타일</strong> — 검정 0~11, 흰색 0~11 모두 24장. 2~3명은 4장, 4명은 3장씩 받습니다.</li>
+            <li><strong>정렬</strong> — 내 줄은 항상 작은 수부터 왼쪽에 놓이고, 숫자가 같으면 검정이 왼쪽입니다. 상대 줄은 색과 자리만 보입니다.</li>
+            <li><strong>뽑기</strong> — 내 차례에 더미에서 검정이나 흰색 중 원하는 색으로 한 장 뽑습니다(더미가 비면 건너뜀).</li>
+            <li><strong>추리</strong> — 상대의 숨은 타일 하나를 고르고 숫자를 말합니다. 맞히면 그 타일이 공개되고, 계속 맞히거나 멈출 수 있습니다. 멈추면 뽑은 타일은 숨긴 채로 내 줄에 들어갑니다.</li>
+            <li><strong>오답</strong> — 틀리면 뽑은 타일이 공개된 채로 내 줄에 들어가고 차례가 끝납니다. 뽑은 타일이 없으면 내 숨은 타일 하나를 골라 공개합니다.</li>
+            <li><strong>탈락과 승리</strong> — 타일이 모두 공개되면 탈락합니다. 마지막까지 숨은 타일이 남은 한 사람이 이깁니다.</li>
+          </ol>
+        </div>
+        <div id="tab-nc-tips" class="tab-pane">
+          <div class="tips-grid">
+            <div class="tip-mini"><h4>📏 양옆을 보세요</h4><p>숨은 타일은 왼쪽 타일보다 크고 오른쪽 타일보다 작습니다. 공개된 타일 사이에 끼인 타일부터 노리면 후보가 적어요.</p></div>
+            <div class="tip-mini"><h4>🙈 내 타일은 후보에서 빼기</h4><p>내가 가진 타일과 이미 공개된 타일은 상대에게 있을 수 없습니다. 틀린 숫자는 타일 아래에 줄을 그어 남겨 둡니다.</p></div>
+            <div class="tip-mini"><h4>✋ 멈출 때를 알기</h4><p>맞힌 뒤 계속하다 틀리면 방금 뽑은 타일이 공개됩니다. 확실하지 않으면 멈추고 뽑은 타일을 숨기는 것도 전략이에요.</p></div>
+            <div class="tip-mini"><h4>💡 팁 켜기</h4><p>방 설정에서 팁을 켜면 숫자를 고를 때 아직 가능한 숫자만 진하게 보여 줍니다. 처음 하는 사람과 할 때 추천해요.</p></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="modal-rules-bwduel" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="bw-rules-title">
+    <div class="modal-backdrop" data-close-modal="modal-rules-bwduel"></div>
+    <div class="modal-panel modal-wide">
+      <div class="modal-header">
+        <div>
+          <h2 id="bw-rules-title">📖 흑백 숫자 대결 게임 설명</h2>
+          <p class="muted small">더 지니어스 '구룡투'에서 영감을 받은 비영리 팬메이드 게임 (공식 제품 아님)</p>
+        </div>
+        <button class="modal-close" type="button" data-close-modal="modal-rules-bwduel" aria-label="닫기">✕</button>
+      </div>
+      <div class="tabs" role="tablist">
+        <button class="tab-btn active" data-tab="bw-basic" type="button">진행</button>
+        <button class="tab-btn" data-tab="bw-tips" type="button">추리 요령</button>
+      </div>
+      <div class="tab-body">
+        <div id="tab-bw-basic" class="tab-pane active">
+          <ol class="rule-steps">
+            <li><strong>타일</strong> — 두 사람 모두 1~9 타일을 가지고 시작합니다. 홀수(1·3·5·7·9)는 흑, 짝수(2·4·6·8)는 백입니다.</li>
+            <li><strong>선</strong> — 선인 사람이 타일 한 장을 냅니다. 상대에게는 그 타일의 색만 보입니다.</li>
+            <li><strong>후</strong> — 상대가 타일 한 장으로 받아칩니다. 큰 수가 1승, 같으면 무승부입니다.</li>
+            <li><strong>비공개</strong> — 결과만 알려 주고 숫자는 공개하지 않습니다(두 타일의 색은 공개). 게임이 끝나면 모든 숫자가 공개됩니다.</li>
+            <li><strong>다음 선</strong> — 라운드를 이긴 사람이 다음 선이 됩니다. 무승부면 선이 그대로입니다.</li>
+            <li><strong>승리</strong> — 먼저 5승하면 이깁니다. 남은 라운드로 따라잡을 수 없게 되면 바로 끝나고, 9라운드 뒤 동점이면 무승부입니다.</li>
+          </ol>
+        </div>
+        <div id="tab-bw-tips" class="tab-pane">
+          <div class="tips-grid">
+            <div class="tip-mini"><h4>🗑️ 버릴 땐 작게</h4><p>질 것 같은 라운드에는 가장 작은 타일을 버리고, 큰 타일은 이길 수 있는 라운드에 아껴 두세요.</p></div>
+            <div class="tip-mini"><h4>🎨 색이 정보</h4><p>흑은 1·3·5·7·9, 백은 2·4·6·8입니다. 백 9는 없으니 흑 9를 내면 백으로는 절대 못 이깁니다.</p></div>
+            <div class="tip-mini"><h4>🧮 결과로 좁히기</h4><p>내 6에 상대 흑이 졌다면 그 흑은 1·3·5 중 하나입니다. 라운드가 쌓일수록 상대 패가 좁혀집니다.</p></div>
+            <div class="tip-mini"><h4>💡 팁 켜기</h4><p>방 설정에서 팁을 켜면 지금까지의 색과 결과로 상대가 낸 타일 후보와 남은 타일을 확률로 보여 줍니다.</p></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <div id="modal-rules-robots" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="rb-rules-title">
     <div class="modal-backdrop" data-close-modal="modal-rules-robots"></div>
     <div class="modal-panel modal-wide">
@@ -1315,6 +1494,8 @@
   <script src="tabula.js"></script>
   <script src="onenight.js"></script>
   <script src="robots.js"></script>
+  <script src="numcode.js"></script>
+  <script src="bwduel.js"></script>
   <script src="app.js"></script>
 </body>
 </html>

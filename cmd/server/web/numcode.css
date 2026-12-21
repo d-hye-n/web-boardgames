@@ -1,0 +1,106 @@
+/* 숫자 암호 (Number Code) */
+.nc-table { display: flex; flex-direction: column; gap: 12px; margin: 10px 0; }
+.nc-seat {
+  padding: 10px 12px;
+  border-radius: 14px;
+  background: rgba(0, 0, 0, 0.18);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+}
+.nc-seat.turn { border-color: rgba(240, 180, 41, 0.7); box-shadow: 0 0 0 2px rgba(240, 180, 41, 0.18); }
+.nc-seat.mine { background: rgba(255, 255, 255, 0.07); }
+.nc-seat.out { opacity: 0.55; }
+.nc-seat-head { display: flex; align-items: center; gap: 10px; color: #e2eee8; margin-bottom: 8px; flex-wrap: wrap; }
+.nc-name { font-weight: 800; }
+.nc-left { font-size: 0.82rem; opacity: 0.75; }
+.nc-row { display: flex; gap: 8px; flex-wrap: wrap; align-items: flex-end; }
+
+.nc-tile {
+  position: relative;
+  width: 44px;
+  height: 62px;
+  border-radius: 8px;
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  font: inherit;
+  padding: 0;
+  border: 2px solid transparent;
+  box-shadow: 0 3px 0 rgba(0, 0, 0, 0.35), 0 6px 14px rgba(0, 0, 0, 0.25);
+  transition: transform 0.15s ease, box-shadow 0.15s ease;
+  flex: none;
+}
+.nc-tile b { font-size: 1.45rem; font-weight: 900; line-height: 1; }
+.nc-tile b:empty::after { content: "?"; opacity: 0.28; }
+.nc-tile.black { background: linear-gradient(160deg, #273043, #0d111b); color: #f8f5ec; border-color: #4b5563; }
+.nc-tile.white { background: linear-gradient(160deg, #fffdf6, #e9e3d2); color: #141a26; border-color: #cfc6ad; }
+/* Revealed tiles carry a gold corner, so you can tell what the table knows. */
+.nc-tile.open::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  right: 0;
+  border-style: solid;
+  border-width: 0 14px 14px 0;
+  border-color: transparent #f0b429 transparent transparent;
+  border-top-right-radius: 6px;
+}
+.nc-tile.open b { color: #e5484d; }
+/* My own tiles that are still secret: number shown, dashed rim = only I see it. */
+.nc-tile.secret { border-style: dashed; border-color: #f0b429; }
+.nc-tile.pickable { cursor: pointer; }
+.nc-tile.pickable:hover { transform: translateY(-4px); box-shadow: 0 6px 0 rgba(0, 0, 0, 0.35), 0 10px 18px rgba(0, 0, 0, 0.3); }
+.nc-tile.sel { transform: translateY(-6px); outline: 3px solid #3e8bff; outline-offset: 2px; }
+.nc-tile.drawn { transform: rotate(6deg); }
+.nc-tile.hit { animation: nc-hit 0.9s ease-out 2; outline: 3px solid #30a46c; outline-offset: 2px; }
+.nc-tile.miss { animation: nc-shake 0.45s ease-in-out 2; outline: 3px solid #e5484d; outline-offset: 2px; }
+@keyframes nc-hit { 0% { transform: scale(1.18); } 60% { transform: scale(1); } }
+@keyframes nc-shake { 0%, 100% { transform: translateX(0); } 25% { transform: translateX(-5px); } 75% { transform: translateX(5px); } }
+.nc-not { position: absolute; bottom: 3px; left: 0; right: 0; display: flex; justify-content: center; gap: 2px; font-size: 0.6rem; opacity: 0.75; flex-wrap: wrap; }
+.nc-not s { text-decoration-thickness: 2px; text-decoration-color: #e5484d; }
+.nc-drawn-wrap { display: inline-flex; flex-direction: column; align-items: center; gap: 4px; margin-left: 14px; padding-left: 14px; border-left: 2px dashed rgba(255, 255, 255, 0.2); color: #e2eee8; }
+.nc-drawn-wrap small { font-size: 0.7rem; opacity: 0.8; }
+.nc-flash { font-weight: 800; padding: 2px 10px; border-radius: 999px; font-size: 0.85rem; }
+.nc-flash.hit { background: rgba(48, 164, 108, 0.3); color: #b7f0d0; }
+.nc-flash.miss { background: rgba(229, 72, 77, 0.3); color: #ffd1d3; }
+
+.nc-controls { display: flex; flex-direction: column; align-items: center; gap: 10px; min-height: 40px; }
+.nc-piles { display: flex; gap: 16px; justify-content: center; }
+.nc-pile {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 16px 8px 10px;
+  border-radius: 14px;
+  border: 2px solid rgba(255, 255, 255, 0.2);
+  background: rgba(0, 0, 0, 0.25);
+  color: #e2eee8;
+  font: inherit;
+  font-weight: 800;
+  cursor: pointer;
+}
+.nc-pile:hover:not(:disabled) { border-color: #f0b429; }
+.nc-pile:disabled { opacity: 0.4; cursor: not-allowed; }
+.nc-guess { display: flex; flex-direction: column; align-items: center; gap: 8px; color: #e2eee8; }
+.nc-nums { display: grid; grid-template-columns: repeat(6, 44px); gap: 6px; }
+.nc-num {
+  height: 40px;
+  border-radius: 8px;
+  font: inherit;
+  font-weight: 900;
+  font-size: 1.05rem;
+  cursor: pointer;
+  border: 2px solid transparent;
+}
+.nc-num.black { background: #1b2232; color: #f8f5ec; border-color: #4b5563; }
+.nc-num.white { background: #f7f3e8; color: #141a26; border-color: #cfc6ad; }
+.nc-num.dim { opacity: 0.35; }
+.nc-num.on { outline: 3px solid #3e8bff; outline-offset: 1px; opacity: 1; }
+.nc-num:disabled { opacity: 0.15; text-decoration: line-through; cursor: not-allowed; }
+.nc-hint { color: #fde68a; }
+@media (max-width: 560px) {
+  .nc-tile { width: 36px; height: 52px; }
+  .nc-tile b { font-size: 1.2rem; }
+  .nc-nums { grid-template-columns: repeat(6, 38px); }
+}
+.nc-felt .muted, .nc-guess .muted { color: #c9dcd3; }

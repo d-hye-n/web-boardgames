@@ -1,0 +1,231 @@
+// 흑백 숫자 대결 (bwduel) table UI. Rendered by app.js when room.gameId === "bwduel".
+(function () {
+  const $ = (id) => document.getElementById(id);
+  const W = () => window.WBG;
+  const esc = (s) => W().escapeHTML(s);
+  const sendAction = (type, payload) => W().send({ type: "game_action", action: { type, payload: payload || {} } });
+
+  let lastRoom = null;
+  let pick = 0;
+  let pickKey = "";
+  let seenRounds = -1;
+
+  const colorOf = (n) => (n % 2 === 1 ? 0 : 1); // odd black, even white
+  const CNAME = ["흑", "백"];
+
+  // A tile: color 0 black / 1 white, num 0 = face down.
+  function tile(color, num, cls = "", attrs = "") {
+    const tag = attrs.includes("data-") ? "button" : "span";
+    return `<${tag} ${tag === "button" ? 'type="button"' : ""} class="bw-tile ${color ? "white" : "black"} ${cls}" ${attrs}><b>${num > 0 ? num : ""}</b></${tag}>`;
+  }
+
+  // ==================== RENDER ====================
+  function render(room) {
+    lastRoom = room;
+    const g = room.game;
+    if (!g) return;
+    const me = g.mySeat;
+    const opp = me >= 0 ? 1 - me : 1;
+    const view = me >= 0 ? me : 0;
+    const myTurn = me >= 0 && g.actor === me && !g.finished;
+    const key = `${g.round}|${g.phase}`;
+    if (key !== pickKey) {
+      pickKey = key;
+      pick = 0;
+    }
+    if (seenRounds >= 0 && g.history.length > seenRounds && window.SoundFX) {
+      const r = g.history[g.history.length - 1];
+      r.winner === me ? window.SoundFX.bonus() : r.winner < 0 ? window.SoundFX.turn() : window.SoundFX.hold(false);
+    }
+    seenRounds = g.history.length;
+
+    $("bw-room-badge").textContent = `방 ${room.code}`;
+    $("bw-round-badge").textContent = g.finished ? "게임 종료" : `${g.round} / 9 라운드`;
+    $("bw-spectator-badge").classList.toggle("hidden", me >= 0);
+    W().updateTimerBadge();
+
+    const actorName = g.actor >= 0 ? g.players[g.actor].name : "";
+    let banner;
+    if (g.finished) banner = "게임이 끝났습니다. 모든 숫자가 공개됐어요.";
+    else if (myTurn && g.phase === "lead") banner = "⚔️ 내가 <b>선</b>입니다. 낼 타일을 고르세요. 상대는 색만 보게 돼요.";
+    else if (myTurn) banner = `상대가 <b>${CNAME[g.leadColor]}</b> 타일을 냈습니다. 이길 수 있는 타일로 받아치거나, 작은 수를 버리세요.`;
+    else banner = `${esc(actorName)}님이 ${g.phase === "lead" ? "선으로 낼 타일을" : "받아칠 타일을"} 고르는 중…`;
+    $("bw-banner").className = "turn-banner" + (myTurn ? " my-turn" : "");
+    $("bw-banner-text").innerHTML = banner;
+
+    renderScore(g, view, opp);
+    renderArena(g, me, view, opp);
+    renderHand(g, me, view, myTurn);
+    renderHistory(g, me, view);
+    renderTip(g);
+    $("bw-log").innerHTML = (g.log || [])
+      .slice()
+      .reverse()
+      .map((l) => `<div class="tb-log-item">${esc(l)}</div>`)
+      .join("");
+
+    if (g.finished) W().renderResultModal(g);
+    else $("modal-result").classList.add("hidden");
+  }
+
+  function backs(p) {
+    return (
+      Array.from({ length: p.black }, () => tile(0, 0, "sm")).join("") + Array.from({ length: p.white }, () => tile(1, 0, "sm")).join("")
+    );
+  }
+
+  function renderScore(g, view, opp) {
+    const card = (p, who) => `<div class="bw-side ${g.actor === p.seat && !g.finished ? "acting" : ""}">
+        <div class="bw-side-head">
+          <span class="bw-name">${p.isBot ? "🤖 " : ""}${esc(p.name)}${who}</span>
+          ${g.leader === p.seat && !g.finished ? `<span class="badge badge-host">선</span>` : ""}
+        </div>
+        <div class="bw-wins">${"●".repeat(p.wins)}<span>${"○".repeat(Math.max(0, 5 - p.wins))}</span></div>
+        <div class="bw-backs">${backs(p)}</div>
+        <div class="muted small">남은 타일 흑 ${p.black} · 백 ${p.white}</div>
+      </div>`;
+    const a = g.players[opp];
+    const b = g.players[view];
+    $("bw-score").innerHTML =
+      card(a, g.mySeat >= 0 ? " (상대)" : "") + `<div class="bw-vs"><b>${a.wins}</b> : <b>${b.wins}</b></div>` + card(b, g.mySeat >= 0 ? " (나)" : "");
+  }
+
+  function renderArena(g, me, view, opp) {
+    let html = "";
+    if (g.phase === "follow") {
+      const leaderMe = g.leader === me;
+      html = `<div class="bw-slot"><small>${leaderMe ? "내가 낸 타일" : `${esc(g.players[g.leader].name)}님이 낸 타일`}</small>${tile(g.leadColor, 0, "big")}</div>
+        <div class="bw-slot empty"><small>받아칠 차례</small><span class="bw-tile ghost big"><b>?</b></span></div>`;
+    } else if (g.history.length) {
+      const r = g.history[g.history.length - 1];
+      const res = r.winner < 0 ? "무승부" : r.winner === me ? "내가 이겼어요!" : me < 0 ? `${esc(g.players[r.winner].name)}님 승리` : "상대가 이겼어요";
+      const side = (s) => `<div class="bw-slot ${r.winner === s ? "won" : r.winner < 0 ? "" : "lost"}">
+          <small>${esc(g.players[s].name)}${s === r.leader ? " · 선" : ""}</small>${tile(r.colors[s], r.tiles[s], "big")}</div>`;
+      html = `${side(opp)}${side(view)}<div class="bw-result ${r.winner === me ? "good" : r.winner < 0 ? "" : "bad"}">${r.no}라운드 · ${res}</div>`;
+    } else {
+      html = `<div class="bw-result">첫 라운드 — ${esc(g.players[g.leader].name)}님이 선</div>`;
+    }
+    $("bw-arena").innerHTML = html;
+  }
+
+  function renderHand(g, me, view, myTurn) {
+    const el = $("bw-hand");
+    if (me < 0) {
+      el.innerHTML = `<p class="muted small center">관전 중에는 손패가 보이지 않습니다.</p>`;
+      return;
+    }
+    const hand = g.players[me].hand;
+    el.innerHTML = `<div class="bw-hand-row">${hand
+      .map((n) => tile(colorOf(n), n, `${myTurn ? "pickable" : ""} ${pick === n ? "sel" : ""}`, myTurn ? `data-tile="${n}"` : ""))
+      .join("")}</div>
+      ${
+        myTurn
+          ? `<button type="button" class="btn btn-primary" id="bw-play" ${pick ? "" : "disabled"}>${pick ? `${CNAME[colorOf(pick)]} ${pick} 내기` : "타일을 고르세요"}</button>`
+          : ""
+      }`;
+    el.querySelectorAll("[data-tile]").forEach((b) =>
+      b.addEventListener("click", () => {
+        const n = Number(b.dataset.tile);
+        pick = pick === n ? 0 : n;
+        if (window.SoundFX) window.SoundFX.hold(!!pick);
+        render(lastRoom);
+      })
+    );
+    const pb = $("bw-play");
+    if (pb)
+      pb.addEventListener("click", () => {
+        if (!pick) return;
+        sendAction("play", { tile: pick });
+        pick = 0;
+      });
+  }
+
+  function renderHistory(g, me, view) {
+    const opp = 1 - view;
+    const rows = g.history
+      .map((r) => {
+        const cell = (s) => `${tile(r.colors[s], r.tiles[s], "xs")}${s === r.leader ? "<sup>선</sup>" : ""}`;
+        const res = r.winner < 0 ? "무" : r.winner === view ? (me >= 0 ? "승" : g.players[view].name) : me >= 0 ? "패" : g.players[opp].name;
+        const maybe = r.maybe && r.maybe.length ? `<span class="muted small">${r.maybe.join("·")}</span>` : "";
+        return `<tr class="${r.winner === view ? "won" : r.winner < 0 ? "" : "lost"}"><td>${r.no}</td><td>${cell(view)}</td><td>${cell(opp)} ${maybe}</td><td><b>${esc(res)}</b></td></tr>`;
+      })
+      .join("");
+    $("bw-history").innerHTML = rows
+      ? `<table class="bw-table"><thead><tr><th>R</th><th>${me >= 0 ? "나" : esc(g.players[view].name)}</th><th>${me >= 0 ? "상대 (가능한 수)" : esc(g.players[opp].name)}</th><th>결과</th></tr></thead><tbody>${rows}</tbody></table>`
+      : `<p class="muted small">아직 라운드가 없습니다.</p>`;
+  }
+
+  function renderTip(g) {
+    const el = $("bw-tip");
+    const t = g.tip;
+    if (!t || g.finished) {
+      el.classList.add("hidden");
+      return;
+    }
+    el.classList.remove("hidden");
+    const bar = (p) => `<span class="bw-prob" style="--p:${Math.round(p.p * 100)}%">${tile(colorOf(p.n), p.n, "xs")}<i></i><em>${Math.round(p.p * 100)}%</em></span>`;
+    el.innerHTML = `<h3>💡 추리 도우미</h3>
+      ${t.leadMaybe ? `<div class="muted small">상대가 낸 ${CNAME[g.leadColor]} 타일 후보</div><div class="bw-probs">${t.leadMaybe.map(bar).join("")}</div>` : ""}
+      <div class="muted small">상대가 아직 가지고 있을 타일</div>
+      <div class="bw-probs">${t.holds.map(bar).join("")}</div>`;
+  }
+
+  function reset() {
+    pick = 0;
+    pickKey = "";
+    seenRounds = -1;
+  }
+
+  // ==================== TUTORIAL ====================
+  function openTutorial() {
+    const G = window.Guide;
+    G.open({
+      title: "🎓 흑백 숫자 대결 튜토리얼",
+      sub: "더 지니어스 '구룡투'에서 영감을 받은 팬메이드 게임 (공식 아님)",
+      steps: [
+        {
+          h: "1~9 타일, 홀수는 흑 · 짝수는 백",
+          d: "두 사람이 똑같이 1~9 타일을 가지고 시작합니다. **홀수(1·3·5·7·9)는 흑**, **짝수(2·4·6·8)는 백**이에요. 한 번 낸 타일은 다시 못 씁니다.",
+          v: () => G.row(...[1, 2, 3, 4, 5, 6, 7, 8, 9].map((n) => tile(colorOf(n), n))),
+        },
+        {
+          h: "선이 먼저 한 장",
+          d: "**선**인 사람이 타일을 엎어서 냅니다. 상대에게는 **색만** 보여요. 흑이면 1·3·5·7·9 중 하나라는 뜻이죠.",
+          v: () => G.row(tile(0, 0, "big"), G.arrow(), G.chip("흑이니까 1·3·5·7·9 중 하나")),
+        },
+        {
+          h: "후가 받아치기",
+          d: "상대는 그 색을 보고 자기 타일을 냅니다. **큰 수가 1승**, 같으면 무승부예요. 이길 것 같으면 살짝 큰 수로, 질 것 같으면 **작은 수를 버리는** 게 요령입니다.",
+          v: () => G.row(tile(0, 0, "big"), G.chip("vs"), tile(1, 6, "big")) + G.cap("흑 ? vs 백 6 → 결과만 공개"),
+        },
+        {
+          h: "숫자는 끝까지 비밀",
+          d: "승패만 알려 주고 **숫자는 공개하지 않습니다**. 그래도 색과 결과가 쌓이면 상대 패가 좁혀져요. 예: 내 6에 상대 흑이 졌다면 그 흑은 1·3·5 중 하나.",
+          v: () => G.row(tile(1, 6, "won"), G.chip("승"), tile(0, 0), G.arrow(), G.chip("1 · 3 · 5")),
+        },
+        {
+          h: "이긴 사람이 다음 선 · 먼저 5승",
+          d: "라운드를 이긴 사람이 다음 라운드의 선이 되고, 무승부면 선이 그대로입니다. **먼저 5승**하면 승리(9라운드 뒤엔 승수가 많은 쪽). 팁을 켜두면 상대 패를 확률로 추리해 줘요.",
+          v: () => G.row(G.chip("●●●●●", "gold"), G.chip("🏆 승리")),
+        },
+      ],
+    });
+  }
+
+  window.GameRegistry.register({
+    id: "bwduel",
+    // Lobby badge: a black and a white tile (original art).
+    icon: `<rect width="40" height="40" rx="10" fill="#1f2937"/>
+      <rect x="6" y="10" width="13" height="20" rx="3" fill="#0b0f19" stroke="#e5e7eb" stroke-width="1.4"/>
+      <rect x="21" y="10" width="13" height="20" rx="3" fill="#f8f5ec"/>
+      <text x="12.5" y="25" text-anchor="middle" font-size="11" font-weight="900" fill="#f8f5ec" font-family="sans-serif">9</text>
+      <text x="27.5" y="25" text-anchor="middle" font-size="11" font-weight="900" fill="#0b0f19" font-family="sans-serif">8</text>`,
+    view: "bwduel",
+    prefix: "bw",
+    render,
+    reset,
+    rulesModal: "modal-rules-bwduel",
+    openTutorial,
+    options: { defaultMaxPlayers: 2 },
+  });
+})();
