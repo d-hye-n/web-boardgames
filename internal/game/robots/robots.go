@@ -19,12 +19,15 @@ const (
 	MaxPlayers = 8
 
 	revealSeconds = 12
+	verifySeconds = 60 // classic: time to demonstrate a declared line
+	maxBid        = 40
 )
 
 // Phases.
 const (
 	PhaseThink  = "think"  // everyone works on their own copy of the board
-	PhaseCount  = "count"  // someone submitted: the countdown runs
+	PhaseCount  = "count"  // someone submitted (classic: declared): the countdown runs
+	PhaseVerify = "verify" // classic: the lowest declaration is demonstrated on the shared board
 	PhaseReveal = "reveal" // the round's result is shown
 	PhaseDone   = "done"
 )
@@ -38,6 +41,11 @@ type Options struct {
 	ThinkLimit int  `json:"thinkLimit"` // seconds before an unsolved target is dropped, 0 = none
 	Diagonals  bool `json:"diagonals"`  // colored deflectors
 	White      bool `json:"white"`      // fifth robot with no targets, on by default
+	// Classic: players only declare a move count; the lowest declaration is
+	// then demonstrated on the shared board, and a failed one is void. Robots
+	// move only during that demonstration. Off = everyone solves on their own
+	// copy and submits the line (easy).
+	Classic bool `json:"classic"`
 }
 
 func DefaultOptions() Options {
@@ -95,7 +103,7 @@ type Player struct {
 	Pos       []int
 	LastPath  []int
 	LastRobot int
-	Best      int // moves of the best submission this round, 0 = none
+	Best      int // moves of the best submission (classic: lowest declaration) this round, 0 = none
 	BestMoves []Move
 	BestSeq   int
 	Ready     bool
@@ -137,6 +145,16 @@ type Game struct {
 	reveal   *Reveal
 	log      []string
 	finished bool
+
+	// Classic demonstration: declarers in order (lowest count, earliest
+	// first), the one at verifyIdx moving the shared copy.
+	verifyQ     []int
+	verifyIdx   int
+	vPos        []int
+	vMoves      []Move
+	vLastPath   []int
+	vLastRobot  int
+	verifiedWin *Player
 }
 
 func init() {
@@ -216,9 +234,9 @@ func (g *Game) reached(pos []int) bool {
 }
 
 func targetLabel(t Target) string {
-	shapes := []string{"●", "▲", "■", "★", "🌀"}
+	shapes := []string{"●", "▲", "■", "★", "🌈"}
 	if t.Color == AnyColor {
-		return "🌀 아무 로봇"
+		return "🌈 아무 로봇"
 	}
 	return fmt.Sprintf("%s %s", colorNames[t.Color], shapes[t.Symbol])
 }
@@ -281,6 +299,8 @@ func (g *Game) drawTarget(allowEasy bool) bool {
 func (g *Game) startRound() {
 	g.round++
 	g.phase = PhaseThink
+	g.verifyQ, g.verifyIdx, g.verifiedWin = nil, 0, nil
+	g.vPos, g.vMoves, g.vLastPath, g.vLastRobot = nil, nil, nil, -1
 	g.deadline = time.Time{}
 	if !g.solo && g.opts.ThinkLimit > 0 {
 		g.deadline = g.now().Add(time.Duration(g.opts.ThinkLimit) * time.Second)
@@ -322,6 +342,10 @@ type movePayload struct {
 	Dir   int `json:"dir"`
 }
 
+type bidPayload struct {
+	Count int `json:"count"`
+}
+
 func (g *Game) ApplyAction(playerID string, a game.Action) (game.ActionResult, error) {
 	if g.finished {
 		return game.ActionResult{}, errors.New("게임이 끝났습니다")
@@ -334,6 +358,16 @@ func (g *Game) ApplyAction(playerID string, a game.Action) (game.ActionResult, e
 	solving := g.phase == PhaseThink || g.phase == PhaseCount
 	switch a.Type {
 	case "move":
+		if g.phase == PhaseVerify {
+			var m movePayload
+			if err := json.Unmarshal(a.Payload, &m); err != nil || m.Robot < 0 || m.Robot >= len(g.vPos) || m.Dir < 0 || m.Dir > 3 {
+				return game.ActionResult{}, errors.New("잘못된 이동입니다")
+			}
+			return g.verifyMove(s, Move{Robot: m.Robot, Dir: m.Dir})
+		}
+		if g.opts.Classic {
+			return game.ActionResult{}, errors.New("클래식 모드에서는 검증할 때만 로봇을 움직일 수 있습니다")
+		}
 		if !solving {
 			return game.ActionResult{}, errors.New("지금은 움직일 수 없습니다")
 		}
@@ -351,7 +385,19 @@ func (g *Game) ApplyAction(playerID string, a game.Action) (game.ActionResult, e
 		p.Moves = append(p.Moves, Move{Robot: m.Robot, Dir: m.Dir})
 		p.LastPath, p.LastRobot = path, m.Robot
 		return game.ActionResult{}, nil
+	case "bid":
+		if !g.opts.Classic || !solving {
+			return game.ActionResult{}, errors.New("지금은 선언할 수 없습니다")
+		}
+		var b bidPayload
+		if err := json.Unmarshal(a.Payload, &b); err != nil || b.Count < 1 || b.Count > maxBid {
+			return game.ActionResult{}, fmt.Errorf("1~%d수 사이로 선언하세요", maxBid)
+		}
+		return g.bid(p, b.Count)
 	case "undo", "reset":
+		if g.opts.Classic {
+			return game.ActionResult{}, errors.New("클래식 모드에서는 되돌리기가 없습니다")
+		}
 		if !solving {
 			return game.ActionResult{}, errors.New("지금은 되돌릴 수 없습니다")
 		}
@@ -364,7 +410,7 @@ func (g *Game) ApplyAction(playerID string, a game.Action) (game.ActionResult, e
 		p.LastPath, p.LastRobot = nil, -1
 		return game.ActionResult{}, nil
 	case "submit":
-		if !solving {
+		if g.opts.Classic || !solving {
 			return game.ActionResult{}, errors.New("지금은 제출할 수 없습니다")
 		}
 		return g.submit(p)
@@ -442,8 +488,16 @@ func (g *Game) submit(p *Player) (game.ActionResult, error) {
 }
 
 // ready: think = give up (all → round dropped; solo → show the answer),
-// count = stop waiting (all → result now), reveal = next round.
+// count = stop waiting (all → result now; classic: demonstration),
+// verify = the demonstrator gives up, reveal = next round.
 func (g *Game) ready(p *Player) (game.ActionResult, error) {
+	if g.phase == PhaseVerify {
+		if p.Seat != g.verifier() {
+			return game.ActionResult{}, errors.New("지금은 다른 사람이 검증 중입니다")
+		}
+		g.failVerify("포기")
+		return game.ActionResult{Finished: g.finished}, nil
+	}
 	switch g.phase {
 	case PhaseThink, PhaseCount, PhaseReveal:
 	default:
@@ -463,11 +517,128 @@ func (g *Game) ready(p *Player) (game.ActionResult, error) {
 	case PhaseThink:
 		g.resolve(true)
 	case PhaseCount:
-		g.resolve(false)
+		g.endCount()
 	case PhaseReveal:
 		g.nextRound()
 	}
 	return game.ActionResult{Finished: g.finished}, nil
+}
+
+// endCount closes the countdown: classic goes to the demonstrations.
+func (g *Game) endCount() {
+	if g.opts.Classic {
+		g.startVerify()
+		return
+	}
+	g.resolve(false)
+}
+
+// bid records a declaration (classic). The first one starts the countdown;
+// solo goes straight to the demonstration.
+func (g *Game) bid(p *Player, n int) (game.ActionResult, error) {
+	if p.Best > 0 && n >= p.Best {
+		return game.ActionResult{}, fmt.Errorf("이미 %d수로 선언했습니다. 더 적은 수로만 다시 선언할 수 있습니다", p.Best)
+	}
+	g.seq++
+	p.Best, p.BestSeq = n, g.seq
+	if g.solo {
+		g.startVerify()
+		return game.ActionResult{}, nil
+	}
+	g.addLog(fmt.Sprintf("📣 %s님 %d수 선언", p.Name, n))
+	ev := game.Event{Kind: "info", PlayerID: p.ID, Text: fmt.Sprintf("%s님 %d수 선언!", p.Name, n), Highlight: true}
+	if g.phase == PhaseThink {
+		g.phase = PhaseCount
+		g.deadline = g.now().Add(time.Duration(g.opts.Countdown) * time.Second)
+		for _, q := range g.players {
+			q.Ready = false
+		}
+		g.addLog(fmt.Sprintf("⏳ %d초 안에 더 적은 수를 선언할 수 있습니다", g.opts.Countdown))
+	}
+	return game.ActionResult{Events: []game.Event{ev}}, nil
+}
+
+// verifier is the seat demonstrating now, -1 outside the demonstration.
+func (g *Game) verifier() int {
+	if g.phase != PhaseVerify || g.verifyIdx >= len(g.verifyQ) {
+		return -1
+	}
+	return g.verifyQ[g.verifyIdx]
+}
+
+// startVerify lines up the declarers, lowest count first (earliest on a tie).
+func (g *Game) startVerify() {
+	g.verifyQ, g.verifyIdx = nil, 0
+	for _, p := range g.players {
+		if p.Best > 0 {
+			g.verifyQ = append(g.verifyQ, p.Seat)
+		}
+	}
+	sort.SliceStable(g.verifyQ, func(i, j int) bool {
+		a, b := g.players[g.verifyQ[i]], g.players[g.verifyQ[j]]
+		return a.Best < b.Best || (a.Best == b.Best && a.BestSeq < b.BestSeq)
+	})
+	if len(g.verifyQ) == 0 {
+		g.resolve(true)
+		return
+	}
+	g.beginVerifier()
+}
+
+func (g *Game) beginVerifier() {
+	p := g.players[g.verifyQ[g.verifyIdx]]
+	g.phase = PhaseVerify
+	g.vPos = append([]int(nil), g.robots...)
+	g.vMoves, g.vLastPath, g.vLastRobot = nil, nil, -1
+	g.deadline = time.Time{}
+	if !g.solo {
+		g.deadline = g.now().Add(verifySeconds * time.Second)
+	}
+	for _, q := range g.players {
+		q.Ready = false
+	}
+	g.addLog(fmt.Sprintf("🧪 %s님 %d수 검증 시작", p.Name, p.Best))
+}
+
+// verifyMove plays one slide of the demonstration on the shared board: the
+// target reached within the declared count wins; using up the count without
+// reaching it fails. No undo.
+func (g *Game) verifyMove(seat int, m Move) (game.ActionResult, error) {
+	if seat != g.verifier() {
+		return game.ActionResult{}, errors.New("지금은 다른 사람이 검증 중입니다")
+	}
+	p := g.players[seat]
+	path, ok := g.apply(g.vPos, m)
+	if !ok {
+		return game.ActionResult{}, errors.New("그 방향으로는 움직일 수 없습니다")
+	}
+	g.vMoves = append(g.vMoves, m)
+	g.vLastPath, g.vLastRobot = path, m.Robot
+	if g.reached(g.vPos) {
+		n := len(g.vMoves)
+		p.Best, p.BestMoves = n, append([]Move(nil), g.vMoves...)
+		g.verifiedWin = p
+		g.resolve(false)
+		return game.ActionResult{Finished: g.finished}, nil
+	}
+	if len(g.vMoves) >= p.Best {
+		g.failVerify(fmt.Sprintf("%d수 안에 도착하지 못함", p.Best))
+	}
+	return game.ActionResult{Finished: g.finished}, nil
+}
+
+// failVerify voids the current declaration and hands the board, back at the
+// round start, to the next declarer; with none left the round is void.
+func (g *Game) failVerify(why string) {
+	p := g.players[g.verifier()]
+	g.addLog(fmt.Sprintf("❌ %s님 %d수 검증 실패 (%s)", p.Name, p.Best, why))
+	p.Best = 0
+	g.verifyIdx++
+	if g.verifyIdx < len(g.verifyQ) {
+		g.beginVerifier()
+		return
+	}
+	g.resolve(g.solo)
 }
 
 // resolve ends the round: the fewest moves win (earliest on a tie). The
@@ -480,7 +651,11 @@ func (g *Game) resolve(gaveUp bool) {
 		if gaveUp || p.Best == 0 {
 			rv.GaveUp = true
 			g.robots = g.replay(g.par)
-			g.addLog(fmt.Sprintf("🏳️ 포기 — 최단 %d수 풀이를 보여 드립니다", len(g.par)))
+			if g.opts.Classic {
+				g.addLog(fmt.Sprintf("📖 최단 %d수 풀이를 보여 드립니다", len(g.par)))
+			} else {
+				g.addLog(fmt.Sprintf("🏳️ 포기 — 최단 %d수 풀이를 보여 드립니다", len(g.par)))
+			}
 		} else {
 			rv.Winner, rv.Count, rv.Moves, rv.Paths = 0, p.Best, p.BestMoves, g.paths(p.BestMoves)
 			switch d := p.Best - len(g.par); {
@@ -498,9 +673,13 @@ func (g *Game) resolve(gaveUp bool) {
 		}
 	} else {
 		var win *Player
-		for _, p := range g.players {
-			if p.Best > 0 && (win == nil || p.Best < win.Best || (p.Best == win.Best && p.BestSeq < win.BestSeq)) {
-				win = p
+		if g.opts.Classic {
+			win = g.verifiedWin // only a demonstrated line counts
+		} else {
+			for _, p := range g.players {
+				if p.Best > 0 && (win == nil || p.Best < win.Best || (p.Best == win.Best && p.BestSeq < win.BestSeq)) {
+					win = p
+				}
 			}
 		}
 		// The shortest line, shown with the result; the budget keeps it light.
@@ -541,6 +720,9 @@ func (g *Game) ActivePlayerIDs() []string {
 	if g.finished {
 		return nil
 	}
+	if v := g.verifier(); v >= 0 {
+		return []string{g.players[v].ID}
+	}
 	var out []string
 	for _, p := range g.players {
 		if !p.Ready {
@@ -558,7 +740,7 @@ func (g *Game) PhaseTimerSpec() (string, time.Duration) {
 	if left < time.Millisecond {
 		left = time.Millisecond
 	}
-	return fmt.Sprintf("%s:%d", g.phase, g.round), left
+	return fmt.Sprintf("%s:%d:%d", g.phase, g.round, g.verifyIdx), left
 }
 
 func (g *Game) OnPhaseTimeout() (game.ActionResult, bool) {
@@ -569,7 +751,9 @@ func (g *Game) OnPhaseTimeout() (game.ActionResult, bool) {
 	case PhaseThink:
 		g.resolve(true)
 	case PhaseCount:
-		g.resolve(false)
+		g.endCount()
+	case PhaseVerify:
+		g.failVerify("시간 초과")
 	case PhaseReveal:
 		g.nextRound()
 	default:
