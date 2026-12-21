@@ -532,5 +532,20 @@
     });
   });
 
-  window.YachtUI = { render, reset, handleEvent, isRevealing };
+  window.GameRegistry.register({
+    id: "yacht",
+    // Lobby badge (original art, not the publisher's).
+    icon: `<rect width="40" height="40" rx="10" fill="#1f7a5a"/>
+      <rect x="9" y="9" width="22" height="22" rx="5" fill="#fff"/>
+      <g fill="#1f7a5a"><circle cx="14.5" cy="14.5" r="2.4"/><circle cx="25.5" cy="14.5" r="2.4"/>
+      <circle cx="20" cy="20" r="2.4"/><circle cx="14.5" cy="25.5" r="2.4"/><circle cx="25.5" cy="25.5" r="2.4"/></g>`,
+    view: "game",
+    prefix: "game",
+    render,
+    reset,
+    handleEvent,
+    rulesModal: "modal-rules",
+    openTutorial: () => window.Tutorial.open(),
+    options: { ruleset: true },
+  });
 })();

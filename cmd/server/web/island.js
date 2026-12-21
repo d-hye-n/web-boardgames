@@ -810,5 +810,19 @@
     });
   });
 
-  window.IslandUI = { render, openTutorial };
+  window.GameRegistry.register({
+    id: "island",
+    // Lobby badge (original art, not the publisher's).
+    icon: `<rect width="40" height="40" rx="10" fill="#2a6f97"/>
+      <path d="M20 7l11 6.5v13L20 33 9 26.5v-13z" fill="#e6c24a"/>
+      <path d="M20 7l11 6.5L20 20 9 13.5z" fill="#2e7d4f"/>
+      <path d="M20 20l11-6.5v13L20 33z" fill="#b65a35"/>
+      <path d="M14 24.5v-3.5l3-2.6 3 2.6v3.5z" fill="#fff"/>`,
+    view: "island",
+    prefix: "is",
+    render,
+    rulesModal: "modal-rules-island",
+    openTutorial,
+    options: { handView: true },
+  });
 })();

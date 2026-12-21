@@ -468,5 +468,18 @@
     });
   });
 
-  window.SplendorUI = { render, openTutorial };
+  window.GameRegistry.register({
+    id: "splendor",
+    // Lobby badge (original art, not the publisher's).
+    icon: `<rect width="40" height="40" rx="10" fill="#173a5e"/>
+      <path d="M11 15l5-6h8l5 6-9 17z" fill="#3fd0c2"/>
+      <path d="M11 15h18l-9 17z" fill="#22a99c"/>
+      <path d="M16 9h8l-2 6h-4z" fill="#a8f4ec"/>
+      <circle cx="31" cy="30" r="3.2" fill="#f2c14e"/>`,
+    view: "splendor",
+    prefix: "sp",
+    render,
+    rulesModal: "modal-rules-splendor",
+    openTutorial,
+  });
 })();
