@@ -10,6 +10,7 @@
   <link rel="stylesheet" href="island.css" />
   <link rel="stylesheet" href="tabula.css" />
   <link rel="stylesheet" href="onenight.css" />
+  <link rel="stylesheet" href="robots.css" />
 </head>
 <body>
   <div id="toast-root" class="toast-root" aria-live="polite"></div>
@@ -237,6 +238,7 @@
 
           <div id="lobby-tabula-options" class="tabula-lobby-panel hidden"></div>
           <div id="lobby-onenight-options" class="tabula-lobby-panel hidden"></div>
+          <div id="lobby-robots-options" class="tabula-lobby-panel hidden"></div>
         </div>
 
         <aside class="card chat-card">
@@ -723,6 +725,59 @@
         </div>
       </div>
     </section>
+
+    <!-- ==================== SLIDING ROBOTS VIEW ==================== -->
+    <section id="view-robots" class="view hidden">
+      <div class="game-layout">
+        <div class="table-column">
+          <div class="table-felt tb-table-felt">
+            <div class="table-status-bar">
+              <div class="status-pills">
+                <span id="rb-room-badge" class="pill pill-dark">방 ----</span>
+                <span id="rb-phase-badge" class="pill pill-gold">🧩</span>
+                <span id="rb-timer-badge" class="pill pill-warn hidden">--초</span>
+                <span id="rb-spectator-badge" class="pill pill-info hidden">관전 중</span>
+              </div>
+              <div class="status-right">
+                <button id="btn-copy-invite-rb" class="btn btn-xs btn-ghost" type="button">🔗 초대</button>
+              </div>
+            </div>
+            <div class="turn-banner"><span id="rb-banner-text">게임을 불러오는 중...</span></div>
+            <div id="rb-board" class="rb-board"></div>
+            <div id="rb-controls" class="rb-controls"></div>
+            <div id="rb-event-bar" class="last-event-bar"></div>
+          </div>
+        </div>
+
+        <div class="scoreboard-column">
+          <div class="card">
+            <h3>플레이어</h3>
+            <div id="rb-players" class="rb-players"></div>
+          </div>
+          <div class="card">
+            <h3>진행 기록</h3>
+            <div id="rb-log" class="tb-log-list"></div>
+          </div>
+          <div class="card compact-social">
+            <div class="reaction-bar">
+              <span class="muted small">리액션</span>
+              <div class="reaction-btns">
+                <button class="react-btn" data-emoji="🤯" type="button">🤯</button>
+                <button class="react-btn" data-emoji="🤔" type="button">🤔</button>
+                <button class="react-btn" data-emoji="🤖" type="button">🤖</button>
+                <button class="react-btn" data-emoji="😂" type="button">😂</button>
+                <button class="react-btn" data-emoji="👏" type="button">👏</button>
+              </div>
+            </div>
+            <div id="rb-chat-log" class="chat-log chat-log-compact"></div>
+            <form id="rb-chat-form" class="chat-form">
+              <input id="rb-chat-input" type="text" maxlength="200" placeholder="메시지를 입력하세요..." />
+              <button class="btn btn-primary btn-sm" type="submit">전송</button>
+            </form>
+          </div>
+        </div>
+      </div>
+    </section>
   </main>
 
   <!-- ==================== RESULT MODAL ==================== -->
@@ -1180,6 +1235,29 @@
     </div>
   </div>
 
+  <div id="modal-rules-robots" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="rb-rules-title">
+    <div class="modal-backdrop" data-close-modal="modal-rules-robots"></div>
+    <div class="modal-panel modal-wide">
+      <div class="modal-header">
+        <div>
+          <h2 id="rb-rules-title">🤖 미끄럼 로봇 규칙</h2>
+          <p class="muted small">리코셰 로봇에서 영감을 받은 비영리 팬메이드 게임 (공식 제품 아님). 판은 매번 새로 만들어집니다.</p>
+        </div>
+        <button class="modal-close" type="button" data-close-modal="modal-rules-robots" aria-label="닫기">✕</button>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:8px;max-height:60vh;overflow-y:auto">
+        <div class="tb-log-item"><strong>움직이기</strong> — 로봇은 한 방향으로 밀면 벽이나 다른 로봇에 막힐 때까지 미끄러집니다. 중간에 멈출 수 없고, 한 번 미는 것이 1수입니다. 어느 색 로봇이든 움직여 길을 만들 수 있습니다.</div>
+        <div class="tb-log-item"><strong>목표</strong> — 가운데 표시된 목표(색과 모양)의 칸에 <b>같은 색 로봇</b>을 멈춰 세우면 됩니다. 🌀 목표는 아무 로봇이나 괜찮습니다.</div>
+        <div class="tb-log-item"><strong>여럿이 하기</strong> — 모두 자기 판에서 동시에 직접 움직여 봅니다. 목표에 도착하면 그 수로 제출하고, 수는 모두에게 공개되지만 길은 비밀입니다. 첫 제출이 나오면 카운트다운이 시작되고, 그동안 누구든 더 적은 수로 다시 낼 수 있습니다. 끝나면 가장 적은 수(같으면 먼저 낸 사람)가 목표 칩을 가져가고 그 풀이를 모두에게 보여 줍니다. 로봇은 그 풀이가 끝난 자리에서 다음 라운드를 시작합니다.</div>
+        <div class="tb-log-item"><strong>혼자 하기</strong> — 1명이면 혼자 하기가 됩니다. 제출하면 컴퓨터가 계산한 최단 수와 비교해 최단이면 3점, 1수 많으면 2점, 그 이상이면 1점입니다. 포기하면 최단 풀이를 보여 줍니다.</div>
+        <div class="tb-log-item"><strong>포기 / 넘어가기</strong> — 아무도 못 찾으면 모두 포기를 누르거나 최대 고민 시간이 지나면 그 목표는 넘어갑니다. 카운트다운 중에 모두 '그만 기다리기'를 누르면 바로 결과로 갑니다.</div>
+        <div class="tb-log-item"><strong>추가 룰: 대각선 벽</strong> — 색이 있는 대각선 칸에 닿으면 같은 색 로봇은 그대로 지나가고, 다른 색 로봇은 90°로 꺾여 계속 미끄러집니다. 로봇이 무한히 도는 판은 만들지 않습니다.</div>
+        <div class="tb-log-item"><strong>추가 룰: 은색 로봇</strong> — 목표가 없는 다섯 번째 로봇입니다. 다른 로봇을 막아 세우는 받침으로 씁니다.</div>
+        <div class="tb-log-item"><strong>조작</strong> — 로봇을 누르거나 숫자키(1~5)로 고르고, 방향키·WASD·화살표 버튼·스와이프로 밉니다. 로봇과 같은 줄의 칸을 눌러도 그 방향으로 갑니다. Backspace 되돌리기, Enter 제출.</div>
+      </div>
+    </div>
+  </div>
+
   <script src="audio.js"></script>
   <script src="registry.js"></script>
   <script src="tutorial.js"></script>
@@ -1189,6 +1267,7 @@
   <script src="island.js"></script>
   <script src="tabula.js"></script>
   <script src="onenight.js"></script>
+  <script src="robots.js"></script>
   <script src="app.js"></script>
 </body>
 </html>

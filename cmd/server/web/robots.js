@@ -1,0 +1,511 @@
+// 미끄럼 로봇 (Sliding Robots) lobby options & board UI.
+(function () {
+  const $ = (id) => document.getElementById(id);
+  const W = () => window.WBG;
+  const esc = (s) => W().escapeHTML(s);
+  const sendAction = (type, payload) => W().send({ type: "game_action", action: { type, payload: payload || {} } });
+
+  const SIZE = 16;
+  const COLORS = ["#e5484d", "#30a46c", "#3e63dd", "#f5c518", "#b9bcc6"];
+  const COLOR_NAMES = ["빨강", "초록", "파랑", "노랑", "은색"];
+  const SHAPES = ["●", "▲", "■", "★", "🌀"];
+  const DIR_KEYS = { ArrowUp: 0, ArrowRight: 1, ArrowDown: 2, ArrowLeft: 3, w: 0, d: 1, s: 2, a: 3, W: 0, D: 1, S: 2, A: 3 };
+  const STEP_MS = 32;
+
+  let selected = 0;
+  let boardKey = "";
+  let shownPos = null; // robot cells currently drawn
+  let movesSeen = -1;
+  let moveKey = "";
+  let replayKey = "";
+  let anim = null;
+  let lastRoom = null;
+  let keysBound = false;
+
+  const cellXY = (c) => [c % SIZE, Math.floor(c / SIZE)];
+  const targetLabel = (t) => (t.color < 0 ? "🌀 아무 로봇" : `${COLOR_NAMES[t.color]} ${SHAPES[t.symbol]}`);
+  const tColor = (t) => (t.color < 0 ? "#ffffff" : COLORS[t.color]);
+
+  // ==================== LOBBY ====================
+  function currentOpts(room) {
+    const o = room.gameOptions || {};
+    return {
+      rounds: o.rounds || 8,
+      countdown: o.countdown || 60,
+      thinkLimit: o.thinkLimit === undefined ? 300 : o.thinkLimit,
+      diagonals: !!o.diagonals,
+      silver: !!o.silver,
+    };
+  }
+
+  function renderLobby(room) {
+    const wrap = $("lobby-robots-options");
+    if (!wrap) return;
+    const show = room.gameId === "robots";
+    wrap.classList.toggle("hidden", !show);
+    if (!show) return;
+    const isHost = room.hostId === room.myId;
+    const opts = currentOpts(room);
+    const dis = isHost ? "" : "disabled";
+    const sel = (id, values, cur) =>
+      `<select id="${id}" ${dis}>${values.map(([v, l]) => `<option value="${v}" ${cur === v ? "selected" : ""}>${l}</option>`).join("")}</select>`;
+    wrap.innerHTML = `
+      <div class="tabula-lobby-head">
+        <strong>🤖 미끄럼 로봇 설정</strong>
+        <span class="tabula-balance">${room.players.length <= 1 ? "혼자 하기: 최단 수와 비교해 점수" : "여럿이 하기: 가장 적은 수가 칩 획득"}</span>
+      </div>
+      <div class="tabula-rule-grid">
+        <label>목표 수 ${sel("rb-rounds", [[5, "5개"], [8, "8개"], [12, "12개"], [17, "17개 (전부)"]], opts.rounds)}</label>
+        <label>첫 제출 후 ${sel("rb-countdown", [[30, "30초"], [60, "60초"], [90, "90초"], [120, "120초"]], opts.countdown)}</label>
+        <label>최대 고민 시간 ${sel("rb-think", [[0, "무제한"], [180, "3분"], [300, "5분"], [600, "10분"]], opts.thinkLimit)}</label>
+      </div>
+      <div class="rb-toggles">
+        <label><input type="checkbox" id="rb-diagonals" ${opts.diagonals ? "checked" : ""} ${dis} />
+          <span><b>대각선 벽</b> — 같은 색 로봇은 통과, 다른 색은 90°로 꺾여 계속 미끄러짐</span></label>
+        <label><input type="checkbox" id="rb-silver" ${opts.silver ? "checked" : ""} ${dis} />
+          <span><b>은색 로봇</b> — 목표가 없는 다섯 번째 로봇 (길을 막거나 받쳐 주는 용도)</span></label>
+      </div>`;
+    if (!isHost) return;
+    const send = () => W().send({ type: "update_settings", gameOptions: opts });
+    [
+      ["rb-rounds", "rounds"],
+      ["rb-countdown", "countdown"],
+      ["rb-think", "thinkLimit"],
+    ].forEach(([id, key]) =>
+      $(id).addEventListener("change", (e) => {
+        opts[key] = Number(e.target.value);
+        send();
+      })
+    );
+    $("rb-diagonals").addEventListener("change", (e) => {
+      opts.diagonals = e.target.checked;
+      send();
+    });
+    $("rb-silver").addEventListener("change", (e) => {
+      opts.silver = e.target.checked;
+      send();
+    });
+  }
+
+  // ==================== BOARD ====================
+  function buildBoard(g) {
+    const b = g.board;
+    b.wallE = b.wallE || [];
+    b.wallS = b.wallS || [];
+    b.diags = b.diags || [];
+    const key = JSON.stringify([b.wallE, b.wallS, b.diags, b.targets.map((t) => t.cell)]);
+    if (key === boardKey && $("rb-robots")) return;
+    boardKey = key;
+    shownPos = null;
+    const east = new Set(b.wallE);
+    const south = new Set(b.wallS);
+    const diag = {};
+    b.diags.forEach((d) => (diag[d.cell] = d));
+    const tgt = {};
+    b.targets.forEach((t, i) => (tgt[t.cell] = i));
+    let html = "";
+    for (let c = 0; c < SIZE * SIZE; c++) {
+      const [x, y] = cellXY(c);
+      const cls = ["rb-cell"];
+      const inCenter = (cx, cy) => (cx === 7 || cx === 8) && (cy === 7 || cy === 8);
+      // Skip the walls between the four center cells: they read as one block.
+      if (east.has(c) && !(inCenter(x, y) && inCenter(x + 1, y))) cls.push("we");
+      if (south.has(c) && !(inCenter(x, y) && inCenter(x, y + 1))) cls.push("ws");
+      if (inCenter(x, y)) cls.push("center");
+      let inner = "";
+      if (diag[c]) {
+        const d = diag[c];
+        inner += `<span class="rb-diag ${d.kind === 1 ? "slash" : "back"}" style="--dc:${COLORS[d.color]}"></span>`;
+      }
+      if (tgt[c] !== undefined) {
+        const t = b.targets[tgt[c]];
+        inner += `<span class="rb-target ${t.color < 0 ? "wild" : ""}" data-target="${tgt[c]}" style="--tc:${tColor(t)}">${SHAPES[t.symbol]}</span>`;
+      }
+      html += `<div class="${cls.join(" ")}" data-cell="${c}">${inner}</div>`;
+    }
+    html += `<div class="rb-center-chip" id="rb-center-chip"></div><div id="rb-robots" class="rb-robots"></div>`;
+    $("rb-board").innerHTML = html;
+  }
+
+  function placeRobot(el, cell) {
+    const [x, y] = cellXY(cell);
+    el.style.transform = `translate(${x * 100}%, ${y * 100}%)`;
+  }
+
+  function drawRobots(pos, active) {
+    const box = $("rb-robots");
+    if (!box) return;
+    if (box.children.length !== pos.length) {
+      box.innerHTML = pos
+        .map((_, r) => `<div class="rb-robot" data-robot="${r}" style="--rc:${COLORS[r]}"><span>${r + 1}</span></div>`)
+        .join("");
+    }
+    [...box.children].forEach((el, r) => {
+      el.classList.toggle("selected", active && r === selected);
+      if (!anim || anim.robot !== r) placeRobot(el, pos[r]);
+    });
+  }
+
+  function stopAnim() {
+    if (anim) {
+      clearTimeout(anim.timer);
+      anim = null;
+    }
+  }
+
+  // Animate [robot, cells[]] steps one cell at a time.
+  function animate(steps, base, active, done) {
+    stopAnim();
+    const pos = base.slice();
+    shownPos = pos;
+    drawRobots(pos, active);
+    const box = $("rb-robots");
+    let i = 0;
+    let j = 0;
+    const tick = () => {
+      while (i < steps.length && j >= steps[i][1].length) {
+        i++;
+        j = 0;
+      }
+      if (i >= steps.length) {
+        anim = null;
+        if (done) done();
+        return;
+      }
+      const [r, cells] = steps[i];
+      pos[r] = cells[j++];
+      anim = { robot: r, timer: 0 };
+      const el = box && box.children[r];
+      if (el) placeRobot(el, pos[r]);
+      anim.timer = setTimeout(tick, j >= cells.length ? STEP_MS * 6 : STEP_MS);
+    };
+    tick();
+  }
+
+  // ==================== RENDER ====================
+  function render(room) {
+    lastRoom = room;
+    const g = room.game;
+    if (!g || !g.board) return;
+    g.myMoves = g.myMoves || [];
+    g.players.forEach((p) => (p.chips = p.chips || []));
+    bindInput();
+    buildBoard(g);
+    const me = g.mySeat >= 0;
+    const solving = me && (g.phase === "think" || g.phase === "count");
+    const t = g.board.targets[g.target];
+    if (selected >= g.robots.length) selected = 0;
+
+    W().updateTimerBadge();
+    $("rb-room-badge").textContent = `방 ${room.code}`;
+    $("rb-spectator-badge").classList.toggle("hidden", me);
+    const phaseText = {
+      think: g.solo ? "🧩 풀이 중" : "🧩 각자 풀이 중",
+      count: "⏳ 카운트다운",
+      reveal: "📣 결과",
+      done: "🏁 게임 종료",
+    }[g.phase];
+    $("rb-phase-badge").textContent = `${g.round}/${g.total} · ${phaseText || ""}`;
+
+    document.querySelectorAll("#rb-board .rb-target").forEach((el) => {
+      const i = Number(el.dataset.target);
+      el.classList.toggle("current", i === g.target && !g.finished);
+      el.classList.toggle("won", g.players.some((p) => p.chips.includes(i)));
+    });
+    $("rb-center-chip").innerHTML = g.finished ? "🏁" : `<span style="color:${tColor(t)}">${SHAPES[t.symbol]}</span>`;
+
+    let banner;
+    if (g.finished) banner = "게임이 끝났습니다.";
+    else if (g.phase === "reveal") banner = revealText(g);
+    else if (!me) banner = `🎯 목표: ${targetLabel(t)} — 관전 중`;
+    else if (g.reached) banner = `✅ 도착! ${g.myMoves.length}수 — 제출하거나 더 짧은 길을 찾아보세요`;
+    else banner = `🎯 ${targetLabel(t)} 로봇을 목표 칸으로! 지금 ${(g.myMoves || []).length}수`;
+    $("rb-banner-text").textContent = banner;
+
+    // Robots: my own copy while solving; otherwise the public set (the
+    // reveal replays the winning line from the round start).
+    const pos = solving ? g.myPos : g.robots;
+    const mk = `${g.round}:${solving ? "solve" : g.phase}`;
+    if (solving) {
+      const n = g.myMoves.length;
+      if (mk === moveKey && n === movesSeen + 1 && g.lastPath && g.lastPath.length && shownPos) {
+        animate([[g.lastRobot, g.lastPath]], shownPos.slice(), true, () => drawRobots(g.myPos, true));
+      } else if (!anim) {
+        shownPos = pos.slice();
+        drawRobots(pos, true);
+      } else if (mk !== moveKey || n !== movesSeen) {
+        stopAnim();
+        shownPos = pos.slice();
+        drawRobots(pos, true);
+      }
+      movesSeen = n;
+    } else if (g.phase === "reveal" && g.reveal) {
+      const rk = `${g.round}:${JSON.stringify(g.reveal.moves || g.reveal.parMoves || [])}`;
+      if (rk !== replayKey) {
+        replayKey = rk;
+        playReveal(g);
+      } else if (!anim) {
+        drawRobots(shownPos || pos, false);
+      }
+      movesSeen = -1;
+    } else {
+      stopAnim();
+      shownPos = pos.slice();
+      drawRobots(pos, false);
+      movesSeen = -1;
+    }
+    moveKey = mk;
+
+    renderControls(g, solving);
+    renderPlayers(g);
+    $("rb-log").innerHTML = (g.log || [])
+      .slice()
+      .reverse()
+      .map((l) => `<div class="tb-log-item">${esc(l)}</div>`)
+      .join("");
+    renderResult(g);
+  }
+
+  function revealText(g) {
+    const rv = g.reveal;
+    if (!rv) return "";
+    if (g.solo) {
+      if (rv.gaveUp) return `🏳️ 최단 ${rv.par}수 풀이를 보여 드립니다`;
+      return `✅ ${rv.count}수 (최단 ${rv.par}수) — +${rv.points}점`;
+    }
+    if (rv.void) return "🌫️ 아무도 풀지 못해 넘어갑니다";
+    const w = g.players[rv.winner];
+    return `🏆 ${w ? w.name : "?"}님 ${rv.count}수로 칩 획득! (풀이를 다시 보여 드려요)`;
+  }
+
+  function playReveal(g) {
+    const rv = g.reveal;
+    const moves = rv.gaveUp ? rv.parMoves : rv.moves;
+    const paths = rv.gaveUp ? rv.parPaths : rv.paths;
+    if (!moves || !paths || !moves.length) {
+      stopAnim();
+      shownPos = rv.start.slice();
+      drawRobots(shownPos, false);
+      return;
+    }
+    animate(
+      moves.map((m, i) => [m.robot, paths[i] || []]),
+      rv.start,
+      false,
+      null
+    );
+  }
+
+  function renderControls(g, solving) {
+    const el = $("rb-controls");
+    if (g.finished || g.mySeat < 0) {
+      el.innerHTML = "";
+      return;
+    }
+    let readyLabel = "";
+    if (g.phase === "think") readyLabel = g.solo ? "🏳️ 포기하고 답 보기" : g.myReady ? "포기 취소" : "🏳️ 포기 (모두 포기하면 넘어감)";
+    else if (g.phase === "count") readyLabel = g.myReady ? "계속 기다리기" : "⏭ 그만 기다리기 (모두 누르면 결과)";
+    else if (g.phase === "reveal") readyLabel = g.myReady ? "다른 사람 기다리는 중..." : g.solo ? "▶ 다음 목표" : "▶ 다음 (모두 누르면 진행)";
+    const robots = g.robots.length;
+    el.innerHTML = `
+      ${
+        solving
+          ? `<div class="rb-row">
+              <div class="rb-pick">${Array.from(
+                { length: robots },
+                (_, r) =>
+                  `<button type="button" class="rb-pick-btn ${r === selected ? "on" : ""}" data-pick="${r}" style="--rc:${COLORS[r]}" title="${COLOR_NAMES[r]} (${r + 1})">${r + 1}</button>`
+              ).join("")}</div>
+              <div class="rb-pad">
+                <button type="button" class="btn btn-sm btn-secondary up" data-dir="0">▲</button>
+                <button type="button" class="btn btn-sm btn-secondary left" data-dir="3">◀</button>
+                <button type="button" class="btn btn-sm btn-secondary down" data-dir="2">▼</button>
+                <button type="button" class="btn btn-sm btn-secondary right" data-dir="1">▶</button>
+              </div>
+            </div>
+            <div class="rb-row">
+              <button type="button" class="btn btn-sm btn-ghost" id="rb-undo" ${g.myMoves.length ? "" : "disabled"}>↶ 되돌리기</button>
+              <button type="button" class="btn btn-sm btn-ghost" id="rb-reset" ${g.myMoves.length ? "" : "disabled"}>⟲ 처음부터</button>
+              <button type="button" class="btn btn-sm btn-primary" id="rb-submit" ${g.reached && (!g.myBest || g.myMoves.length < g.myBest) ? "" : "disabled"}>📨 ${g.myMoves.length}수 제출</button>
+            </div>
+            ${g.myBest ? `<p class="muted small" style="margin:0">내 제출: ${g.myBest}수 — 더 적은 수로만 다시 낼 수 있어요</p>` : ""}`
+          : ""
+      }
+      ${readyLabel ? `<div class="rb-row"><button type="button" class="btn btn-sm ${g.myReady ? "btn-ghost" : "btn-secondary"}" id="rb-ready">${readyLabel}</button></div>` : ""}
+      ${solving ? `<p class="muted small" style="margin:0">로봇을 누르거나 숫자키로 고르고, 방향키·WASD·버튼·밀기(스와이프)로 움직입니다. 로봇과 같은 줄의 칸을 눌러도 그쪽으로 갑니다. Backspace 되돌리기, Enter 제출.</p>` : ""}`;
+    el.querySelectorAll("[data-pick]").forEach((b) =>
+      b.addEventListener("click", () => {
+        selected = Number(b.dataset.pick);
+        render(lastRoom);
+      })
+    );
+    el.querySelectorAll("[data-dir]").forEach((b) => b.addEventListener("click", () => move(Number(b.dataset.dir))));
+    const on = (id, fn) => $(id) && $(id).addEventListener("click", fn);
+    on("rb-undo", () => sendAction("undo"));
+    on("rb-reset", () => sendAction("reset"));
+    on("rb-submit", () => sendAction("submit"));
+    on("rb-ready", () => sendAction("ready"));
+  }
+
+  function renderPlayers(g) {
+    $("rb-players").innerHTML = g.players
+      .map((p) => {
+        const chips = p.chips
+          .map((i) => {
+            const t = g.board.targets[i];
+            return `<span style="color:${tColor(t)}">${SHAPES[t.symbol]}</span>`;
+          })
+          .join("");
+        const status = [];
+        if (g.solo) status.push(`${p.score}점`);
+        if (p.best && !g.finished) status.push(`✋ ${p.best}수`);
+        if (p.ready && !g.finished) status.push(g.phase === "think" ? "🏳️ 포기" : "✔");
+        return `<div class="rb-player ${p.seat === g.mySeat ? "me" : ""} ${p.leader ? "leader" : ""}">
+          <strong>${esc(p.name)}${p.seat === g.mySeat ? " (나)" : ""}</strong>
+          <span class="rb-chips">${chips || '<span class="muted small">칩 없음</span>'}</span>
+          <span class="muted small">${status.join(" · ")}</span>
+        </div>`;
+      })
+      .join("");
+  }
+
+  function renderResult(g) {
+    const board = $("rb-board");
+    if (!g.finished) {
+      delete board.dataset.resultShown;
+      return;
+    }
+    if (board.dataset.resultShown) return;
+    board.dataset.resultShown = "1";
+    W().renderResultModal({
+      standings: (g.standings || []).map((s) => ({ ...s, scoreLabel: g.solo ? `${s.score}점` : `칩 ${s.score}개` })),
+    });
+    if (g.solo) {
+      $("result-title").textContent = "🤖 혼자 하기 끝!";
+      $("result-subtitle").textContent = `최대 ${g.total * 3}점 중`;
+    }
+  }
+
+  // ==================== INPUT ====================
+  function canMove() {
+    const g = lastRoom && lastRoom.game;
+    return !!g && g.mySeat >= 0 && (g.phase === "think" || g.phase === "count") && lastRoom.status === "playing";
+  }
+
+  function move(dir) {
+    if (!canMove() || anim) return;
+    sendAction("move", { robot: selected, dir });
+  }
+
+  function viewActive() {
+    const v = $("view-robots");
+    return v && !v.classList.contains("hidden");
+  }
+
+  function bindInput() {
+    if (keysBound) return;
+    keysBound = true;
+    document.addEventListener("keydown", (e) => {
+      if (!viewActive() || !canMove()) return;
+      const tag = (e.target && e.target.tagName) || "";
+      if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") return;
+      const g = lastRoom.game;
+      if (/^[1-5]$/.test(e.key) && Number(e.key) <= g.robots.length) {
+        selected = Number(e.key) - 1;
+        render(lastRoom);
+        e.preventDefault();
+      } else if (e.key in DIR_KEYS) {
+        move(DIR_KEYS[e.key]);
+        e.preventDefault();
+      } else if (e.key === "Backspace" || (e.key === "z" && (e.ctrlKey || e.metaKey))) {
+        sendAction("undo");
+        e.preventDefault();
+      } else if (e.key === "Enter" && g.reached) {
+        sendAction("submit");
+        e.preventDefault();
+      }
+    });
+    const board = $("rb-board");
+    let swiped = false;
+    board.addEventListener("click", (e) => {
+      if (swiped) {
+        swiped = false;
+        return;
+      }
+      if (!canMove()) return;
+      const g = lastRoom.game;
+      const robot = e.target.closest(".rb-robot");
+      if (robot) {
+        selected = Number(robot.dataset.robot);
+        render(lastRoom);
+        return;
+      }
+      const cell = e.target.closest(".rb-cell");
+      if (!cell) return;
+      const [cx, cy] = cellXY(Number(cell.dataset.cell));
+      const [rx, ry] = cellXY(g.myPos[selected]);
+      if (cx === rx && cy !== ry) move(cy < ry ? 0 : 2);
+      else if (cy === ry && cx !== rx) move(cx < rx ? 3 : 1);
+    });
+    let touch = null;
+    board.addEventListener(
+      "touchstart",
+      (e) => {
+        if (!canMove() || e.touches.length !== 1) return;
+        const t = e.touches[0];
+        const robot = e.target.closest(".rb-robot");
+        if (robot) {
+          selected = Number(robot.dataset.robot);
+          render(lastRoom);
+        }
+        touch = { x: t.clientX, y: t.clientY };
+      },
+      { passive: true }
+    );
+    board.addEventListener("touchmove", (e) => touch && e.preventDefault(), { passive: false });
+    board.addEventListener("touchend", (e) => {
+      if (!touch || !canMove()) return;
+      const t = e.changedTouches[0];
+      const ddx = t.clientX - touch.x;
+      const ddy = t.clientY - touch.y;
+      touch = null;
+      if (Math.max(Math.abs(ddx), Math.abs(ddy)) < 24) return; // a tap: the click handler takes it
+      swiped = true;
+      setTimeout(() => (swiped = false), 400);
+      if (Math.abs(ddx) > Math.abs(ddy)) move(ddx > 0 ? 1 : 3);
+      else move(ddy > 0 ? 2 : 0);
+    });
+  }
+
+  function reset() {
+    stopAnim();
+    boardKey = "";
+    shownPos = null;
+    movesSeen = -1;
+    moveKey = "";
+    replayKey = "";
+    selected = 0;
+  }
+
+  function openRules() {
+    $("modal-rules-robots").classList.remove("hidden");
+  }
+
+  window.GameRegistry.register({
+    id: "robots",
+    // Lobby badge (original art).
+    icon: `<rect width="40" height="40" rx="10" fill="#1d2433"/>
+      <path d="M6 6h28v28H6z" fill="none" stroke="#3a4560" stroke-width="1.5"/>
+      <path d="M6 20h12M20 6v8" stroke="#c9d1e6" stroke-width="2.5"/>
+      <circle cx="27" cy="27" r="5" fill="#e5484d"/><circle cx="13" cy="28" r="4" fill="#3e63dd"/>
+      <path d="M27 21V12" stroke="#e5484d" stroke-width="2" stroke-dasharray="2 2"/>`,
+    view: "robots",
+    prefix: "rb",
+    render,
+    renderLobby,
+    reset,
+    openRules,
+    openTutorial: openRules,
+    options: { turnTimer: false, showTips: false, defaultMaxPlayers: 4 },
+  });
+})();
