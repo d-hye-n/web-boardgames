@@ -71,7 +71,11 @@ func (g *Game) BotAction(playerID string) (game.Action, bool) {
 		}
 		t := ts[g.rng.Intn(len(ts))]
 		num := t.maybe[g.rng.Intn(len(t.maybe))]
-		return act("guess", map[string]int{"target": t.seat, "index": t.index, "num": num}), true
+		p := map[string]int{"target": t.seat, "index": t.index, "num": num}
+		if g.drawn >= 0 && isJoker(g.drawn) && g.slot < 0 {
+			p["slot"] = g.rng.Intn(len(g.players[seat].Row) + 1)
+		}
+		return act("guess", p), true
 	case PhasePenalty:
 		// Give away the tile the table could guess most easily anyway.
 		pub := g.knowledgeOf(-1)

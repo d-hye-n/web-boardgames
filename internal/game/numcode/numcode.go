@@ -8,6 +8,10 @@
 // number. A right guess reveals it and the player may keep guessing; a wrong
 // guess reveals the tile just drawn. A player whose tiles are all revealed is
 // out; the last one standing wins.
+//
+// With jokers (the default) one black and one white joker are shuffled into
+// the pool after the deal. A joker may sit anywhere in a row: whoever draws
+// one picks its place, and guessing it means naming "joker".
 package numcode
 
 import (
@@ -17,7 +21,6 @@ import (
 	"fmt"
 	"math/big"
 	mrand "math/rand"
-	"sort"
 
 	"webboardgames/internal/game"
 )
@@ -27,8 +30,38 @@ const (
 	MinPlayers = 2
 	MaxPlayers = 4
 	MaxNum     = 11 // tiles are numbered 0..MaxNum in each colour
-	NumTiles   = 2 * (MaxNum + 1)
+	JokerNum   = 12 // the "number" of a joker, also used to guess one
+	NumNumbers = 2 * (MaxNum + 1)
+	NumTiles   = NumNumbers + 2 // + one joker per colour
 )
+
+// Options are the lobby settings.
+type Options struct {
+	Jokers bool `json:"jokers"`
+}
+
+// DefaultOptions: jokers on.
+func DefaultOptions() Options { return Options{Jokers: true} }
+
+// NormalizeOptions parses room options.
+func NormalizeOptions(raw json.RawMessage) (json.RawMessage, error) {
+	opts := DefaultOptions()
+	if len(raw) > 0 {
+		if err := json.Unmarshal(raw, &opts); err != nil {
+			return nil, errors.New("잘못된 게임 설정입니다")
+		}
+	}
+	b, _ := json.Marshal(opts)
+	return b, nil
+}
+
+func parseOptions(raw json.RawMessage) Options {
+	opts := DefaultOptions()
+	if norm, err := NormalizeOptions(raw); err == nil {
+		_ = json.Unmarshal(norm, &opts)
+	}
+	return opts
+}
 
 // Tile colours.
 const (
@@ -45,9 +78,26 @@ const (
 	PhaseDone    = "done"
 )
 
-func colorOf(id int) int { return id / (MaxNum + 1) }
-func numOf(id int) int   { return id % (MaxNum + 1) }
+func isJoker(id int) bool { return id >= NumNumbers }
+
+func colorOf(id int) int {
+	if isJoker(id) {
+		return id - NumNumbers
+	}
+	return id / (MaxNum + 1)
+}
+
+func numOf(id int) int {
+	if isJoker(id) {
+		return JokerNum
+	}
+	return id % (MaxNum + 1)
+}
+
 func tileID(color, num int) int {
+	if num == JokerNum {
+		return NumNumbers + color
+	}
 	return color*(MaxNum+1) + num
 }
 
@@ -61,7 +111,14 @@ func colorName(c int) string {
 	return "흰색"
 }
 
-func tileName(id int) string { return fmt.Sprintf("%s %d", colorName(colorOf(id)), numOf(id)) }
+func numName(n int) string {
+	if n == JokerNum {
+		return "조커"
+	}
+	return fmt.Sprint(n)
+}
+
+func tileName(id int) string { return fmt.Sprintf("%s %s", colorName(colorOf(id)), numName(numOf(id))) }
 
 // Seat is one player.
 type Seat struct {
@@ -72,8 +129,19 @@ type Seat struct {
 	Out   bool
 }
 
+// insert puts a numbered tile right after the last smaller numbered tile
+// (jokers stay where their owner put them).
 func (s *Seat) insert(id int) int {
-	i := sort.Search(len(s.Row), func(i int) bool { return sortKey(s.Row[i]) > sortKey(id) })
+	pos := 0
+	for i, t := range s.Row {
+		if !isJoker(t) && sortKey(t) < sortKey(id) {
+			pos = i + 1
+		}
+	}
+	return s.insertAt(pos, id)
+}
+
+func (s *Seat) insertAt(i, id int) int {
 	s.Row = append(s.Row, 0)
 	copy(s.Row[i+1:], s.Row[i:])
 	s.Row[i] = id
@@ -97,6 +165,8 @@ type Game struct {
 	phase    string
 	pool     []int // shuffled, face down
 	drawn    int   // tile drawn this turn, -1 none
+	slot     int   // where a drawn joker goes in the row, -1 not chosen yet
+	opts     Options
 	revealed [NumTiles]bool
 	wrong    map[int][]int // tile id → numbers already guessed wrong (public)
 	outOrder []int         // seats in the order they went out
@@ -119,6 +189,11 @@ func init() {
 		SupportsBot: true,
 		Duration:    "10~20분",
 		Tags:        []string{"추리", "타일", "2~4인"},
+		DefaultOptions: func() json.RawMessage {
+			b, _ := json.Marshal(DefaultOptions())
+			return b
+		}(),
+		NormalizeOptions: NormalizeOptions,
 		Factory: func(players []game.PlayerInfo, cfg game.Config) (game.Game, error) {
 			return New(players, cfg)
 		},
@@ -134,16 +209,16 @@ func cryptoSeed() int64 {
 }
 
 // New deals a game.
-func New(players []game.PlayerInfo, _ game.Config) (*Game, error) {
-	return newWithSeed(players, cryptoSeed())
+func New(players []game.PlayerInfo, cfg game.Config) (*Game, error) {
+	return newWithSeed(players, cryptoSeed(), parseOptions(cfg.Options))
 }
 
-func newWithSeed(players []game.PlayerInfo, seed int64) (*Game, error) {
+func newWithSeed(players []game.PlayerInfo, seed int64, opts Options) (*Game, error) {
 	if len(players) < MinPlayers || len(players) > MaxPlayers {
 		return nil, fmt.Errorf("숫자 암호는 %d~%d명이 플레이합니다", MinPlayers, MaxPlayers)
 	}
-	g := &Game{rng: mrand.New(mrand.NewSource(seed)), wrong: map[int][]int{}, drawn: -1}
-	g.pool = g.rng.Perm(NumTiles)
+	g := &Game{rng: mrand.New(mrand.NewSource(seed)), wrong: map[int][]int{}, drawn: -1, slot: -1, opts: opts}
+	g.pool = g.rng.Perm(NumNumbers) // jokers join after the deal
 	hand := 4
 	if len(players) == 4 {
 		hand = 3
@@ -155,6 +230,14 @@ func newWithSeed(players []game.PlayerInfo, seed int64) (*Game, error) {
 			g.pool = g.pool[1:]
 		}
 		g.players = append(g.players, s)
+	}
+	if opts.Jokers {
+		for _, j := range []int{tileID(Black, JokerNum), tileID(White, JokerNum)} {
+			at := g.rng.Intn(len(g.pool) + 1)
+			g.pool = append(g.pool, 0)
+			copy(g.pool[at+1:], g.pool[at:])
+			g.pool[at] = j
+		}
 	}
 	g.turn = g.rng.Intn(len(players))
 	g.logf("🔢 게임 시작! 각자 타일 %d개를 받았습니다. %s님부터 시작합니다.", hand, g.players[g.turn].Name)
@@ -171,6 +254,7 @@ func (g *Game) logf(format string, a ...any) {
 
 func (g *Game) beginTurn() {
 	g.drawn = -1
+	g.slot = -1
 	g.streak = 0
 	if len(g.pool) > 0 {
 		g.phase = PhaseDraw
@@ -261,12 +345,13 @@ func (g *Game) ApplyAction(playerID string, a game.Action) (game.ActionResult, e
 		var p struct {
 			Target int `json:"target"`
 			Index  int `json:"index"`
-			Num    int `json:"num"`
+			Num    int  `json:"num"`
+			Slot   *int `json:"slot"` // where a drawn joker goes, with the first guess
 		}
 		if err := json.Unmarshal(a.Payload, &p); err != nil {
 			return game.ActionResult{}, errors.New("잘못된 요청입니다")
 		}
-		return g.guess(p.Target, p.Index, p.Num)
+		return g.guess(p.Target, p.Index, p.Num, p.Slot)
 	case "stop":
 		return g.stop()
 	case "reveal":
@@ -311,9 +396,35 @@ func (g *Game) draw(color int) (game.ActionResult, error) {
 	return game.ActionResult{}, fmt.Errorf("더미에 %s 타일이 없습니다", colorName(color))
 }
 
-func (g *Game) guess(target, index, num int) (game.ActionResult, error) {
+func (g *Game) maxGuess() int {
+	if g.opts.Jokers {
+		return JokerNum
+	}
+	return MaxNum
+}
+
+// placeDrawn puts the drawn tile into the current player's row.
+func (g *Game) placeDrawn() {
+	if g.drawn < 0 {
+		return
+	}
+	me := g.players[g.turn]
+	if isJoker(g.drawn) {
+		me.insertAt(min(max(g.slot, 0), len(me.Row)), g.drawn)
+	} else {
+		me.insert(g.drawn)
+	}
+	g.drawn, g.slot = -1, -1
+}
+
+func (g *Game) guess(target, index, num int, slot *int) (game.ActionResult, error) {
 	if g.phase != PhaseGuess && g.phase != PhaseDecide {
 		return game.ActionResult{}, errors.New("지금은 추리할 때가 아닙니다")
+	}
+	if g.drawn >= 0 && isJoker(g.drawn) && g.slot < 0 {
+		if slot == nil || *slot < 0 || *slot > len(g.players[g.turn].Row) {
+			return game.ActionResult{}, errors.New("뽑은 조커를 놓을 자리를 먼저 고르세요")
+		}
 	}
 	if target < 0 || target >= len(g.players) || target == g.turn {
 		return game.ActionResult{}, errors.New("다른 사람의 타일을 골라야 합니다")
@@ -329,8 +440,11 @@ func (g *Game) guess(target, index, num int) (game.ActionResult, error) {
 	if g.revealed[id] {
 		return game.ActionResult{}, errors.New("이미 공개된 타일입니다")
 	}
-	if num < 0 || num > MaxNum {
+	if num < 0 || num > g.maxGuess() {
 		return game.ActionResult{}, fmt.Errorf("숫자는 0~%d 사이입니다", MaxNum)
+	}
+	if g.drawn >= 0 && isJoker(g.drawn) && g.slot < 0 {
+		g.slot = *slot
 	}
 	me := g.players[g.turn]
 	g.seq++
@@ -339,7 +453,7 @@ func (g *Game) guess(target, index, num int) (game.ActionResult, error) {
 		g.last.Correct = true
 		g.revealed[id] = true
 		g.streak++
-		g.logf("🎯 %s님이 %s님의 %s 타일을 %d(으)로 맞혔습니다!", me.Name, t.Name, colorName(colorOf(id)), num)
+		g.logf("🎯 %s님이 %s님의 %s 타일을 %s(으)로 맞혔습니다!", me.Name, t.Name, colorName(colorOf(id)), numName(num))
 		ev := []game.Event{{Kind: "hit", PlayerID: me.ID, Text: fmt.Sprintf("🎯 %s님 정답! %s님의 %s", me.Name, t.Name, tileName(id)), Highlight: true}}
 		if g.hiddenCount(target) == 0 {
 			t.Out = true
@@ -355,13 +469,12 @@ func (g *Game) guess(target, index, num int) (game.ActionResult, error) {
 	}
 
 	g.wrong[id] = append(g.wrong[id], num)
-	g.logf("❌ %s님이 %s님의 %s 타일을 %d(이)라고 했지만 틀렸습니다.", me.Name, t.Name, colorName(colorOf(id)), num)
-	ev := []game.Event{{Kind: "miss", PlayerID: me.ID, Text: fmt.Sprintf("❌ %s님 오답 (%d 아님)", me.Name, num)}}
+	g.logf("❌ %s님이 %s님의 %s 타일을 %s(이)라고 했지만 틀렸습니다.", me.Name, t.Name, colorName(colorOf(id)), numName(num))
+	ev := []game.Event{{Kind: "miss", PlayerID: me.ID, Text: fmt.Sprintf("❌ %s님 오답 (%s 아님)", me.Name, numName(num))}}
 	if g.drawn >= 0 {
 		id := g.drawn
-		g.drawn = -1
 		g.revealed[id] = true
-		me.insert(id)
+		g.placeDrawn()
 		g.logf("%s님이 뽑은 %s 타일이 공개되었습니다.", me.Name, tileName(id))
 		return g.endTurn(ev)
 	}
@@ -374,10 +487,7 @@ func (g *Game) stop() (game.ActionResult, error) {
 		return game.ActionResult{}, errors.New("한 번은 맞혀야 멈출 수 있습니다")
 	}
 	me := g.players[g.turn]
-	if g.drawn >= 0 {
-		me.insert(g.drawn)
-		g.drawn = -1
-	}
+	g.placeDrawn()
 	g.logf("%s님이 멈추고 뽑은 타일을 숨긴 채 줄에 넣었습니다.", me.Name)
 	return g.endTurn(nil)
 }
@@ -420,11 +530,7 @@ func (g *Game) endTurn(ev []game.Event) (game.ActionResult, error) {
 }
 
 func (g *Game) finish(ev []game.Event) (game.ActionResult, error) {
-	me := g.players[g.turn]
-	if g.drawn >= 0 {
-		me.insert(g.drawn)
-		g.drawn = -1
-	}
+	g.placeDrawn()
 	g.phase = PhaseDone
 	w := g.players[g.alive()[0]]
 	g.logf("🏆 %s님이 끝까지 살아남았습니다!", w.Name)

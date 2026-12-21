@@ -40,6 +40,8 @@ type Snapshot struct {
 	PoolBlack int            `json:"poolBlack"`
 	PoolWhite int            `json:"poolWhite"`
 	Drawn     *TileView      `json:"drawn,omitempty"` // colour public, number only for its owner
+	NeedSlot  bool           `json:"needSlot"`        // I drew a joker and must pick its place with my first guess
+	Jokers    bool           `json:"jokers"`
 	Last      *Guess         `json:"last,omitempty"`
 	Streak    int            `json:"streak"`
 	Log       []string       `json:"log"`
@@ -55,6 +57,7 @@ func (g *Game) Snapshot(viewerID string, showTips bool) any {
 		GameID: GameID, Phase: g.phase, Turn: g.turn, MySeat: me,
 		PoolBlack: g.poolCount(Black), PoolWhite: g.poolCount(White),
 		Last: g.last, Streak: g.streak, Log: append([]string{}, g.log...), Finished: done,
+		Jokers: g.opts.Jokers,
 	}
 	var know knowledge
 	if showTips && me >= 0 && !done {
@@ -78,6 +81,7 @@ func (g *Game) Snapshot(viewerID string, showTips bool) any {
 		d := TileView{Color: colorOf(g.drawn), Num: -1}
 		if me == g.turn {
 			d.Num = numOf(g.drawn)
+			s.NeedSlot = isJoker(g.drawn) && g.slot < 0
 		}
 		s.Drawn = &d
 	}
@@ -114,32 +118,65 @@ func (g *Game) knowledgeOf(seat int) knowledge {
 	return k
 }
 
-// candidates lists the numbers the hidden tile at players[p].Row[i] can still
-// be, for someone who knows the tiles in k: its colour, the row order around
-// the nearest tiles they can see, the tiles they know are elsewhere and the
-// wrong guesses already made on it.
+// unknownJokers counts the jokers in play whose place k does not know.
+func (k knowledge) unknownJokers(g *Game) int {
+	if !g.opts.Jokers {
+		return 0
+	}
+	n := 0
+	for c := Black; c <= White; c++ {
+		if !k[tileID(c, JokerNum)] {
+			n++
+		}
+	}
+	return n
+}
+
+// candidates lists the numbers (JokerNum for a joker) the hidden tile at
+// players[p].Row[i] can still be, for someone who knows the tiles in k: its
+// colour, the order of the numbered tiles around it they can see, the tiles
+// they know are elsewhere and the wrong guesses already made on it. Hidden
+// tiles in between that might be jokers do not push the bounds.
 func (k knowledge) candidates(g *Game, p, i int) []int {
 	row := g.players[p].Row
 	id := row[i]
 	c := colorOf(id)
-	lo, hi := -1, 2*(MaxNum+1)
+	uj := k.unknownJokers(g)
+	const top = 2 * (MaxNum + 1)
+	lo, hidden, found := 0, 0, false
 	for j := i - 1; j >= 0; j-- {
 		if k[row[j]] {
-			lo = sortKey(row[j]) + (i - j - 1)
+			if isJoker(row[j]) {
+				continue
+			}
+			lo, found = sortKey(row[j]), true
 			break
 		}
+		hidden++
 	}
-	if lo < 0 {
-		lo = i - 1 // i tiles before it need i distinct smaller keys
+	inc := max(hidden-uj, 0)
+	if found {
+		lo += inc
+	} else {
+		lo = inc - 1 // that many numbered tiles before it need smaller keys
 	}
+	hi := top
+	hidden, found = 0, false
 	for j := i + 1; j < len(row); j++ {
 		if k[row[j]] {
-			hi = sortKey(row[j]) - (j - i - 1)
+			if isJoker(row[j]) {
+				continue
+			}
+			hi, found = sortKey(row[j]), true
 			break
 		}
+		hidden++
 	}
-	if hi == 2*(MaxNum+1) {
-		hi = 2*(MaxNum+1) - (len(row) - i - 1)
+	inc = max(hidden-uj, 0)
+	if found {
+		hi -= inc
+	} else {
+		hi = top - inc
 	}
 	wrong := map[int]bool{}
 	for _, n := range g.wrong[id] {
@@ -156,6 +193,9 @@ func (k knowledge) candidates(g *Game, p, i int) []int {
 			continue // it is known only when revealed, which callers skip
 		}
 		out = append(out, n)
+	}
+	if g.opts.Jokers && !wrong[JokerNum] && !k[tileID(c, JokerNum)] {
+		out = append(out, JokerNum)
 	}
 	return out
 }

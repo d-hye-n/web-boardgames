@@ -27,7 +27,7 @@ func do(t *testing.T, g *Game, seat int, typ string, payload any) game.ActionRes
 
 func TestDealAndOrder(t *testing.T) {
 	for n := 2; n <= 4; n++ {
-		g, err := newWithSeed(players(n, false), int64(n))
+		g, err := newWithSeed(players(n, false), int64(n), Options{})
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -45,11 +45,11 @@ func TestDealAndOrder(t *testing.T) {
 				}
 			}
 		}
-		if len(g.pool) != NumTiles-n*want || g.phase != PhaseDraw {
+		if len(g.pool) != NumNumbers-n*want || g.phase != PhaseDraw {
 			t.Fatalf("pool %d phase %s", len(g.pool), g.phase)
 		}
 	}
-	if _, err := newWithSeed(players(1, false), 1); err == nil {
+	if _, err := newWithSeed(players(1, false), 1, Options{}); err == nil {
 		t.Fatal("1 player accepted")
 	}
 }
@@ -66,7 +66,7 @@ func TestBlackBeforeWhiteOnTies(t *testing.T) {
 
 // rig gives both players known rows and an empty-ish pool.
 func rig(t *testing.T) *Game {
-	g, _ := newWithSeed(players(2, false), 7)
+	g, _ := newWithSeed(players(2, false), 7, Options{})
 	g.players[0].Row = nil
 	g.players[1].Row = nil
 	for _, id := range []int{tileID(Black, 1), tileID(White, 4)} {
@@ -182,9 +182,9 @@ func TestRejects(t *testing.T) {
 
 // The true number must always be among the candidates, for every viewer.
 func TestCandidatesNeverExcludeTheTruth(t *testing.T) {
-	for seed := int64(0); seed < 150; seed++ {
+	for seed := int64(0); seed < 300; seed++ {
 		n := 2 + int(seed%3)
-		g, _ := newWithSeed(players(n, true), seed)
+		g, _ := newWithSeed(players(n, true), seed, Options{Jokers: seed%2 == 0})
 		for step := 0; step < 400 && g.phase != PhaseDone; step++ {
 			for v := -1; v < n; v++ {
 				k := g.knowledgeOf(v)
@@ -227,7 +227,7 @@ func TestCandidatesNeverExcludeTheTruth(t *testing.T) {
 }
 
 func TestSnapshotHidesNumbers(t *testing.T) {
-	g, _ := newWithSeed(players(3, false), 3)
+	g, _ := newWithSeed(players(3, false), 3, Options{})
 	do(t, g, g.turn, "draw", map[string]int{"color": Black})
 	turn := g.turn
 	for v, p := range g.players {
@@ -253,5 +253,81 @@ func TestSnapshotHidesNumbers(t *testing.T) {
 	spec := g.Snapshot("zz", true).(Snapshot)
 	if spec.MySeat != -1 || spec.Drawn.Num != -1 {
 		t.Fatal("spectator sees hidden info")
+	}
+}
+
+func TestJokersJoinPoolAfterDeal(t *testing.T) {
+	for seed := int64(0); seed < 30; seed++ {
+		g, _ := newWithSeed(players(3, false), seed, Options{Jokers: true})
+		for _, p := range g.players {
+			for _, id := range p.Row {
+				if isJoker(id) {
+					t.Fatal("joker dealt")
+				}
+			}
+		}
+		n := 0
+		for _, id := range g.pool {
+			if isJoker(id) {
+				n++
+			}
+		}
+		if n != 2 || len(g.pool) != NumTiles-12 {
+			t.Fatalf("pool %d jokers %d", len(g.pool), n)
+		}
+	}
+}
+
+// Drawing a joker: the first guess must carry its place, and it lands there.
+func TestDrawnJokerGoesWhereChosen(t *testing.T) {
+	g := rig(t)
+	g.opts.Jokers = true
+	g.pool = []int{tileID(White, JokerNum)}
+	do(t, g, 0, "draw", map[string]int{"color": White})
+	snap := g.Snapshot("a", false).(Snapshot)
+	if !snap.NeedSlot || snap.Drawn.Num != JokerNum {
+		t.Fatalf("snapshot %+v", snap.Drawn)
+	}
+	if other := g.Snapshot("b", false).(Snapshot); other.NeedSlot || other.Drawn.Num != -1 || other.Phase != PhaseGuess {
+		t.Fatal("joker draw leaks to the opponent")
+	}
+	if _, err := g.ApplyAction("a", act("guess", map[string]int{"target": 1, "index": 0, "num": 2})); err == nil {
+		t.Fatal("guess without a joker slot accepted")
+	}
+	do(t, g, 0, "guess", map[string]int{"target": 1, "index": 0, "num": 2, "slot": 0})
+	do(t, g, 0, "stop", nil)
+	if g.players[0].Row[0] != tileID(White, JokerNum) || g.revealed[tileID(White, JokerNum)] {
+		t.Fatalf("row %v", g.players[0].Row)
+	}
+	// A number added later goes right after the last smaller number (here:
+	// none, so first), leaving the joker where it is among the numbers.
+	s := g.players[0]
+	s.insert(tileID(Black, 0))
+	s.insert(tileID(White, 2))
+	if s.Row[0] != tileID(Black, 0) || s.Row[1] != tileID(White, JokerNum) || s.Row[3] != tileID(White, 2) {
+		t.Fatalf("row %v", s.Row)
+	}
+}
+
+func TestGuessingAJoker(t *testing.T) {
+	g := rig(t)
+	g.opts.Jokers = true
+	g.players[1].insertAt(1, tileID(Black, JokerNum))
+	do(t, g, 0, "draw", map[string]int{"color": Black})
+	k := g.knowledgeOf(0)
+	m := k.candidates(g, 1, 1)
+	if m[len(m)-1] != JokerNum {
+		t.Fatalf("joker not a candidate: %v", m)
+	}
+	do(t, g, 0, "guess", map[string]int{"target": 1, "index": 1, "num": JokerNum})
+	if !g.revealed[tileID(Black, JokerNum)] || g.phase != PhaseDecide {
+		t.Fatal("joker guess not accepted")
+	}
+	g2 := rig(t)
+	if _, err := g2.ApplyAction("a", act("draw", map[string]int{"color": Black})); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := g2.ApplyAction("a", act("guess", map[string]int{"target": 1, "index": 0, "num": JokerNum})); err == nil {
+		t.Fatal("joker guess accepted with jokers off")
 	}
 }
