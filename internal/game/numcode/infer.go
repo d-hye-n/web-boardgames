@@ -11,12 +11,15 @@ package numcode
 // few mean-field passes (each row sees the others' probabilities as
 // "probably taken elsewhere").
 //
+// The easy bot uses the same DP with cruder weights: it ignores who named
+// what, treats every hidden slot as an equally likely joker spot and does
+// not couple rows.
+//
 // Public facts used besides colours, order and reveals:
 //   - wrong guesses on a slot (hard: that number is out);
 //   - a player's own guesses: nobody names a tile they hold, so a tile the
 //     owner guessed while holding this slot is unlikely (soft weight);
-//   - jokers only enter after the deal, so dealt slots are never jokers, and
-//     a joker's place was a free choice among the gaps of the row at that
+//   - a joker's place was a free choice among the gaps of the row at that
 //     time (weight 1/places — a numbered tile's place is forced).
 
 const (
@@ -39,6 +42,7 @@ type inferView struct {
 	rows   [][]slotInfo
 	seen   [NumTiles]bool // tiles whose place the viewer knows
 	jokers bool
+	alone  bool // rows are not coupled (easy)
 }
 
 // probs[i][n] = chance that slot i of a row shows number n (JokerNum = joker).
@@ -70,8 +74,9 @@ func (g *Game) slotOf(p, id int) slotInfo {
 // viewFor builds what seat `viewer` (-1 = the public) knows. Rows are in
 // seat order; the viewer's own row is left empty. When someone else holds a
 // drawn tile it is added as a last one-slot row so it takes its share.
-func (g *Game) viewFor(viewer int) inferView {
-	v := inferView{jokers: g.opts.Jokers}
+// hard=false gives the easy bot's cruder view.
+func (g *Game) viewFor(viewer int, hard bool) inferView {
+	v := inferView{jokers: g.opts.Jokers, alone: !hard}
 	for id := 0; id < NumTiles; id++ {
 		v.seen[id] = g.revealed[id]
 	}
@@ -87,7 +92,11 @@ func (g *Game) viewFor(viewer int) inferView {
 		var row []slotInfo
 		if p != viewer {
 			for _, id := range pl.Row {
-				row = append(row, g.slotOf(p, id))
+				s := g.slotOf(p, id)
+				if !hard {
+					s.soft, s.places = 0, len(pl.Row)
+				}
+				row = append(row, s)
 			}
 		}
 		v.rows = append(v.rows, row)
@@ -142,7 +151,7 @@ func infer(v inferView) []rowProbs {
 				}
 			}
 		}
-		if len(v.rows) < 2 || (taken != nil && !changed) {
+		if v.alone || len(v.rows) < 2 || (taken != nil && !changed) {
 			break
 		}
 		taken = next
@@ -235,6 +244,8 @@ func inferRow(v inferView, row []slotInfo, avail func(int) float64) (rowProbs, b
 
 // beliefs is infer from a seat's point of view (-1 = public), indexed by
 // seat; the viewer's own row is empty.
-func (g *Game) beliefs(viewer int) []rowProbs {
-	return infer(g.viewFor(viewer))[:len(g.players)]
+func (g *Game) beliefs(viewer int) []rowProbs { return g.beliefsAs(viewer, true) }
+
+func (g *Game) beliefsAs(viewer int, hard bool) []rowProbs {
+	return infer(g.viewFor(viewer, hard))[:len(g.players)]
 }

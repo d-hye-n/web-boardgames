@@ -13,9 +13,11 @@ type pick struct {
 }
 
 // bestGuess is the single most likely (tile, number) among the opponents'
-// hidden tiles, ties broken at random.
-func (g *Game) bestGuess(seat int) (pick, bool) {
-	bs := g.beliefs(seat)
+// hidden tiles, ties broken at random. The easy bot sees cruder odds, aims
+// at the tile it is surest about but then names a number drawn by its odds
+// instead of the likeliest one.
+func (g *Game) bestGuess(seat int, hard bool) (pick, bool) {
+	bs := g.beliefsAs(seat, hard)
 	best, ties := pick{p: -1}, 0
 	for p, pl := range g.players {
 		if p == seat || pl.Out {
@@ -42,7 +44,19 @@ func (g *Game) bestGuess(seat int) (pick, bool) {
 			}
 		}
 	}
-	return best, best.p > 0
+	if best.p <= 0 {
+		return best, false
+	}
+	if !hard {
+		r := g.rng.Float64()
+		for n, q := range bs[best.seat][best.index] {
+			if r -= q; r < 0 {
+				best.num, best.p = n, q
+				break
+			}
+		}
+	}
+	return best, true
 }
 
 // anyGuess is a fallback that only respects colours and wrong guesses.
@@ -69,21 +83,18 @@ func (g *Game) anyGuess(seat int) (pick, bool) {
 	return opts[g.rng.Intn(len(opts))], true
 }
 
-// jokerSlot puts a drawn joker where the table would least suspect one:
-// for every gap, how likely the public would then think that slot is a joker.
-func (g *Game) jokerSlot(seat int) int {
-	row := g.players[seat].Row
-	base := g.viewFor(-1)
-	base.rows = base.rows[:len(g.players)] // drop the drawn tile's own row
+// leastSuspect returns the k for which the table would think slot at(k) of
+// row(k) is least likely a joker (ties at random).
+func (g *Game) leastSuspect(seat, choices int, row func(k int) ([]slotInfo, int)) int {
+	base := g.viewFor(-1, true)
+	base.rows = base.rows[:len(g.players)] // drop a drawn tile's own row
 	best, bestP, ties := 0, 2.0, 0
-	for k := 0; k <= len(row); k++ {
+	for k := 0; k < choices; k++ {
 		v := base
 		v.rows = append([][]slotInfo(nil), base.rows...)
-		mine := append([]slotInfo(nil), base.rows[seat][:k]...)
-		mine = append(mine, slotInfo{color: colorOf(g.drawn), tile: -1, places: len(row) + 1})
-		mine = append(mine, base.rows[seat][k:]...)
+		mine, at := row(k)
 		v.rows[seat] = mine
-		q := infer(v)[seat][k][JokerNum]
+		q := infer(v)[seat][at][JokerNum]
 		switch {
 		case q < bestP-1e-9:
 			best, bestP, ties = k, q, 1
@@ -97,13 +108,65 @@ func (g *Game) jokerSlot(seat int) int {
 	return best
 }
 
-// BotAction implements game.Game. The bot guesses the most likely tile from
-// the inference in infer.go, keeps going while a guess is likely enough to
-// be right, hides a drawn joker where it looks most like a number, and in a
-// penalty gives away the tile the table was surest of anyway.
+// jokerSlot picks the gap for a drawn joker.
+func (g *Game) jokerSlot(seat int) int {
+	row := g.players[seat].Row
+	if !g.players[seat].Hard {
+		return g.rng.Intn(len(row) + 1)
+	}
+	public := g.viewFor(-1, true).rows[seat]
+	return g.leastSuspect(seat, len(row)+1, func(k int) ([]slotInfo, int) {
+		mine := append([]slotInfo(nil), public[:k]...)
+		mine = append(mine, slotInfo{color: colorOf(g.drawn), tile: -1, places: len(row) + 1})
+		return append(mine, public[k:]...), k
+	})
+}
+
+// arrangeSlots places dealt jokers, one after the other.
+func (g *Game) arrangeSlots(seat int) []int {
+	s := g.players[seat]
+	slots := make([]int, len(s.Hold))
+	for j := range s.Hold {
+		if !s.Hard {
+			slots[j] = g.rng.Intn(len(s.Row) + 1)
+			continue
+		}
+		slots[j] = g.leastSuspect(seat, len(s.Row)+1, func(k int) ([]slotInfo, int) {
+			try := append([]int(nil), slots[:j+1]...)
+			try[j] = k
+			ids := arrangeRow(s.Row, s.Hold[:j+1], try)
+			var mine []slotInfo
+			at := 0
+			for i, id := range ids {
+				if id == s.Hold[j] {
+					at = i
+				}
+				mine = append(mine, slotInfo{color: colorOf(id), tile: -1, places: g.places[id]})
+			}
+			return mine, at
+		})
+	}
+	return slots
+}
+
+// BotAction implements game.Game. Hard: guess the likeliest tile from the
+// inference in infer.go, keep going while a guess is likely enough, hide
+// jokers where they look most like numbers and, in a penalty, give away the
+// tile the table was surest of anyway. Easy: cruder odds, a number drawn by
+// its odds, only continue when quite sure, jokers anywhere.
 func (g *Game) BotAction(playerID string) (game.Action, bool) {
 	seat := g.seatOf(playerID)
-	if seat < 0 || seat != g.turn || g.phase == PhaseDone {
+	if seat < 0 || g.phase == PhaseDone {
+		return game.Action{}, false
+	}
+	me := g.players[seat]
+	if g.phase == PhaseArrange {
+		if me.Ready {
+			return game.Action{}, false
+		}
+		return act("arrange", map[string][]int{"slots": g.arrangeSlots(seat)}), true
+	}
+	if seat != g.turn {
 		return game.Action{}, false
 	}
 	switch g.phase {
@@ -115,7 +178,7 @@ func (g *Game) BotAction(playerID string) (game.Action, bool) {
 		}
 		return act("draw", map[string]int{"color": c}), true
 	case PhaseGuess, PhaseDecide:
-		t, ok := g.bestGuess(seat)
+		t, ok := g.bestGuess(seat, me.Hard)
 		if !ok {
 			if g.phase == PhaseDecide {
 				return act("stop", nil), true
@@ -125,10 +188,13 @@ func (g *Game) BotAction(playerID string) (game.Action, bool) {
 			}
 		}
 		if g.phase == PhaseDecide {
-			// Riskier when a hit knocks someone out or I am nearly out myself.
-			need := 0.5
-			if g.hiddenCount(t.seat) == 1 || g.hiddenCount(seat) <= 1 {
-				need = 0.35
+			need := 0.75
+			if me.Hard {
+				// Riskier when a hit knocks someone out or I am nearly out myself.
+				need = 0.5
+				if g.hiddenCount(t.seat) == 1 || g.hiddenCount(seat) <= 1 {
+					need = 0.35
+				}
 			}
 			if t.p < need {
 				return act("stop", nil), true
@@ -140,19 +206,24 @@ func (g *Game) BotAction(playerID string) (game.Action, bool) {
 		}
 		return act("guess", p), true
 	case PhasePenalty:
-		pub := g.beliefs(-1)
-		row := g.players[seat].Row
-		bestI, bestP := -1, -1.0
-		for i, id := range row {
-			if g.revealed[id] {
-				continue
-			}
-			if q := pub[seat][i][numOf(id)]; q > bestP {
-				bestI, bestP = i, q
+		var hidden []int
+		for i, id := range me.Row {
+			if !g.revealed[id] {
+				hidden = append(hidden, i)
 			}
 		}
-		if bestI < 0 {
+		if len(hidden) == 0 {
 			return game.Action{}, false
+		}
+		bestI := hidden[g.rng.Intn(len(hidden))]
+		if me.Hard {
+			pub := g.beliefs(-1)
+			bestP := -1.0
+			for _, i := range hidden {
+				if q := pub[seat][i][numOf(me.Row[i])]; q > bestP {
+					bestI, bestP = i, q
+				}
+			}
 		}
 		return act("reveal", map[string]int{"index": bestI}), true
 	}

@@ -23,6 +23,7 @@ type PlayerView struct {
 	Tiles  []TileView `json:"tiles"`
 	Hidden int        `json:"hidden"`
 	Out    bool       `json:"out"`
+	Ready  bool       `json:"ready"` // arrange phase: confirmed the opening row
 }
 
 // StandingView adds a label for the result screen.
@@ -43,6 +44,7 @@ type Snapshot struct {
 	Drawn     *TileView      `json:"drawn,omitempty"` // colour public, number only for its owner
 	NeedSlot  bool           `json:"needSlot"`        // I drew a joker and must pick its place with my first guess
 	Jokers    bool           `json:"jokers"`
+	Hold      []TileView     `json:"hold,omitempty"` // arrange phase: my dealt jokers to place
 	Last      *Guess         `json:"last,omitempty"`
 	Streak    int            `json:"streak"`
 	Log       []string       `json:"log"`
@@ -61,11 +63,23 @@ func (g *Game) Snapshot(viewerID string, showTips bool) any {
 		Jokers: g.opts.Jokers,
 	}
 	var know []rowProbs
-	if showTips && me >= 0 && !done {
+	arranging := g.phase == PhaseArrange
+	if showTips && me >= 0 && !done && !arranging {
 		know = g.beliefs(me)
 	}
 	for i, p := range g.players {
-		pv := PlayerView{ID: p.ID, Name: p.Name, IsBot: p.IsBot, Seat: i, Out: p.Out, Hidden: g.hiddenCount(i), Tiles: []TileView{}}
+		pv := PlayerView{ID: p.ID, Name: p.Name, IsBot: p.IsBot, Seat: i, Out: p.Out, Hidden: g.hiddenCount(i) + len(p.Hold), Tiles: []TileView{}, Ready: p.Ready}
+		if arranging && i != me {
+			// Rows are shown once everyone has placed their jokers: an
+			// unplaced joker would give itself away.
+			s.Players = append(s.Players, pv)
+			continue
+		}
+		if arranging {
+			for _, id := range p.Hold {
+				s.Hold = append(s.Hold, TileView{Color: colorOf(id), Num: numOf(id)})
+			}
+		}
 		for k, id := range p.Row {
 			tv := TileView{Color: colorOf(id), Num: -1, Revealed: g.revealed[id], Not: append([]int(nil), g.wrong[id]...)}
 			if tv.Revealed || i == me || done {

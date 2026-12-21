@@ -4,6 +4,8 @@ import (
 	"math"
 	mrand "math/rand"
 	"testing"
+
+	"webboardgames/internal/game"
 )
 
 // bruteRow enumerates every filling of a single row's hidden slots and
@@ -175,43 +177,61 @@ func baselineAction(g *Game, seat int) map[string]int {
 	return m
 }
 
-func TestSolverBotBeatsBaseline(t *testing.T) {
+// duel plays 2-player games between two styles and returns how often
+// style a won. A style is "hard", "easy" or "base" (baselineAction).
+func duel(t *testing.T, a, b string, jokers bool, games int) float64 {
+	level := func(s string) string {
+		if s == "easy" {
+			return game.BotEasy
+		}
+		return game.BotHard
+	}
+	wins := 0
+	for seed := int64(0); seed < int64(games); seed++ {
+		ps := players(2, true)
+		as := int(seed % 2)
+		ps[as].BotLevel, ps[1-as].BotLevel = level(a), level(b)
+		style := map[int]string{as: a, 1 - as: b}
+		g, _ := newWithSeed(ps, seed, Options{Jokers: jokers})
+		for step := 0; step < 500 && g.phase != PhaseDone; step++ {
+			id := g.CurrentTurnPlayerID()
+			seat := g.seatOf(id)
+			act1, ok := g.BotAction(id)
+			if !ok {
+				t.Fatalf("seed %d: no move in %s", seed, g.phase)
+			}
+			if style[seat] == "base" && (g.phase == PhaseGuess || g.phase == PhaseDecide) {
+				if m := baselineAction(g, seat); m == nil {
+					act1 = act("stop", nil)
+				} else {
+					act1 = act("guess", m)
+				}
+			}
+			if _, err := g.ApplyAction(id, act1); err != nil {
+				t.Fatalf("seed %d: %v", seed, err)
+			}
+		}
+		if g.phase != PhaseDone {
+			t.Fatalf("seed %d: game did not end", seed)
+		}
+		if !g.players[as].Out {
+			wins++
+		}
+	}
+	return float64(wins) / float64(games)
+}
+
+func TestBotLevels(t *testing.T) {
 	if testing.Short() {
 		t.Skip("long")
 	}
 	for _, jokers := range []bool{false, true} {
-		wins, games := 0, 300
-		for seed := int64(0); seed < int64(games); seed++ {
-			g, _ := newWithSeed(players(2, true), seed, Options{Jokers: jokers})
-			smart := int(seed % 2)
-			for step := 0; step < 500 && g.phase != PhaseDone; step++ {
-				id := g.players[g.turn].ID
-				a, ok := g.BotAction(id)
-				if !ok {
-					t.Fatalf("seed %d: no move", seed)
-				}
-				if g.turn != smart && (g.phase == PhaseGuess || g.phase == PhaseDecide) {
-					if m := baselineAction(g, g.turn); m == nil {
-						a = act("stop", nil)
-					} else {
-						a = act("guess", m)
-					}
-				}
-				if _, err := g.ApplyAction(id, a); err != nil {
-					t.Fatalf("seed %d: %v", seed, err)
-				}
-			}
-			if g.phase != PhaseDone {
-				t.Fatalf("seed %d: game did not end", seed)
-			}
-			if !g.players[smart].Out {
-				wins++
-			}
-		}
-		rate := float64(wins) / float64(games)
-		t.Logf("jokers=%v: solver bot won %d/%d (%.0f%%)", jokers, wins, games, rate*100)
-		if rate < 0.6 {
-			t.Errorf("jokers=%v: solver bot only won %.0f%%", jokers, rate*100)
+		hb := duel(t, "hard", "base", jokers, 300)
+		eb := duel(t, "easy", "base", jokers, 300)
+		he := duel(t, "hard", "easy", jokers, 300)
+		t.Logf("jokers=%v: hard vs base %.0f%%, easy vs base %.0f%%, hard vs easy %.0f%%", jokers, hb*100, eb*100, he*100)
+		if hb < 0.6 || he < 0.6 {
+			t.Errorf("jokers=%v: hard bot too weak", jokers)
 		}
 	}
 }
@@ -220,7 +240,7 @@ func TestSolverBotBeatsBaseline(t *testing.T) {
 func BenchmarkBeliefs4p(b *testing.B) {
 	g, _ := newWithSeed(players(4, true), 3, Options{Jokers: true})
 	for step := 0; step < 30 && g.phase != PhaseDone; step++ {
-		id := g.players[g.turn].ID
+		id := g.CurrentTurnPlayerID()
 		a, _ := g.BotAction(id)
 		g.ApplyAction(id, a)
 	}

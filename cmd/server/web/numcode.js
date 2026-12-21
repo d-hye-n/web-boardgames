@@ -12,6 +12,7 @@
   let flashSeq = -1; // -1 until the first render of a game
   let flashUntil = 0;
   let slotPick = null; // where my drawn joker goes (0..row length)
+  let arrangePicks = []; // opening: gap chosen for each dealt joker (null = not yet)
 
   const JOKER = 12;
   const numLabel = (n) => (n === JOKER ? "★" : String(n));
@@ -49,7 +50,10 @@
     const g = room.game;
     if (!g) return;
     const me = g.mySeat;
-    const myTurn = me >= 0 && g.turn === me && !g.finished;
+    const arranging = g.phase === "arrange";
+    const myTurn = me >= 0 && g.turn === me && !g.finished && !arranging;
+    const hold = g.hold || [];
+    if (!arranging || arrangePicks.length !== hold.length) arrangePicks = hold.map(() => null);
     const turnName = g.players[g.turn] ? g.players[g.turn].name : "?";
 
     // Forget a selection that no longer points at a hidden tile.
@@ -79,7 +83,15 @@
     W().updateTimerBadge();
 
     let banner;
+    const iAmReady = me >= 0 && g.players[me].ready;
     if (g.finished) banner = "게임이 끝났습니다.";
+    else if (arranging && (me < 0 || iAmReady)) {
+      const left = g.players.filter((p) => !p.ready).length;
+      banner = `⏳ 다른 사람들이 타일을 배치하는 중… (${left}명 남음)`;
+    } else if (arranging)
+      banner = hold.length
+        ? `🃏 조커를 받았어요! 내 줄의 <b>▼</b>를 눌러 조커 자리를 정하고 <b>준비</b>를 누르세요.`
+        : "🔢 내 타일을 확인하고 <b>준비</b>를 누르세요. (모두 준비하면 시작)";
     else if (!myTurn) {
       const verb = { draw: "타일을 뽑는 중", guess: "추리하는 중", decide: "더 맞힐지 고민 중", penalty: "공개할 타일을 고르는 중" }[g.phase] || "";
       banner = `${esc(turnName)}님이 ${verb}…`;
@@ -88,7 +100,7 @@
     else if (g.phase === "guess") banner = "🔍 상대의 숨은 타일을 누르고 숫자를 맞혀 보세요.";
     else if (g.phase === "decide") banner = `🎯 정답! (${g.streak}연속) 더 맞히거나, 멈추고 뽑은 타일을 숨기세요.`;
     else if (g.phase === "penalty") banner = "😵 틀렸습니다. 뽑은 타일이 없으니 <b>내 숨은 타일 하나</b>를 공개해야 해요.";
-    $("nc-banner").className = "turn-banner" + (myTurn ? " my-turn" : "");
+    $("nc-banner").className = "turn-banner" + (myTurn || (arranging && me >= 0 && !iAmReady) ? " my-turn" : "");
     $("nc-banner-text").innerHTML = banner;
 
     renderTable(g, me, myTurn);
@@ -110,10 +122,19 @@
     for (let k = 1; k <= n; k++) order.push((start + k) % n);
 
     const slotting = myTurn && g.needSlot;
+    const arranging = g.phase === "arrange";
+    const hold = g.hold || [];
     $("nc-table").innerHTML = order
       .map((s) => {
         const p = g.players[s];
         const mine = s === me;
+        if (arranging && !mine) {
+          return `<div class="nc-seat">
+              <div class="nc-seat-head"><span class="nc-name">${p.isBot ? "🤖 " : ""}${esc(p.name)}</span>
+              <span class="nc-left">${p.ready ? "✅ 준비 완료" : "⏳ 타일 배치 중…"}</span></div>
+              <div class="nc-row">${Array.from({ length: p.hidden }, () => `<span class="nc-tile back"><b></b></span>`).join("")}</div>
+            </div>`;
+        }
         const parts = p.tiles.map((t, i) => {
           const pick = (canGuess && !mine && !p.out && !t.revealed) || (penalty && mine && !t.revealed);
           const isSel = sel && sel.target === s && sel.index === i;
@@ -121,7 +142,20 @@
           return tileHTML(t, { mine, pick, sel: isSel, flash, data: `data-seat="${s}" data-idx="${i}"` });
         });
         let tiles;
-        if (mine && slotting) {
+        if (mine && arranging && hold.length && !p.ready) {
+          // Opening: placed jokers sit in their gaps (click to take back); ▼ gaps while some are left.
+          const left = arrangePicks.some((k) => k === null);
+          tiles = "";
+          for (let k = 0; k <= parts.length; k++) {
+            arrangePicks.forEach((pk, j) => {
+              if (pk === k) tiles += `<button type="button" class="nc-slot on" data-unpick="${j}" title="빼기">${tileHTML(hold[j], { mine: true })}</button>`;
+            });
+            if (left) tiles += `<button type="button" class="nc-slot" data-agap="${k}" title="여기에 조커 넣기">▼</button>`;
+            if (k < parts.length) tiles += parts[k];
+          }
+          const rest = hold.filter((_, j) => arrangePicks[j] === null);
+          if (rest.length) tiles += `<span class="nc-drawn-wrap"><small>받은 조커</small>${rest.map((t) => tileHTML(t, { mine: true, drawn: true })).join("")}</span>`;
+        } else if (mine && slotting) {
           // A ▼ gap before every tile and after the last; the chosen gap shows the joker.
           tiles = "";
           for (let k = 0; k <= parts.length; k++) {
@@ -138,7 +172,7 @@
           flashing && flashing.target === s
             ? `<span class="nc-flash ${flashing.correct ? "hit" : "miss"}">${flashing.correct ? "✔ 정답" : `✘ ${numWord(flashing.num)} 아님`}</span>`
             : "";
-        return `<div class="nc-seat ${mine ? "mine" : ""} ${s === g.turn && !g.finished ? "turn" : ""} ${p.out ? "out" : ""}">
+        return `<div class="nc-seat ${mine ? "mine" : ""} ${s === g.turn && !g.finished && !arranging ? "turn" : ""} ${p.out ? "out" : ""}">
             <div class="nc-seat-head">
               <span class="nc-name">${p.isBot ? "🤖 " : ""}${esc(p.name)}${mine ? " (나)" : ""}</span>
               <span class="nc-left">${p.out ? "💥 탈락" : `숨은 타일 ${p.hidden}`}</span>
@@ -149,6 +183,19 @@
       })
       .join("");
 
+    $("nc-table").querySelectorAll("[data-agap]").forEach((el) =>
+      el.addEventListener("click", () => {
+        const j = arrangePicks.indexOf(null);
+        if (j >= 0) arrangePicks[j] = Number(el.dataset.agap);
+        render(lastRoom);
+      })
+    );
+    $("nc-table").querySelectorAll("[data-unpick]").forEach((el) =>
+      el.addEventListener("click", () => {
+        arrangePicks[Number(el.dataset.unpick)] = null;
+        render(lastRoom);
+      })
+    );
     $("nc-table").querySelectorAll("[data-slot]").forEach((el) =>
       el.addEventListener("click", () => {
         const k = Number(el.dataset.slot);
@@ -176,6 +223,12 @@
 
   function renderControls(g, me, myTurn) {
     const el = $("nc-controls");
+    if (g.phase === "arrange" && me >= 0 && !g.players[me].ready) {
+      const ready = arrangePicks.every((k) => k !== null);
+      el.innerHTML = `<button type="button" class="btn btn-primary" id="nc-ready" ${ready ? "" : "disabled"}>✅ ${ready ? "준비" : "조커 자리를 먼저 고르세요"}</button>`;
+      $("nc-ready").addEventListener("click", () => sendAction("arrange", { slots: arrangePicks.slice() }));
+      return;
+    }
     if (!myTurn) {
       el.innerHTML = "";
       return;
@@ -239,8 +292,8 @@
       .map((p, s) => {
         const blacks = p.tiles.filter((t) => t.color === 0).length;
         return `<div class="rb-player ${s === me ? "me" : ""}">
-          <div><strong>${p.isBot ? "🤖 " : ""}${esc(p.name)}${s === me ? " (나)" : ""}</strong>${s === g.turn && !g.finished ? " · 차례" : ""}</div>
-          <span class="muted small">${p.out ? "💥 탈락" : `타일 ${p.tiles.length}장 (검정 ${blacks} · 흰색 ${p.tiles.length - blacks}) · 숨김 ${p.hidden}`}</span>
+          <div><strong>${p.isBot ? "🤖 " : ""}${esc(p.name)}${s === me ? " (나)" : ""}</strong>${g.phase === "arrange" ? (p.ready ? " · 준비 완료" : " · 배치 중") : s === g.turn && !g.finished ? " · 차례" : ""}</div>
+          <span class="muted small">${p.out ? "💥 탈락" : g.phase === "arrange" ? `타일 ${p.hidden}장` : `타일 ${p.tiles.length}장 (검정 ${blacks} · 흰색 ${p.tiles.length - blacks}) · 숨김 ${p.hidden}`}</span>
         </div>`;
       })
       .join("");
@@ -257,6 +310,7 @@
     selKey = "";
     flashSeq = -1;
     slotPick = null;
+    arrangePicks = [];
   }
 
   // ==================== LOBBY ====================
@@ -317,7 +371,7 @@
         },
         {
           h: "조커 ★ (방 설정)",
-          d: "조커를 켜면 검정·흰색 조커가 한 장씩 더미에 섞입니다. 조커는 숫자 규칙과 상관없이 **어디에나** 놓을 수 있어요. 조커를 뽑으면 첫 추리 때 **넣을 자리(▼)를 한 번** 고릅니다. 맞힐 때는 숫자 대신 **★(조커)**를 고르면 돼요.",
+          d: "조커를 켜면 검정·흰색 조커가 한 장씩 처음부터 섞입니다. 조커는 숫자 규칙과 상관없이 **어디에나** 놓을 수 있어요. 처음에 받으면 **시작 전에** 자리(▼)를 정하고(누가 받았는지 모르게 모두 준비 버튼을 눌러요), 나중에 뽑으면 첫 추리 때 **넣을 자리를 한 번** 고릅니다. 맞힐 때는 숫자 대신 **★(조커)**를 고르면 돼요.",
           v: () => G.row(T(0, 2, { mine: true }), T(1, 12, { mine: true }), T(0, 5, { mine: true }), T(1, 9, { mine: true })) + G.cap("조커는 2와 5 사이처럼 아무 데나 둘 수 있어요"),
         },
         {

@@ -9,9 +9,11 @@
 // guess reveals the tile just drawn. A player whose tiles are all revealed is
 // out; the last one standing wins.
 //
-// With jokers (the default) one black and one white joker are shuffled into
-// the pool after the deal. A joker may sit anywhere in a row: whoever draws
-// one picks its place, and guessing it means naming "joker".
+// With jokers (the default) one black and one white joker are shuffled in
+// with the rest. A joker may sit anywhere in a row: whoever is dealt one
+// places it before the first turn (everyone confirms their row then, so
+// nobody learns who got one), whoever draws one picks its place with their
+// first guess, and guessing it means naming "joker".
 package numcode
 
 import (
@@ -71,6 +73,7 @@ const (
 
 // Phases of a turn.
 const (
+	PhaseArrange = "arrange" // jokers only: everyone places dealt jokers / confirms their row
 	PhaseDraw    = "draw"    // take a tile from the pool (skipped when it is empty)
 	PhaseGuess   = "guess"   // the first guess of the turn is required
 	PhaseDecide  = "decide"  // after a right guess: guess again or stop
@@ -127,6 +130,9 @@ type Seat struct {
 	IsBot bool
 	Row   []int // tile ids, sorted by sortKey
 	Out   bool
+	Hard  bool  // bot level (humans count as hard for timeouts)
+	Hold  []int // dealt jokers not placed yet (arrange phase)
+	Ready bool  // confirmed the opening row
 }
 
 // insert puts a numbered tile right after the last smaller numbered tile
@@ -189,6 +195,7 @@ func init() {
 		MinPlayers:  MinPlayers,
 		MaxPlayers:  MaxPlayers,
 		SupportsBot: true,
+		BotLevels:   true,
 		Duration:    "10~20분",
 		Tags:        []string{"추리", "타일", "2~4인"},
 		DefaultOptions: func() json.RawMessage {
@@ -220,31 +227,106 @@ func newWithSeed(players []game.PlayerInfo, seed int64, opts Options) (*Game, er
 		return nil, fmt.Errorf("숫자 암호는 %d~%d명이 플레이합니다", MinPlayers, MaxPlayers)
 	}
 	g := &Game{rng: mrand.New(mrand.NewSource(seed)), wrong: map[int][]int{}, drawn: -1, slot: -1, opts: opts}
-	g.pool = g.rng.Perm(NumNumbers) // jokers join after the deal
+	if opts.Jokers {
+		g.pool = g.rng.Perm(NumTiles)
+	} else {
+		g.pool = g.rng.Perm(NumNumbers)
+	}
 	hand := 4
 	if len(players) == 4 {
 		hand = 3
 	}
 	for _, p := range players {
-		s := &Seat{ID: p.ID, Name: p.Name, IsBot: p.IsBot}
+		s := &Seat{ID: p.ID, Name: p.Name, IsBot: p.IsBot, Hard: !p.IsBot || game.NormalizeBotLevel(p.BotLevel) == game.BotHard}
 		for k := 0; k < hand; k++ {
-			s.insert(g.pool[0])
+			id := g.pool[0]
 			g.pool = g.pool[1:]
+			if isJoker(id) {
+				s.Hold = append(s.Hold, id)
+			} else {
+				s.insert(id)
+			}
+			if opts.Jokers {
+				// A dealt joker could have gone to any of the hand's gaps.
+				g.places[id] = hand
+			}
 		}
 		g.players = append(g.players, s)
 	}
-	if opts.Jokers {
-		for _, j := range []int{tileID(Black, JokerNum), tileID(White, JokerNum)} {
-			at := g.rng.Intn(len(g.pool) + 1)
-			g.pool = append(g.pool, 0)
-			copy(g.pool[at+1:], g.pool[at:])
-			g.pool[at] = j
-		}
-	}
 	g.turn = g.rng.Intn(len(players))
-	g.logf("🔢 게임 시작! 각자 타일 %d개를 받았습니다. %s님부터 시작합니다.", hand, g.players[g.turn].Name)
+	g.logf("🔢 게임 시작! 각자 타일 %d개를 받았습니다.", hand)
+	if opts.Jokers {
+		g.phase = PhaseArrange
+		g.logf("🃏 받은 조커가 있으면 자리를 정하고, 모두 준비를 누르면 시작합니다.")
+		return g, nil
+	}
+	g.logf("%s님부터 시작합니다.", g.players[g.turn].Name)
 	g.beginTurn()
 	return g, nil
+}
+
+// arrangeRow puts jokers into a sorted numbered row: slots[j] is the gap
+// (0..len(nums)) for jokers[j]; jokers sharing a gap keep their order.
+func arrangeRow(nums, jokers, slots []int) []int {
+	out := make([]int, 0, len(nums)+len(jokers))
+	for k := 0; k <= len(nums); k++ {
+		for j, id := range jokers {
+			if slots[j] == k {
+				out = append(out, id)
+			}
+		}
+		if k < len(nums) {
+			out = append(out, nums[k])
+		}
+	}
+	return out
+}
+
+func (g *Game) arrange(seat int, slots []int) (game.ActionResult, error) {
+	if g.phase != PhaseArrange {
+		return game.ActionResult{}, errors.New("지금은 타일을 배치할 때가 아닙니다")
+	}
+	s := g.players[seat]
+	if s.Ready {
+		return game.ActionResult{}, errors.New("이미 준비했습니다")
+	}
+	if len(slots) != len(s.Hold) {
+		return game.ActionResult{}, errors.New("받은 조커마다 자리를 골라야 합니다")
+	}
+	for _, k := range slots {
+		if k < 0 || k > len(s.Row) {
+			return game.ActionResult{}, errors.New("없는 자리입니다")
+		}
+	}
+	s.Row = arrangeRow(s.Row, s.Hold, slots)
+	s.Hold = nil
+	s.Ready = true
+	for _, p := range g.players {
+		if !p.Ready {
+			return game.ActionResult{}, nil
+		}
+	}
+	g.logf("모두 준비 완료! %s님부터 시작합니다.", g.players[g.turn].Name)
+	g.beginTurn()
+	return game.ActionResult{Events: []game.Event{{Kind: "info", Text: "모두 준비 완료, 게임 시작!"}}}, nil
+}
+
+// ActivePlayerIDs implements game.MultiActor: everyone not ready while
+// arranging, otherwise whoever's turn it is.
+func (g *Game) ActivePlayerIDs() []string {
+	switch g.phase {
+	case PhaseDone:
+		return nil
+	case PhaseArrange:
+		var out []string
+		for _, p := range g.players {
+			if !p.Ready {
+				out = append(out, p.ID)
+			}
+		}
+		return out
+	}
+	return []string{g.players[g.turn].ID}
 }
 
 func (g *Game) logf(format string, a ...any) {
@@ -302,10 +384,10 @@ func (g *Game) IsFinished() bool { return g.phase == PhaseDone }
 
 // CurrentTurnPlayerID implements game.Game.
 func (g *Game) CurrentTurnPlayerID() string {
-	if g.phase == PhaseDone {
-		return ""
+	if ids := g.ActivePlayerIDs(); len(ids) > 0 {
+		return ids[0]
 	}
-	return g.players[g.turn].ID
+	return ""
 }
 
 // Standings: the survivor first, then the reverse order of going out.
@@ -330,6 +412,18 @@ func (g *Game) ApplyAction(playerID string, a game.Action) (game.ActionResult, e
 	seat := g.seatOf(playerID)
 	if seat < 0 {
 		return game.ActionResult{}, errors.New("이 게임의 참가자가 아닙니다")
+	}
+	if a.Type == "arrange" {
+		var p struct {
+			Slots []int `json:"slots"`
+		}
+		if err := json.Unmarshal(a.Payload, &p); err != nil {
+			return game.ActionResult{}, errors.New("잘못된 요청입니다")
+		}
+		return g.arrange(seat, p.Slots)
+	}
+	if g.phase == PhaseArrange {
+		return game.ActionResult{}, errors.New("모두 준비할 때까지 기다려 주세요")
 	}
 	if seat != g.turn {
 		return game.ActionResult{}, errors.New("지금은 내 차례가 아닙니다")

@@ -202,11 +202,12 @@ func TestBeliefsNeverExcludeTheTruth(t *testing.T) {
 					}
 				}
 			}
-			a, ok := g.BotAction(g.players[g.turn].ID)
+			actor := g.CurrentTurnPlayerID()
+			a, ok := g.BotAction(actor)
 			if !ok {
 				t.Fatalf("seed %d: bot has no move in %s", seed, g.phase)
 			}
-			if _, err := g.ApplyAction(g.players[g.turn].ID, a); err != nil {
+			if _, err := g.ApplyAction(actor, a); err != nil {
 				t.Fatalf("seed %d: bot move %s rejected: %v", seed, a.Type, err)
 			}
 		}
@@ -250,29 +251,60 @@ func TestSnapshotHidesNumbers(t *testing.T) {
 	}
 }
 
-func TestJokersJoinPoolAfterDeal(t *testing.T) {
-	for seed := int64(0); seed < 30; seed++ {
+func TestDealtJokersAreArranged(t *testing.T) {
+	seen := false
+	for seed := int64(0); seed < 60; seed++ {
 		g, _ := newWithSeed(players(3, false), seed, Options{Jokers: true})
-		for _, p := range g.players {
-			for _, id := range p.Row {
-				if isJoker(id) {
-					t.Fatal("joker dealt")
-				}
+		if g.phase != PhaseArrange {
+			t.Fatal("no arrange phase with jokers on")
+		}
+		total := len(g.pool)
+		holder := -1
+		for i, p := range g.players {
+			total += len(p.Row) + len(p.Hold)
+			if len(p.Hold) > 0 {
+				holder = i
 			}
 		}
-		n := 0
-		for _, id := range g.pool {
-			if isJoker(id) {
-				n++
+		if total != NumTiles {
+			t.Fatalf("tiles %d", total)
+		}
+		if holder < 0 {
+			continue
+		}
+		seen = true
+		other := (holder + 1) % 3
+		snap := g.Snapshot(g.players[other].ID, true).(Snapshot)
+		if len(snap.Players[holder].Tiles) != 0 || len(snap.Players[other].Tiles) == 0 {
+			t.Fatal("rows shown before everyone arranged")
+		}
+		h := g.players[holder]
+		if _, err := g.ApplyAction(h.ID, act("arrange", map[string][]int{"slots": {}})); err == nil && len(h.Hold) > 0 {
+			t.Fatal("arrange without joker slots accepted")
+		}
+		if _, err := g.ApplyAction(g.players[g.turn].ID, act("draw", map[string]int{"color": Black})); err == nil {
+			t.Fatal("draw during arrange accepted")
+		}
+		joker := h.Hold[0]
+		slots := make([]int, len(h.Hold))
+		do(t, g, holder, "arrange", map[string][]int{"slots": slots})
+		if h.Row[0] != joker || g.phase != PhaseArrange {
+			t.Fatalf("row %v phase %s", h.Row, g.phase)
+		}
+		for i, p := range g.players {
+			if !p.Ready {
+				do(t, g, i, "arrange", map[string][]int{"slots": make([]int, len(p.Hold))})
 			}
 		}
-		if n != 2 || len(g.pool) != NumTiles-12 {
-			t.Fatalf("pool %d jokers %d", len(g.pool), n)
+		if g.phase != PhaseDraw {
+			t.Fatalf("phase %s after arranging", g.phase)
 		}
+	}
+	if !seen {
+		t.Fatal("no seed dealt a joker")
 	}
 }
 
-// Drawing a joker: the first guess must carry its place, and it lands there.
 func TestDrawnJokerGoesWhereChosen(t *testing.T) {
 	g := rig(t)
 	g.opts.Jokers = true
