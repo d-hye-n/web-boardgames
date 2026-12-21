@@ -5,6 +5,7 @@ import (
 	"errors"
 	"sort"
 	"sync"
+	"time"
 )
 
 // PlayerInfo describes a participant passed into a game engine at start time.
@@ -40,6 +41,8 @@ type Config struct {
 	// HandCount (sizes only), HandTracked (what public play revealed, the
 	// default) or HandOpen (every card).
 	HandView string `json:"handView,omitempty"`
+	// Options carries game-specific lobby settings (e.g. toggled roles).
+	Options json.RawMessage `json:"options,omitempty"`
 }
 
 const (
@@ -110,6 +113,32 @@ type TimeoutHandler interface {
 	TimeoutAction(playerID string) (Action, bool)
 }
 
+// PhaseTimer is optionally implemented by games with phase-based countdowns
+// (e.g. day discussion, voting, night) instead of the room's single turnTimer.
+type PhaseTimer interface {
+	// PhaseTimerSpec returns an identifier for the current timed phase and its
+	// duration. While phaseKey stays unchanged, the running clock is kept.
+	// Return duration <= 0 to disable the timer for the current phase.
+	PhaseTimerSpec() (phaseKey string, duration time.Duration)
+	// OnPhaseTimeout advances the game when the current phase clock expires.
+	OnPhaseTimeout() (ActionResult, bool)
+}
+
+// ChatChannel describes a chat channel available to a viewer right now.
+type ChatChannel struct {
+	ID    string `json:"id"`
+	Label string `json:"label"`
+}
+
+// ChatPolicy is optionally implemented by games that partition chat into
+// private channels (e.g. wolf night chat, ghost chat) or restrict reactions.
+type ChatPolicy interface {
+	ChatSend(senderID string, isSpectator bool, requested string) (channel string, err error)
+	ChatVisible(viewerID string, isSpectator bool, channel string) bool
+	ChatChannels(senderID string, isSpectator bool) []ChatChannel
+	ReactionsAllowed(senderID string, isSpectator bool) bool
+}
+
 // ActivePlayers returns who owes an action now.
 func ActivePlayers(g Game) []string {
 	if m, ok := g.(MultiActor); ok {
@@ -123,7 +152,10 @@ func ActivePlayers(g Game) []string {
 
 // Definition describes a game in the catalog so the lobby can render options generically.
 type Definition struct {
-	ID          string `json:"id"`
+	ID string `json:"id"`
+	// Order sets the lobby position (lower first): games are listed in the
+	// order they were built. Give a new game the next number.
+	Order       int    `json:"-"`
 	Name        string `json:"name"`
 	Subtitle    string `json:"subtitle"`
 	Description string `json:"description"`
@@ -131,10 +163,12 @@ type Definition struct {
 	MaxPlayers  int    `json:"maxPlayers"`
 	SupportsBot bool   `json:"supportsBot"`
 	// BotLevels: the host can pick 쉬움/어려움 when adding a bot.
-	BotLevels bool                                                 `json:"botLevels,omitempty"`
-	Duration  string                                               `json:"duration"`
-	Tags      []string                                             `json:"tags"`
-	Factory   func(players []PlayerInfo, cfg Config) (Game, error) `json:"-"`
+	BotLevels        bool                                                 `json:"botLevels,omitempty"`
+	Duration         string                                               `json:"duration"`
+	Tags             []string                                             `json:"tags"`
+	DefaultOptions   json.RawMessage                                      `json:"defaultOptions,omitempty"`
+	NormalizeOptions func(raw json.RawMessage) (json.RawMessage, error)   `json:"-"`
+	Factory          func(players []PlayerInfo, cfg Config) (Game, error) `json:"-"`
 }
 
 var (
@@ -160,7 +194,7 @@ func Get(id string) (Definition, bool) {
 	return def, ok
 }
 
-// List returns all registered game definitions sorted by name.
+// List returns all registered game definitions sorted by Order, then ID.
 func List() []Definition {
 	registryMu.RLock()
 	defer registryMu.RUnlock()
@@ -169,6 +203,9 @@ func List() []Definition {
 		out = append(out, d)
 	}
 	sort.Slice(out, func(i, j int) bool {
+		if out[i].Order != out[j].Order {
+			return out[i].Order < out[j].Order
+		}
 		return out[i].ID < out[j].ID
 	})
 	return out

@@ -2,6 +2,7 @@ package room
 
 import (
 	"crypto/rand"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"math/big"
@@ -195,7 +196,7 @@ func (m *Manager) HandleMessage(c *Client, msg IncomingMessage) {
 			return r.rematchLocked(me)
 		})
 	case "chat":
-		err = m.handleChat(c, msg.Text)
+		err = m.handleChat(c, msg.Text, msg.Channel)
 	case "reaction":
 		err = m.handleReaction(c, msg.Emoji)
 	default:
@@ -248,6 +249,17 @@ func (m *Manager) createRoom(c *Client, msg IncomingMessage) error {
 	if msg.HandView != nil {
 		handView = game.NormalizeHandView(*msg.HandView)
 	}
+	var gameOpts json.RawMessage
+	if len(def.DefaultOptions) > 0 {
+		gameOpts = def.DefaultOptions
+	}
+	if len(msg.GameOptions) > 0 && def.NormalizeOptions != nil {
+		norm, err := def.NormalizeOptions(msg.GameOptions)
+		if err != nil {
+			return err
+		}
+		gameOpts = norm
+	}
 
 	code := m.uniqueRoomCode()
 	c.Nickname = name
@@ -271,9 +283,10 @@ func (m *Manager) createRoom(c *Client, msg IncomingMessage) error {
 		maxPlayers: maxP,
 		showTips:   showTips,
 		turnTimer:  turnTimer,
-		ruleset:    ruleset,
-		handView:   handView,
-		members:    []*Member{me},
+		ruleset:     ruleset,
+		handView:    handView,
+		gameOptions: gameOpts,
+		members:     []*Member{me},
 		lastActive: time.Now(),
 		botDelay:   m.botDelay,
 	}
@@ -313,7 +326,7 @@ func (m *Manager) joinRoom(c *Client, msg IncomingMessage) error {
 			mem.Connected = true
 			mem.client = c
 			if name != "" && r.status == "lobby" {
-				mem.Name = name
+				mem.Name = r.uniqueNameLocked(name, mem.ID)
 			}
 			c.ID = mem.ID
 			c.Nickname = mem.Name
@@ -340,6 +353,7 @@ func (m *Manager) joinRoom(c *Client, msg IncomingMessage) error {
 	}
 	asSpectator := r.status != "lobby"
 
+	name = r.uniqueNameLocked(name, c.ID)
 	c.Nickname = name
 	c.RoomCode = code
 	mem := &Member{
@@ -469,7 +483,7 @@ func (m *Manager) applyGameAction(c *Client, act game.Action) error {
 	return nil
 }
 
-func (m *Manager) handleChat(c *Client, text string) error {
+func (m *Manager) handleChat(c *Client, text, requestedChannel string) error {
 	text = strings.TrimSpace(text)
 	if text == "" {
 		return nil
@@ -487,17 +501,34 @@ func (m *Manager) handleChat(c *Client, text string) error {
 	if me == nil {
 		return errors.New("방 멤버가 아닙니다")
 	}
+	channel := ""
+	cp := r.activeChatPolicyLocked()
+	if cp != nil {
+		ch, err := cp.ChatSend(me.ID, me.Spectator, requestedChannel)
+		if err != nil {
+			return err
+		}
+		channel = ch
+	}
 	msg := r.pushChatLocked(ChatMessage{
 		SenderID:  me.ID,
 		Name:      me.Name,
 		Text:      text,
+		Channel:   channel,
 		Timestamp: time.Now().UnixMilli(),
 	})
 	r.lastActive = time.Now()
-	r.broadcastEventLocked(map[string]any{
+	payload := map[string]any{
 		"type":    "chat",
 		"message": msg,
-	})
+	}
+	if cp != nil {
+		r.broadcastEventFilteredLocked(payload, func(mem *Member) bool {
+			return cp.ChatVisible(mem.ID, mem.Spectator, channel)
+		})
+	} else {
+		r.broadcastEventLocked(payload)
+	}
 	return nil
 }
 
@@ -515,6 +546,9 @@ func (m *Manager) handleReaction(c *Client, emoji string) error {
 	me := r.findByTokenLocked(c.Token)
 	if me == nil {
 		return nil
+	}
+	if cp := r.activeChatPolicyLocked(); cp != nil && !cp.ReactionsAllowed(me.ID, me.Spectator) {
+		return errors.New("지금은 리액션을 보낼 수 없습니다")
 	}
 	r.broadcastEventLocked(map[string]any{
 		"type":     "reaction",
@@ -556,6 +590,27 @@ func randomHex(nBytes int) string {
 		out[i*2+1] = hex[v&0x0f]
 	}
 	return string(out)
+}
+
+// uniqueNameLocked returns name, or name with a number appended when another
+// member already uses it, so players are never ambiguous (e.g. two "플레이어").
+func (r *Room) uniqueNameLocked(name, selfID string) string {
+	taken := func(n string) bool {
+		for _, mem := range r.members {
+			if mem.ID != selfID && mem.Name == n {
+				return true
+			}
+		}
+		return false
+	}
+	if !taken(name) {
+		return name
+	}
+	for i := 2; ; i++ {
+		if n := fmt.Sprintf("%s %d", name, i); !taken(n) {
+			return n
+		}
+	}
 }
 
 func cleanNickname(s string) string {

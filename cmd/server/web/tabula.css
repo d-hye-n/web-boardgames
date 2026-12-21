@@ -1,0 +1,227 @@
+/* ==================== 늑대인간 마을 (Tabula) ==================== */
+.tabula-lobby-panel {
+  margin-top: 10px;
+  padding: 12px;
+  border-radius: 12px;
+  background: #171a2b;
+  color: #edf0f7;
+  border: 1px solid rgba(155, 140, 240, 0.25);
+}
+.tabula-lobby-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-bottom: 10px;
+}
+.tabula-lobby-head strong { font-size: 0.96rem; color: #f6d365; }
+.tabula-balance {
+  font-size: 0.82rem;
+  padding: 3px 8px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.1);
+}
+.tabula-balance.bad { background: rgba(235, 87, 87, 0.3); color: #ffd2d2; }
+.tabula-team-label {
+  font-size: 0.74rem;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: #a9b2cc;
+  margin: 10px 0 6px;
+}
+.tabula-role-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(128px, 1fr));
+  gap: 6px;
+}
+.tb-role-toggle {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 8px;
+  border-radius: 9px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: rgba(255, 255, 255, 0.05);
+  color: #c7cde0;
+  font-size: 0.82rem;
+  cursor: pointer;
+  text-align: left;
+  transition: transform 0.1s, background 0.15s, border-color 0.15s;
+}
+.tb-role-toggle:hover:not(:disabled) { border-color: #f6d365; }
+.tb-role-toggle:disabled { cursor: default; opacity: 0.8; }
+.tb-role-toggle.on {
+  color: #fff;
+  background: rgba(79, 134, 247, 0.25);
+  border-color: #6ea2ff;
+}
+.tb-role-toggle.on.team-wolf {
+  background: rgba(220, 68, 70, 0.28);
+  border-color: #ff7875;
+}
+.tb-role-toggle.on.team-solo {
+  background: rgba(242, 193, 78, 0.24);
+  border-color: #f6d365;
+}
+.tb-role-toggle .tb-check { margin-left: auto; font-size: 0.72rem; opacity: 0.85; }
+.tabula-rule-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 8px;
+  margin-top: 10px;
+  padding-top: 10px;
+  border-top: 1px solid rgba(255, 255, 255, 0.1);
+}
+.tabula-rule-grid label {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 0.78rem;
+  color: #cbd3ea;
+}
+.tabula-rule-grid select {
+  background: #232741;
+  color: #fff;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  border-radius: 7px;
+  padding: 5px 6px;
+}
+.tabula-rule-checks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 10px;
+  font-size: 0.82rem;
+}
+.tabula-rule-checks label {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  cursor: pointer;
+}
+
+/* Table view */
+#view-tabula .game-layout {
+  grid-template-columns: minmax(0, 1.55fr) minmax(300px, 0.95fr);
+}
+.tb-table-felt {
+  background: radial-gradient(circle at top, #282c4d 0%, #151829 70%, #0e101c 100%);
+  color: #edf0f7;
+  border: 1px solid rgba(155, 140, 240, 0.25);
+}
+.tb-table-felt.is-day {
+  background: radial-gradient(circle at top, #364f6b 0%, #243447 70%, #1a2634 100%);
+}
+.tb-role-card {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  padding: 12px 14px;
+  margin-bottom: 12px;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+}
+.tb-role-card.team-wolf { border-color: rgba(255, 120, 117, 0.6); background: rgba(214, 69, 69, 0.18); }
+.tb-role-card.team-solo { border-color: rgba(246, 211, 101, 0.65); background: rgba(246, 211, 101, 0.14); }
+.tb-role-card .tb-role-icon { font-size: 2rem; line-height: 1; }
+.tb-role-card .tb-role-title { font-size: 1.05rem; font-weight: 800; }
+.tb-role-card .tb-role-desc { font-size: 0.82rem; color: #d5dcf0; margin-top: 2px; }
+.tb-role-card .tb-role-extra { font-size: 0.8rem; color: #ffe08a; margin-top: 4px; font-weight: 600; }
+
+.tb-player-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(128px, 1fr));
+  gap: 8px;
+  margin-bottom: 12px;
+}
+.tb-seat {
+  padding: 9px 10px;
+  border-radius: 11px;
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  font-size: 0.86rem;
+}
+.tb-seat.me { border-color: #f6d365; box-shadow: 0 0 0 1px rgba(246, 211, 101, 0.35); }
+.tb-seat.dead { opacity: 0.48; filter: grayscale(0.7); text-decoration: line-through; }
+.tb-seat.candidate { border-color: #ff9c6e; background: rgba(255, 122, 69, 0.22); }
+.tb-seat.winner { border-color: #52c41a; background: rgba(82, 196, 26, 0.22); }
+.tb-seat-top { display: flex; justify-content: space-between; align-items: center; gap: 4px; font-weight: 700; }
+.tb-seat-meta { font-size: 0.75rem; color: #cbd3ea; }
+
+.tb-actions {
+  padding: 12px;
+  border-radius: 12px;
+  background: rgba(0, 0, 0, 0.28);
+  border: 1px solid rgba(246, 211, 101, 0.35);
+  margin-bottom: 10px;
+}
+.tb-prompt + .tb-prompt { margin-top: 10px; padding-top: 10px; border-top: 1px solid rgba(255, 255, 255, 0.1); }
+.tb-prompt-title { font-weight: 700; font-size: 0.9rem; color: #f6d365; margin-bottom: 7px; }
+.tb-prompt-note { font-size: 0.8rem; color: #e8a0a0; margin: -3px 0 7px; }
+.tb-target-btns { display: flex; flex-wrap: wrap; gap: 6px; }
+.tb-target-btn {
+  padding: 6px 10px;
+  border-radius: 8px;
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  background: rgba(255, 255, 255, 0.08);
+  color: #fff;
+  font-size: 0.84rem;
+  cursor: pointer;
+}
+.tb-target-btn:hover { background: rgba(246, 211, 101, 0.24); border-color: #f6d365; }
+.tb-target-btn.chosen { background: #4f86f7; border-color: #a9c5ff; font-weight: 700; }
+.tb-target-btn.danger { background: rgba(220, 68, 70, 0.3); border-color: #ff7875; }
+
+.tb-log-list {
+  max-height: 170px;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  font-size: 0.82rem;
+}
+.tb-log-item { padding: 4px 6px; border-radius: 6px; background: rgba(15, 23, 42, 0.05); }
+.tb-log-item.clue { background: rgba(155, 140, 240, 0.16); font-weight: 600; }
+
+/* Chat channel tabs & tags */
+.tb-chat-tabs { display: flex; gap: 6px; margin-bottom: 6px; flex-wrap: wrap; }
+.tb-chan-btn {
+  border: 1px solid #d7d2c8;
+  background: #f6f4ef;
+  color: #333;
+  border-radius: 999px;
+  padding: 3px 10px;
+  font-size: 0.78rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+.tb-chan-btn.active { background: #243447; color: #fff; border-color: #243447; }
+.tb-chan-btn.chan-wolf.active { background: #b91c1c; border-color: #b91c1c; }
+.tb-chan-btn.chan-lovers.active { background: #be185d; border-color: #be185d; }
+.tb-chan-btn.chan-ghost.active { background: #475569; border-color: #475569; }
+.chat-msg.ch-wolf { background: rgba(220, 38, 38, 0.11); border-left: 3px solid #dc2626; }
+.chat-msg.ch-lovers { background: rgba(219, 39, 119, 0.1); border-left: 3px solid #db2777; }
+.chat-msg.ch-ghost { background: rgba(71, 85, 105, 0.12); border-left: 3px solid #64748b; font-style: italic; }
+.chat-chan-tag {
+  display: inline-block;
+  font-size: 0.7rem;
+  font-weight: 700;
+  padding: 1px 5px;
+  margin-right: 4px;
+  border-radius: 4px;
+  background: rgba(0, 0, 0, 0.1);
+}
+.tb-chat-locked {
+  font-size: 0.78rem;
+  color: #64748b;
+  margin: 0 0 6px;
+}
+
+@media (max-width: 960px) {
+  #view-tabula .game-layout { grid-template-columns: 1fr; }
+}

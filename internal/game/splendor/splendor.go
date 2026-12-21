@@ -110,6 +110,7 @@ func newWithRng(players []game.PlayerInfo, cfg game.Config, rng *mrand.Rand) (*G
 func init() {
 	game.Register(game.Definition{
 		ID:          GameID,
+		Order:       3,
 		Name:        "Gem Guild",
 		Subtitle:    "보석 길드",
 		Description: "보석 토큰을 모아 개발 카드를 사고, 영구 할인(보너스)과 명성 점수를 쌓아 15점에 먼저 도달하는 엔진 빌딩 게임입니다. 귀족의 방문으로 추가 점수를 노리세요.",

@@ -21,6 +21,7 @@ type Room struct {
 	turnTimer    int
 	ruleset      string
 	handView     string
+	gameOptions  json.RawMessage
 	turnDeadline int64
 	members      []*Member
 	chat         []ChatMessage
@@ -35,6 +36,9 @@ type Room struct {
 	turnStep uint64
 	// timedActive lists who owed an action when the running turn timer started.
 	timedActive []string
+	// timedPhase identifies the running PhaseTimer phase so simultaneous clicks
+	// do not reset the clock.
+	timedPhase string
 }
 
 func (r *Room) updateSettingsLocked(me *Member, msg IncomingMessage) error {
@@ -68,6 +72,13 @@ func (r *Room) updateSettingsLocked(me *Member, msg IncomingMessage) error {
 		case "clubhouse", "classic":
 			r.ruleset = *msg.Ruleset
 		}
+	}
+	if len(msg.GameOptions) > 0 && r.gameDef.NormalizeOptions != nil {
+		norm, err := r.gameDef.NormalizeOptions(msg.GameOptions)
+		if err != nil {
+			return err
+		}
+		r.gameOptions = norm
 	}
 	return nil
 }
@@ -219,6 +230,7 @@ func (r *Room) launchNewMatchLocked(players []game.PlayerInfo) error {
 		TurnTimer: r.turnTimer,
 		Ruleset:   r.ruleset,
 		HandView:  r.handView,
+		Options:   r.gameOptions,
 	})
 	if err != nil {
 		return err
@@ -227,6 +239,7 @@ func (r *Room) launchNewMatchLocked(players []game.PlayerInfo) error {
 	r.status = "playing"
 	r.generation++
 	r.timedActive = nil
+	r.timedPhase = ""
 	r.turnDeadline = 0
 	r.addSystemChatLocked(fmt.Sprintf("🎲 %s 게임 시작! (%d명)", r.gameDef.Subtitle, len(players)))
 	r.scheduleTurnAutomationLocked()
@@ -244,6 +257,7 @@ func (r *Room) afterActionLocked(res game.ActionResult) {
 	if res.Finished {
 		r.status = "finished"
 		r.turnDeadline = 0
+		r.timedPhase = ""
 		r.stopTimerLocked()
 	} else {
 		r.scheduleTurnAutomationLocked()
@@ -252,14 +266,22 @@ func (r *Room) afterActionLocked(res game.ActionResult) {
 }
 
 func (r *Room) scheduleTurnAutomationLocked() {
+	if r.status != "playing" || r.engine == nil || r.engine.IsFinished() {
+		r.stopTimerLocked()
+		r.timedActive = nil
+		r.timedPhase = ""
+		r.turnDeadline = 0
+		return
+	}
+	if pt, ok := r.engine.(game.PhaseTimer); ok {
+		r.schedulePhaseTimerLocked(pt)
+		return
+	}
 	r.stopTimerLocked()
 	r.turnStep++
 	prevTimed, prevDeadline := r.timedActive, r.turnDeadline
 	r.timedActive = nil
-	if r.status != "playing" || r.engine == nil || r.engine.IsFinished() {
-		r.turnDeadline = 0
-		return
-	}
+	r.timedPhase = ""
 	gen := r.generation
 	step := r.turnStep
 	active := game.ActivePlayers(r.engine)
@@ -391,6 +413,54 @@ func (r *Room) autoFinishTurnLocked(playerID string) {
 	}
 }
 
+func (r *Room) schedulePhaseTimerLocked(pt game.PhaseTimer) {
+	key, dur := pt.PhaseTimerSpec()
+	if dur <= 0 || key == "" {
+		r.stopTimerLocked()
+		r.timedPhase = ""
+		r.turnDeadline = 0
+		return
+	}
+	now := time.Now()
+	if key == r.timedPhase && r.turnDeadline > now.UnixMilli() && r.timerCancel != nil {
+		return
+	}
+	r.stopTimerLocked()
+	r.timedPhase = key
+	r.turnDeadline = now.Add(dur).UnixMilli()
+	gen := r.generation
+	cancel := make(chan struct{})
+	r.timerCancel = cancel
+	go func() {
+		t := time.NewTimer(dur)
+		defer t.Stop()
+		select {
+		case <-cancel:
+			return
+		case <-t.C:
+			r.mu.Lock()
+			defer r.mu.Unlock()
+			if r.generation != gen || r.timedPhase != key || r.status != "playing" || r.engine == nil {
+				return
+			}
+			r.timedPhase = ""
+			if res, ok := pt.OnPhaseTimeout(); ok {
+				r.afterActionLocked(res)
+			}
+		}
+	}()
+}
+
+func (r *Room) activeChatPolicyLocked() game.ChatPolicy {
+	if r.status != "playing" || r.engine == nil {
+		return nil
+	}
+	if cp, ok := r.engine.(game.ChatPolicy); ok {
+		return cp
+	}
+	return nil
+}
+
 func (r *Room) stopTimerLocked() {
 	if r.timerCancel != nil {
 		close(r.timerCancel)
@@ -415,12 +485,27 @@ func (r *Room) broadcastLocked() {
 	copy(chatCopy, r.chat)
 
 	tipsLocked := r.seatedHumansLocked() > 1
+	cp := r.activeChatPolicyLocked()
 	for _, mem := range r.members {
 		if mem.IsBot || !mem.Connected || mem.client == nil {
 			continue
 		}
 		// Watchers never get tips: they could pass them to the one human player.
 		tips := r.showTips && !tipsLocked && !mem.Spectator
+		visibleChat := chatCopy
+		var channels []game.ChatChannel
+		chatLocked := false
+		if cp != nil {
+			filtered := make([]ChatMessage, 0, len(chatCopy))
+			for _, cm := range chatCopy {
+				if cm.System && cm.Channel == "" || cp.ChatVisible(mem.ID, mem.Spectator, cm.Channel) {
+					filtered = append(filtered, cm)
+				}
+			}
+			visibleChat = filtered
+			channels = cp.ChatChannels(mem.ID, mem.Spectator)
+			chatLocked = len(channels) == 0
+		}
 		snap := RoomSnapshot{
 			Code:         r.code,
 			GameID:       r.gameDef.ID,
@@ -434,12 +519,15 @@ func (r *Room) broadcastLocked() {
 			TurnTimer:    r.turnTimer,
 			Ruleset:      r.ruleset,
 			HandView:     r.handView,
+			GameOptions:  r.gameOptions,
+			ChatChannels: channels,
+			ChatLocked:   chatLocked,
 			TurnDeadline: r.turnDeadline,
 			MyID:         mem.ID,
 			IsSpectator:  mem.Spectator,
 			Players:      players,
 			Spectators:   spectators,
-			Chat:         chatCopy,
+			Chat:         visibleChat,
 		}
 		if r.engine != nil {
 			snap.Game = r.engine.Snapshot(mem.ID, tips)
@@ -454,6 +542,14 @@ func (r *Room) broadcastLocked() {
 func (r *Room) broadcastEventLocked(payload any) {
 	for _, mem := range r.members {
 		if !mem.IsBot && mem.Connected && mem.client != nil {
+			mem.client.send(payload)
+		}
+	}
+}
+
+func (r *Room) broadcastEventFilteredLocked(payload any, allow func(*Member) bool) {
+	for _, mem := range r.members {
+		if !mem.IsBot && mem.Connected && mem.client != nil && allow(mem) {
 			mem.client.send(payload)
 		}
 	}

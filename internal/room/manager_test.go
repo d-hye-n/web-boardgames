@@ -289,3 +289,33 @@ func TestBlindDiceTimerNotResetByOpponentPick(t *testing.T) {
 		t.Fatalf("deadline moved from %d to %d after the bot's pick", before, snap.TurnDeadline)
 	}
 }
+
+func TestJoinWithTakenNicknameGetsNumberSuffix(t *testing.T) {
+	mgr := NewManager()
+	defer mgr.Close()
+	maxP := 4
+	hostConn := &fakeConn{}
+	host := mgr.NewClient(hostConn, "tok-a")
+	mgr.HandleMessage(host, IncomingMessage{Type: "create_room", Nickname: "플레이어", GameID: "yacht", MaxPlayers: &maxP})
+	snap, _ := hostConn.lastRoom()
+	for _, tok := range []string{"tok-b", "tok-c"} {
+		cc := &fakeConn{}
+		c := mgr.NewClient(cc, tok)
+		mgr.HandleMessage(c, IncomingMessage{Type: "join_room", Code: snap.Code, Nickname: "플레이어"})
+	}
+	snap, _ = hostConn.lastRoom()
+	var names []string
+	for _, p := range snap.Players {
+		names = append(names, p.Name)
+	}
+	want := []string{"플레이어", "플레이어 2", "플레이어 3"}
+	if len(names) != 3 || names[0] != want[0] || names[1] != want[1] || names[2] != want[2] {
+		t.Fatalf("names = %v, want %v", names, want)
+	}
+	// Re-joining with your own name must not rename you.
+	mgr.HandleMessage(host, IncomingMessage{Type: "join_room", Code: snap.Code, Nickname: "플레이어"})
+	snap, _ = hostConn.lastRoom()
+	if snap.Players[0].Name != "플레이어" {
+		t.Fatalf("host renamed on reconnect: %q", snap.Players[0].Name)
+	}
+}

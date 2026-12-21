@@ -1,6 +1,7 @@
 package room
 
 import (
+	"encoding/json"
 	"sync"
 
 	"webboardgames/internal/game"
@@ -8,7 +9,7 @@ import (
 
 const (
 	roomCodeAlphabet = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"
-	maxChatHistory   = 60
+	maxChatHistory   = 120
 	maxNicknameRunes = 16
 	maxChatRunes     = 200
 )
@@ -60,6 +61,7 @@ type ChatMessage struct {
 	SenderID  string `json:"senderId"`
 	Name      string `json:"name"`
 	Text      string `json:"text"`
+	Channel   string `json:"channel,omitempty"`
 	System    bool   `json:"system,omitempty"`
 	Timestamp int64  `json:"timestamp"`
 }
@@ -77,33 +79,38 @@ type RoomSnapshot struct {
 	// TipsLocked is set while more than one human holds a seat: tips are a
 	// practice aid against bots and would be an unfair hint between people.
 	TipsLocked   bool          `json:"tipsLocked,omitempty"`
-	TurnTimer    int           `json:"turnTimer"`
-	Ruleset      string        `json:"ruleset"`
-	HandView     string        `json:"handView,omitempty"`
-	TurnDeadline int64         `json:"turnDeadline,omitempty"`
-	MyID         string        `json:"myId"`
-	IsSpectator  bool          `json:"isSpectator"`
-	Players      []Member      `json:"players"`
-	Spectators   []Member      `json:"spectators"`
-	Chat         []ChatMessage `json:"chat"`
-	Game         any           `json:"game,omitempty"`
+	TurnTimer    int                `json:"turnTimer"`
+	Ruleset      string             `json:"ruleset"`
+	HandView     string             `json:"handView,omitempty"`
+	GameOptions  json.RawMessage    `json:"gameOptions,omitempty"`
+	ChatChannels []game.ChatChannel `json:"chatChannels,omitempty"`
+	ChatLocked   bool               `json:"chatLocked,omitempty"`
+	TurnDeadline int64              `json:"turnDeadline,omitempty"`
+	MyID         string             `json:"myId"`
+	IsSpectator  bool               `json:"isSpectator"`
+	Players      []Member           `json:"players"`
+	Spectators   []Member           `json:"spectators"`
+	Chat         []ChatMessage      `json:"chat"`
+	Game         any                `json:"game,omitempty"`
 }
 
 type IncomingMessage struct {
-	Type       string      `json:"type"`
-	Token      string      `json:"token,omitempty"`
-	Nickname   string      `json:"nickname,omitempty"`
-	GameID     string      `json:"gameId,omitempty"`
-	Code       string      `json:"code,omitempty"`
-	MaxPlayers *int        `json:"maxPlayers,omitempty"`
-	ShowTips   *bool       `json:"showTips,omitempty"`
-	TurnTimer  *int        `json:"turnTimer,omitempty"`
-	Ruleset    *string     `json:"ruleset,omitempty"`
-	HandView   *string     `json:"handView,omitempty"`
-	BotID      string      `json:"botId,omitempty"`
-	BotLevel   string      `json:"botLevel,omitempty"`
-	PlayerID   string      `json:"playerId,omitempty"`
-	Action     game.Action `json:"action,omitempty"`
-	Text       string      `json:"text,omitempty"`
-	Emoji      string      `json:"emoji,omitempty"`
+	Type        string          `json:"type"`
+	Token       string          `json:"token,omitempty"`
+	Nickname    string          `json:"nickname,omitempty"`
+	GameID      string          `json:"gameId,omitempty"`
+	Code        string          `json:"code,omitempty"`
+	MaxPlayers  *int            `json:"maxPlayers,omitempty"`
+	ShowTips    *bool           `json:"showTips,omitempty"`
+	TurnTimer   *int            `json:"turnTimer,omitempty"`
+	Ruleset     *string         `json:"ruleset,omitempty"`
+	HandView    *string         `json:"handView,omitempty"`
+	GameOptions json.RawMessage `json:"gameOptions,omitempty"`
+	BotID       string          `json:"botId,omitempty"`
+	BotLevel    string          `json:"botLevel,omitempty"`
+	PlayerID    string          `json:"playerId,omitempty"`
+	Action      game.Action     `json:"action,omitempty"`
+	Text        string          `json:"text,omitempty"`
+	Channel     string          `json:"channel,omitempty"`
+	Emoji       string          `json:"emoji,omitempty"`
 }

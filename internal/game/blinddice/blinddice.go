@@ -94,6 +94,7 @@ func newWithRoller(players []game.PlayerInfo, roll func() int) (*Game, error) {
 func init() {
 	game.Register(game.Definition{
 		ID:          GameID,
+		Order:       2,
 		Name:        "Blind Dice",
 		Subtitle:    "블라인드 다이스",
 		Description: "굴린 주사위 중 일부를 고정하고, 나머지 눈은 두 사람이 몰래 정해 동시에 공개하는 1대1 심리전 주사위 게임입니다.",

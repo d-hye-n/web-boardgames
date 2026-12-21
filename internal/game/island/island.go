@@ -199,6 +199,7 @@ func newWithRng(players []game.PlayerInfo, cfg game.Config, rng *mrand.Rand) (*G
 func init() {
 	game.Register(game.Definition{
 		ID:          GameID,
+		Order:       4,
 		Name:        "Island Pioneers",
 		Subtitle:    "개척의 섬",
 		Description: "육각 타일 섬에서 자원을 모으고 길·마을·도시를 지어 먼저 10점을 얻는 3~4인 개척 게임입니다. 은행·항구 교환과 플레이어 간 협상 거래가 핵심이에요.",

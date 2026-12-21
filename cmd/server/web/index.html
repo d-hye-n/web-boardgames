@@ -8,6 +8,7 @@
   <link rel="stylesheet" href="blinddice.css" />
   <link rel="stylesheet" href="splendor.css" />
   <link rel="stylesheet" href="island.css" />
+  <link rel="stylesheet" href="tabula.css" />
 </head>
 <body>
   <div id="toast-root" class="toast-root" aria-live="polite"></div>
@@ -232,6 +233,8 @@
             <button id="btn-toggle-ready" class="btn btn-primary btn-lg btn-block" type="button">준비 완료</button>
             <p class="muted center">방장이 게임을 시작하면 바로 진행됩니다.</p>
           </div>
+
+          <div id="lobby-tabula-options" class="tabula-lobby-panel hidden"></div>
         </div>
 
         <aside class="card chat-card">
@@ -583,6 +586,64 @@
             <div id="is-chat-log" class="chat-log chat-log-compact"></div>
             <form id="is-chat-form" class="chat-form">
               <input id="is-chat-input" type="text" maxlength="200" placeholder="거래하실 분?" />
+              <button class="btn btn-primary btn-sm" type="submit">전송</button>
+            </form>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== 늑대인간 마을 (TABULA) ==================== -->
+    <section id="view-tabula" class="view hidden">
+      <div class="game-layout">
+        <div class="table-column">
+          <div id="tb-table-felt" class="table-felt tb-table-felt">
+            <div class="table-status-bar">
+              <div class="status-pills">
+                <span id="tb-room-badge" class="pill pill-dark">방 ----</span>
+                <span id="tb-phase-badge" class="pill pill-gold">🌙 밤 · 1일차</span>
+                <span id="tb-timer-badge" class="pill pill-warn hidden">45초</span>
+                <span id="tb-spectator-badge" class="pill pill-info hidden">관전 중</span>
+              </div>
+              <div class="status-right">
+                <button id="btn-copy-invite-tb" class="btn btn-xs btn-ghost" type="button">🔗 초대</button>
+              </div>
+            </div>
+
+            <div id="tb-banner" class="turn-banner"><span id="tb-banner-text">게임을 불러오는 중...</span></div>
+            <div id="tb-my-role" class="tb-role-card hidden"></div>
+            <div id="tb-players" class="tb-player-grid"></div>
+            <div id="tb-actions" class="tb-actions hidden"></div>
+            <div id="tb-result-roles" class="hidden" style="white-space:pre-line;font-size:0.84rem;margin-top:8px"></div>
+            <div id="tb-event-bar" class="last-event-bar"></div>
+          </div>
+        </div>
+
+        <div class="scoreboard-column">
+          <div id="tb-clue-card" class="card hidden">
+            <h3>내 비밀 단서</h3>
+            <div id="tb-clues" class="tb-log-list"></div>
+          </div>
+          <div class="card">
+            <h3>공개 기록</h3>
+            <div id="tb-public-log" class="tb-log-list"></div>
+          </div>
+          <div class="card compact-social">
+            <div class="reaction-bar">
+              <span class="muted small">리액션</span>
+              <div class="reaction-btns">
+                <button class="react-btn" data-emoji="😱" type="button">😱</button>
+                <button class="react-btn" data-emoji="🔥" type="button">🔥</button>
+                <button class="react-btn" data-emoji="👏" type="button">👏</button>
+                <button class="react-btn" data-emoji="😂" type="button">😂</button>
+                <button class="react-btn" data-emoji="😭" type="button">😭</button>
+              </div>
+            </div>
+            <div id="tb-chat-tabs" class="tb-chat-tabs"></div>
+            <p id="tb-chat-locked" class="tb-chat-locked hidden">🌙 밤에는 대화와 리액션이 잠깁니다.</p>
+            <div id="tb-chat-log" class="chat-log chat-log-compact"></div>
+            <form id="tb-chat-form" class="chat-form">
+              <input id="tb-chat-input" type="text" maxlength="200" placeholder="메시지를 입력하세요..." />
               <button class="btn btn-primary btn-sm" type="submit">전송</button>
             </form>
           </div>
@@ -997,12 +1058,33 @@
     </div>
   </div>
 
+  <!-- ==================== TABULA RULES ==================== -->
+  <div id="modal-rules-tabula" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="tb-rules-title">
+    <div class="modal-backdrop" data-close-modal="modal-rules-tabula"></div>
+    <div class="modal-panel modal-wide">
+      <div class="modal-header">
+        <div>
+          <h2 id="tb-rules-title">🐺 늑대인간 마을 규칙 &amp; 직업 안내</h2>
+          <p class="muted small">타뷸라의 늑대에서 영감을 받은 비영리 팬메이드 게임 (공식 제품 아님)</p>
+        </div>
+        <button class="modal-close" type="button" data-close-modal="modal-rules-tabula" aria-label="닫기">✕</button>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:8px;max-height:60vh;overflow-y:auto">
+        <div class="tb-log-item"><strong>승리 조건</strong> — 마을: 늑대 전멸 / 늑대: 늑대 수 ≥ 비늑대 수 / 햄스터인간: 끝까지 생존 시 단독 승리 / 무두장이: 낮 투표 처형 시 즉시 단독 승리</div>
+        <div class="tb-log-item"><strong>진행 순서</strong> — 밤(능력 사용) → 새벽(마녀가 있는 판만, 20초 고정) → 낮 토론(생존자 과반이 동의하면 바로 투표) → 1차 지목(득표 상위 2위까지, 동률 포함 결선 후보) → 최후 변론 → 결선 투표. 결선 후보는 투표하지 않지만, 후보가 생존자의 절반 이상이면 모두 투표합니다. 최다 득표가 동률이면 아무도 처형되지 않습니다.</div>
+        <div class="tb-log-item"><strong>채팅·관전 규칙</strong> — 밤에는 늑대/연인 전용 채팅만 열리며 전체 채팅과 리액션이 잠깁니다. 사망자와 관전자는 생존자에게 안 보이는 유령 채팅을 씁니다.</div>
+        <div id="tb-rules-roles" style="display:flex;flex-direction:column;gap:6px"></div>
+      </div>
+    </div>
+  </div>
+
   <script src="audio.js"></script>
   <script src="tutorial.js"></script>
   <script src="yacht.js"></script>
   <script src="blinddice.js"></script>
   <script src="splendor.js"></script>
   <script src="island.js"></script>
+  <script src="tabula.js"></script>
   <script src="app.js"></script>
 </body>
 </html>

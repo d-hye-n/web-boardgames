@@ -26,6 +26,7 @@ const (
 func init() {
 	game.Register(game.Definition{
 		ID:          GameID,
+		Order:       1,
 		Name:        "Yacht Dice",
 		Subtitle:    "요트 다이스",
 		Description: "주사위 5개를 최대 3번 굴려 12개의 족보 칸을 채워 최고점을 노리는 클래식 보드게임입니다.",
