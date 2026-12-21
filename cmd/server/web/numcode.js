@@ -35,6 +35,14 @@
     return `<${tag} ${opts.pick ? 'type="button"' : ""} class="${cls.join(" ")}" ${data}><b>${face}</b>${nots}</${tag}>`;
   }
 
+  // Tip line: the likeliest numbers first, with their chances.
+  function hintText(t) {
+    if (!t.pct) return `가능: ${t.maybe.map(numWord).join(" · ")}`;
+    const list = t.maybe.map((n, k) => [n, t.pct[k]]).sort((a, b) => b[1] - a[1]);
+    const shown = list.slice(0, 5).map(([n, p]) => `${numWord(n)} ${p < 1 ? "<1" : p}%`);
+    return `가능성: ${shown.join(" · ")}${list.length > 5 ? ` 외 ${list.length - 5}개` : ""}`;
+  }
+
   // ==================== RENDER ====================
   function render(room) {
     lastRoom = room;
@@ -191,7 +199,7 @@
         const waitSlot = g.needSlot && slotPick === null;
         const label = waitSlot ? "조커 자리를 먼저 고르세요" : pickNum === null ? "숫자를 고르세요" : pickNum === JOKER ? "조커라고 추리" : `${pickNum}(이)라고 추리`;
         html = `<div class="nc-guess">
-            <div class="muted small">${esc(p.name)}님의 ${t.color ? "흰색" : "검정"} 타일은 몇일까요?${maybe ? ` <span class="nc-hint">💡 가능: ${t.maybe.map(numWord).join(" · ")}</span>` : ""}</div>
+            <div class="muted small">${esc(p.name)}님의 ${t.color ? "흰색" : "검정"} 타일은 몇일까요?${maybe ? ` <span class="nc-hint">💡 ${hintText(t)}</span>` : ""}</div>
             <div class="nc-nums">${nums}</div>
             <button type="button" class="btn btn-primary" id="nc-guess" ${pickNum === null || waitSlot ? "disabled" : ""}>🔍 ${label}</button>
           </div>`;

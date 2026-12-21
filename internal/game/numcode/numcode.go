@@ -169,6 +169,8 @@ type Game struct {
 	opts     Options
 	revealed [NumTiles]bool
 	wrong    map[int][]int // tile id → numbers already guessed wrong (public)
+	places   [NumTiles]int // 0 = dealt; else how many gaps its row had when it was placed (public)
+	guesses  []guessRec    // every guess and what the guesser held then (public)
 	outOrder []int         // seats in the order they went out
 	last     *Guess
 	seq      int
@@ -343,8 +345,8 @@ func (g *Game) ApplyAction(playerID string, a game.Action) (game.ActionResult, e
 		return g.draw(p.Color)
 	case "guess":
 		var p struct {
-			Target int `json:"target"`
-			Index  int `json:"index"`
+			Target int  `json:"target"`
+			Index  int  `json:"index"`
 			Num    int  `json:"num"`
 			Slot   *int `json:"slot"` // where a drawn joker goes, with the first guess
 		}
@@ -409,6 +411,7 @@ func (g *Game) placeDrawn() {
 		return
 	}
 	me := g.players[g.turn]
+	g.places[g.drawn] = len(me.Row) + 1
 	if isJoker(g.drawn) {
 		me.insertAt(min(max(g.slot, 0), len(me.Row)), g.drawn)
 	} else {
@@ -447,6 +450,14 @@ func (g *Game) guess(target, index, num int, slot *int) (game.ActionResult, erro
 		g.slot = *slot
 	}
 	me := g.players[g.turn]
+	rec := guessRec{seat: g.turn, tile: tileID(colorOf(id), num)}
+	for _, h := range me.Row {
+		rec.held |= 1 << h
+	}
+	if g.drawn >= 0 {
+		rec.held |= 1 << g.drawn
+	}
+	g.guesses = append(g.guesses, rec)
 	g.seq++
 	g.last = &Guess{Seat: g.turn, Target: target, Index: index, Num: num, Seq: g.seq}
 	if numOf(id) == num {

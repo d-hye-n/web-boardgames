@@ -180,14 +180,14 @@ func TestRejects(t *testing.T) {
 	}
 }
 
-// The true number must always be among the candidates, for every viewer.
-func TestCandidatesNeverExcludeTheTruth(t *testing.T) {
+// The truth must always keep a positive chance, for every viewer.
+func TestBeliefsNeverExcludeTheTruth(t *testing.T) {
 	for seed := int64(0); seed < 300; seed++ {
 		n := 2 + int(seed%3)
 		g, _ := newWithSeed(players(n, true), seed, Options{Jokers: seed%2 == 0})
 		for step := 0; step < 400 && g.phase != PhaseDone; step++ {
 			for v := -1; v < n; v++ {
-				k := g.knowledgeOf(v)
+				bs := g.beliefs(v)
 				for p, pl := range g.players {
 					if p == v {
 						continue
@@ -196,13 +196,7 @@ func TestCandidatesNeverExcludeTheTruth(t *testing.T) {
 						if g.revealed[id] {
 							continue
 						}
-						found := false
-						for _, x := range k.candidates(g, p, i) {
-							if x == numOf(id) {
-								found = true
-							}
-						}
-						if !found {
+						if bs[p][i][numOf(id)] <= 0 {
 							t.Fatalf("seed %d viewer %d: tile %s at %d/%d excluded", seed, v, tileName(id), p, i)
 						}
 					}
@@ -313,11 +307,10 @@ func TestGuessingAJoker(t *testing.T) {
 	g := rig(t)
 	g.opts.Jokers = true
 	g.players[1].insertAt(1, tileID(Black, JokerNum))
+	g.places[tileID(Black, JokerNum)] = len(g.players[1].Row)
 	do(t, g, 0, "draw", map[string]int{"color": Black})
-	k := g.knowledgeOf(0)
-	m := k.candidates(g, 1, 1)
-	if m[len(m)-1] != JokerNum {
-		t.Fatalf("joker not a candidate: %v", m)
+	if g.beliefs(0)[1][1][JokerNum] <= 0 {
+		t.Fatal("joker not possible")
 	}
 	do(t, g, 0, "guess", map[string]int{"target": 1, "index": 1, "num": JokerNum})
 	if !g.revealed[tileID(Black, JokerNum)] || g.phase != PhaseDecide {
