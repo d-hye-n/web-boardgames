@@ -170,6 +170,13 @@
 .rb-target.wild b { opacity: 1; }
 .rb-target.wild.won b { opacity: 0.25; }
 .rb-bid b { min-width: 2.2em; text-align: center; font-size: 1.3rem; color: #e8ecf5; }
+/* Last seconds of a running clock: big translucent number over the board. */
+.rb-board.rb-hurry { animation: rb-hurry 1s ease-in-out infinite; }
+@keyframes rb-hurry { 0%, 100% { box-shadow: 0 0 0 0 rgba(229, 72, 77, 0); border-color: var(--wall); } 50% { box-shadow: 0 0 0 6px rgba(229, 72, 77, 0.55); border-color: #e5484d; } }
+.rb-end-count { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; pointer-events: none; z-index: 5; }
+.rb-end-count span { font-size: 34cqw; font-weight: 900; line-height: 1; color: rgba(245, 197, 24, 0.32); text-shadow: 0 0 2cqw rgba(0, 0, 0, 0.35); animation: rb-tick 1s ease-out infinite; }
+.rb-end-count.last span { color: rgba(229, 72, 77, 0.45); }
+@keyframes rb-tick { 0% { transform: scale(1.18); } 35% { transform: scale(1); } }
 .rb-count { font-weight: 900; color: #f5c518; font-size: 7cqw; animation: rb-pop 1s ease-in-out infinite; }
 @keyframes rb-pop { 0% { transform: scale(1.25); } 40% { transform: scale(1); } }
 /* Tutorial mini board. */

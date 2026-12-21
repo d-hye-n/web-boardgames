@@ -62,6 +62,10 @@
     yacht() {
       [523, 659, 784, 1046, 784, 1046].forEach((f, i) => tone(f, 0.22, "triangle", 0.1, i * 0.09));
     },
+    // Countdown tick; the last one is higher.
+    tick(last) {
+      tone(last ? 1175 : 880, last ? 0.16 : 0.06, "square", 0.05);
+    },
     turn() {
       tone(587, 0.09, "sine", 0.06, 0);
       tone(880, 0.12, "sine", 0.06, 0.08);
