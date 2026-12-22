@@ -73,12 +73,12 @@ func (m *Manager) pruneStaleRooms(maxIdle time.Duration) {
 				break
 			}
 		}
-		idle := now.Sub(r.lastActive) > maxIdle
-		r.mu.Unlock()
-		if !anyOnline && idle {
+		if !anyOnline && now.Sub(r.lastActive) > maxIdle {
 			r.stopTimerLocked()
+			r.closed = true
 			delete(m.rooms, code)
 		}
+		r.mu.Unlock()
 	}
 }
 
@@ -338,6 +338,9 @@ func (m *Manager) joinRoom(c *Client, msg IncomingMessage) error {
 
 	r.mu.Lock()
 	defer r.mu.Unlock()
+	if r.closed { // deleted since getRoom found it
+		return errors.New("해당 코드의 방을 찾을 수 없습니다")
+	}
 
 	// Reconnect existing session by token.
 	for _, mem := range r.members {
@@ -472,6 +475,7 @@ func (m *Manager) leaveRoom(c *Client) {
 			}
 		}
 		if !online && r.status == "lobby" {
+			r.closed = true
 			delete(m.rooms, code)
 		}
 		r.mu.Unlock()

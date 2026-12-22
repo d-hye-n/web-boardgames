@@ -45,6 +45,7 @@ type Room struct {
 	timedPhase string
 	record     map[string]*RecordEntry // by recordKey (record.go)
 	matches    int
+	closed     bool // no longer in Manager.rooms; nobody may join
 
 	usage     *usage.Store
 	startedAt time.Time // the running match
