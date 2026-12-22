@@ -122,7 +122,14 @@ func main() {
 
 	mux.HandleFunc("/api/usage", usageHandler(counts, mgr, os.Getenv("STATS_KEY")))
 
+	places := newIPLimit()
 	mux.HandleFunc("/ws", func(w http.ResponseWriter, r *http.Request) {
+		ip := visitorIP(r)
+		if !places.enter(ip) {
+			http.Error(w, "too many connections", http.StatusTooManyRequests)
+			return
+		}
+		defer places.leave(ip)
 		conn, err := upgrader.Upgrade(w, r, nil)
 		if err != nil {
 			return

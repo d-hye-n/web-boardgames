@@ -17,6 +17,9 @@ import (
 	"webboardgames/internal/usage"
 )
 
+// maxRooms keeps a flood of rooms from using up the server's memory.
+const maxRooms = 300
+
 type Manager struct {
 	mu       sync.RWMutex
 	rooms    map[string]*Room
@@ -58,6 +61,41 @@ func (m *Manager) cleanupLoop() {
 			return
 		}
 	}
+}
+
+// dropAbandonedLocked deletes the room that has been without people the longest,
+// and reports whether there was one. The caller holds m.mu.
+func (m *Manager) dropAbandonedLocked() bool {
+	var oldest *Room
+	var since time.Time
+	for _, r := range m.rooms {
+		r.mu.Lock()
+		if !r.anyoneOnlineLocked() && (oldest == nil || r.lastActive.Before(since)) {
+			oldest, since = r, r.lastActive
+		}
+		r.mu.Unlock()
+	}
+	if oldest == nil {
+		return false
+	}
+	oldest.mu.Lock()
+	defer oldest.mu.Unlock()
+	if oldest.anyoneOnlineLocked() { // came back just now
+		return false
+	}
+	oldest.stopTimerLocked()
+	oldest.closed = true
+	delete(m.rooms, oldest.code)
+	return true
+}
+
+func (r *Room) anyoneOnlineLocked() bool {
+	for _, mem := range r.members {
+		if !mem.IsBot && mem.Connected {
+			return true
+		}
+	}
+	return false
 }
 
 func (m *Manager) pruneStaleRooms(maxIdle time.Duration) {
@@ -279,7 +317,6 @@ func (m *Manager) createRoom(c *Client, msg IncomingMessage) error {
 
 	code := m.uniqueRoomCode()
 	c.Nickname = name
-	c.RoomCode = code
 
 	me := &Member{
 		ID:        c.ID,
@@ -312,8 +349,13 @@ func (m *Manager) createRoom(c *Client, msg IncomingMessage) error {
 	r.addSystemChatLocked(fmt.Sprintf("%s님이 방(%s)을 만들었습니다.", name, code))
 
 	m.mu.Lock()
+	if len(m.rooms) >= maxRooms && !m.dropAbandonedLocked() {
+		m.mu.Unlock()
+		return errors.New("지금은 방이 너무 많습니다. 잠시 후 다시 시도해 주세요")
+	}
 	m.rooms[code] = r
 	m.mu.Unlock()
+	c.RoomCode = code
 
 	r.mu.Lock()
 	r.broadcastLocked()
