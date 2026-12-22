@@ -4,6 +4,8 @@ import (
 	"testing"
 
 	_ "webboardgames/internal/game/bwduel"
+	_ "webboardgames/internal/game/island"
+	_ "webboardgames/internal/game/vegas"
 	_ "webboardgames/internal/game/tabula"
 	_ "webboardgames/internal/game/yacht"
 )
@@ -119,5 +121,34 @@ func TestChangeGameSeatsAndBots(t *testing.T) {
 	snap, _ = conn.lastRoom()
 	if snap.MaxPlayers != 4 || len(snap.Players) != 4 || len(snap.Spectators) != 0 || snap.GameOptions != nil {
 		t.Fatalf("max=%d players=%d watching=%d options=%s", snap.MaxPlayers, len(snap.Players), len(snap.Spectators), snap.GameOptions)
+	}
+}
+
+func TestChangeGameKeepsBotLevel(t *testing.T) {
+	mgr := NewManager()
+	defer mgr.Close()
+	conn := &fakeConn{}
+	host := mgr.NewClient(conn, "tok_h")
+	mgr.HandleMessage(host, IncomingMessage{Type: "create_room", Nickname: "방장", GameID: "yacht"})
+	mgr.HandleMessage(host, IncomingMessage{Type: "add_bot", BotLevel: "hard"})
+	mgr.HandleMessage(host, IncomingMessage{Type: "add_bot", BotLevel: "easy"})
+	// The island has no levels; the bots get theirs back afterwards.
+	for _, step := range []struct{ id, first, second string }{
+		{"vegas", "hard", "easy"}, {"island", "", ""}, {"yacht", "hard", "easy"},
+	} {
+		mgr.HandleMessage(host, IncomingMessage{Type: "change_game", GameID: step.id})
+		snap, _ := conn.lastRoom()
+		if snap.GameID != step.id || len(snap.Players) != 3 {
+			t.Fatalf("game=%s players=%d", snap.GameID, len(snap.Players))
+		}
+		if a, b := snap.Players[1].BotLevel, snap.Players[2].BotLevel; a != step.first || b != step.second {
+			t.Errorf("%s: levels %q, %q; want %q, %q", step.id, a, b, step.first, step.second)
+		}
+	}
+	// Two seats: the first bot stays, as hard as before.
+	mgr.HandleMessage(host, IncomingMessage{Type: "change_game", GameID: "blinddice"})
+	snap, _ := conn.lastRoom()
+	if snap.GameID != "blinddice" || len(snap.Players) != 2 || snap.Players[1].BotLevel != "hard" {
+		t.Errorf("yacht duel: game=%s players=%+v", snap.GameID, snap.Players)
 	}
 }
