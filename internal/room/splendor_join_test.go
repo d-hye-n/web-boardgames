@@ -70,18 +70,25 @@ func TestSplendorMidGameJoinIsSpectator(t *testing.T) {
 		t.Fatalf("spectator action must not seat them: players=%d spectator=%v", len(after.Players), after.IsSpectator)
 	}
 
-	// 2 seated + 1 waiting: one free seat left for a second watcher, then the
-	// room is closed.
+	// Host + bot + 1 waiting in 4 seats: the bot will give up its seat, so two
+	// more watchers fit, then the room is closed.
 	second := mgr.NewClient(&fakeConn{}, "tok_sp_late2")
 	mgr.HandleMessage(second, IncomingMessage{Type: "join_room", Code: snap.Code, Nickname: "난입2"})
 	if second.RoomCode != snap.Code {
 		t.Fatal("second watcher should still fit (4 seats)")
 	}
+	{
+		extra := mgr.NewClient(&fakeConn{}, "tok_sp_late_bot")
+		mgr.HandleMessage(extra, IncomingMessage{Type: "join_room", Code: snap.Code, Nickname: "봇자리"})
+		if extra.RoomCode != snap.Code {
+			t.Fatal("the bot's seat should be open to a watcher")
+		}
+	}
 	thirdConn := &fakeConn{}
 	third := mgr.NewClient(thirdConn, "tok_sp_late3")
 	mgr.HandleMessage(third, IncomingMessage{Type: "join_room", Code: snap.Code, Nickname: "난입3"})
 	if _, joined := thirdConn.lastRoom(); joined || third.RoomCode != "" {
-		t.Fatal("no free seat left: the third watcher must be refused")
+		t.Fatal("no free seat left: one more watcher must be refused")
 	}
 	// A watcher who closed the tab gives the seat back.
 	mgr.Disconnect(second)

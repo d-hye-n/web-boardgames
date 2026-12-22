@@ -3,6 +3,7 @@ package room
 import (
 	"encoding/json"
 	"sync"
+	"time"
 
 	"webboardgames/internal/game"
 )
@@ -52,6 +53,7 @@ type Member struct {
 	Spectator bool   `json:"spectator"`
 	Seat      int    `json:"seat"`
 	BotLevel  string `json:"botLevel,omitempty"`
+	joinedAt  time.Time
 	client    *Client
 }
 
@@ -109,6 +111,8 @@ type IncomingMessage struct {
 	BotID       string          `json:"botId,omitempty"`
 	BotLevel    string          `json:"botLevel,omitempty"`
 	PlayerID    string          `json:"playerId,omitempty"`
+	Watch       bool            `json:"watch,omitempty"`   // set_seat: true to watch, false to sit
+	Confirm     bool            `json:"confirm,omitempty"` // change_game: some people will have to watch
 	Action      game.Action     `json:"action,omitempty"`
 	Text        string          `json:"text,omitempty"`
 	Channel     string          `json:"channel,omitempty"`

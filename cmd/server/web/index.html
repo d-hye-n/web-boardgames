@@ -132,7 +132,7 @@
           <ul id="room-list" class="room-list" aria-live="polite">
             <li class="room-list-empty muted small">불러오는 중…</li>
           </ul>
-          <p class="muted small">게임 중인 방은 빈자리가 있을 때만 관전으로 들어가고, 다음 판에 그 자리로 자동 합류합니다. 자리가 꽉 찬 방은 들어갈 수 없어요. 코드나 초대 링크로도 들어올 수 있어요.</p>
+          <p class="muted small">게임 중인 방은 관전으로 들어가고, 다음 판에 빈자리나 봇 자리로 자동 합류합니다. 사람으로 꽉 찬 방은 들어갈 수 없어요. 코드나 초대 링크로도 들어올 수 있어요.</p>
           <label class="field">
             <span>방 코드</span>
             <input id="input-room-code" type="text" autocomplete="off" maxlength="4" placeholder="예: AB7K" class="code-input" />
@@ -158,10 +158,14 @@
       <div class="lobby-grid">
         <div class="card lobby-main">
           <div class="lobby-header">
-            <div>
-              <span class="game-chip" id="lobby-game-name">요트 다이스</span>
-              <span class="badge badge-host" id="lobby-ruleset-badge">아소비 51 룰</span>
+            <div class="lobby-title">
               <h2>대기실</h2>
+              <button id="lobby-game" class="lobby-game" type="button" aria-haspopup="dialog">
+                <span id="lobby-game-icon" class="lobby-game-icon"></span>
+                <span id="lobby-game-name">요트 다이스</span>
+                <span id="lobby-game-change" class="lobby-game-change">바꾸기 ▾</span>
+              </button>
+              <span class="badge badge-host" id="lobby-ruleset-badge">아소비 51 룰</span>
             </div>
             <div class="invite-box">
               <span class="invite-label">방 코드</span>
@@ -178,6 +182,7 @@
           <div id="lobby-spectators-wrap" class="hidden">
             <div class="section-label">관전자</div>
             <div id="lobby-spectators" class="spectator-list"></div>
+            <p id="lobby-seat-note" class="muted small hidden">자리가 꽉 찼어요. 앉은 사람이 관전으로 바꾸면 앉을 수 있습니다.</p>
           </div>
 
           <div id="host-controls" class="host-controls hidden">
@@ -975,6 +980,19 @@
         <button id="btn-confirm-cancel" class="btn btn-secondary" type="button" data-confirm-cancel>계속 있기</button>
         <button id="btn-confirm-ok" class="btn btn-danger" type="button">나가기</button>
       </div>
+    </div>
+  </div>
+
+  <!-- ==================== GAME PICKER (waiting room) ==================== -->
+  <div id="modal-games" class="modal modal-sheet hidden" role="dialog" aria-modal="true" aria-labelledby="games-title">
+    <div class="modal-backdrop" data-close-modal="modal-games"></div>
+    <div class="modal-panel modal-wide games-panel">
+      <div class="modal-header">
+        <h2 id="games-title">게임 바꾸기</h2>
+        <button class="modal-close" type="button" data-close-modal="modal-games" aria-label="닫기">✕</button>
+      </div>
+      <input id="games-search" type="search" autocomplete="off" maxlength="20" placeholder="게임 이름 검색" aria-label="게임 이름 검색" />
+      <div id="games-list" class="games-list"></div>
     </div>
   </div>
 

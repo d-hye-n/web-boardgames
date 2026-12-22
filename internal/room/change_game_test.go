@@ -1,0 +1,123 @@
+package room
+
+import (
+	"testing"
+
+	_ "webboardgames/internal/game/bwduel"
+	_ "webboardgames/internal/game/tabula"
+	_ "webboardgames/internal/game/yacht"
+)
+
+func seatNames(s RoomSnapshot) (seated, watching string) {
+	for _, p := range s.Players {
+		seated += p.Name + " "
+	}
+	for _, p := range s.Spectators {
+		watching += p.Name + " "
+	}
+	return
+}
+
+func hasMsg(c *fakeConn, kind string) bool {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	for _, m := range c.msgs {
+		if m["type"] == kind {
+			return true
+		}
+	}
+	return false
+}
+
+func TestChangeGameWithTooManyPeople(t *testing.T) {
+	mgr := NewManager()
+	defer mgr.Close()
+	conn := &fakeConn{}
+	host := mgr.NewClient(conn, "tok_h")
+	mgr.HandleMessage(host, IncomingMessage{Type: "create_room", Nickname: "방장", GameID: "yacht"})
+	snap, _ := conn.lastRoom()
+	code := snap.Code
+	a, aConn := join(mgr, "tok_a", code, "가")
+	b, _ := join(mgr, "tok_b", code, "나")
+	mgr.HandleMessage(host, IncomingMessage{Type: "add_bot"})
+	mgr.HandleMessage(a, IncomingMessage{Type: "toggle_ready"})
+
+	// Guests cannot change the game.
+	mgr.HandleMessage(a, IncomingMessage{Type: "change_game", GameID: "tabula"})
+	if snap, _ = conn.lastRoom(); snap.GameID != "yacht" {
+		t.Fatal("a guest changed the game")
+	}
+
+	// Three people, two seats: nothing changes until the host agrees.
+	mgr.HandleMessage(host, IncomingMessage{Type: "change_game", GameID: "bwduel"})
+	if snap, _ = conn.lastRoom(); snap.GameID != "yacht" || !hasMsg(conn, "confirm_change_game") {
+		t.Fatalf("game=%s, want a question first", snap.GameID)
+	}
+	mgr.HandleMessage(host, IncomingMessage{Type: "change_game", GameID: "bwduel", Confirm: true})
+	snap, _ = aConn.lastRoom()
+	if s, w := seatNames(snap); snap.GameID != "bwduel" || snap.MaxPlayers != 2 || s != "방장 가 " || w != "나 " {
+		t.Fatalf("game=%s max=%d seated=%q watching=%q", snap.GameID, snap.MaxPlayers, s, w)
+	}
+	if snap.Players[1].Ready {
+		t.Fatal("ready for another game carried over")
+	}
+
+	// Taking turns: full, so someone has to stand up first.
+	mgr.HandleMessage(b, IncomingMessage{Type: "set_seat", PlayerID: b.ID})
+	if snap, _ = conn.lastRoom(); len(snap.Players) != 2 || len(snap.Spectators) != 1 {
+		t.Fatal("sat down in a full room")
+	}
+	mgr.HandleMessage(b, IncomingMessage{Type: "set_seat", PlayerID: a.ID, Watch: true})
+	if snap, _ = conn.lastRoom(); len(snap.Players) != 2 {
+		t.Fatal("a guest moved someone else")
+	}
+	mgr.HandleMessage(host, IncomingMessage{Type: "set_seat", PlayerID: a.ID, Watch: true})
+	mgr.HandleMessage(host, IncomingMessage{Type: "set_seat", PlayerID: b.ID})
+	snap, _ = conn.lastRoom()
+	if s, w := seatNames(snap); s != "방장 나 " || w != "가 " {
+		t.Fatalf("seated=%q watching=%q", s, w)
+	}
+	mgr.HandleMessage(b, IncomingMessage{Type: "toggle_ready"})
+	mgr.HandleMessage(host, IncomingMessage{Type: "start_game"})
+	if snap, _ = aConn.lastRoom(); snap.Status != "playing" || !snap.IsSpectator {
+		t.Fatalf("status=%s spectator=%v", snap.Status, snap.IsSpectator)
+	}
+	mgr.HandleMessage(host, IncomingMessage{Type: "change_game", GameID: "yacht"})
+	if snap, _ = conn.lastRoom(); snap.GameID != "bwduel" {
+		t.Fatal("game changed during a match")
+	}
+}
+
+func TestChangeGameSeatsAndBots(t *testing.T) {
+	mgr := NewManager()
+	defer mgr.Close()
+	host, conn, code := botRoom(t, mgr)
+	mgr.HandleMessage(host, IncomingMessage{Type: "set_seat", PlayerID: host.ID, Watch: true})
+	mgr.HandleMessage(host, IncomingMessage{Type: "set_seat", PlayerID: host.ID})
+
+	// A bigger game: the bot stays, there is room for others.
+	four := 4
+	mgr.HandleMessage(host, IncomingMessage{Type: "change_game", GameID: "yacht", MaxPlayers: &four})
+	snap, _ := conn.lastRoom()
+	if snap.MaxPlayers != 4 || len(snap.Players) != 2 {
+		t.Fatalf("max=%d players=%d", snap.MaxPlayers, len(snap.Players))
+	}
+	// Five people do not fit the asked four seats, but the game has eight.
+	for _, n := range []string{"가", "나", "다"} {
+		join(mgr, "tok_"+n, code, n)
+	}
+	// A game without bots: the bot goes, options are the new game's.
+	mgr.HandleMessage(host, IncomingMessage{Type: "change_game", GameID: "tabula"})
+	snap, _ = conn.lastRoom()
+	if len(snap.Players) != 4 || len(snap.Spectators) != 0 || len(snap.GameOptions) == 0 {
+		t.Fatalf("players=%d options=%s", len(snap.Players), snap.GameOptions)
+	}
+	// Down to two seats and back: everyone sits again.
+	mgr.HandleMessage(host, IncomingMessage{Type: "change_game", GameID: "bwduel", Confirm: true})
+	two := 2
+	mgr.HandleMessage(host, IncomingMessage{Type: "change_game", GameID: "yacht", MaxPlayers: &two})
+	snap, _ = conn.lastRoom()
+	if snap.MaxPlayers != 4 || len(snap.Players) != 4 || len(snap.Spectators) != 0 || snap.GameOptions != nil {
+		t.Fatalf("max=%d players=%d watching=%d options=%s", snap.MaxPlayers, len(snap.Players), len(snap.Spectators), snap.GameOptions)
+	}
+}

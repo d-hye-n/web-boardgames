@@ -77,6 +77,7 @@
     });
     $("btn-leave-room").classList.toggle("hidden", name === "home");
     if (name === "home") setTimeout(loadRoomList, 0); // after `room` is cleared
+    if (name !== "lobby") openGameMenu(false);
     if (name === "home" || name === "lobby") {
       $("modal-result").classList.add("hidden");
       setReviewing(false);
@@ -176,15 +177,19 @@
         resumeRoomCode = null;
         break;
       case "room_state":
-        // Back from a finished table to the waiting room: forget that table.
-        if (room && room.status !== "lobby" && msg.room.status === "lobby") {
+        // Leaving a finished table, for the waiting room or a new match: its
+        // last news goes, and the waiting room forgets the table too.
+        if (room && room.status === "finished" && msg.room.status !== "finished") {
           const old = gameOf(room.gameId);
-          if (old && old.reset) old.reset();
+          if (msg.room.status === "lobby" && old && old.reset) old.reset();
           const bar = old && $(`${old.prefix}-event-bar`);
           if (bar) bar.textContent = "";
         }
         room = msg.room;
         renderRoom();
+        break;
+      case "confirm_change_game":
+        confirmChangeGame(msg.gameId, msg.watchers || []);
         break;
       case "event":
         handleGameEvent(msg.event);
@@ -306,8 +311,8 @@
     el.innerHTML = rooms
       .map((r) => {
         const [label, cls] = ROOM_STATUS[r.status] || [r.status, "badge-wait"];
-        // Same rule as the server: watchers hold free seats, no seat = no entry.
-        const full = r.players + r.spectators >= r.maxPlayers;
+        // Same rule as the server: watchers have a claim on a seat, no seat = no entry.
+        const full = r.players - r.bots + r.spectators >= r.maxPlayers; // a bot gives up its seat
         const canSit = r.status === "lobby" && !full;
         const btn = full
           ? `<button type="button" class="btn btn-sm btn-ghost-dark" disabled>만석</button>`
@@ -556,8 +561,72 @@
     renderChat();
   }
 
+  // Ask for the size the home screen would pick; the server widens it when more
+  // people are here.
+  function changeGame(id, confirm) {
+    const def = catalog.find((g) => g.id === id);
+    const size = Math.min(gameOptions(id).defaultMaxPlayers, def ? def.maxPlayers : 8);
+    return send({ type: "change_game", gameId: id, maxPlayers: size, confirm: !!confirm });
+  }
+
+  // The new game has fewer seats than there are people.
+  async function confirmChangeGame(id, watchers) {
+    const def = catalog.find((g) => g.id === id);
+    if (!def) return;
+    const yes = await askConfirm({
+      title: `${def.subtitle}: 최대 ${def.maxPlayers}명`,
+      body: `자리가 부족해서 ${watchers.join(", ")}님은 관전하게 됩니다. 누가 앉을지는 바꾼 뒤에 대기실에서 조정할 수 있어요.`,
+      ok: "바꾸기",
+    });
+    if (yes) changeGame(id, true);
+  }
+
+  function openGameMenu(open) {
+    if (open) {
+      $("games-search").value = "";
+      renderGameList();
+    }
+    $("modal-games").classList.toggle("hidden", !open);
+    if (open) $("games-list").scrollTop = 0; // only works once it is visible
+  }
+
+  // Every game, the ones that suit the people here first.
+  function renderGameList() {
+    const people = room.players.filter((p) => !p.isBot).length + (room.spectators || []).filter((p) => p.connected).length;
+    const plain = (t) => String(t).toLowerCase().replace(/\s/g, "");
+    const q = plain($("games-search").value);
+    const fits = [];
+    const others = [];
+    catalog.forEach((g) => {
+      if (q && !plain(g.subtitle + g.name).includes(q)) return;
+      const short = g.minPlayers - people;
+      const over = people - g.maxPlayers;
+      const note = over > 0 ? `${over}명 관전` : short > 0 ? (g.supportsBot ? `봇 ${short}명 필요` : `${short}명 더 필요`) : "";
+      const now = g.id === room.gameId;
+      const html = `
+        <button type="button" class="lobby-game-option ${now ? "selected" : ""}" data-change-game="${escapeHTML(g.id)}" ${now ? 'aria-current="true"' : ""}>
+          ${gameIcon(g.id, "game-icon game-icon-sm")}
+          <span>${escapeHTML(g.subtitle)}<small>${g.minPlayers === g.maxPlayers ? g.minPlayers : `${g.minPlayers}~${g.maxPlayers}`}명${note ? ` · <b>${note}</b>` : ""}</small></span>
+        </button>`;
+      (over > 0 || (short > 0 && !g.supportsBot) ? others : fits).push(html);
+    });
+    const group = (title, list) => (list.length ? `<h3>${title}</h3><div class="games-grid">${list.join("")}</div>` : "");
+    $("games-list").innerHTML =
+      group(`지금 ${people}명이 할 수 있는 게임`, fits) + group("인원이 안 맞는 게임", others) || `<p class="muted center">찾는 게임이 없어요.</p>`;
+  }
+
+  // The current game with its picture; the host can open the list and switch.
+  function renderGamePicker(isHost) {
+    $("lobby-game-icon").innerHTML = gameIcon(room.gameId, "game-icon game-icon-sm");
+    $("lobby-game").disabled = !isHost;
+    $("lobby-game-change").classList.toggle("hidden", !isHost);
+    if (!isHost) openGameMenu(false);
+    else if (!$("modal-games").classList.contains("hidden")) renderGameList();
+  }
+
   function renderLobby() {
     $("lobby-game-name").textContent = room.gameName || room.gameId;
+    renderGamePicker(room.hostId === room.myId);
     const opts = gameOptions(room.gameId);
     $("lobby-ruleset-badge").textContent = room.ruleset === "classic" ? "클래식 룰" : "아소비 51 룰";
     $("lobby-ruleset-badge").classList.toggle("hidden", !opts.ruleset);
@@ -572,6 +641,10 @@
 
     const isHost = room.hostId === room.myId;
     const myMem = room.players.find((p) => p.id === room.myId);
+
+    const watchers = room.spectators || [];
+    // Seats can be traded while someone is watching.
+    const seatOpen = room.players.length < room.maxPlayers || room.players.some((p) => p.isBot);
 
     $("lobby-players").innerHTML = room.players
       .map((p) => {
@@ -591,6 +664,9 @@
         } else if (isHost && !p.isHost && p.id !== room.myId) {
           actionBtn = `<button class="btn btn-xs btn-ghost-dark" data-kick="${escapeHTML(p.id)}" type="button">내보내기</button>`;
         }
+        if (watchers.length && !p.isBot && (isHost || p.id === room.myId)) {
+          actionBtn = `<button class="btn btn-xs btn-ghost-dark" data-watch="${escapeHTML(p.id)}" type="button">관전으로</button>${actionBtn}`;
+        }
 
         return `
           <div class="${cls.join(" ")}">
@@ -598,7 +674,7 @@
               <div class="player-name">${p.isBot ? "🤖" : "👤"} ${escapeHTML(p.name)}${p.id === room.myId ? " (나)" : ""}</div>
               <div class="player-badges">${badges.join("")}</div>
             </div>
-            ${actionBtn}
+            <div class="player-actions">${actionBtn}</div>
           </div>`;
       })
       .join("");
@@ -615,14 +691,29 @@
     });
 
     const specWrap = $("lobby-spectators-wrap");
-    if (room.spectators && room.spectators.length > 0) {
+    if (watchers.length > 0) {
       specWrap.classList.remove("hidden");
-      $("lobby-spectators").innerHTML = room.spectators
-        .map((s) => `<span class="badge badge-wait">👀 ${escapeHTML(s.name)}</span>`)
+      $("lobby-spectators").innerHTML = watchers
+        .map((s) => {
+          const mine = s.id === room.myId;
+          const btn =
+            isHost || mine
+              ? `<button class="btn btn-xs btn-secondary" data-sit="${escapeHTML(s.id)}" type="button" ${seatOpen && s.connected ? "" : "disabled"}>${mine ? "앉기" : "앉히기"}</button>`
+              : "";
+          return `<span class="watcher">👀 ${escapeHTML(s.name)}${mine ? " (나)" : ""}${s.connected ? "" : " · 연결 끊김"}${btn}</span>`;
+        })
         .join("");
+      $("lobby-seat-note").classList.toggle("hidden", seatOpen);
     } else {
       specWrap.classList.add("hidden");
     }
+
+    $("view-lobby").querySelectorAll("[data-watch], [data-sit]").forEach((btn) => {
+      const watch = btn.hasAttribute("data-watch");
+      btn.addEventListener("click", () => {
+        send({ type: "set_seat", playerId: btn.getAttribute(watch ? "data-watch" : "data-sit"), watch });
+      });
+    });
 
     $("host-controls").classList.toggle("hidden", !isHost);
     $("guest-controls").classList.toggle("hidden", isHost || room.isSpectator);
@@ -782,7 +873,9 @@
       el.addEventListener("click", () => closeConfirm(false))
     );
     document.addEventListener("keydown", (e) => {
-      if (e.key === "Escape" && confirmResolve) closeConfirm(false);
+      if (e.key !== "Escape") return;
+      if (confirmResolve) closeConfirm(false);
+      openGameMenu(false);
     });
     $("btn-create-room").addEventListener("click", () => {
       send({
@@ -849,6 +942,15 @@
       send({ type: "add_bot", botLevel: sel.classList.contains("hidden") ? "" : sel.value });
     });
     $("btn-start-game").addEventListener("click", () => send({ type: "start_game" }));
+    $("lobby-game").addEventListener("click", () => openGameMenu(true));
+    $("games-search").addEventListener("input", renderGameList);
+    $("games-list").addEventListener("click", (e) => {
+      const btn = e.target.closest("[data-change-game]");
+      if (!btn) return;
+      openGameMenu(false);
+      const id = btn.getAttribute("data-change-game");
+      if (id !== room.gameId) changeGame(id, false);
+    });
     $("lobby-max-players").addEventListener("change", () =>
       send({ type: "update_settings", maxPlayers: Number($("lobby-max-players").value) })
     );

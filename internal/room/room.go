@@ -204,16 +204,9 @@ func (r *Room) rematchLocked(me *Member) error {
 	if len(seated) > 1 {
 		seated = append(seated[1:], seated[0])
 	}
-	// Promote spectators if room has slots.
-	var remainingSpectators []*Member
-	for _, sp := range rest {
-		if len(seated) < r.maxPlayers && sp.Connected {
-			sp.Spectator = false
-			sp.Ready = true
-			seated = append(seated, sp)
-		} else {
-			remainingSpectators = append(remainingSpectators, sp)
-		}
+	seated, remainingSpectators := r.seatWatchersLocked(seated, rest)
+	for _, mem := range seated {
+		mem.Ready = true
 	}
 	r.members = append(seated, remainingSpectators...)
 	r.reseatLocked()
@@ -225,9 +218,45 @@ func (r *Room) rematchLocked(me *Member) error {
 	return r.launchNewMatchLocked(players)
 }
 
+// seatWatchersLocked gives connected watchers a seat between matches: free seats
+// first, then the seats of bots, last bot first. It returns the seated members
+// and the watchers still without a seat.
+func (r *Room) seatWatchersLocked(seated, watching []*Member) (sat, left []*Member) {
+	for _, w := range watching {
+		if !w.Connected {
+			left = append(left, w)
+			continue
+		}
+		if len(seated) < r.maxPlayers {
+			w.Spectator = false
+			seated = append(seated, w)
+			continue
+		}
+		i := lastBot(seated)
+		if i < 0 {
+			left = append(left, w)
+			continue
+		}
+		r.addSystemChatLocked(fmt.Sprintf("%s님이 %s 자리에 앉았습니다.", w.Name, seated[i].Name))
+		w.Spectator = false
+		seated[i] = w
+	}
+	return seated, left
+}
+
+// lastBot is the index of the last bot in the list, or -1.
+func lastBot(members []*Member) int {
+	for i := len(members) - 1; i >= 0; i-- {
+		if members[i].IsBot {
+			return i
+		}
+	}
+	return -1
+}
+
 // returnToLobbyLocked takes everyone back to the waiting room after a match, so
 // settings, bots and players can change before the next one. People who left are
-// dropped, and watchers take the free seats.
+// dropped, and watchers take the free seats and then those of bots.
 func (r *Room) returnToLobbyLocked(me *Member) error {
 	if !me.IsHost {
 		return errors.New("방장만 대기실로 돌아갈 수 있습니다")
@@ -245,18 +274,11 @@ func (r *Room) returnToLobbyLocked(me *Member) error {
 			seated = append(seated, mem)
 		}
 	}
-	for i, mem := range watching {
-		if len(seated) >= r.maxPlayers {
-			seated = append(seated, watching[i:]...)
-			break
-		}
-		mem.Spectator = false
-		seated = append(seated, mem)
-	}
-	for _, mem := range seated {
+	seated, watching = r.seatWatchersLocked(seated, watching)
+	r.members = append(seated, watching...)
+	for _, mem := range r.members {
 		mem.Ready = mem.IsBot || mem.IsHost
 	}
-	r.members = seated
 	r.reseatLocked()
 	r.ensureHostLocked()
 	r.stopTimerLocked()
