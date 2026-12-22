@@ -15,8 +15,6 @@ const (
 	maxChatRunes     = 200
 )
 
-var botNames = []string{"보미(봇)", "루카(봇)", "하나(봇)", "모모(봇)", "테오(봇)", "유나(봇)", "코코(봇)", "제이(봇)"}
-
 // ClientConn abstracts a connected WebSocket client so room logic stays testable.
 type ClientConn interface {
 	SendJSON(v any) error
