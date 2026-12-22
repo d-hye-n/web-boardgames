@@ -54,6 +54,7 @@ type Member struct {
 	Seat      int    `json:"seat"`
 	BotLevel  string `json:"botLevel,omitempty"`
 	joinedAt  time.Time
+	keptLevel string // a bot's level, remembered while the room plays a game without levels
 	client    *Client
 }
 

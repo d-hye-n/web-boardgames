@@ -84,9 +84,13 @@ func (r *Room) changeGameLocked(me *Member, msg IncomingMessage) error {
 	keep := min(free, len(bots))
 	for i, b := range bots {
 		sits[b] = i < keep
+		// A bot keeps the level it was added with.
+		if b.BotLevel != "" {
+			b.keptLevel = b.BotLevel
+		}
 		b.BotLevel = ""
 		if def.BotLevels {
-			b.BotLevel = game.BotEasy
+			b.BotLevel = game.NormalizeBotLevel(b.keptLevel)
 		}
 	}
 
