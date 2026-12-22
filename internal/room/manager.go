@@ -430,6 +430,7 @@ func (m *Manager) leaveRoom(c *Client) {
 		return
 	}
 
+	empty := false
 	r.mu.Lock()
 	idx := -1
 	for i, mem := range r.members {
@@ -466,11 +467,25 @@ func (m *Manager) leaveRoom(c *Client) {
 		r.broadcastLocked()
 	} else if r.status == "lobby" {
 		r.stopTimerLocked()
-		m.mu.Lock()
-		delete(m.rooms, code)
-		m.mu.Unlock()
+		empty = true
 	}
 	r.mu.Unlock()
+	if empty {
+		m.mu.Lock()
+		r.mu.Lock()
+		online := false
+		for _, mem := range r.members {
+			if !mem.IsBot && mem.Connected {
+				online = true
+				break
+			}
+		}
+		if !online && r.status == "lobby" {
+			delete(m.rooms, code)
+		}
+		r.mu.Unlock()
+		m.mu.Unlock()
+	}
 
 	c.send(map[string]any{"type": "left_room"})
 }
