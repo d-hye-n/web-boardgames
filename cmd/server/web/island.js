@@ -783,7 +783,10 @@
       svg += `<use href="#art-land-${t.res}" transform="translate(${x} ${y}) scale(${(S * 0.97) / 50})"/>`;
       svg += `<polygon points="${pts}" fill="none" stroke="${lit ? "#f6d365" : "#f3e6c4"}" stroke-width="${lit ? 5 : 2}"/>`;
       if (t.n) {
-        svg += `<circle cx="${x}" cy="${y + 2}" r="10" fill="#f6f1e3"/><text x="${x}" y="${y + 6}" text-anchor="middle" font-size="11" font-weight="800" fill="${t.n === 6 || t.n === 8 ? "#c0392b" : "#2b2b2b"}">${t.n}</text>`;
+        const ink = t.n === 6 || t.n === 8 ? "#c0392b" : "#2b2b2b";
+        const dots = 6 - Math.abs(7 - t.n);
+        svg += `<circle cx="${x}" cy="${y + 2}" r="12" fill="#f6f1e3"/><text x="${x}" y="${y + 4}" text-anchor="middle" font-size="11" font-weight="800" fill="${ink}">${t.n}</text>`;
+        for (let k = 0; k < dots; k++) svg += `<circle cx="${x + (k - (dots - 1) / 2) * 3.4}" cy="${y + 8.5}" r="1.25" fill="${ink}"/>`;
       }
       if (t.robber) svg += `<g class="is-robber" transform="translate(${x + 17},${y + 2}) scale(0.85)"><ellipse cx="0" cy="12" rx="9" ry="3.5"/><path d="M-7 11 Q-8 -2 0 -3 Q8 -2 7 11Z"/><circle cx="0" cy="-8" r="6"/></g>`;
     });
@@ -836,6 +839,14 @@
             G.row(G.chip("🎲 3 + 5 = 8", "gold")) +
             miniHexes(TRIO, { houses: [CORNER], hot: 8 }) +
             G.row(G.arrow("→"), `<span class="gd-chip good">${RES_ICON.wood} 나무 +1</span>`),
+        },
+        {
+          h: "숫자 밑의 점",
+          d: "점은 그 숫자가 **얼마나 잘 나오는지**예요. 주사위 2개의 36가지 경우 중 그 합이 되는 수만큼 찍혀 있습니다. 마을은 붙은 타일의 **점을 더해 많은 곳**에 놓으면 자원이 자주 들어와요.",
+          v: () =>
+            G.row(G.chip("6·8 ●●●●●", "bad"), G.chip("5·9 ●●●●"), G.chip("4·10 ●●●"), G.chip("3·11 ●●"), G.chip("2·12 ●")) +
+            miniHexes(TRIO, { houses: [CORNER] }) +
+            G.cap("이 자리는 5 + 4 + 3 = 점 12개"),
         },
         {
           h: "7이 나오면 도적",
