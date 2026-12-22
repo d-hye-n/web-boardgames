@@ -241,6 +241,12 @@
     g.players.forEach((p) => (p.chips = p.chips || []));
     bindInput();
     buildBoard(g);
+    if (g.round !== bidRound) {
+      bidRound = g.round;
+      bidN = 8;
+      $("rb-event-bar").textContent = ""; // last round's declaration
+      clearCall();
+    }
     const me = g.mySeat >= 0;
     // Easy: my own copy while solving. Classic: nobody moves until the
     // demonstration, which everyone watches on the shared board.
@@ -413,6 +419,27 @@
     if (!endTimer) endTimer = setInterval(draw, 200);
   }
 
+  // Someone else declared or handed in a number: call it out over the board,
+  // since nobody looks at the line under it while solving.
+  let callTimer = null;
+  function clearCall() {
+    clearTimeout(callTimer);
+    const old = $("rb-call");
+    if (old) old.remove();
+  }
+  function handleEvent(ev) {
+    if (!ev.highlight || !lastRoom || ev.playerId === lastRoom.myId) return false;
+    clearCall();
+    const o = document.createElement("div");
+    o.id = "rb-call";
+    o.className = "rb-call";
+    o.innerHTML = `<span>📣 ${esc(ev.text)}</span>`;
+    $("rb-board").appendChild(o);
+    callTimer = setTimeout(clearCall, 2500);
+    window.SoundFX.turn();
+    return false; // the shell still writes the line under the board
+  }
+
   function revealText(g) {
     const rv = g.reveal;
     if (!rv) return "";
@@ -529,10 +556,6 @@
       return;
     }
     const declaring = g.classic && (g.phase === "think" || g.phase === "count");
-    if (g.round !== bidRound) {
-      bidRound = g.round;
-      bidN = 8;
-    }
     if (g.myBest && bidN >= g.myBest) bidN = g.myBest - 1;
     bidN = Math.max(1, Math.min(40, bidN));
     let readyLabel = "";
@@ -755,6 +778,7 @@
     endTimer = null;
     endKey = "";
     endShown = -1;
+    clearCall();
     stopAnim();
     boardKey = "";
     shownPos = null;
@@ -852,6 +876,7 @@
     view: "robots",
     prefix: "rb",
     render,
+    handleEvent,
     renderLobby,
     reset,
     openRules,

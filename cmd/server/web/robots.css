@@ -184,6 +184,11 @@
 .rb-end-count span { font-size: 34cqw; font-weight: 900; line-height: 1; color: rgba(245, 197, 24, 0.32); text-shadow: 0 0 2cqw rgba(0, 0, 0, 0.35); animation: rb-tick 1s ease-out infinite; }
 .rb-end-count.last span { color: rgba(229, 72, 77, 0.45); }
 @keyframes rb-tick { 0% { transform: scale(1.18); } 35% { transform: scale(1); } }
+/* A declaration, called out over the board for a moment. */
+.rb-call { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; pointer-events: none; z-index: 6; animation: rb-call 2.5s ease-out both; }
+.rb-call span { max-width: 92%; padding: 2.2cqw 4cqw; border-radius: 3cqw; background: rgba(16, 20, 31, 0.92); border: 3px solid #f5c518; color: #ffe27a; font-size: 6cqw; font-weight: 900; line-height: 1.25; text-align: center; word-break: keep-all; overflow-wrap: anywhere; box-shadow: 0 1cqw 4cqw rgba(0, 0, 0, 0.5); }
+@keyframes rb-call { 0% { opacity: 0; transform: scale(1.25); } 8% { opacity: 1; transform: scale(1); } 80% { opacity: 1; } 100% { opacity: 0; } }
+#rb-event-bar { color: #ffe27a; font-size: 0.95rem; font-weight: 800; }
 .rb-count { font-weight: 900; color: #f5c518; font-size: 7cqw; animation: rb-pop 1s ease-in-out infinite; }
 @keyframes rb-pop { 0% { transform: scale(1.25); } 40% { transform: scale(1); } }
 /* Tutorial mini board. */
