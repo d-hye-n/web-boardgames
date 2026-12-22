@@ -24,6 +24,7 @@ import (
 	_ "webboardgames/internal/game/robots"
 	_ "webboardgames/internal/game/splendor"
 	_ "webboardgames/internal/game/tabula"
+	_ "webboardgames/internal/game/vegas"
 	_ "webboardgames/internal/game/yacht"
 	"webboardgames/internal/room"
 )
