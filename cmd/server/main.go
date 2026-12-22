@@ -19,6 +19,7 @@ import (
 	_ "webboardgames/internal/game/blinddice"
 	_ "webboardgames/internal/game/bwduel"
 	_ "webboardgames/internal/game/island"
+	_ "webboardgames/internal/game/kamchatka"
 	_ "webboardgames/internal/game/numcode"
 	_ "webboardgames/internal/game/onenight"
 	_ "webboardgames/internal/game/robots"
