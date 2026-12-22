@@ -319,7 +319,8 @@
           tags.push(`${r.votes}표${r.vote >= 0 ? ` · ${g.players[r.vote].name}에게 투표` : ""}`);
         }
         return `
-          <div class="${cls.join(" ")}">
+          <div class="${cls.join(" ")} on-seat">
+            <i class="on-mini ${r || p.faceUp ? "open" : ""}">${r ? meta(r.final).icon : p.faceUp ? meta(p.faceUp).icon : ""}</i>
             <div class="tb-seat-top">
               <span>${esc(p.name)}${p.seat === g.mySeat ? " (나)" : ""}</span>
               <span>${r ? (r.dead ? "💀" : r.winner ? "🏆" : "") : ""}</span>
@@ -334,7 +335,7 @@
     $("on-center").innerHTML = Array.from({ length: centerN }, (_, i) => {
       const shown = g.center && g.center[i];
       return `<div class="on-card ${shown ? "open" : ""} ${i === 3 ? "slot" : ""}">
-        <div class="on-card-face">${shown ? meta(shown).icon : "🂠"}</div>
+        <div class="on-card-face">${shown ? meta(shown).icon : ""}</div>
         <div class="on-card-name">${esc(posLabel(g, n + i))}${shown ? `<br>${esc(meta(shown).name)}` : ""}</div>
       </div>`;
     }).join("");

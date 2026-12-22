@@ -568,10 +568,10 @@
           <div class="card is-cost-card">
             <h3>건설 비용</h3>
             <div class="is-costs">
-              <span>길</span><span>🌲🧱</span>
-              <span>마을 (1점)</span><span>🌲🧱🐑🌾</span>
-              <span>도시 (2점)</span><span>🌾×2 ⛰️×3</span>
-              <span>개척 카드</span><span>🐑🌾⛰️</span>
+              <span>길</span><span><svg class="art is-ric" aria-hidden="true"><use href="#art-res-wood"/></svg><svg class="art is-ric" aria-hidden="true"><use href="#art-res-brick"/></svg></span>
+              <span>마을 (1점)</span><span><svg class="art is-ric" aria-hidden="true"><use href="#art-res-wood"/></svg><svg class="art is-ric" aria-hidden="true"><use href="#art-res-brick"/></svg><svg class="art is-ric" aria-hidden="true"><use href="#art-res-sheep"/></svg><svg class="art is-ric" aria-hidden="true"><use href="#art-res-wheat"/></svg></span>
+              <span>도시 (2점)</span><span><svg class="art is-ric" aria-hidden="true"><use href="#art-res-wheat"/></svg>×2 <svg class="art is-ric" aria-hidden="true"><use href="#art-res-ore"/></svg>×3</span>
+              <span>개척 카드</span><span><svg class="art is-ric" aria-hidden="true"><use href="#art-res-sheep"/></svg><svg class="art is-ric" aria-hidden="true"><use href="#art-res-wheat"/></svg><svg class="art is-ric" aria-hidden="true"><use href="#art-res-ore"/></svg></span>
             </div>
           </div>
 
@@ -735,7 +735,7 @@
     <section id="view-robots" class="view hidden">
       <div class="game-layout">
         <div class="table-column">
-          <div class="table-felt tb-table-felt">
+          <div class="table-felt rb-felt">
             <div class="table-status-bar">
               <div class="status-pills">
                 <span id="rb-room-badge" class="pill pill-dark">방 ----</span>
@@ -1270,17 +1270,17 @@
             <li><strong>시작 배치</strong>: 순서대로 마을+길을 하나씩, 마지막 사람부터 거꾸로 한 번 더 놓습니다. 두 번째 마을 주변 자원을 1장씩 받아요.</li>
             <li>내 차례: <strong>주사위 굴리기</strong> → 합과 같은 숫자 타일에 붙은 마을은 1장, 도시는 2장 생산 (모두 받음)</li>
             <li>그다음 원하는 만큼 <strong>건설·거래·개척 카드</strong>를 하고 차례를 마칩니다.</li>
-            <li>자원: 🌲 나무 · 🧱 흙 · 🐑 양털 · 🌾 밀 · ⛰️ 철. 사막은 아무것도 나오지 않아요.</li>
+            <li>자원: <svg class="art is-ric" aria-hidden="true"><use href="#art-res-wood"/></svg> 나무 · <svg class="art is-ric" aria-hidden="true"><use href="#art-res-brick"/></svg> 흙 · <svg class="art is-ric" aria-hidden="true"><use href="#art-res-sheep"/></svg> 양털 · <svg class="art is-ric" aria-hidden="true"><use href="#art-res-wheat"/></svg> 밀 · <svg class="art is-ric" aria-hidden="true"><use href="#art-res-ore"/></svg> 철. 사막은 아무것도 나오지 않아요.</li>
           </ol>
         </div>
         <div id="tab-is-build" class="tab-pane">
           <table class="rules-table">
             <thead><tr><th>건설</th><th>비용</th><th>규칙</th></tr></thead>
             <tbody>
-              <tr><td><strong>길</strong></td><td>🌲🧱</td><td>내 길이나 건물에 이어서. 최대 15개</td></tr>
-              <tr><td><strong>마을</strong> (1점)</td><td>🌲🧱🐑🌾</td><td>내 길이 닿고, 바로 이웃한 교차점이 모두 빈 곳. 최대 5개</td></tr>
-              <tr><td><strong>도시</strong> (2점)</td><td>🌾🌾⛰️⛰️⛰️</td><td>내 마을을 업그레이드, 생산 2배. 최대 4개</td></tr>
-              <tr><td><strong>개척 카드</strong></td><td>🐑🌾⛰️</td><td>25장 중 1장 무작위</td></tr>
+              <tr><td><strong>길</strong></td><td><svg class="art is-ric" aria-hidden="true"><use href="#art-res-wood"/></svg><svg class="art is-ric" aria-hidden="true"><use href="#art-res-brick"/></svg></td><td>내 길이나 건물에 이어서. 최대 15개</td></tr>
+              <tr><td><strong>마을</strong> (1점)</td><td><svg class="art is-ric" aria-hidden="true"><use href="#art-res-wood"/></svg><svg class="art is-ric" aria-hidden="true"><use href="#art-res-brick"/></svg><svg class="art is-ric" aria-hidden="true"><use href="#art-res-sheep"/></svg><svg class="art is-ric" aria-hidden="true"><use href="#art-res-wheat"/></svg></td><td>내 길이 닿고, 바로 이웃한 교차점이 모두 빈 곳. 최대 5개</td></tr>
+              <tr><td><strong>도시</strong> (2점)</td><td><svg class="art is-ric" aria-hidden="true"><use href="#art-res-wheat"/></svg><svg class="art is-ric" aria-hidden="true"><use href="#art-res-wheat"/></svg><svg class="art is-ric" aria-hidden="true"><use href="#art-res-ore"/></svg><svg class="art is-ric" aria-hidden="true"><use href="#art-res-ore"/></svg><svg class="art is-ric" aria-hidden="true"><use href="#art-res-ore"/></svg></td><td>내 마을을 업그레이드, 생산 2배. 최대 4개</td></tr>
+              <tr><td><strong>개척 카드</strong></td><td><svg class="art is-ric" aria-hidden="true"><use href="#art-res-sheep"/></svg><svg class="art is-ric" aria-hidden="true"><use href="#art-res-wheat"/></svg><svg class="art is-ric" aria-hidden="true"><use href="#art-res-ore"/></svg></td><td>25장 중 1장 무작위</td></tr>
             </tbody>
           </table>
           <div class="callout-note">
@@ -1575,7 +1575,7 @@
         </div>
         <div id="tab-rb-extra" class="tab-pane">
           <div class="tips-grid">
-            <div class="tip-mini"><h4>↗️ 대각선 벽 (옵션)</h4><p>색이 있는 대각선 칸에 닿으면 같은 색 로봇은 그대로 지나가고, 다른 색 로봇은 90°로 꺾여 계속 미끄러집니다. 로봇이 무한히 도는 판은 만들지 않습니다.</p></div>
+            <div class="tip-mini"><h4>↗️ 반사판 (옵션)</h4><p>색이 있는 반사판 칸에 닿으면 같은 색 로봇은 그대로 지나가고, 다른 색 로봇은 90°로 꺾여 계속 미끄러집니다. 로봇이 무한히 도는 판은 만들지 않습니다.</p></div>
             <div class="tip-mini"><h4>⚪ 흰색 로봇</h4><p>목표가 없는 다섯 번째 로봇입니다. 다른 로봇을 막아 세우는 받침으로 씁니다. 기본으로 들어가며, 로비에서 끄면 로봇 4대로 합니다.</p></div>
             <div class="tip-mini"><h4>⌨️ 조작</h4><p>로봇을 누르거나 숫자키(1~5)로 고르고, 방향키·WASD·화살표 버튼·스와이프로 밉니다. 로봇과 같은 줄의 칸을 눌러도 그쪽으로 갑니다. 이지 모드에서는 Backspace로 되돌리고 Enter로 제출합니다.</p></div>
             <div class="tip-mini"><h4>⏱️ 목표 공개 전 카운트다운</h4><p>여럿이 할 때 목표가 공개되기 전에 기다리는 시간입니다. 로비에서 바로/3초/5초/10초 중에 고릅니다(기본 5초).</p></div>
@@ -1587,6 +1587,7 @@
   </div>
 
   <script src="util.js"></script>
+  <script src="art.js"></script>
   <script src="audio.js"></script>
   <script src="registry.js"></script>
   <script src="tutorial.js"></script>

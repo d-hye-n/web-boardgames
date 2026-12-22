@@ -61,6 +61,7 @@
   }
 
   function setView(name) {
+    document.documentElement.dataset.view = name; // each table has its own backdrop
     ["home", "lobby", ...Games.all().map((g) => g.view)].forEach((v) => {
       $(`view-${v}`).classList.toggle("hidden", v !== name);
     });

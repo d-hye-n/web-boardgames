@@ -342,17 +342,17 @@
         if (p.winner) cls.push("winner");
         const tags = [];
         if (p.isCandidate) tags.push("후보");
-        if (g.owlMarked === p.seat) tags.push("🦉");
-        if (g.santaHolder === p.seat) tags.push("🎅");
-        if (g.portraitHolder === p.seat) tags.push("🖼️");
+        if (g.owlMarked === p.seat) tags.push("🦉 부엉이 지목");
+        if (g.santaHolder === p.seat) tags.push("🎅 산타 카드");
+        if (g.portraitHolder === p.seat) tags.push("🖼️ 초상화");
         if (g.skullHolder === p.seat) tags.push("☠️ 해골 패");
         if (!p.alive) tags.push(`${p.deathDay}일 사망`);
         const roleTag = p.roleName ? `${p.roleIcon || ""} ${p.roleName}` : "";
         return `
-          <div class="${cls.join(" ")}">
+          <div class="${cls.join(" ")} tb-house">
             <div class="tb-seat-top">
               <span>${esc(p.name)}${p.seat === g.mySeat ? " (나)" : ""}</span>
-              <span>${p.alive ? "🟢" : "💀"}</span>
+              <i class="tb-window" title="${p.alive ? "생존" : "사망"}">${p.alive ? "" : "🪦"}</i>
             </div>
             <div class="tb-seat-meta">${esc([roleTag, ...tags].filter(Boolean).join(" · ") || "생존")}</div>
           </div>`;

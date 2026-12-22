@@ -4,7 +4,10 @@
 
   const RES = ["wood", "brick", "sheep", "wheat", "ore"];
   const RES_LABEL = { wood: "나무", brick: "흙", sheep: "양털", wheat: "밀", ore: "철", desert: "사막", any: "아무 자원" };
-  const RES_ICON = { wood: "🌲", brick: "🧱", sheep: "🐑", wheat: "🌾", ore: "⛰️", desert: "🏜️", any: "?" };
+  const RES_ICON = { any: "?" };
+  [...RES, "desert"].forEach((r) => (RES_ICON[r] = window.WBGArt.use(`res-${r}`, "is-ric")));
+  // The same picture inside the board SVG, centred on (x, y).
+  const resArt = (r, x, y, size) => `<use href="#art-res-${r}" x="${x - size / 2}" y="${y - size / 2}" width="${size}" height="${size}"/>`;
   const RES_COLOR = { wood: "#2e7d4f", brick: "#b65a35", sheep: "#8fc45a", wheat: "#e6c24a", ore: "#8b95a3", desert: "#dcc89a" };
   const SEAT_COLOR = ["#d64545", "#2f6fd6", "#e8891d", "#8a4fd0"];
   const COST = {
@@ -177,7 +180,9 @@
     const showCity = mode === "city";
     const robberPick = myTurn && g.phase === "robber";
 
-    let svg = `<rect x="${minX}" y="${minY}" width="${w}" height="${h}" rx="26" class="is-sea"/>`;
+    let svg = `<defs><radialGradient id="is-sea-g"><stop offset=".35" stop-color="#3fa9c9"/><stop offset="1" stop-color="#17628c"/></radialGradient>
+      <pattern id="is-waves" width="46" height="26" patternUnits="userSpaceOnUse"><path d="M4 8q5-5 10 0t10 0M26 21q4-4 8 0t8 0" class="is-wave"/></pattern></defs>
+      <rect x="${minX}" y="${minY}" width="${w}" height="${h}" rx="26" class="is-sea"/><rect x="${minX}" y="${minY}" width="${w}" height="${h}" rx="26" fill="url(#is-waves)"/>`;
 
     // Harbors: a dock off the coast edge, pointing out to sea.
     b.harbors.forEach((hb) => {
@@ -193,21 +198,24 @@
       svg += `<line x1="${px(c.x)}" y1="${py(c.y)}" x2="${hx}" y2="${hy}" class="is-dock"/>`;
       svg += `<g class="is-harbor" transform="translate(${hx},${hy})"><title>항구: ${RES_LABEL[hb.res]} ${hb.ratio}:1 교환</title>
         <circle r="16" fill="${any ? "#f6f1e3" : RES_COLOR[hb.res]}"/>
-        ${any ? "" : `<text y="-2" class="is-harbor-icon">${RES_ICON[hb.res]}</text>`}
-        <text y="${any ? 4 : 11}" class="is-harbor-ratio">${hb.ratio}:1</text></g>`;
+        ${any ? "" : resArt(hb.res, 0, -4, 17)}
+        <text y="${any ? 1 : 10}" class="is-harbor-ratio">${hb.ratio}:1</text></g>`;
     });
 
-    // Tiles.
+    // The beach under the land, then the tiles.
+    const hexPts = (t, k) => HEX.map(([dx, dy]) => `${px(t.x) + dx * UX * k},${py(t.y) + dy * UY * k}`).join(" ");
+    svg += `<g class="is-surf">${b.tiles.map((t) => `<polygon points="${hexPts(t, 1.2)}"/>`).join("")}</g>`;
+    svg += `<g class="is-beach">${b.tiles.map((t) => `<polygon points="${hexPts(t, 1.09)}"/>`).join("")}</g>`;
     b.tiles.forEach((t, i) => {
       const cx = px(t.x);
       const cy = py(t.y);
-      const pts = HEX.map(([dx, dy]) => `${cx + dx * UX * 0.97},${cy + dy * UY * 0.97}`).join(" ");
+      const pts = hexPts(t, 0.97);
       const canRob = robberPick && i !== b.robber;
       const tipped = tip && tip.tile === i;
       svg += `<g class="is-tile ${canRob ? "is-clickable" : ""} ${tipped ? "is-tipped" : ""}" ${canRob ? `data-tile="${i}"` : ""}>
         <title>${RES_LABEL[t.res]}${t.number ? ` · ${t.number}` : ""}</title>
-        <polygon points="${pts}" fill="${RES_COLOR[t.res]}" class="is-hex"/>
-        <text x="${cx}" y="${cy - 21}" class="is-tile-icon">${RES_ICON[t.res]}</text>`;
+        <use href="#art-land-${t.res}" transform="translate(${cx} ${cy}) scale(0.975)"/>
+        <polygon points="${pts}" fill="transparent" class="is-hex"/>`;
       if (t.number) {
         const hot = t.number === 6 || t.number === 8;
         const dots = 6 - Math.abs(7 - t.number);
@@ -771,10 +779,10 @@
         })
         .join(" ");
       const lit = hot && t.n === hot;
-      svg += `<polygon points="${pts}" fill="${RES_COLOR[t.res]}" stroke="${lit ? "#f6d365" : "#0f2f24"}" stroke-width="${lit ? 4 : 2}"/>`;
-      svg += `<text x="${x}" y="${y - 9}" text-anchor="middle" font-size="16">${RES_ICON[t.res]}</text>`;
+      svg += `<use href="#art-land-${t.res}" transform="translate(${x} ${y}) scale(${(S * 0.97) / 50})"/>`;
+      svg += `<polygon points="${pts}" fill="none" stroke="${lit ? "#f6d365" : "#f3e6c4"}" stroke-width="${lit ? 5 : 2}"/>`;
       if (t.n) {
-        svg += `<circle cx="${x}" cy="${y + 10}" r="10" fill="#f6f1e3"/><text x="${x}" y="${y + 14}" text-anchor="middle" font-size="11" font-weight="800" fill="${t.n === 6 || t.n === 8 ? "#c0392b" : "#2b2b2b"}">${t.n}</text>`;
+        svg += `<circle cx="${x}" cy="${y + 2}" r="10" fill="#f6f1e3"/><text x="${x}" y="${y + 6}" text-anchor="middle" font-size="11" font-weight="800" fill="${t.n === 6 || t.n === 8 ? "#c0392b" : "#2b2b2b"}">${t.n}</text>`;
       }
       if (t.robber) svg += `<g class="is-robber" transform="translate(${x + 17},${y + 2}) scale(0.85)"><ellipse cx="0" cy="12" rx="9" ry="3.5"/><path d="M-7 11 Q-8 -2 0 -3 Q8 -2 7 11Z"/><circle cx="0" cy="-8" r="6"/></g>`;
     });
@@ -826,7 +834,7 @@
           v: () =>
             G.row(G.chip("🎲 3 + 5 = 8", "gold")) +
             miniHexes(TRIO, { houses: [CORNER], hot: 8 }) +
-            G.row(G.arrow("→"), G.chip("🌲 나무 +1", "good")),
+            G.row(G.arrow("→"), `<span class="gd-chip good">${RES_ICON.wood} 나무 +1</span>`),
         },
         {
           h: "7이 나오면 도적",

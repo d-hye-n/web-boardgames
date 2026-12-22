@@ -5,7 +5,14 @@
   const SIZE = 16;
   const COLORS = ["#e5484d", "#30a46c", "#3e63dd", "#f5c518", "#f2f2ee"];
   const COLOR_NAMES = ["빨강", "초록", "파랑", "노랑", "흰색"];
-  const SHAPES = ["●", "▲", "■", "★", "🌀"];
+  // Drawn, not typed: a font's ★ or ▲ sits off centre in its box. Every shape
+  // here has its bounding box centred on (12, 12).
+  const SHAPES = [
+    '<circle cx="12" cy="12" r="9"/>',
+    '<path d="M12 3 21.500 21H2.500z"/>',
+    '<rect x="3.500" y="3.500" width="17" height="17" rx="1"/>',
+    '<polygon points="12.00,2.41 14.62,9.41 22.08,9.74 16.23,14.39 18.23,21.59 12.00,17.46 5.77,21.59 7.77,14.39 1.92,9.74 9.38,9.41"/>',
+  ].map((s) => `<svg class="rb-sym" viewBox="0 0 24 24" aria-hidden="true">${s}</svg>`);
   const ARROWS = ["↑", "→", "↓", "←"];
   const DIR_KEYS = { ArrowUp: 0, ArrowRight: 1, ArrowDown: 2, ArrowLeft: 3, w: 0, d: 1, s: 2, a: 3, W: 0, D: 1, S: 2, A: 3 };
   const STEP_MS = 32;
@@ -34,6 +41,15 @@
   // One chip for the goal: the colored shape is the target cell and, by the
   // rules, also the robot that has to reach it, so nothing else is said.
   // The wildcard target is a rainbow disc (an emoji cannot be tinted).
+  // A reflector: a pane of tinted glass, see-through with a bright edge and
+  // two glints, so it never reads as one of the solid walls.
+  const MIRROR = `<svg viewBox="0 0 24 24" aria-hidden="true"><g transform="rotate(-45 12 12)">
+    <rect x="-1" y="8.500" width="26" height="7" rx="2" fill="var(--dc)" opacity=".42"/>
+    <rect x="-1" y="8.500" width="26" height="3" rx="1.500" fill="#fff" opacity=".28"/>
+    <path d="M4 15 7.500 9h3L7 15zM13 15l3.500-6h1.500L14.500 15z" fill="#fff" opacity=".6"/>
+    <rect x="-1" y="8.500" width="26" height="7" rx="2" fill="none" stroke="var(--dc)" stroke-width="1.300"/>
+    <path d="M1 8.700H23" stroke="#fff" stroke-width=".9" opacity=".85"/></g></svg>`;
+  const bot = (r) => window.WBGArt.use(`robot-${r}`);
   const sym = (t) => (t.color < 0 ? '<i class="rb-wild"></i>' : SHAPES[t.symbol]);
   const targetChip = (t) =>
     t.color < 0
@@ -80,7 +96,7 @@
       </div>
       <div class="rb-toggles">
         <label><input type="checkbox" id="rb-diagonals" ${opts.diagonals ? "checked" : ""} ${dis} />
-          <span><b>대각선 벽</b> — 같은 색 로봇은 통과, 다른 색은 90°로 꺾여 계속 미끄러짐</span></label>
+          <span><b>반사판</b> — 같은 색 로봇은 통과, 다른 색은 90°로 꺾여 계속 미끄러짐</span></label>
         <label><input type="checkbox" id="rb-white" ${opts.white ? "checked" : ""} ${dis} />
           <span><b>흰색 로봇</b> — 목표가 없는 다섯 번째 로봇 (길을 막거나 받쳐 주는 용도). 끄면 로봇 4대</span></label>
       </div>`;
@@ -146,7 +162,7 @@
     });
     let items = "";
     b.diags.forEach((d) => {
-      items += `<i class="rb-diag ${d.kind === 1 ? "slash" : "back"}" style="${at(d.cell)};--dc:${COLORS[d.color]}"></i>`;
+      items += `<i class="rb-diag ${d.kind === 1 ? "slash" : "back"}" style="${at(d.cell)};--dc:${COLORS[d.color]}">${MIRROR}</i>`;
     });
     b.targets.forEach((t, i) => {
       items += `<span class="rb-target ${t.color < 0 ? "wild" : ""}" data-target="${i}" style="${at(t.cell)};--tc:${tColor(t)}"><b>${sym(t)}</b></span>`;
@@ -169,7 +185,7 @@
     if (!box) return;
     if (box.children.length !== pos.length) {
       box.innerHTML = pos
-        .map((_, r) => `<div class="rb-robot" data-robot="${r}" style="--rc:${COLORS[r]}"><span>${r + 1}</span></div>`)
+        .map((_, r) => `<div class="rb-robot" data-robot="${r}" style="--rc:${COLORS[r]}" title="${COLOR_NAMES[r]} (${r + 1})">${bot(r)}</div>`)
         .join("");
     }
     [...box.children].forEach((el, r) => {
@@ -432,7 +448,7 @@
     const rv = g.reveal;
     if (g.phase !== "reveal" || !rv || !rv.parMoves || !rv.parMoves.length) return "";
     const steps = rv.parMoves
-      .map((m) => `<span class="rb-step"><i style="--rc:${COLORS[m.robot]}">${m.robot + 1}</i>${ARROWS[m.dir]}</span>`)
+      .map((m) => `<span class="rb-step"><i style="--rc:${COLORS[m.robot]}">${bot(m.robot)}</i>${ARROWS[m.dir]}</span>`)
       .join("");
     return `<div class="rb-par"><span class="muted small">최단 ${rv.parMoves.length}수</span>${steps}
       <button type="button" class="btn btn-xs btn-ghost" id="rb-show-par">▶ 최단 풀이 보기</button></div>`;
@@ -498,7 +514,7 @@
               <div class="rb-pick">${Array.from(
                 { length: robots },
                 (_, r) =>
-                  `<button type="button" class="rb-pick-btn ${r === selected ? "on" : ""}" data-pick="${r}" style="--rc:${COLORS[r]}" title="${COLOR_NAMES[r]} (${r + 1})">${r + 1}</button>`
+                  `<button type="button" class="rb-pick-btn ${r === selected ? "on" : ""}" data-pick="${r}" style="--rc:${COLORS[r]}" title="${COLOR_NAMES[r]} (${r + 1})">${bot(r)}</button>`
               ).join("")}</div>
               <div class="rb-pad">
                 <button type="button" class="btn btn-sm btn-secondary up" data-dir="0">▲</button>
@@ -715,10 +731,10 @@
       const cls = [e.includes(c) ? "e" : "", s.includes(c) ? "s" : "", path.includes(c) ? "p" : ""].join(" ");
       let inner = "";
       if (target && target[0] === c) {
-        inner += target[1] < 0 ? `<b class="t"><i class="rb-wild"></i></b>` : `<b class="t" style="color:${COLORS[target[1]]}">★</b>`;
+        inner += target[1] < 0 ? `<b class="t"><i class="rb-wild"></i></b>` : `<b class="t" style="color:${COLORS[target[1]]}">${SHAPES[3]}</b>`;
       }
       robots.forEach(([rc, col]) => {
-        if (rc === c) inner += `<span class="r" style="--rc:${COLORS[col]}">${col + 1}</span>`;
+        if (rc === c) inner += `<span class="r" style="--rc:${COLORS[col]}">${bot(col)}</span>`;
       });
       cells += `<i class="${cls}">${inner}</i>`;
     }
@@ -727,7 +743,7 @@
 
   function openTutorial() {
     const G = window.Guide;
-    const step = (r, d) => `<span class="rb-step"><i style="--rc:${COLORS[r]}">${r + 1}</i>${ARROWS[d]}</span>`;
+    const step = (r, d) => `<span class="rb-step"><i style="--rc:${COLORS[r]}">${bot(r)}</i>${ARROWS[d]}</span>`;
     G.open({
       title: "🎓 미끄럼 로봇 튜토리얼",
       sub: "리코셰 로봇에서 영감을 받은 팬메이드 게임 (공식 아님)",
@@ -766,7 +782,7 @@
         },
         {
           h: "무지개 목표와 흰 로봇",
-          d: "**무지개 목표**는 아무 로봇이나 들어가면 됩니다. **흰 로봇**은 목표가 없는 받침용 로봇이에요. 대각선 벽을 켜면 다른 색 로봇이 90°로 꺾여 계속 미끄러집니다.",
+          d: "**무지개 목표**는 아무 로봇이나 들어가면 됩니다. **흰 로봇**은 목표가 없는 받침용 로봇이에요. 반사판을 켜면 다른 색 로봇이 90°로 꺾여 계속 미끄러집니다.",
           v: () => miniBoard({ e: [19], robots: [[23, 4], [3, 1]], target: [20, -1], path: [22, 21, 20] }) + G.row(step(4, 3)) + G.cap("흰 로봇(5)도 무지개 칸이면 OK"),
         },
         {
