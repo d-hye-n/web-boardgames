@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"log"
+	"strings"
 	"sync"
 	"time"
 
@@ -100,7 +101,7 @@ func (r *Room) addBotLocked(me *Member, level string) error {
 	if r.playerCountLocked() >= r.maxPlayers {
 		return errors.New("최대 인원에 도달했습니다")
 	}
-	botName := botNames[r.countBotsLocked()%len(botNames)]
+	botName := r.freeBotNameLocked()
 	bot := &Member{
 		ID:        "bot_" + randomHex(4),
 		Name:      botName,
@@ -767,14 +768,17 @@ func (r *Room) seatedHumansLocked() int {
 	return n
 }
 
-func (r *Room) countBotsLocked() int {
-	n := 0
+// freeBotNameLocked is bot1, bot2, …: the first one nobody here is called.
+func (r *Room) freeBotNameLocked() string {
+	taken := map[string]bool{}
 	for _, mem := range r.members {
-		if mem.IsBot {
-			n++
+		taken[strings.ToLower(mem.Name)] = true
+	}
+	for i := 1; ; i++ {
+		if name := fmt.Sprintf("bot%d", i); !taken[name] {
+			return name
 		}
 	}
-	return n
 }
 
 func (r *Room) reseatLocked() {
