@@ -455,3 +455,4 @@ button.km-markcard, .km-chips > button { cursor: pointer; }
   .km-detail { height: 184px; }
 }
 @media (prefers-reduced-motion: reduce) { .km-cell.home > .km-ring, .km-call { animation: none; } }
+.km-brief .km-ic { width: 46px; height: 46px; }

@@ -997,7 +997,7 @@
             act(s, what, k) {
               const hand = { wheat: 2, ore: 3, wood: 1 };
               const short = RES.filter((r) => (COST[k][r] || 0) > (hand[r] || 0)).map((r) => RES_LABEL[r]);
-              if (short.length) return no(`${NAME[k]}에는 **${short.join("·")}**이(가) 모자라요.`);
+              if (short.length) return no(`아직 자원이 모자라요. ${NAME[k]}에 더 필요한 것: **${short.join("·")}**`);
               s.got = true;
               return yes("밀 2장과 철 3장으로 도시 완성! 점수도 자원도 두 배입니다. 비용은 게임 화면에도 늘 나와 있으니 외우지 않아도 돼요.");
             },
@@ -1016,7 +1016,7 @@
               G.cap("항구에 내 건물이 있으면 3장이나 2장으로도 바꿀 수 있어요"),
             act(s, what, r) {
               if (what === "give") {
-                if ((s.hand[r] || 0) < 4) return no(`${RES_LABEL[r]}은(는) ${s.hand[r] || 0}장뿐이에요. **4장 이상** 있는 자원을 고르세요.`);
+                if ((s.hand[r] || 0) < 4) return no(`손에 ${RES_LABEL[r]} ${s.hand[r] || 0}장뿐이에요. **4장 이상** 있는 자원을 고르세요.`);
                 s.give = r;
                 return say("나무 4장을 내기로 했어요. 이제 받을 자원을 고르세요.");
               }
@@ -1076,6 +1076,14 @@
     render,
     rulesModal: "modal-rules-island",
     openTutorial,
+    brief: {
+      lines: [
+        "주사위 합과 **같은 숫자의 타일**에 붙은 마을과 도시가 자원을 받습니다.",
+        "자원으로 **길 → 마을 → 도시**를 짓고, 모자란 자원은 다른 사람이나 은행과 바꿔요.",
+        "마을 1점, 도시 2점. 자기 차례에 **10점**이 되면 바로 이깁니다.",
+      ],
+      pic: () => isleSVG(ISLE, { houses: [[HOME, 0]], cities: [[THEIRS, 1]], roads: [[ISLE.edge(HOME, ISLE.at(WOOD, BRICK)), 0]], hot: [WOOD] }) + window.Guide.cap("9가 나오면 **빨강 마을**이 나무 1장"),
+    },
     options: { handView: true },
   });
 })();

@@ -11,8 +11,9 @@
 //   handleEvent?(ev),     // return true to swallow a server event
 //   reset?(),             // leaving a room
 //   chatChannel?(),       // channel for the in-game chat form
-//   rulesModal?,          // modal id opened by the rules button, or
-//   openRules?(),         //   a function that opens them
+//   rulesModal,           // id of the rules modal, opened by the rules button
+//   openRules?(),         //   (or by this, when it has to be filled in first)
+//   brief?: { lines, pic },   // three lines and a picture on top of the rules
 //   openTutorial?(),
 //   seatColors?,          // player colors by seat, used for the lines in the match stats
 //   options?: {           // which shared room options apply (defaults below)

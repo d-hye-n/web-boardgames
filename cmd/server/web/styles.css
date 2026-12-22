@@ -1581,6 +1581,12 @@ button, input, select {
   margin-bottom: -2px;
 }
 
+.tab-btn { white-space: nowrap; }
+@media (max-width: 640px) {
+  .tabs { flex-wrap: wrap; gap: 2px 0; }
+  .tab-btn { padding: 7px 10px; font-size: 0.9rem; }
+}
+
 .tab-btn.active {
   color: var(--accent);
   border-bottom-color: var(--accent);
@@ -2043,7 +2049,7 @@ button, input, select {
   #modal-guide .modal-panel { padding: 14px 12px; max-height: 97vh; max-height: 97dvh; border-radius: 16px; }
   #modal-guide .modal-header { margin-bottom: 8px; }
   #modal-guide .modal-header h2 { font-size: 1.1rem; }
-  #guide-sub { margin: 0; font-size: 0.7rem; white-space: nowrap; }
+  #guide-sub { margin: 0; font-size: 0.68rem; word-break: keep-all; }
   #guide-heading { margin: 4px 0 2px; font-size: 1.05rem; }
   #guide-desc { margin: 0; font-size: 0.92rem; line-height: 1.45; }
   .gd-body { margin-top: 6px; }
@@ -2110,6 +2116,38 @@ button, input, select {
   border: 1px solid rgba(255, 255, 255, 0.2);
   font-weight: 700;
   font-size: 0.86rem;
+}
+
+/* People at the table, and things to say, in a tutorial's example game. */
+.gd-seats { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; max-width: 360px; }
+.gd-seat { display: flex; flex-direction: column; align-items: center; width: 82px; box-sizing: border-box; padding: 7px 4px; border: 2px solid rgba(255, 255, 255, 0.2); border-radius: 12px; background: rgba(0, 0, 0, 0.25); color: #fff; font: inherit; line-height: 1.35; }
+.gd-seat-icon { font-size: 1.45rem; }
+.gd-seat b { font-size: 0.9rem; }
+.gd-seat small { font-size: 0.72rem; color: rgba(255, 255, 255, 0.85); white-space: nowrap; }
+.gd-seat.press:not(:disabled) { border-color: rgba(246, 211, 101, 0.7); }
+.gd-seat.press:hover:not(:disabled) { background: rgba(246, 211, 101, 0.25); }
+.gd-seat.hot { border-color: #f6d365; background: rgba(246, 211, 101, 0.22); }
+.gd-seat.bad { border-color: #e5484d; background: rgba(229, 72, 77, 0.28); }
+.gd-seat.dead { opacity: 0.45; text-decoration: line-through; }
+.gd-says { display: flex; flex-direction: column; gap: 8px; width: min(100%, 420px); }
+.gd-says .gd-btn { text-align: left; min-height: 46px; }
+.gd-says p { margin: 0; padding: 7px 12px; border-radius: 12px; background: rgba(255, 255, 255, 0.12); font-size: 0.9rem; word-break: keep-all; }
+.gd-says p b { margin-right: 6px; color: #f6d365; }
+.gd-pick { padding: 4px; border: 2px solid transparent; border-radius: 14px; background: none; color: inherit; font: inherit; line-height: 0; }
+.gd-pick:hover:not(:disabled) { border-color: rgba(246, 211, 101, 0.7); }
+.gd-pick.on { border-color: #f6d365; }
+.gd-visual .gd-lit td { background: #fff3c4; font-weight: 800; }
+
+/* Three lines and a picture on top of a rules window. */
+.rule-brief { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr); gap: 8px 18px; align-items: center; margin-bottom: 16px; padding: 14px; border: 1.5px solid #cfe0d5; border-radius: 14px; background: #f0f7f2; }
+.rule-brief ol { margin: 0; padding-left: 20px; line-height: 1.5; word-break: keep-all; }
+.rule-brief li + li { margin-top: 6px; }
+.rule-brief-pic { grid-row: 1 / 3; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; height: 100%; box-sizing: border-box; padding: 14px 8px; border-radius: 12px; background: linear-gradient(135deg, #174837, #0f2f24); color: #fff; }
+.rule-brief .btn { justify-self: start; }
+@media (max-width: 640px) {
+  .rule-brief { grid-template-columns: minmax(0, 1fr); padding: 10px; }
+  .rule-brief-pic { grid-row: auto; height: auto; }
+  .gd-seat { width: 72px; }
 }
 
 /* Rules modal: role cards in a grid, grouped by team. */

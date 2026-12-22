@@ -483,7 +483,7 @@
         .join("");
     wrap.innerHTML = `
       <div class="tabula-lobby-head"><strong>🎰 더 베가스 설정</strong>
-        ${few ? `<span class="tabula-balance">2~3명이면 중립 주사위를 켜는 걸 권해요</span>` : ""}</div>
+        ${few ? `<span class="tabula-balance">2-3명이면 중립 주사위를 켜는 걸 권해요</span>` : ""}</div>
       <div class="rb-toggles">${rows("기본판")}</div>
       <div class="vg-opt-head"><b>확장 룰</b>${isHost ? `<button type="button" class="btn btn-xs btn-secondary" id="vg-opt-all">${all ? "모두 끄기" : "모두 켜기"}</button>` : ""}</div>
       <div class="rb-toggles vg-opts">${rows("확장")}</div>
@@ -506,64 +506,112 @@
   // ==================== TUTORIAL ====================
   function openTutorial() {
     const G = window.Guide;
+    const { yes, no, say, btn } = G;
+    const NAMES = ["빨강", "파랑", "노랑"];
+    // One casino: its notes and the dice on it; what makes it pressable.
+    const casino = (num, notes, on, o = {}) =>
+      `<${o.what ? `button type="button" data-gd="${o.what}" data-arg="${num}" ${o.off ? "disabled" : ""}` : "div"} class="vg-gd-casino ${o.hot ? "hot" : ""}"><b>${num}번</b><span>${notes.map((n) => note(n)).join("")}</span><span class="vg-gd-dice">${on || "<em>비어 있음</em>"}</span></${o.what ? "button" : "div"}>`;
+    const grid = (...list) => `<div class="vg-gd-grid">${list.join("")}</div>`;
+
     G.open({
       title: "🎓 더 베가스 튜토리얼",
       sub: "라스베가스에서 영감을 받은 팬메이드 게임 (공식 아님)",
       steps: [
         {
-          h: "카지노 6곳, 지폐가 걸려 있어요",
-          d: "카지노는 1번부터 6번까지, 주사위 눈과 짝이 맞습니다. 라운드마다 카지노에 **합계 5만 달러 이상**의 지폐가 깔려요. 4라운드 동안 돈을 가장 많이 번 사람이 이깁니다.",
-          v: () => G.row(G.chip("1번"), note(8), G.chip("2번"), note(4), note(3), G.chip("3번"), note(6)) + G.cap("지폐는 1만~9만 달러"),
+          h: "카지노에서 지폐 따내기",
+          d: "1번부터 6번까지 카지노마다 지폐가 걸려 있습니다. 주사위를 놓아 지폐를 따내고, **4라운드 동안 돈을 가장 많이 번 사람**이 이겨요.",
+          v: () => grid(casino(1, [6]), casino(2, [8]), casino(3, [4, 2]), casino(4, [9]), casino(5, [3, 2]), casino(6, [5])) + G.cap("카지노마다 지폐 합계는 5만 달러 이상"),
         },
         {
-          h: "남은 주사위를 모두 굴리기",
-          d: "각자 **주사위 8개**를 가지고 시작합니다. 내 차례가 되면 남은 주사위를 전부 굴려요.",
-          v: () => G.row([2, 2, 2, 3, 5, 5, 6, 6].map((f) => die(0, f, "lg")).join("")),
+          h: "굴리고, 숫자 하나를 골라 놓기",
+          d: "내 차례에는 남은 주사위를 **모두 굴리고**, 나온 숫자 하나를 고릅니다. 그 숫자의 주사위는 **전부** 같은 번호의 카지노에 놓아야 해요. 굴린 다음 골라 보세요.",
+          play: (() => {
+            const roll = { 2: 3, 3: 1, 5: 2, 6: 2 };
+            const prize = { 2: [8], 3: [4, 2], 5: [3, 2], 6: [5] };
+            return {
+              init: () => ({ rolled: false, at: 0 }),
+              view: (s, done) =>
+                grid(...[2, 3, 5, 6].map((n) => casino(n, prize[n], s.at === n ? dice(0, n, roll[n]) : "", { hot: s.at === n }))) +
+                `<div class="vg-gd-hand">${
+                  s.rolled
+                    ? [2, 3, 5, 6].filter((n) => n !== s.at).map((n) => `<button type="button" class="gd-pick" data-gd="put" data-arg="${n}" aria-label="${n} ${roll[n]}개" ${done ? "disabled" : ""}>${dice(0, n, roll[n], "lg")}</button>`).join("")
+                    : btn("roll", "", "🎲 주사위 8개 굴리기", "gold")
+                }</div>`,
+              act(s, what, arg) {
+                if (what === "roll") {
+                  s.rolled = true;
+                  return say("2가 셋, 3이 하나, 5가 둘, 6이 둘 나왔어요. 놓을 숫자를 눌러 보세요. 큰 지폐가 걸린 곳은 어디인가요?");
+                }
+                s.at = Number(arg);
+                return yes(`${arg}${"25".includes(arg) ? "가" : "이"} 나온 **${roll[s.at]}개를 모두** ${arg}번에 놓았어요. 일부만 놓거나 차례를 넘길 수는 없습니다. 남은 ${8 - roll[s.at]}개는 다음 차례에 다시 굴려요.`);
+              },
+              solve: [["roll"], ["put", 2]],
+            };
+          })(),
         },
         {
-          h: "숫자 하나를 골라 전부 놓기",
-          d: "나온 숫자 중 하나를 고르고, 그 숫자의 주사위를 **모두** 같은 번호의 카지노에 놓습니다. 일부만 놓거나 차례를 넘길 수는 없어요.",
-          v: () => G.row(dice(0, 2, 3, "lg"), G.arrow(), G.chip("2번 카지노", "gold")) + G.cap("2를 고르면 2가 나온 3개를 다 놓아요"),
-        },
-        {
-          h: "많이 놓은 순서대로 큰 지폐",
-          d: "모두의 주사위가 떨어지면 정산합니다. 카지노마다 주사위가 **가장 많은 사람이 가장 큰 지폐**, 다음 사람이 그다음 지폐를 가져가요. 한 곳에서 한 사람이 한 장씩입니다.",
-          v: () => G.row(dice(0, 2, 4), G.arrow(), note(8)) + G.row(dice(1, 2, 2), G.arrow(), note(3)),
+          h: "정산: 많이 놓은 순서대로",
+          d: "모두의 주사위가 떨어지면 정산합니다. 주사위가 **가장 많은 사람이 가장 큰 지폐**, 다음 사람이 그다음 지폐를 한 장씩 가져가요. **파랑은 얼마**를 받을까요?",
+          play: {
+            init: () => ({ part: 0 }),
+            view: (s, done) =>
+              grid(casino(2, [8, 3], dice(0, 2, 4) + dice(1, 2, 2) + dice(2, 2, 1), { hot: true })) +
+              G.row(G.chip("빨강 4개"), G.chip("파랑 2개", s.part === 0 ? "gold" : ""), G.chip("노랑 1개", s.part === 1 ? "gold" : "")) +
+              G.row(...[["8", "8만"], ["3", "3만"], ["0", "못 받음"]].map(([v, t]) => btn("pay", v, t, "", done))),
+            act(s, what, v) {
+              if (s.part === 0) {
+                if (v === "8") return no("8만은 4개를 놓은 **빨강**이 가져가요. 파랑은 두 번째입니다.");
+                if (v === "0") return no("지폐가 두 장이라 2등도 받을 수 있어요.");
+                s.part = 1;
+                return say("맞아요, 두 번째로 큰 3만! 그럼 **노랑**은 얼마를 받을까요?");
+              }
+              if (v !== "0") return no("지폐 두 장은 빨강과 파랑이 이미 가져갔어요.");
+              return yes("지폐가 두 장뿐이라 3등은 받지 못합니다. 지폐가 몇 장 걸려 있는지도 잘 보세요.");
+            },
+            solve: [["pay", 3], ["pay", 0]],
+          },
         },
         {
           h: "💥 개수가 같으면 서로 탈락",
-          d: "가장 중요한 규칙이에요. 한 카지노에서 **개수가 같은 사람들은 모두 탈락**합니다. 큰돈을 두고 둘이 다투다가 하나만 놓은 사람이 가져가기도 해요.",
+          d: "이 게임에서 가장 중요한 규칙입니다. 한 카지노에서 **개수가 같은 사람들은 모두 탈락**해요. 그렇다면 이 **9만은 누가** 가져갈까요?",
+          play: {
+            init: () => ({}),
+            view: (s, done) => grid(casino(4, [9], dice(0, 4, 3) + dice(1, 4, 3) + dice(2, 4, 1), { hot: true })) + G.row(...NAMES.map((n, i) => btn("who", i, `${n} ${[3, 3, 1][i]}개`, done && i === 2 ? "on" : "", done))),
+            act(s, what, i) {
+              if (i !== "2") return no(`${NAMES[i]}은 ${NAMES[1 - i]}과 **3개로 같아서** 둘 다 탈락이에요. 남은 사람은?`);
+              return yes("하나만 놓은 노랑이 9만! 큰돈을 두고 둘이 다투면 엉뚱한 사람이 가져가기도 합니다. 일부러 개수를 맞춰 상대를 탈락시킬 수도 있어요.");
+            },
+            solve: [["who", 2]],
+          },
+        },
+        {
+          h: "어디에 놓을까요?",
+          d: "나는 **빨강**이고, 1이 셋, 4가 둘, 5가 하나 나왔습니다. 다른 사람은 주사위를 다 썼어요. **지금 놓아서 가장 많이 버는** 카지노를 눌러 보세요.",
+          play: {
+            init: () => ({ at: 0 }),
+            view: (s, done) =>
+              G.row(dice(0, 1, 3, "lg"), dice(0, 4, 2, "lg"), dice(0, 5, 1, "lg")) +
+              grid(
+                casino(1, [6], dice(1, 1, 2) + (s.at === 1 ? dice(0, 1, 3) : ""), { what: "go", off: done, hot: s.at === 1 }),
+                casino(4, [9], dice(1, 4, 2) + (s.at === 4 ? dice(0, 4, 2) : ""), { what: "go", off: done, hot: s.at === 4 }),
+                casino(5, [3, 2], dice(2, 5, 2) + (s.at === 5 ? dice(0, 5, 1) : ""), { what: "go", off: done, hot: s.at === 5 })
+              ),
+            act(s, what, n) {
+              s.at = Number(n);
+              if (n === "4") return no("9만이 탐나지만 파랑도 2개라 **2 대 2로 둘 다 탈락**해요. 나는 0원입니다.");
+              if (n === "5") return no("노랑이 2개라 나는 2등, 2만을 받아요. 더 벌 수 있는 곳이 있습니다.");
+              return yes("3 대 2로 앞서서 6만! 가장 큰 지폐보다 **확실히 이기는 곳**이 나을 때가 많습니다.");
+            },
+            solve: [["go", 1]],
+          },
+        },
+        {
+          h: "이제 준비 끝!",
+          d: "처음에는 추가 룰을 끄고 기본 규칙으로 해 보세요. 익숙해지면 방 설정에서 하나씩 켜면 됩니다. 추가 룰은 게임 설명의 ‘추가 룰’과 ‘카드’ 탭에 있어요.",
           v: () =>
-            G.row(dice(0, 4, 3), G.chip("탈락", "bad"), dice(1, 4, 3), G.chip("탈락", "bad")) +
-            G.row(dice(2, 4, 1), G.arrow(), note(9), G.chip("1개로 9만!", "good")),
-        },
-        {
-          h: "방 설정: 특별한 주사위",
-          d: "**중립 주사위**(흰색)는 함께 굴려 놓지만 가상의 플레이어로 정산합니다. **왕 주사위**는 2개로 쳐요. 동그란 **킥 주사위**를 놓으면 그 카지노의 주사위 하나를 주인에게 돌려보냅니다.",
-          v: () =>
-            G.row(dice(0, 5, 2, "lg"), die(-1, 5, "lg"), G.chip("함께 놓기")) +
-            G.row(die(0, 5, "lg big"), G.arrow("="), dice(0, 5, 2, "lg")) +
-            G.row(kicker(0, 5, "lg"), G.arrow(), die(1, 5, "lg"), G.chip("돌려보내기", "bad")),
-        },
-        {
-          h: "방 설정: 🎰 7번째 카지노",
-          d: "슬롯머신에는 **아무 숫자나** 놓을 수 있지만 **숫자마다 한 번만** 놓을 수 있어요. 개수가 같으면 탈락하지 않고, 눈의 합이 큰 사람이 이깁니다.",
-          v: () => G.row(dice(0, 6, 2), G.chip("2개, 합 12", "good"), G.arrow(">"), dice(1, 3, 2), G.chip("2개, 합 6")),
-        },
-        {
-          h: "방 설정: 지폐와 카드",
-          d: "**무지개 지폐**는 정산할 때 금액이 밝혀집니다. **보너스 카드**에 적힌 금액을 벌면 보너스가 한 단계 올라요. **액션 카드**는 내 차례에 눌러서 씁니다.",
-          v: () => G.row(note(0), G.arrow(), note(10)) + G.row(G.chip("🎁 보너스 +5만", "good"), G.chip("🃏 되가져오기"), G.chip("🃏 동점 승리")),
-        },
-        {
-          h: "방 설정: 🥣 거지 룰",
-          d: "목표가 뒤집히는 로컬 룰입니다. 진행과 정산은 똑같지만 마지막에 **돈이 가장 적은 사람**이 이겨요. 일부러 동점을 만들어 탈락하거나, 남이 큰 지폐를 받게 해 보세요.",
-          v: () => G.row(dice(0, 4, 3), G.chip("동점 탈락 0만", "good"), dice(1, 4, 3), G.chip("동점 탈락 0만", "good")) + G.row(dice(2, 4, 1), G.arrow(), note(9), G.chip("큰일!", "bad")),
-        },
-        {
-          h: "조작과 팁",
-          d: "**스페이스바**로 굴리고 **숫자키 1~6**으로 놓을 수 있어요(슬롯머신은 Shift+숫자). 다른 사람이 번 돈은 끝날 때까지 장수만 보입니다. AI 봇과 할 때 팁을 켜면 숫자마다 예상 수입을 보여 줘요.",
-          v: () => G.row(G.chip("Space 굴리기"), G.chip("1~6 놓기"), G.chip("👍 추천 · 예상 9.4만", "good")),
+            G.row(G.chip("Space 굴리기"), G.chip("숫자키 1-6 놓기")) +
+            G.row(G.chip("⚪ 2-3명이면 중립 주사위 추천", "gold")) +
+            G.row(G.chip("🎲 왕 주사위", "dim"), G.chip("🦵 킥 주사위", "dim"), G.chip("🎰 7번째 카지노", "dim"), G.chip("🃏 액션 카드", "dim"), G.chip("🥣 거지 룰", "dim")),
         },
       ],
     });
@@ -586,6 +634,17 @@
     reset,
     rulesModal: "modal-rules-vegas",
     openTutorial,
+    brief: {
+      lines: [
+        "남은 주사위를 모두 굴리고, 숫자 하나를 골라 **그 숫자를 전부** 같은 번호의 카지노에 놓습니다.",
+        "카지노마다 주사위가 **많은 순서대로 큰 지폐**를 가져가요. 개수가 같은 사람들은 모두 탈락합니다.",
+        "4라운드 뒤 **돈이 가장 많은 사람**이 이깁니다.",
+      ],
+      pic: () => {
+        const G = window.Guide;
+        return G.row(dice(0, 4, 3), dice(1, 4, 3), G.chip("똑같아서 탈락", "bad")) + G.row(dice(2, 4, 1), G.arrow(), note(9), G.chip("하나로 9만!", "good"));
+      },
+    },
     options: { defaultMaxPlayers: 4 },
   });
 })();

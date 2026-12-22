@@ -110,7 +110,7 @@
     } else if (!g.hasRolled) {
       hint.textContent = "주사위를 굴려 차례를 시작하세요 (Space)";
     } else if (g.rollsLeft > 0) {
-      hint.textContent = "원하는 주사위를 클릭(1~5)해 고정 후 다시 굴리거나, 바로 점수 칸을 눌러 확정하세요.";
+      hint.textContent = "원하는 주사위를 클릭(1-5)해 고정 후 다시 굴리거나, 바로 점수 칸을 눌러 확정하세요.";
     } else {
       hint.textContent = "굴리기 기회를 모두 사용했습니다. 오른쪽 점수판에서 칸을 선택하세요!";
     }
@@ -552,6 +552,17 @@
     handleEvent,
     rulesModal: "modal-rules",
     openTutorial: () => window.Tutorial.open(),
+    brief: {
+      lines: [
+        "주사위 5개를 **최대 3번** 굴려 점수표 한 칸을 채웁니다. 마음에 드는 눈은 고정하고 나머지만 다시 굴려요.",
+        "차례마다 **반드시 한 칸**을 채우고, 한 번 채운 칸은 다시 못 씁니다. 맞는 칸이 없으면 0점을 적어요.",
+        "12칸을 모두 채우면 끝! **합계가 가장 높은 사람**이 이깁니다.",
+      ],
+      pic: () => {
+        const G = window.Guide;
+        return G.row(...[6, 6, 6, 2, 4].map((f) => `<span class="die-btn bd-die ${f === 6 ? "held" : ""}">${W().renderDiePips(f)}</span>`)) + G.cap("6을 고정하고 나머지를 다시 굴려 **Sixes 칸**에 기록");
+      },
+    },
     options: { ruleset: true },
   });
 })();

@@ -1167,6 +1167,7 @@
         <button class="tab-btn active" data-tab="basics" type="button">기본 진행</button>
         <button class="tab-btn" data-tab="hands" type="button">족보표</button>
         <button class="tab-btn" data-tab="tips" type="button">승리 팁 &amp; 단축키</button>
+        <button class="tab-btn" data-tab="rulesets" type="button">방 설정: 룰 고르기</button>
       </div>
       <div class="tab-body">
         <div id="tab-basics" class="tab-pane active">
@@ -1179,13 +1180,8 @@
           </ol>
           <div class="callout-gold">
             <strong>🎁 상단 보너스 (+35점)</strong><br />
-            1~6번 칸(Aces ~ Sixes)의 합계가 <strong>63점 이상</strong>이면 자동으로 <strong>+35점 보너스</strong>를 받습니다!<br />
+            1-6번 칸(Aces - Sixes)의 합계가 <strong>63점 이상</strong>이면 자동으로 <strong>+35점 보너스</strong>를 받습니다!<br />
             (각 숫자별로 평균 3개씩 모으면 정확히 <code>3+6+9+12+15+18 = 63점</code>)
-          </div>
-          <div class="callout-note">
-            방 설정에서 두 가지 룰을 자유롭게 전환할 수 있습니다.<br />
-            • <strong>아소비 51 룰(기본)</strong>: 상단 보너스 63점/+35점, 4 of a Kind 5개 총합(최대 30점), Full House 3+2 및 5개 동일 인정(최대 30점), S. Straight 15점 / L. Straight 30점<br />
-            • <strong>클래식 룰</strong>: 상단 보너스 없음, 4 of a Kind 같은 눈 4개만 합계(최대 24점), Full House 3+2만 인정(최대 28점), Little Straight(1-5) 30점 / Big Straight(2-6) 30점
           </div>
         </div>
         <div id="tab-hands" class="tab-pane">
@@ -1194,7 +1190,7 @@
               <tr><th>칸</th><th>조건</th><th>예시</th><th>점수</th></tr>
             </thead>
             <tbody>
-              <tr><td><strong>Aces (1) ~ Sixes (6)</strong></td><td>해당 눈의 합계</td><td><code>6 6 6 2 1</code> → Sixes</td><td>18점 (최대 각 ×5)</td></tr>
+              <tr><td><strong>Aces (1) - Sixes (6)</strong></td><td>해당 눈의 합계</td><td><code>6 6 6 2 1</code> → Sixes</td><td>18점 (최대 각 ×5)</td></tr>
               <tr><td><strong>상단 보너스</strong></td><td>상단 6칸 합 63점 이상</td><td>3+6+9+12+15+18 = 63</td><td><strong>+35점</strong></td></tr>
               <tr><td><strong>Choice</strong></td><td>조건 없음</td><td><code>5 6 4 5 3</code></td><td>5개 합 (23점)</td></tr>
               <tr><td><strong>4 of a Kind</strong></td><td>같은 눈 4개 이상</td><td><code>4 4 4 4 2</code></td><td>5개 합 (18점)</td></tr>
@@ -1214,7 +1210,7 @@
             </div>
             <div class="tip-mini">
               <h4>2. Choice는 아껴두세요</h4>
-              <p>초반에 16~18점으로 Choice를 써버리면 나중에 어중간한 고득점(예: 5·6 위주 25점)을 넣을 곳이 없어져요.</p>
+              <p>초반에 16-18점으로 Choice를 써버리면 나중에 어중간한 고득점(예: 5·6 위주 25점)을 넣을 곳이 없어져요.</p>
             </div>
             <div class="tip-mini">
               <h4>3. 0점은 기댓값이 낮은 칸부터</h4>
@@ -1222,9 +1218,21 @@
             </div>
             <div class="tip-mini">
               <h4>4. 편한 단축키</h4>
-              <p><code>Space</code>: 주사위 굴리기 · <code>1</code>~<code>5</code>: 각 주사위 고정/해제 · <code>0점</code> 기록은 실수 방지를 위해 두 번 눌러 확정!</p>
+              <p><code>Space</code>: 주사위 굴리기 · <code>1</code>-<code>5</code>: 각 주사위 고정/해제 · <code>0점</code> 기록은 실수 방지를 위해 두 번 눌러 확정!</p>
             </div>
           </div>
+        </div>
+        <div id="tab-rulesets" class="tab-pane">
+          <table class="rules-table">
+            <thead><tr><th>다른 점</th><th>아소비 51 룰 (기본)</th><th>클래식 룰</th></tr></thead>
+            <tbody>
+              <tr><td><strong>상단 보너스</strong></td><td>63점 이상이면 +35점</td><td>없음</td></tr>
+              <tr><td><strong>4 of a Kind</strong></td><td>5개 총합 (최대 30점)</td><td>같은 눈 4개만 합계 (최대 24점)</td></tr>
+              <tr><td><strong>Full House</strong></td><td>3개 + 2개, 5개 동일도 인정 (최대 30점)</td><td>3개 + 2개만 (최대 28점)</td></tr>
+              <tr><td><strong>연속</strong></td><td>S. Straight 15점 / L. Straight 30점</td><td>Little(1-5) 30점 / Big(2-6) 30점</td></tr>
+              <tr><td><strong>요트 보너스</strong></td><td>두 번째 요트부터 +50점</td><td>없음</td></tr>
+            </tbody>
+          </table>
         </div>
       </div>
     </div>
@@ -1290,7 +1298,7 @@
         <div id="tab-bd-basics" class="tab-pane active">
           <ol class="rule-steps">
             <li><strong>1대1, 12라운드.</strong> 한 라운드에 두 사람이 번갈아 한 번씩 <strong>주 플레이어</strong>가 됩니다. 점수표는 각자 따로이고, 그 턴의 주 플레이어만 점수를 적어요.</li>
-            <li>주사위 3개가 랜덤으로 굴려지면, 주 플레이어가 그중 <strong>1~3개를 골라 고정</strong>합니다. 나머지는 버려져요.</li>
+            <li>주사위 3개가 랜덤으로 굴려지면, 주 플레이어가 그중 <strong>1-3개를 골라 고정</strong>합니다. 나머지는 버려져요.</li>
             <li>고정한 개수에 따라 각자 <strong>직접 눈을 정할 주사위 수</strong>가 정해집니다.
               <table class="rules-table bd-fix-table">
                 <thead><tr><th>고정</th><th>주 플레이어</th><th>상대</th></tr></thead>
@@ -1310,7 +1318,7 @@
           <table class="rules-table">
             <thead><tr><th>칸</th><th>조건</th><th>예시</th><th>점수</th></tr></thead>
             <tbody>
-              <tr><td><strong>1 ~ 6</strong></td><td>해당 눈의 합</td><td><code>5 5 5 1 3</code> → 5</td><td>15점</td></tr>
+              <tr><td><strong>1-6</strong></td><td>해당 눈의 합</td><td><code>5 5 5 1 3</code> → 5</td><td>15점</td></tr>
               <tr><td><strong>총합</strong></td><td>조건 없음</td><td><code>6 6 5 4 3</code></td><td>24점</td></tr>
               <tr><td><strong>2·3 다이스</strong></td><td>같은 눈 2개 + 같은 눈 3개</td><td><code>1 1 5 5 5</code></td><td>20점</td></tr>
               <tr><td><strong>4연속</strong></td><td>연속된 눈 4개</td><td><code>5 6 1 2</code> + 아무거나</td><td>20점</td></tr>
@@ -1418,7 +1426,7 @@
           <table class="rules-table">
             <thead><tr><th>항목</th><th>설명</th></tr></thead>
             <tbody>
-              <tr><td><strong>개발 카드</strong></td><td>1~3단계 총 90장. 각 단계 4장이 공개됩니다. 비쌀수록 명성 점수가 높아요.</td></tr>
+              <tr><td><strong>개발 카드</strong></td><td>1-3단계 총 90장. 각 단계 4장이 공개됩니다. 비쌀수록 명성 점수가 높아요.</td></tr>
               <tr><td><strong>보너스</strong></td><td>구매 시 카드 색 보너스가 1 증가. 다음 구매부터 그 색 비용을 보너스 수만큼 할인합니다.</td></tr>
               <tr><td><strong>황금(조커)</strong></td><td>예약할 때 1개 획득. 구매 시 부족한 어떤 색이든 대신 지불할 수 있어요.</td></tr>
               <tr><td><strong>예약</strong></td><td>공개 카드나 더미 맨 위(비공개)를 손에 넣어 둡니다. 나만 내용을 볼 수 있고, 최대 3장.</td></tr>
@@ -1457,7 +1465,7 @@
       <div class="tab-body">
         <div id="tab-is-basics" class="tab-pane active">
           <ol class="rule-steps">
-            <li><strong>목표는 10점.</strong> 자기 차례에 10점 이상이 되면 바로 이깁니다. (3~4인, 지도는 매판 무작위)</li>
+            <li><strong>목표는 10점.</strong> 자기 차례에 10점 이상이 되면 바로 이깁니다. (3-4인, 지도는 매판 무작위)</li>
             <li><strong>시작 배치</strong>: 순서대로 마을+길을 하나씩, 마지막 사람부터 거꾸로 한 번 더 놓습니다. 두 번째 마을 주변 자원을 1장씩 받아요.</li>
             <li>내 차례: <strong>주사위 굴리기</strong> → 합과 같은 숫자 타일에 붙은 마을은 1장, 도시는 2장 생산 (모두 받음)</li>
             <li>그다음 원하는 만큼 <strong>건설·거래·개척 카드</strong>를 하고 차례를 마칩니다.</li>
@@ -1572,14 +1580,14 @@
       <div class="tab-body">
         <div id="tab-on-flow" class="tab-pane active">
           <ol class="rule-steps">
-            <li><strong>준비</strong> — 방장이 인원 + 3장의 카드를 고릅니다. 태초의 늑대인간이 있으면 가운데 늑대 카드 1장이 자동으로 추가됩니다. 한 장씩 받고 남은 3장은 가운데에 엎어 둡니다.</li>
+            <li><strong>준비</strong> — 방장이 인원 + 3장의 카드를 고릅니다. 한 장씩 받고 남은 3장은 가운데에 엎어 둡니다.</li>
             <li><strong>🌙 밤</strong> — 서버가 사회자가 되어 직업을 정해진 순서로 부릅니다. 능력은 <strong>처음 받은 카드</strong>로 쓰고, 밤새 카드가 바뀌어도 내 카드는 다시 보지 못합니다.</li>
             <li><strong>☀️ 낮</strong> — 토론한 뒤 모두 동시에 다른 한 명에게 투표합니다. 과반이 동의하면 바로 투표로 넘어갑니다.</li>
             <li><strong>처형</strong> — 최다 득표자가 죽고, 동률이면 모두 죽습니다. 모두 1표씩이면 아무도 죽지 않습니다.</li>
             <li><strong>판정</strong> — 승패는 <strong>마지막에 들고 있는 카드</strong>로 정합니다. 밤은 한 번뿐이라 한 판이 금방 끝납니다.</li>
           </ol>
           <div class="callout-note">
-            인원 + 3장보다 많이 고르면 그중에서 무작위로 뽑아 씁니다. 밤에는 고른 카드의 직업을 모두 부르고, 가운데에만 있는 직업도 똑같이 시간을 씁니다. 그래서 어떤 카드가 빠졌는지는 알 수 없습니다.
+            인원 + 3장보다 많이 고르면 그중에서 무작위로 뽑아 씁니다. 밤에는 고른 카드의 직업을 모두 부르고, 가운데에만 있는 직업도 똑같이 시간을 씁니다. 그래서 어떤 카드가 빠졌는지는 알 수 없습니다. 태초의 늑대인간이 있으면 가운데에 늑대 카드 1장이 자동으로 추가됩니다.
           </div>
         </div>
         <div id="tab-on-win" class="tab-pane">
@@ -1621,18 +1629,26 @@
       </div>
       <div class="tabs" role="tablist">
         <button class="tab-btn active" data-tab="nc-basic" type="button">진행</button>
+        <button class="tab-btn" data-tab="nc-joker" type="button">조커 ★</button>
         <button class="tab-btn" data-tab="nc-tips" type="button">추리 요령</button>
       </div>
       <div class="tab-body">
         <div id="tab-nc-basic" class="tab-pane active">
           <ol class="rule-steps">
-            <li><strong>타일</strong> — 검정 0~11, 흰색 0~11 모두 24장. 2~3명은 4장, 4명은 3장씩 받습니다.</li>
+            <li><strong>타일</strong> — 검정 0-11, 흰색 0-11 모두 24장. 2-3명은 4장, 4명은 3장씩 받습니다.</li>
             <li><strong>정렬</strong> — 내 줄은 항상 작은 수부터 왼쪽에 놓이고, 숫자가 같으면 검정이 왼쪽입니다. 상대 줄은 색과 자리만 보입니다.</li>
             <li><strong>뽑기</strong> — 내 차례에 더미에서 검정이나 흰색 중 원하는 색으로 한 장 뽑습니다(더미가 비면 건너뜀).</li>
             <li><strong>추리</strong> — 상대의 숨은 타일 하나를 고르고 숫자를 말합니다. 맞히면 그 타일이 공개되고, 계속 맞히거나 멈출 수 있습니다. 멈추면 뽑은 타일은 숨긴 채로 내 줄에 들어갑니다.</li>
             <li><strong>오답</strong> — 틀리면 뽑은 타일이 공개된 채로 내 줄에 들어가고 차례가 끝납니다. 뽑은 타일이 없으면 내 숨은 타일 하나를 골라 공개합니다.</li>
-            <li><strong>조커 (방 설정, 기본 켬)</strong> — 검정·흰색 조커(★)가 한 장씩 처음부터 함께 섞입니다. 조커는 숫자 순서와 상관없이 어디에나 놓을 수 있어요. 처음에 받으면 시작 전에 자리를 정합니다. 조커가 없어도 매번 3~5초 배치 시간을 갖고, 누가 배치 중인지는 보이지 않아요. 게임 중에 뽑으면 맞힌 뒤 멈출 때 숨길 자리를 고르고(다른 사람에게는 평소처럼 고민하는 것으로 보여요), 틀려서 공개되면 그때 놓을 자리를 고릅니다. 줄 아래 막대는 왼쪽이 작은 수, 오른쪽이 큰 수라는 표시예요. 상대 타일이 조커라고 생각하면 ★를 골라 맞히면 됩니다.</li>
             <li><strong>탈락과 승리</strong> — 타일이 모두 공개되면 탈락합니다. 마지막까지 숨은 타일이 남은 한 사람이 이깁니다.</li>
+          </ol>
+        </div>
+        <div id="tab-nc-joker" class="tab-pane">
+          <ol class="rule-steps">
+            <li><strong>어디에나</strong> — 검정·흰색 조커가 한 장씩 섞입니다. 조커는 숫자 순서와 상관없이 원하는 자리에 놓을 수 있어요. 방 설정에서 끌 수 있습니다(기본 켬).</li>
+            <li><strong>처음에 받으면</strong> — 시작 전에 자리를 정합니다. 조커가 없어도 매번 3-5초를 기다리므로 누가 받았는지는 알 수 없습니다.</li>
+            <li><strong>게임 중에 뽑으면</strong> — 맞힌 뒤 멈출 때 숨길 자리를 고릅니다. 다른 사람에게는 평소처럼 고민하는 것으로 보여요. 틀려서 공개되면 그때 자리를 고릅니다.</li>
+            <li><strong>조커 맞히기</strong> — 상대 타일이 조커 같으면 숫자 대신 ★를 고릅니다.</li>
           </ol>
         </div>
         <div id="tab-nc-tips" class="tab-pane">
@@ -1665,7 +1681,7 @@
       <div class="tab-body">
         <div id="tab-bw-basic" class="tab-pane active">
           <ol class="rule-steps">
-            <li><strong>타일</strong> — 두 사람 모두 1~9 타일을 가지고 시작합니다. 홀수(1·3·5·7·9)는 흑, 짝수(2·4·6·8)는 백입니다.</li>
+            <li><strong>타일</strong> — 두 사람 모두 1-9 타일을 가지고 시작합니다. 홀수(1·3·5·7·9)는 흑, 짝수(2·4·6·8)는 백입니다.</li>
             <li><strong>선</strong> — 선인 사람이 타일 한 장을 냅니다. 상대에게는 그 타일의 색만 보입니다.</li>
             <li><strong>후</strong> — 상대가 타일 한 장으로 받아칩니다. 큰 수가 1승, 같으면 무승부입니다.</li>
             <li><strong>비공개</strong> — 결과만 알려 주고 숫자는 공개하지 않습니다(두 타일의 색은 공개). 게임이 끝나면 모든 숫자가 공개됩니다.</li>
@@ -1698,13 +1714,14 @@
       <div class="tabs" role="tablist">
         <button class="tab-btn active" data-tab="vg-basic" type="button">진행</button>
         <button class="tab-btn" data-tab="vg-pay" type="button">정산</button>
+        <button class="tab-btn" data-tab="vg-keys" type="button">조작</button>
         <button class="tab-btn" data-tab="vg-extra" type="button">추가 룰</button>
-        <button class="tab-btn" data-tab="vg-cards" type="button">카드 &amp; 조작</button>
+        <button class="tab-btn" data-tab="vg-cards" type="button">카드</button>
       </div>
       <div class="tab-body">
         <div id="tab-vg-basic" class="tab-pane active">
           <ol class="rule-steps">
-            <li><strong>준비</strong> — 1~6번 카지노마다 합계가 5만 달러 이상이 될 때까지 지폐를 깝니다. 각자 주사위 8개를 받습니다.</li>
+            <li><strong>준비</strong> — 1-6번 카지노마다 합계가 5만 달러 이상이 될 때까지 지폐를 깝니다. 각자 주사위 8개를 받습니다.</li>
             <li><strong>굴리기</strong> — 내 차례가 되면 남은 주사위를 모두 굴립니다.</li>
             <li><strong>놓기</strong> — 나온 숫자 중 하나를 골라, 그 숫자의 주사위를 <strong>전부</strong> 같은 번호의 카지노에 놓습니다. 일부만 놓거나 차례를 넘길 수는 없습니다.</li>
             <li><strong>반복</strong> — 모두의 주사위가 떨어질 때까지 돌아가며 합니다. 주사위를 다 쓴 사람은 건너뜁니다.</li>
@@ -1720,10 +1737,16 @@
             <div class="tip-mini"><h4>🙈 번 돈은 비밀</h4><p>다른 사람이 가진 돈은 게임이 끝날 때까지 지폐 장수만 보입니다. 정산 화면에서 누가 얼마를 가져갔는지 기억해 두세요.</p></div>
           </div>
         </div>
+        <div id="tab-vg-keys" class="tab-pane">
+          <div class="tips-grid">
+            <div class="tip-mini"><h4>⌨️ 조작</h4><p>스페이스바로 굴리거나 차례를 끝내고, 숫자키 1-6으로 놓습니다. 슬롯머신은 Shift+숫자입니다. 빛나는 카지노나 주사위 묶음을 눌러도 됩니다.</p></div>
+            <div class="tip-mini"><h4>💡 팁 켜기</h4><p>AI 봇과 할 때 팁을 켜면, 놓을 곳마다 이번 라운드에 벌 것으로 예상되는 금액과 추천을 보여 줍니다.</p></div>
+          </div>
+        </div>
         <div id="tab-vg-extra" class="tab-pane">
           <p class="muted small">모두 방 설정에서 켜고 끕니다. 거지 룰 말고는 섞어 켜도 목표는 같습니다.</p>
           <div class="tips-grid">
-            <div class="tip-mini"><h4>⚪ 중립 주사위</h4><p>흰 주사위를 2명이면 4개씩, 3명 이상이면 2개씩 더 받아 함께 굴리고, 같은 숫자끼리 함께 놓습니다. 3명일 때는 2개를 라운드 시작 때 미리 굴려 놓습니다. 흰 주사위는 가상의 플레이어로 정산하고, 딴 돈은 더미로 돌아갑니다. 2~3명이면 켜는 것을 권합니다.</p></div>
+            <div class="tip-mini"><h4>⚪ 중립 주사위</h4><p>흰 주사위를 2명이면 4개씩, 3명 이상이면 2개씩 더 받아 함께 굴리고, 같은 숫자끼리 함께 놓습니다. 3명일 때는 2개를 라운드 시작 때 미리 굴려 놓습니다. 흰 주사위는 가상의 플레이어로 정산하고, 딴 돈은 더미로 돌아갑니다. 2-3명이면 켜는 것을 권합니다.</p></div>
             <div class="tip-mini"><h4>🎲 왕 주사위</h4><p>각자 주사위 하나가 왕 주사위로 바뀝니다. 굴리고 놓는 방법은 같지만 정산할 때 2개로 칩니다.</p></div>
             <div class="tip-mini"><h4>🦵 킥 주사위</h4><p>각자 주사위 2개(6명부터는 1개)가 킥 주사위로 바뀝니다. 놓을 때마다 그 카지노의 주사위 하나를 골라 주인에게 돌려보내야 합니다. 남의 것이 없으면 내 것이라도 보내야 하고, 비어 있으면 아무 일도 없습니다. 돌려받은 사람은 주사위를 다 썼더라도 다시 참여합니다. 쓴 킥 주사위와 내보낸 중립 주사위는 이번 라운드에서 빠집니다.</p></div>
             <div class="tip-mini"><h4>🎰 7번째 카지노</h4><p>슬롯머신에는 어떤 숫자든 놓을 수 있지만, 숫자마다 한 번만 놓을 수 있습니다. 개수가 같으면 탈락하지 않고 눈의 합, 그다음 가장 높은 눈으로 순위를 가립니다. 왕 주사위는 합도 2배로 칩니다.</p></div>
@@ -1735,7 +1758,7 @@
         </div>
         <div id="tab-vg-cards" class="tab-pane">
           <div class="tips-grid">
-            <div class="tip-mini"><h4>🎁 보너스 카드 (방 설정)</h4><p>라운드마다 3만~7만 달러가 적힌 비밀 카드 2장(6명부터는 1장)을 받습니다. 그 금액의 지폐를 벌면 카드마다 보너스가 한 단계 오릅니다. 1단계에서 시작해 6단계까지 오르고, 단계마다 5만 달러로 쳐서 총액에 더합니다.</p></div>
+            <div class="tip-mini"><h4>🎁 보너스 카드 (방 설정)</h4><p>라운드마다 3만-7만 달러가 적힌 비밀 카드 2장(6명부터는 1장)을 받습니다. 그 금액의 지폐를 벌면 카드마다 보너스가 한 단계 오릅니다. 1단계에서 시작해 6단계까지 오르고, 단계마다 5만 달러로 쳐서 총액에 더합니다.</p></div>
             <div class="tip-mini"><h4>🃏 액션 카드 (방 설정)</h4><p>라운드마다 비밀 카드 2장(6명부터는 1장)을 받습니다. 내 차례에 카드를 누르면 설명과 선택지가 나옵니다. 안 쓴 카드는 라운드가 끝나면 사라집니다.</p></div>
           </div>
           <ul class="rule-steps">
@@ -1750,10 +1773,6 @@
               <li><strong>⏭️ 건너뛰기</strong> — 굴리지 않고 넘깁니다. 원하면 놓아 둔 내 주사위 하나를 되가져옵니다.</li>
               <li><strong>🎯 주사위 돌리기</strong> — 남은 주사위 중 숫자 하나를 골라 방금 놓은 카지노에 더 놓습니다.</li>
           </ul>
-          <div class="tips-grid">
-            <div class="tip-mini"><h4>⌨️ 조작</h4><p>스페이스바로 굴리거나 차례를 끝내고, 숫자키 1~6으로 놓습니다. 슬롯머신은 Shift+숫자입니다. 빛나는 카지노나 주사위 묶음을 눌러도 됩니다.</p></div>
-            <div class="tip-mini"><h4>💡 팁 켜기</h4><p>AI 봇과 할 때 팁을 켜면, 놓을 곳마다 이번 라운드에 벌 것으로 예상되는 금액과 추천을 보여 줍니다.</p></div>
-          </div>
         </div>
       </div>
     </div>
@@ -1827,7 +1846,6 @@
       </div>
       <div class="tab-body">
         <div id="tab-km-basic" class="tab-pane active">
-          <p><strong>목표</strong> — 20차례 동안 타일과 동물을 하나씩 놓아, 동물 배치·지형 크기·남은 눈꽃으로 가장 많은 점수를 만듭니다.</p>
           <ol class="rule-steps">
             <li><strong>고르기</strong> — 시장의 네 쌍 중 하나를 가져옵니다. 한 칸에 묶인 타일과 동물은 함께 가져와야 합니다.</li>
             <li><strong>타일 놓기</strong> — 내 땅의 타일과 변이 하나라도 닿는 빈자리에, 원하는 방향으로 놓습니다. 지형이 서로 달라도 됩니다. 한 번 놓은 타일은 옮길 수 없습니다.</li>
@@ -1835,7 +1853,7 @@
             <li><strong>채우기</strong> — 시장에 새 타일과 동물이 나오고 다음 사람 차례가 됩니다.</li>
           </ol>
           <div class="tips-grid">
-            <div class="tip-mini"><h4>🧩 캐스캐디아를 해 봤다면</h4><p>규칙이 같으니 이름만 바꿔 읽으면 됩니다. 점수 카드의 A~G도 같은 글자입니다.</p><p class="km-names"><span>산 → <b>화산</b></span><span>숲 → <b>침엽수림</b></span><span>초원 → <b>툰드라</b></span><span>습지 → <b>온천</b></span><span>곰 → <b>불곰</b></span><span>엘크 → <b>순록</b></span><span>매 → <b>참수리</b></span><span>자연 토큰 → <b>눈꽃</b></span><span>키스톤 → <b>보금자리</b></span></p></div>
+            <div class="tip-mini"><h4>🧩 캐스캐디아를 해 봤다면</h4><p>규칙이 같으니 이름만 바꿔 읽으면 됩니다. 점수 카드의 A-G도 같은 글자입니다.</p><p class="km-names"><span>산 → <b>화산</b></span><span>숲 → <b>침엽수림</b></span><span>초원 → <b>툰드라</b></span><span>습지 → <b>온천</b></span><span>곰 → <b>불곰</b></span><span>엘크 → <b>순록</b></span><span>매 → <b>참수리</b></span><span>자연 토큰 → <b>눈꽃</b></span><span>키스톤 → <b>보금자리</b></span></p></div>
             <div class="tip-mini"><h4>🔁 같은 동물이 셋</h4><p>시장에 같은 동물이 셋이면, 고르기 전에 한 번 그 셋을 공짜로 바꿀 수 있습니다. 하기 싫으면 그냥 골라도 됩니다.</p></div>
             <div class="tip-mini"><h4>♻️ 같은 동물이 넷</h4><p>넷이 모두 같으면 자동으로 전부 새로 뽑습니다. 차례를 쓰지 않습니다.</p></div>
             <div class="tip-mini"><h4>🏠 보금자리 타일</h4><p>눈꽃 표시가 붙은 타일입니다. 정해진 동물 하나만 살 수 있고, 그 동물을 놓으면 눈꽃을 1개 받습니다.</p></div>
@@ -1879,7 +1897,7 @@
         </div>
         <div id="tab-km-keys" class="tab-pane">
           <ul class="rule-steps">
-            <li><strong>쌍 고르기</strong> — 시장의 쌍을 누르거나 숫자키 1~4.</li>
+            <li><strong>쌍 고르기</strong> — 시장의 쌍을 누르거나 숫자키 1-4.</li>
             <li><strong>놓기</strong> — 점선 자리를 누르면 가장 잘 이어지는 방향으로 놓입니다. 다른 자리를 누르면 옮겨집니다.</li>
             <li><strong>돌리기</strong> — 타일이나 ↺ ↻ 버튼, 또는 R (반대로는 Shift+R).</li>
             <li><strong>동물</strong> — 빛나는 타일을 누릅니다. 다시 누르면 빠집니다.</li>
@@ -1917,7 +1935,7 @@
             <li><strong>길 만들기</strong> — 어느 색 로봇이든 움직여서, 목표 로봇이 멈출 받침으로 쓸 수 있습니다.</li>
             <li><strong>라운드</strong> — 여럿이 하면 목표가 공개되기 전에 짧은 카운트다운이 있어 모두 동시에 시작합니다. 가장 적은 수로 푼 사람이 목표 칩을 가져갑니다.</li>
             <li><strong>로봇 위치</strong> — 로봇은 이긴 풀이가 끝난 자리에서 다음 라운드를 시작합니다. 판은 매번 새로 만들어지고, 2수 이하로 끝나는 목표는 나오지 않습니다.</li>
-            <li><strong>끝</strong> — 정한 목표 수를 다 하면 칩이 가장 많은 사람이 이깁니다. 결과 화면에서는 컴퓨터가 찾은 최단 풀이를 수순으로 보여 주고, 판에서 재생할 수 있습니다.</li>
+            <li><strong>끝</strong> — 정한 라운드를 마치면 칩이 가장 많은 사람이 이깁니다. 결과 화면에서는 컴퓨터가 찾은 최단 풀이를 수순으로 보여 주고, 판에서 재생할 수 있습니다.</li>
           </ol>
         </div>
         <div id="tab-rb-mode" class="tab-pane">
@@ -1932,7 +1950,7 @@
           <div class="tips-grid">
             <div class="tip-mini"><h4>↗️ 반사판 (옵션)</h4><p>색이 있는 반사판 칸에 닿으면 같은 색 로봇은 그대로 지나가고, 다른 색 로봇은 90°로 꺾여 계속 미끄러집니다. 로봇이 무한히 도는 판은 만들지 않습니다.</p></div>
             <div class="tip-mini"><h4>⚪ 흰색 로봇</h4><p>목표가 없는 다섯 번째 로봇입니다. 다른 로봇을 막아 세우는 받침으로 씁니다. 기본으로 들어가며, 로비에서 끄면 로봇 4대로 합니다.</p></div>
-            <div class="tip-mini"><h4>⌨️ 조작</h4><p>로봇을 누르거나 숫자키(1~5)로 고르고, 방향키·WASD·화살표 버튼·스와이프로 밉니다. 로봇과 같은 줄의 칸을 눌러도 그쪽으로 갑니다. 이지 모드에서는 Backspace로 되돌리고 Enter로 제출합니다.</p></div>
+            <div class="tip-mini"><h4>⌨️ 조작</h4><p>로봇을 누르거나 숫자키(1-5)로 고르고, 방향키·WASD·화살표 버튼·스와이프로 밉니다. 로봇과 같은 줄의 칸을 눌러도 그쪽으로 갑니다. 이지 모드에서는 Backspace로 되돌리고 Enter로 제출합니다.</p></div>
             <div class="tip-mini"><h4>⏱️ 목표 공개 전 카운트다운</h4><p>여럿이 할 때 목표가 공개되기 전에 기다리는 시간입니다. 로비에서 바로/3초/5초/10초 중에 고릅니다(기본 5초).</p></div>
             <div class="tip-mini"><h4>🔟 마감 직전 알림</h4><p>고민 시간·카운트다운·시연 시간이 10초 남으면 판 위에 큰 숫자가 뜨고 테두리가 깜빡입니다. 마지막 5초는 소리도 납니다.</p></div>
           </div>

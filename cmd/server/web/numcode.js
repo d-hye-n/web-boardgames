@@ -432,7 +432,7 @@
               }
               if (what === "num") {
                 if (arg === "3") return no("**흰색 3은 내가 갖고 있어요!** 그럼 남는 숫자는?");
-                if (arg !== "4") return no(`검정 3과 검정 5 사이에 흰색 ${arg}은(는) 올 수 없어요.`);
+                if (arg !== "4") return no(`흰색 ${arg} 타일은 검정 3과 검정 5 사이에 올 수 없어요.`);
                 s.part = "more";
                 return say("정답! 흰색 4가 공개됐어요. 남은 ?는 후보가 많습니다. 틀리면 **방금 뽑은 8이 공개**돼요. 어떻게 할까요?");
               }
@@ -478,6 +478,17 @@
     reset,
     rulesModal: "modal-rules-numcode",
     openTutorial,
+    brief: {
+      lines: [
+        "내 타일은 **작은 수부터 왼쪽**에 놓입니다. 상대에게는 색과 자리만 보여요.",
+        "한 장 뽑고 상대의 숨은 타일을 골라 **숫자를 맞힙니다**. 맞히면 공개, 틀리면 내가 뽑은 타일이 공개돼요.",
+        "타일이 모두 공개되면 탈락! **마지막까지 숨은 타일이 남은 사람**이 이깁니다.",
+      ],
+      pic: () => {
+        const T = (color, num, o = {}) => tileHTML({ color, num, revealed: !!o.open }, o);
+        return window.Guide.row(T(0, 3, { open: true }), T(1, -1, { sel: true }), T(0, 5, { open: true })) + window.Guide.row(window.Guide.chip("? 는 3 아니면 4!", "gold"));
+      },
+    },
     options: { defaultMaxPlayers: 4 },
   });
 })();
