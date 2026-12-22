@@ -5,8 +5,8 @@ import (
 
 	_ "webboardgames/internal/game/bwduel"
 	_ "webboardgames/internal/game/island"
-	_ "webboardgames/internal/game/vegas"
 	_ "webboardgames/internal/game/tabula"
+	_ "webboardgames/internal/game/vegas"
 	_ "webboardgames/internal/game/yacht"
 )
 
