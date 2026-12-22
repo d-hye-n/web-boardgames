@@ -880,6 +880,7 @@
 
   window.GameRegistry.register({
     id: "island",
+    seatColors: SEAT_COLOR,
     // Lobby badge (original art, not the publisher's).
     icon: `<rect width="40" height="40" rx="10" fill="#2a6f97"/>
       <path d="M20 7l11 6.5v13L20 33 9 26.5v-13z" fill="#e6c24a"/>

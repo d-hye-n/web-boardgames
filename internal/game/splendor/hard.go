@@ -26,7 +26,7 @@ const (
 // and dealt again. The copy shares only read-only data with the original.
 func (g *Game) redeal(seat int, rng *mrand.Rand) *Game {
 	c := *g
-	c.rng, c.hardBots = rng, nil
+	c.rng, c.hardBots, c.pointsBy = rng, nil, nil
 	c.pendingNoble = append([]int(nil), g.pendingNoble...)
 	c.nobles = append([]*Noble(nil), g.nobles...)
 	for t := range g.decks {

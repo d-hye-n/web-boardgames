@@ -95,6 +95,11 @@ type RoomSnapshot struct {
 	Spectators   []Member           `json:"spectators"`
 	Chat         []ChatMessage      `json:"chat"`
 	Game         any                `json:"game,omitempty"`
+	// Stats are the finished match's numbers, for the review.
+	Stats []game.Stat `json:"stats,omitempty"`
+	// Record counts wins since the room was made; Matches is how many counted.
+	Record  []RecordEntry `json:"record,omitempty"`
+	Matches int           `json:"matches,omitempty"`
 }
 
 type IncomingMessage struct {

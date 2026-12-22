@@ -429,6 +429,9 @@ func (g *Game) endTurn(events []game.Event) game.ActionResult {
 	if g.cur().Points >= WinPoints {
 		g.endTriggered = true
 	}
+	if g.pointsBy != nil {
+		g.pointsBy[g.turnIdx] = append(g.pointsBy[g.turnIdx], g.cur().Points)
+	}
 	g.pendingNoble = nil
 	g.turnIdx = (g.turnIdx + 1) % len(g.players)
 	if g.turnIdx == g.startSeat {

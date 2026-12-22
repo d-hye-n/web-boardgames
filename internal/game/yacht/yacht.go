@@ -73,6 +73,8 @@ type Game struct {
 	dice      [NumDice]int
 	held      [NumDice]bool
 	lastScore *LastScore
+	totals    [][]int // by seat: total after each of its turns, for the review
+	faces     [6]int  // dice rolled by face
 	finished  bool
 	rollDieFn func() int
 	cfg       game.Config
@@ -116,6 +118,7 @@ func New(players []game.PlayerInfo, cfg game.Config) (*Game, error) {
 		cfg:       cfg,
 		ruleset:   NormalizeRuleset(cfg.Ruleset),
 		hardBots:  hard,
+		totals:    make([][]int, len(ps)),
 	}, nil
 }
 
@@ -234,6 +237,7 @@ func (g *Game) applyRoll(cur *PlayerScore) (game.ActionResult, error) {
 	for i := 0; i < NumDice; i++ {
 		if !g.hasRolled || !g.held[i] {
 			g.dice[i] = g.rollDieFn()
+			g.faces[g.dice[i]-1]++
 			g.held[i] = false
 			allHeld = false
 		}
@@ -311,6 +315,7 @@ func (g *Game) applyScore(cur *PlayerScore, cat Category) (game.ActionResult, er
 		cur.YachtBonus += YachtBonusPoints
 	}
 	cur.recompute(g.ruleset)
+	g.totals[g.turnIdx] = append(g.totals[g.turnIdx], cur.Total)
 
 	g.lastScore = &LastScore{
 		PlayerID: cur.ID,

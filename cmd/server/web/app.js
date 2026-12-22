@@ -16,9 +16,9 @@
   let reconnectTimer = null;
   let reviewing = false; // looking over a finished table
   let myToken = sessionStorage.getItem(TOKEN_KEY) || "";
-  // A token already in this tab plus ?room= means the page was refreshed while
-  // in that room (leaving clears ?room=), so rejoin on the first welcome.
-  let resumeRoomCode = myToken ? new URLSearchParams(location.search).get("room") : null;
+  // ?room= is an invite link, or a refresh inside a room (leaving clears it):
+  // go straight in on the first welcome.
+  let entryCode = new URLSearchParams(location.search).get("room");
   let myClientId = "";
   let room = null;
   let catalog = [];
@@ -67,6 +67,8 @@
   function setReviewing(on) {
     reviewing = on;
     $("review-bar").classList.toggle("hidden", !on);
+    $("btn-stats").classList.toggle("hidden", !room?.stats?.length);
+    if (!on) $("modal-stats").classList.add("hidden");
     document.documentElement.classList.toggle("reviewing", on);
   }
 
@@ -77,7 +79,10 @@
     });
     $("btn-leave-room").classList.toggle("hidden", name === "home");
     if (name === "home") setTimeout(loadRoomList, 0); // after `room` is cleared
-    if (name !== "lobby") openGameMenu(false);
+    if (name !== "lobby") {
+      openGameMenu(false);
+      $("modal-qr").classList.add("hidden");
+    }
     if (name === "home" || name === "lobby") {
       $("modal-result").classList.add("hidden");
       setReviewing(false);
@@ -170,11 +175,8 @@
           myToken = msg.token;
           sessionStorage.setItem(TOKEN_KEY, myToken);
         }
-        // Page refreshed inside a room: take the seat back without a click.
-        if (!room && resumeRoomCode) {
-          send({ type: "join_room", code: resumeRoomCode, nickname: getNickname() });
-        }
-        resumeRoomCode = null;
+        if (!room && entryCode) enterByLink(entryCode.toUpperCase());
+        entryCode = null;
         break;
       case "room_state":
         // Leaving a finished table, for the waiting room or a new match: its
@@ -206,9 +208,10 @@
         break;
       case "error":
         showToast(msg.message || "오류가 발생했습니다", "error");
-        // Forward onto a room that is gone or full: drop the dead ?room= so
-        // the address bar matches the home screen.
-        if (!room && history.state && history.state.wbgRoom) {
+        // A link or Forward to a room that is gone or full: drop the dead
+        // ?room= so the address bar matches the home screen.
+        if (!room && new URLSearchParams(location.search).has("room")) {
+          $("modal-invite").classList.add("hidden");
           const url = new URL(location.href);
           url.searchParams.delete("room");
           history.replaceState({ wbgHome: true }, "", url.toString());
@@ -518,11 +521,32 @@
     }
   }
 
+  // Only a name someone typed is kept, so an invite link knows whom to ask.
   function getNickname() {
-    const val = $("input-nickname").value.trim();
-    const nick = val || "플레이어";
-    localStorage.setItem(NICK_KEY, nick);
-    return nick;
+    const nick = $("input-nickname").value.trim();
+    if (nick) localStorage.setItem(NICK_KEY, nick);
+    return nick || "플레이어";
+  }
+
+  // Refreshing in a room takes the seat back; an invite link asks newcomers
+  // for a nickname and nothing else.
+  function enterByLink(code) {
+    const refreshed = history.state && history.state.wbgRoom === code;
+    if (refreshed || $("input-nickname").value.trim()) {
+      send({ type: "join_room", code, nickname: getNickname() });
+      return;
+    }
+    $("invite-info").textContent = `방 코드 ${code}`;
+    $("invite-form").dataset.code = code;
+    $("modal-invite").classList.remove("hidden");
+    $("invite-nickname").focus();
+    fetch("api/rooms")
+      .then((r) => r.json())
+      .then((d) => {
+        const r = (Array.isArray(d) ? d : d.rooms || []).find((x) => x.code === code);
+        if (r) $("invite-info").textContent = `${r.hostName}님의 ${r.gameName} 방 · ${r.players}/${r.maxPlayers}명${r.status === "lobby" ? "" : " · 게임 중이라 관전으로 들어가요"}`;
+      })
+      .catch(() => {}); // the code is enough
   }
 
   // ==================== ROOM RENDERING ====================
@@ -531,6 +555,7 @@
       setView("home");
       return;
     }
+    $("modal-invite").classList.add("hidden");
     // The room gets its own history entry (?room=CODE) on top of a home entry,
     // so the browser's Back button leaves the room instead of the site, and a
     // refresh keeps the room code. A reload keeps history.state, so it does not
@@ -715,6 +740,7 @@
       });
     });
 
+    renderRecord();
     $("host-controls").classList.toggle("hidden", !isHost);
     $("guest-controls").classList.toggle("hidden", isHost || room.isSpectator);
 
@@ -763,6 +789,18 @@
     });
   }
 
+  const recordName = (e) => `${escapeHTML(e.name)}${e.botLevel === "hard" ? " · 어려움" : ""}${e.id && e.id === room.myId ? " (나)" : ""}`;
+
+  // Wins in this room so far, over every game played here.
+  function renderRecord() {
+    const list = room.record || [];
+    $("lobby-record-wrap").classList.toggle("hidden", !list.length);
+    $("lobby-record-count").textContent = `${room.matches || 0}판`;
+    $("lobby-record").innerHTML = list
+      .map((e) => `<div class="record-row${e.id ? "" : " gone"}"><span>${e.isBot ? "🤖" : "👤"} ${recordName(e)}</span><b>${e.wins}승</b><small>${e.games}판</small></div>`)
+      .join("");
+  }
+
   function renderResultModal(g) {
     const standings = g.standings || [];
     const winner = standings[0];
@@ -781,6 +819,11 @@
           </div>`;
       })
       .join("");
+
+    // From the second match on: the first one is the standings above.
+    const record = room.matches > 1 ? room.record || [] : [];
+    $("result-record").classList.toggle("hidden", !record.length);
+    $("result-record").innerHTML = `<b>이 방 전적 ${room.matches || 0}판</b> ${record.map((e) => `<span>${recordName(e)} <b>${e.wins}승</b></span>`).join("")}`;
 
     const isHost = room.hostId === room.myId;
     $("btn-rematch").classList.toggle("hidden", !isHost);
@@ -817,9 +860,26 @@
     timerInterval = setInterval(tick, 500);
   }
 
+  const inviteLink = () => `${location.origin}${basePath()}?room=${room.code}`;
+
+  function openInviteQR() {
+    if (!room) return;
+    $("qr-code").innerHTML = window.QR.svg(inviteLink());
+    $("qr-room-code").textContent = room.code;
+    $("btn-qr-share").classList.toggle("hidden", !navigator.share);
+    $("modal-qr").classList.remove("hidden");
+  }
+
+  function shareInvite() {
+    if (!room) return;
+    navigator
+      .share({ title: "웹 보드게임 라운지", text: `${room.gameName} 같이 해요! 방 코드 ${room.code}`, url: inviteLink() })
+      .catch(() => {}); // closed without sharing
+  }
+
   function copyInviteLink() {
     if (!room) return;
-    const link = `${location.origin}${basePath()}?room=${room.code}`;
+    const link = inviteLink();
     if (navigator.clipboard && navigator.clipboard.writeText) {
       navigator.clipboard
         .writeText(link)
@@ -855,7 +915,8 @@
 
     // Restore nickname & sound state.
     const savedNick = localStorage.getItem(NICK_KEY);
-    if (savedNick) $("input-nickname").value = savedNick;
+    // Older pages saved the stand-in name as if it had been typed.
+    if (savedNick && savedNick !== "플레이어") $("input-nickname").value = savedNick;
     $("btn-toggle-sound").textContent = window.SoundFX.isEnabled() ? "🔊 소리" : "🔇 음소거";
 
     // Pre-fill room code from URL invite link (?room=XXXX).
@@ -905,6 +966,14 @@
       if (e.key === "Enter") $("btn-join-room").click();
     });
 
+    $("invite-form").addEventListener("submit", (e) => {
+      e.preventDefault();
+      const nick = $("invite-nickname").value.trim();
+      if (!nick) return;
+      $("input-nickname").value = nick;
+      send({ type: "join_room", code: e.target.dataset.code, nickname: getNickname() });
+    });
+
     // Topbar modals & controls.
     $("btn-open-rules").addEventListener("click", openRules);
     $("btn-hero-rules").addEventListener("click", openRules);
@@ -935,6 +1004,9 @@
 
     // Lobby controls.
     $("btn-copy-invite").addEventListener("click", copyInviteLink);
+    $("btn-qr-copy").addEventListener("click", copyInviteLink);
+    $("btn-qr-share").addEventListener("click", shareInvite);
+    $("btn-invite-qr").addEventListener("click", openInviteQR);
     Games.all().forEach((g) => $(`btn-copy-invite-${g.prefix}`).addEventListener("click", copyInviteLink));
     $("btn-toggle-ready").addEventListener("click", () => send({ type: "toggle_ready" }));
     $("btn-add-bot").addEventListener("click", () => {
@@ -976,6 +1048,11 @@
       window.scrollTo({ top: 0 });
     };
     $("btn-review").addEventListener("click", openReview);
+    $("btn-stats").addEventListener("click", () => {
+      if (!room?.stats?.length) return;
+      $("modal-stats").classList.remove("hidden"); // first, so the charts know their width
+      window.MatchStats.render($("stats-body"), room.stats, gameOf(room.gameId)?.seatColors);
+    });
     $("btn-review-close").addEventListener("click", () => {
       setReviewing(false);
       $("modal-result").classList.remove("hidden");
