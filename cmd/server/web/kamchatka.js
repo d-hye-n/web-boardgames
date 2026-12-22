@@ -335,6 +335,8 @@
     const o = me ? outlook(g) : null;
     const gain = o && o.ghost ? gains(g, o) : null;
     $("view-kamchatka").classList.toggle("km-fast", !!g.options.fast);
+    $("view-kamchatka").classList.toggle("km-seated", g.players.length > 1);
+    $("view-kamchatka").classList.toggle("km-crowd", g.players.length > 3);
     $("km-banner").className = "turn-banner" + (g.isMyTurn || (me && me.extra) ? " my-turn" : "");
     $("km-banner-text").innerHTML = banner(g, o);
     renderMarket(g);
@@ -347,7 +349,7 @@
 
   function banner(g, o) {
     const me = mine(g);
-    if (g.finished) return "게임이 끝났습니다. 이름을 누르면 각자의 땅을 볼 수 있어요.";
+    if (g.finished) return "게임이 끝났습니다. 판 위의 이름을 누르면 각자의 땅을 볼 수 있어요.";
     const who = g.players[g.turn];
     if (g.phase === "keystone" && !g.isMyTurn) return `${esc(who.name)}님이 보금자리 타일을 고르는 중…`;
     if (mode === "wipe") return "❄ 바꿀 <b>동물</b>을 모두 누르고 ‘바꾸기’를 누르세요.";
@@ -442,10 +444,20 @@
       fx: (key, kind) => fresh.attr(key, kind),
     });
     $("km-land").innerHTML = land;
-    const lamp = `<i style="background:${SEATS[seat]}"></i>`;
-    $("km-owner").innerHTML = own
-      ? `${lamp}내 땅`
-      : `${lamp}${esc(p.name)}님의 땅${g.mySeat >= 0 ? ` <button type="button" class="btn btn-xs btn-secondary" data-km="see" data-arg="${g.mySeat}">내 땅 보기</button>` : ""}`;
+    // Whose land it is: tabs on top of it.
+    const tabs = $("km-seats");
+    tabs.className = `km-seats ${g.players.length < 2 ? "hidden" : g.players.length > 3 ? "many" : ""}`;
+    tabs.style.setProperty("--n", g.players.length);
+    tabs.innerHTML = g.players
+      .map((x) => {
+        const on = x.seat === seat;
+        const turn = !g.finished && x.seat === g.turn;
+        const hint = on ? "보는 중" : x.seat === g.mySeat ? "돌아가기" : "땅 보기";
+        return `<button type="button" class="${on ? "on" : ""} ${turn ? "acting" : ""}" style="--seat:${SEATS[x.seat]}" data-km="see" data-arg="${x.seat}" aria-pressed="${on}" title="${esc(x.name)}"><span><b>${x.seat === g.mySeat ? "내 땅" : esc(x.name)}</b><small>${turn ? `▶ 차례<em> · ${hint}</em>` : hint}</small></span><strong>${x.score.total}<small>점</small></strong></button>`;
+      })
+      .join("");
+    $("km-owner").innerHTML =
+      own || g.mySeat < 0 ? "" : `${esc(p.name)}님의 땅을 보는 중 <button type="button" class="btn btn-xs btn-secondary" data-km="see" data-arg="${g.mySeat}">내 땅으로</button>`;
     $("km-nature").innerHTML = `${K.snow}<b>${own && o ? o.nature : p.nature}</b>`;
 
     const box = $("km-offer");
@@ -526,7 +538,7 @@
     const n = g.players.length;
     const el = $("km-sheet");
     el.style.setProperty("--n", n);
-    el.className = `km-sheet ${n > 4 ? "many" : n > 2 ? "some" : ""}`;
+    el.className = `km-sheet ${n > 4 ? "many" : n > 3 ? "some" : ""}`;
     const cell = (p, value, mineNow, extra = "") => {
       const d = gain && p.seat === g.mySeat ? mineNow : 0;
       return `<span class="km-cell-pts ${p.seat === seat ? "seen" : ""} ${d > 0 ? "up" : d < 0 ? "down" : ""}">${value + d}${extra}</span>`;
@@ -534,10 +546,10 @@
     const head = g.players
       .map(
         (p) =>
-          `<button type="button" class="km-name ${p.seat === seat ? "seen" : ""} ${p.seat === g.turn ? "acting" : ""}" data-km="see" data-arg="${p.seat}" title="${esc(p.name)}님의 땅 보기"><i style="background:${SEATS[p.seat]}"></i>${p.seat === g.mySeat ? "나" : esc(p.name)}</button>`
+          `<button type="button" class="km-name ${p.seat === seat ? "seen" : ""} ${p.seat === g.turn ? "acting" : ""}" data-km="see" data-arg="${p.seat}" style="--seat:${SEATS[p.seat]}" title="${esc(p.name)}님의 땅 보기"><span>${p.seat === g.mySeat ? "나" : esc(p.name)}</span></button>`
       )
       .join("");
-    const rows = [`<div class="km-row head"><span class="km-what">점수표 <small>줄을 누르면 설명과 해당하는 타일이 나와요</small></span>${head}</div>`];
+    const rows = [`<div class="km-row head"><span class="km-what">점수표 <small>줄을 누르면 아래에 설명이 나와요</small></span>${head}</div>`];
     const row = (id, info, cells) => rows.push(`<div class="km-row ${id[0]} ${focus === id ? "on" : ""}" ${/^[ah]\d/.test(id) ? `data-km="focus" data-arg="${id}" role="button"` : ""}><span class="km-what">${info}</span>${cells}</div>`);
     ANIMALS.forEach((a, i) => {
       const c = K.cardOf(i, g.cards[i]);
@@ -552,7 +564,7 @@
           .map((p) => {
             const mark = p.marks[i] >= 0 ? `<small title="명소 점수">★${p.score.marks[i]}</small>` : "";
             const bonus = p.score.bonus[i] ? `<sup title="가장 긴 구역 보너스">+${p.score.bonus[i]}</sup>` : "";
-            return cell(p, p.score.habitats[i], gain ? gain.now.habitats[i] - gain.was.habitats[i] : 0, bonus + mark);
+            return cell(p, p.score.habitats[i], gain ? gain.now.habitats[i] - gain.was.habitats[i] : 0, `<span>${bonus}${mark}</span>`);
           })
           .join("")
       );
@@ -564,6 +576,7 @@
 
   function renderDetail(g, o) {
     const el = $("km-detail");
+    el.className = "km-detail";
     const seat = seatShown(g);
     const p = g.players[seat];
     const all = seat === g.mySeat && o && o.ghost ? o.all : p.cells;
@@ -594,9 +607,27 @@
       return;
     }
     const goals = p.goals && p.goals.length ? `<h4>🎯 시나리오 ${g.scenario}</h4><ul class="km-goals">${p.goals.map((x) => `<li class="${x.met ? "met" : ""}">${x.met ? "✅" : "⬜"} ${esc(x.text)}</li>`).join("")}</ul>` : "";
-    const bag = `<h4>가방에 남은 동물</h4><div class="km-bag">${g.bag.map((k, a) => `<span>${K.animalIcon(a)}<b>${k}</b></span>`).join("")}</div>`;
-    const tips = `<p class="km-now">이름을 누르면 그 사람의 땅이 보여요. 타일에 그려진 작은 동물이 거기 살 수 있는 동물입니다.</p>`;
-    el.innerHTML = goals ? goals + bag : bag + tips;
+    if (g.finished) {
+      // What everyone's points are made of.
+      const add = (list) => list.reduce((x, y) => x + y, 0);
+      const parts = g.players.map((x) => [add(x.score.animals), add(x.score.habitats) + add(x.score.bonus), add(x.score.marks), x.score.nature]);
+      const most = Math.max(1, ...g.players.map((x) => x.score.total));
+      const names = ["동물", "지형", "명소", "눈꽃"];
+      if (!goals) el.className = "km-detail fill";
+      const legend = names.map((x, k) => (k === 2 && !g.options.landmarks ? "" : `<span class="p${k}">${x}</span>`)).join("");
+      el.innerHTML = `${goals}<h4>점수 구성 <span class="km-legend">${legend}</span></h4><div class="km-parts">${g.players
+        .map((x, s) => `<b>${x.seat === g.mySeat ? "나" : esc(x.name)}</b><span>${parts[s].map((v, k) => (v > 0 ? `<i class="p${k}" style="width:${(v / most) * 100}%" title="${names[k]} ${v}점">${v}</i>` : "")).join("")}</span>`)
+        .join("")}</div>`;
+      return;
+    }
+    // The bag: how likely each animal is to come up next.
+    const left = g.bag.reduce((x, y) => x + y, 0) || 1;
+    const top = Math.max(1, ...g.bag);
+    const bag = `<h4>다음에 나올 동물 <small>가방에 남은 수와 나올 확률</small></h4><div class="km-bag">${g.bag
+      .map((k, a) => `<span title="${ANIMALS[a].name}">${K.animalIcon(a)}<b>${k}마리</b><i><u style="width:${(k / top) * 100}%;background:${ANIMALS[a].color}"></u></i><small>${Math.round((k / left) * 100)}%</small></span>`)
+      .join("")}</div>`;
+    el.className = `km-detail ${goals ? "" : "fill"}`;
+    el.innerHTML = goals + bag;
   }
 
   // ==================== RESULTS & JOURNAL ====================
