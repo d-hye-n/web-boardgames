@@ -38,10 +38,10 @@
   // The three dice tumble in, and what the two chose in secret is turned over
   // one by one. The server does not wait for that: states that arrive meanwhile
   // queue up here and are shown in order.
-  const ROLL_AT = [620, 860, 1100];
-  const FLIP_FIRST = 650;
-  const FLIP_STEP = 450;
-  const RESULT_MS = 1100; // time to read the result before the next roll
+  const ROLL_AT = [310, 430, 550];
+  const FLIP_FIRST = 320;
+  const FLIP_STEP = 220;
+  const RESULT_MS = 550; // time to read the result before the next roll
   let show = null; // {kind, start, at: {index: ms}, open: Set, end, news}
   let showTimer = null;
   let holdUntil = 0;
@@ -49,7 +49,7 @@
   let shownStep = null;
   let queue = [];
   let news = []; // events that came just before their state
-  const fx = newcomers(500);
+  const fx = newcomers(250);
 
   const turnOf = (g) => `${g.round}|${g.mainId}`;
   const stepOf = (g) => `${turnOf(g)}|${g.phase}`;
@@ -110,11 +110,11 @@
     if (g.phase === "fix" && (before ? !before.startsWith(turnOf(g) + "|") : !(g.history || []).length)) {
       tell(told);
       window.SoundFX.roll();
-      startShow("roll", { 0: ROLL_AT[0], 1: ROLL_AT[1], 2: ROLL_AT[2] }, 200, []);
+      startShow("roll", { 0: ROLL_AT[0], 1: ROLL_AT[1], 2: ROLL_AT[2] }, 100, []);
     } else if (g.phase === "score" && before === `${turnOf(g)}|pick`) {
       const at = {};
       secretSlots(g, room.myId).forEach((i, k) => (at[i] = FLIP_FIRST + k * FLIP_STEP));
-      startShow("reveal", at, 380, told);
+      startShow("reveal", at, 190, told);
     } else tell(told);
     draw(room);
     next();
@@ -131,7 +131,7 @@
   function startShow(kind, at, after, told) {
     clearInterval(showTimer);
     show = { kind, at, open: new Set(), start: performance.now(), end: Math.max(0, ...Object.values(at)) + after, news: told };
-    showTimer = setInterval(tick, 70);
+    showTimer = setInterval(tick, 45);
   }
 
   function stopShow() {

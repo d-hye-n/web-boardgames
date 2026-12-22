@@ -117,9 +117,11 @@
 .bd-slot > span:first-child { width: 100%; }
 .bd-slot > span:first-child > .die-btn { margin: 0 auto; }
 .die-btn.spinning { will-change: transform; }
-.die-btn.bd-land { animation: bd-land 0.42s cubic-bezier(0.3, 0.7, 0.4, 1); }
+.die-btn.bd-land { animation: bd-land 0.21s cubic-bezier(0.3, 0.7, 0.4, 1); }
 .die-btn.bd-next { animation: bd-wobble 0.3s ease-in-out infinite; border-color: rgba(253, 230, 138, 0.8); }
-.die-btn.bd-flip { animation: bd-flip 0.45s ease-out; }
+.die-btn.bd-flip { animation: bd-flip 0.22s ease-out; }
+#view-blind [data-fx] { animation-duration: 0.23s; }
+#view-blind [data-fx="bump"] { animation-duration: 0.35s; }
 .bd-score { display: inline-block; }
 .bd-player-total { display: inline-block; }
 @keyframes bd-land { 0% { transform: translateY(-20px) rotate(-14deg); } 45% { transform: translateY(0) scale(1.1, 0.9); } 70% { transform: translateY(-6px); } 100% { transform: none; } }
