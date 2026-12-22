@@ -10,6 +10,12 @@ ExecStart=/opt/webboardgames/current/webboardgames -addr 127.0.0.1:8080 -web-dir
 Restart=always
 RestartSec=2
 DynamicUser=yes
+# Visitor and match counts survive restarts in /var/lib/webboardgames.
+StateDirectory=webboardgames
+StateDirectoryMode=0700
+Environment=USAGE_FILE=/var/lib/webboardgames/usage.json
+# STATS_KEY for /usage.html, written by deploy.sh; readable by root only.
+EnvironmentFile=-/etc/webboardgames.env
 CapabilityBoundingSet=
 NoNewPrivileges=yes
 ProtectSystem=strict

@@ -10,6 +10,7 @@
 #   DEPLOY_HOST=ubuntu@203.0.113.10
 #   DEPLOY_KEY=~/.ssh/oci-key
 #   ACME_EMAIL=you@example.com   # TLS account e-mail, used by `setup`
+#   STATS_KEY=<long random text>  # opens /usage.html#<key>; without it the page stays shut
 set -euo pipefail
 
 cd "$(dirname "$0")/.."
@@ -35,6 +36,13 @@ upload_web() {
   remote "cd $ROOT && sudo ln -sfn 'webs/$stamp' web.tmp && sudo mv -Tf web.tmp web && ls -1dt webs/* | tail -n +$((KEEP + 1)) | xargs -r sudo rm -rf"
 }
 
+# The systemd unit and the key for the usage page, which goes through stdin so
+# it shows up in no process list.
+install_service() {
+  remote "sudo tee /etc/systemd/system/webboardgames.service >/dev/null" < deploy/webboardgames.service
+  printf 'STATS_KEY=%s\n' "${STATS_KEY:-}" | remote "sudo install -m 600 /dev/stdin /etc/webboardgames.env && sudo systemctl daemon-reload"
+}
+
 health() {
   remote "for i in \$(seq 1 20); do curl -fsS http://127.0.0.1:8080/healthz && exit 0; sleep 0.5; done; exit 1"
 }
@@ -42,7 +50,7 @@ health() {
 case "${1:-}" in
   setup)
     remote "sudo mkdir -p $ROOT/releases $ROOT/webs"
-    remote "sudo tee /etc/systemd/system/webboardgames.service >/dev/null" < deploy/webboardgames.service
+    install_service
     # Oracle's Ubuntu image rejects everything not listed before its final REJECT rule.
     remote "for p in 80 443; do sudo iptables -C INPUT -p tcp --dport \$p -m state --state NEW -j ACCEPT 2>/dev/null || sudo iptables -I INPUT 5 -p tcp --dport \$p -m state --state NEW -j ACCEPT; done; (command -v netfilter-persistent >/dev/null && sudo netfilter-persistent save >/dev/null) || true"
     # Caddy from its official apt repository; it fetches and renews the TLS certificate itself.
@@ -61,6 +69,7 @@ case "${1:-}" in
     echo "→ binary → $rel"
     remote "sudo mkdir -p '$rel' && sudo tee '$rel/webboardgames' >/dev/null && sudo chmod 755 '$rel/webboardgames'" < dist/webboardgames-linux-amd64
     upload_web
+    install_service
     prev="$(remote "readlink $ROOT/current || true")"
     remote "cd $ROOT && sudo ln -sfn '$rel' current.tmp && sudo mv -Tf current.tmp current && sudo systemctl restart webboardgames"
     if health; then

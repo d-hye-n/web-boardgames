@@ -14,6 +14,7 @@ import (
 	"unicode/utf8"
 
 	"webboardgames/internal/game"
+	"webboardgames/internal/usage"
 )
 
 type Manager struct {
@@ -22,6 +23,7 @@ type Manager struct {
 	clients  map[string]*Client // token -> client
 	botDelay time.Duration
 	shuffle  func(n int, swap func(i, j int))
+	usage    *usage.Store
 	seq      atomic.Int64
 	stopCh   chan struct{}
 }
@@ -38,6 +40,9 @@ func NewManager() *Manager {
 	go m.cleanupLoop()
 	return m
 }
+
+// Count makes the manager report matches to u. Call it before any client joins.
+func (m *Manager) Count(u *usage.Store) { m.usage = u }
 
 // Close stops background housekeeping.
 func (m *Manager) Close() {
@@ -311,6 +316,7 @@ func (m *Manager) createRoom(c *Client, msg IncomingMessage) error {
 		lastActive: time.Now(),
 		botDelay:   m.botDelay,
 		shuffle:    m.shuffle,
+		usage:      m.usage,
 	}
 	r.addSystemChatLocked(fmt.Sprintf("%s님이 방(%s)을 만들었습니다.", name, code))
 
