@@ -196,7 +196,15 @@ func (g *Game) BotAction(playerID string) (game.Action, bool) {
 		return game.Action{}, false
 	}
 
-	// Action phase.
+	if g.hardBots[playerID] {
+		return g.hardAction()
+	}
+	return g.easyAction()
+}
+
+// easyAction is the action-phase move of the easy bot: head for one target card.
+func (g *Game) easyAction() (game.Action, bool) {
+	p := g.cur()
 	if !g.hasLegalMove(p) {
 		return game.Action{Type: "pass"}, true
 	}

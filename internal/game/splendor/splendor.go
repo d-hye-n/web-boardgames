@@ -1,9 +1,7 @@
 package splendor
 
 import (
-	"crypto/rand"
 	"errors"
-	"math/big"
 	mrand "math/rand"
 	"sort"
 
@@ -63,15 +61,12 @@ type Game struct {
 	pendingNoble []int // noble IDs the current player may choose from
 	rng          *mrand.Rand
 	cfg          game.Config
+	hardBots     map[string]bool // bots that look ahead (hard.go)
 }
 
 // New creates a Splendor match for 2–4 players.
 func New(players []game.PlayerInfo, cfg game.Config) (*Game, error) {
-	seed, err := rand.Int(rand.Reader, big.NewInt(1<<62))
-	if err != nil {
-		return nil, err
-	}
-	return newWithRng(players, cfg, mrand.New(mrand.NewSource(seed.Int64())))
+	return newWithRng(players, cfg, mrand.New(mrand.NewSource(game.NewSeed())))
 }
 
 func newWithRng(players []game.PlayerInfo, cfg game.Config, rng *mrand.Rand) (*Game, error) {
@@ -80,12 +75,15 @@ func newWithRng(players []game.PlayerInfo, cfg game.Config, rng *mrand.Rand) (*G
 		return nil, errors.New("보석 길드는 2~4명이 플레이합니다")
 	}
 	supply := map[int]int{2: 4, 3: 5, 4: 7}[n]
-	g := &Game{phase: PhaseAction, round: 1, rng: rng, cfg: cfg}
+	g := &Game{phase: PhaseAction, round: 1, rng: rng, cfg: cfg, hardBots: map[string]bool{}}
 	for c := 0; c < nColors; c++ {
 		g.bank[c] = supply
 	}
 	g.bank[Gold] = 5
 	for _, p := range players {
+		if p.IsBot && game.NormalizeBotLevel(p.BotLevel) == game.BotHard {
+			g.hardBots[p.ID] = true
+		}
 		g.players = append(g.players, &PlayerState{ID: p.ID, Name: p.Name, IsBot: p.IsBot})
 	}
 
@@ -117,6 +115,7 @@ func init() {
 		MinPlayers:  2,
 		MaxPlayers:  4,
 		SupportsBot: true,
+		BotLevels:   true,
 		Duration:    "20~40분",
 		Tags:        []string{"전략", "엔진빌딩", "2~4인"},
 		Factory: func(players []game.PlayerInfo, cfg game.Config) (game.Game, error) {

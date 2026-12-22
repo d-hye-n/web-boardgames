@@ -1,11 +1,9 @@
 package yacht
 
 import (
-	"crypto/rand"
 	"encoding/json"
 	"errors"
 	"fmt"
-	"math/big"
 	"sort"
 
 	"webboardgames/internal/game"
@@ -114,19 +112,11 @@ func New(players []game.PlayerInfo, cfg game.Config) (*Game, error) {
 		turnIdx:   0,
 		round:     1,
 		rollsLeft: MaxRollsPerTurn,
-		rollDieFn: cryptoRollDie,
+		rollDieFn: game.RollDie,
 		cfg:       cfg,
 		ruleset:   NormalizeRuleset(cfg.Ruleset),
 		hardBots:  hard,
 	}, nil
-}
-
-func cryptoRollDie() int {
-	n, err := rand.Int(rand.Reader, big.NewInt(6))
-	if err != nil {
-		return 1
-	}
-	return int(n.Int64()) + 1
 }
 
 // ID returns the game identifier.

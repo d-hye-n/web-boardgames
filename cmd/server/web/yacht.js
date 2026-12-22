@@ -1,7 +1,6 @@
 // Yacht Dice table UI. Rendered by app.js when room.gameId === "yacht".
 (function () {
-  const $ = (id) => document.getElementById(id);
-  const W = () => window.WBG;
+  const { $, W } = window.WBGUtil;
   const send = (payload) => W().send(payload);
   const escapeHTML = (s) => W().escapeHTML(s);
   const renderDiePips = (face) => W().renderDiePips(face);

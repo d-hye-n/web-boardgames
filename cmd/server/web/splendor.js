@@ -1,7 +1,6 @@
 // Splendor table UI. Rendered by app.js when room.gameId === "splendor".
 (function () {
-  const $ = (id) => document.getElementById(id);
-  const W = () => window.WBG;
+  const { $, W, esc, sendAction } = window.WBGUtil;
 
   const GEMS = ["white", "blue", "green", "red", "black"];
   const GEM_LABEL = {
@@ -20,8 +19,6 @@
   let tipNow = null; // current tip when shown (highlights its card / colors)
   let lastMine = false; // play the turn chime only when my turn starts
 
-  const esc = (s) => W().escapeHTML(s);
-  const sendAction = (type, payload) => W().send({ type: "game_action", action: { type, payload } });
 
   function nameOf(g, id) {
     const p = g.players.find((x) => x.id === id);

@@ -6,6 +6,8 @@ import (
 
 	"webboardgames/internal/game"
 	"webboardgames/internal/game/yacht"
+
+	_ "webboardgames/internal/game/island"
 )
 
 var rollAction = game.Action{Type: "roll"}
@@ -108,10 +110,10 @@ func TestAddBotLevel(t *testing.T) {
 
 	conn2 := &fakeConn{}
 	host2 := mgr.NewClient(conn2, "tok_lvl_host2")
-	mgr.HandleMessage(host2, IncomingMessage{Type: "create_room", Nickname: "방장", GameID: "splendor"})
+	mgr.HandleMessage(host2, IncomingMessage{Type: "create_room", Nickname: "방장", GameID: "island"})
 	mgr.HandleMessage(host2, IncomingMessage{Type: "add_bot", BotLevel: "hard"})
 	snap2, _ := conn2.lastRoom()
 	if len(snap2.Players) != 2 || snap2.Players[1].BotLevel != "" {
-		t.Fatalf("splendor has no bot levels: %+v", snap2.Players)
+		t.Fatalf("island has no bot levels: %+v", snap2.Players)
 	}
 }

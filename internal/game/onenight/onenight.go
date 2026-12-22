@@ -1,11 +1,9 @@
 package onenight
 
 import (
-	"crypto/rand"
 	"encoding/json"
 	"errors"
 	"fmt"
-	"math/big"
 	mrand "math/rand"
 	"sort"
 	"time"
@@ -156,11 +154,7 @@ func init() {
 
 // New creates a match with crypto-seeded randomness.
 func New(players []game.PlayerInfo, cfg game.Config) (*Game, error) {
-	seed := time.Now().UnixNano()
-	if n, err := rand.Int(rand.Reader, big.NewInt(1<<62)); err == nil {
-		seed = n.Int64()
-	}
-	return newWithRng(players, cfg, mrand.New(mrand.NewSource(seed)), time.Now)
+	return newWithRng(players, cfg, mrand.New(mrand.NewSource(game.NewSeed())), time.Now)
 }
 
 func newWithRng(players []game.PlayerInfo, cfg game.Config, rng *mrand.Rand, now func() time.Time) (*Game, error) {

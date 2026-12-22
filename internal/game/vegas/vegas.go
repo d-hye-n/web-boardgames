@@ -15,11 +15,9 @@
 package vegas
 
 import (
-	"crypto/rand"
 	"encoding/json"
 	"errors"
 	"fmt"
-	"math/big"
 	mrand "math/rand"
 	"time"
 
@@ -202,17 +200,9 @@ func init() {
 	})
 }
 
-func cryptoSeed() int64 {
-	n, err := rand.Int(rand.Reader, big.NewInt(1<<62))
-	if err != nil {
-		return time.Now().UnixNano()
-	}
-	return n.Int64()
-}
-
 // New starts a match.
 func New(players []game.PlayerInfo, cfg game.Config) (*Game, error) {
-	return newWithSeed(players, cryptoSeed(), parseOptions(cfg.Options))
+	return newWithSeed(players, game.NewSeed(), parseOptions(cfg.Options))
 }
 
 func newWithSeed(players []game.PlayerInfo, seed int64, opts Options) (*Game, error) {

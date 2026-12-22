@@ -1,11 +1,9 @@
 package blinddice
 
 import (
-	"crypto/rand"
 	"encoding/json"
 	"errors"
 	"fmt"
-	"math/big"
 	mrand "math/rand"
 	"sort"
 
@@ -68,7 +66,7 @@ type Game struct {
 
 // New creates a match for exactly two players.
 func New(players []game.PlayerInfo, _ game.Config) (*Game, error) {
-	return newWithRoller(players, cryptoRollDie)
+	return newWithRoller(players, game.RollDie)
 }
 
 func newWithRoller(players []game.PlayerInfo, roll func() int) (*Game, error) {
@@ -76,7 +74,7 @@ func newWithRoller(players []game.PlayerInfo, roll func() int) (*Game, error) {
 		return nil, errors.New("요트 듀얼은 2명이 플레이하는 1대1 게임입니다")
 	}
 	g := &Game{round: 1, rollDieFn: roll, picks: map[string][]int{}, hardBots: map[string]bool{},
-		rng: mrand.New(mrand.NewSource(cryptoSeed()))}
+		rng: mrand.New(mrand.NewSource(game.NewSeed()))}
 	for i, p := range players {
 		if p.IsBot && game.NormalizeBotLevel(p.BotLevel) == game.BotHard {
 			g.hardBots[p.ID] = true
@@ -108,22 +106,6 @@ func init() {
 			return New(players, cfg)
 		},
 	})
-}
-
-func cryptoSeed() int64 {
-	n, err := rand.Int(rand.Reader, big.NewInt(1<<62))
-	if err != nil {
-		return 1
-	}
-	return n.Int64()
-}
-
-func cryptoRollDie() int {
-	n, err := rand.Int(rand.Reader, big.NewInt(6))
-	if err != nil {
-		return 1
-	}
-	return int(n.Int64()) + 1
 }
 
 func (g *Game) startHalfTurn() {

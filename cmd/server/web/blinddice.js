@@ -1,7 +1,6 @@
 // Yacht Duel (blinddice) table UI. Rendered by app.js when room.gameId === "blinddice".
 (function () {
-  const $ = (id) => document.getElementById(id);
-  const W = () => window.WBG;
+  const { $, W } = window.WBGUtil;
 
   let draftKey = "";
   let fixDraft = new Set();

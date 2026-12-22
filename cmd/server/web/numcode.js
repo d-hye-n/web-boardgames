@@ -1,9 +1,6 @@
 // 숫자 암호 (numcode) table UI. Rendered by app.js when room.gameId === "numcode".
 (function () {
-  const $ = (id) => document.getElementById(id);
-  const W = () => window.WBG;
-  const esc = (s) => W().escapeHTML(s);
-  const sendAction = (type, payload) => W().send({ type: "game_action", action: { type, payload: payload || {} } });
+  const { $, W, esc, sendAction } = window.WBGUtil;
 
   let lastRoom = null;
   let sel = null; // {target, index} the tile I am about to guess
