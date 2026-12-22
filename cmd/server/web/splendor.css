@@ -1,10 +1,10 @@
 /* ==================== SPLENDOR ==================== */
-.sp-white { --g: #e9ebf2; --gt: #2b2f3a; --gb: #c7ccdb; }
-.sp-blue  { --g: #2f6fe0; --gt: #fff; --gb: #2258c0; }
-.sp-green { --g: #1f9d55; --gt: #fff; --gb: #167c42; }
-.sp-red   { --g: #d7263d; --gt: #fff; --gb: #ad1e31; }
-.sp-black { --g: #2b2b33; --gt: #fff; --gb: #15151b; }
-.sp-gold  { --g: #e8b008; --gt: #3a2c00; --gb: #bf9000; }
+.sp-white, .sp-bonus-white { --art: url("gems/white.svg"); --g: #e9ebf2; --gt: #2b2f3a; --gb: #c7ccdb; }
+.sp-blue, .sp-bonus-blue { --art: url("gems/blue.svg"); --g: #2f6fe0; --gt: #fff; --gb: #2258c0; }
+.sp-green, .sp-bonus-green { --art: url("gems/green.svg"); --g: #1f9d55; --gt: #fff; --gb: #167c42; }
+.sp-red, .sp-bonus-red { --art: url("gems/red.svg"); --g: #d7263d; --gt: #fff; --gb: #ad1e31; }
+.sp-black, .sp-bonus-black { --art: url("gems/black.svg"); --g: #2b2b33; --gt: #fff; --gb: #15151b; }
+.sp-gold, .sp-bonus-gold { --art: url("gems/gold.svg"); --g: #e8b008; --gt: #3a2c00; --gb: #bf9000; }
 
 .sp-section-label { display: block; font-size: 0.78rem; font-weight: 700; color: rgba(255,255,255,0.85); margin: 4px 0; letter-spacing: 0.02em; }
 
@@ -13,7 +13,7 @@
 .sp-nobles, .sp-noble-choices { display: flex; gap: 8px; flex-wrap: wrap; }
 .sp-noble { display: flex; flex-direction: column; align-items: center; gap: 4px; background: linear-gradient(145deg,#f7efe0,#e3d4b4); border: 1px solid var(--gold-dark); border-radius: 10px; padding: 6px 8px; min-width: 56px; }
 .sp-noble-pts { font-weight: 900; color: var(--gold-dark); font-size: 1.1rem; }
-.sp-noble-req { display: flex; gap: 3px; }
+.sp-noble-req { display: flex; gap: 6px; }
 button.sp-noble-choose { cursor: pointer; }
 button.sp-noble-choose:hover { box-shadow: 0 0 0 2px var(--gold); }
 
@@ -25,41 +25,42 @@ button.sp-noble-choose:hover { box-shadow: 0 0 0 2px var(--gold); }
 .sp-deck-count { font-size: 0.72rem; color: rgba(255,255,255,0.8); }
 .sp-tier-cards { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; flex: 1; }
 
-.sp-card { position: relative; background: var(--surface); border-radius: 12px; border: 1px solid var(--surface-line); border-top: 5px solid var(--surface-line); padding: 8px; min-height: 108px; display: flex; flex-direction: column; justify-content: space-between; box-shadow: var(--shadow-md); }
-.sp-card.sp-bonus-white { border-top-color: #c7ccdb; }
-.sp-card.sp-bonus-blue  { border-top-color: #2f6fe0; }
-.sp-card.sp-bonus-green { border-top-color: #1f9d55; }
-.sp-card.sp-bonus-red   { border-top-color: #d7263d; }
-.sp-card.sp-bonus-black { border-top-color: #2b2b33; }
+.sp-card { position: relative; overflow: hidden; color: var(--ink); background: linear-gradient(160deg, color-mix(in srgb, var(--gb, #ccc) 34%, #fffdf7), #fffdf7 62%); border-radius: 12px; border: 1px solid var(--surface-line); border-top: 4px solid var(--gb, var(--surface-line)); padding: 8px; min-height: 108px; display: flex; flex-direction: column; justify-content: space-between; box-shadow: var(--shadow-md); }
+/* The card's own gem, large and faint, behind the text. */
+.sp-card::before { content: ""; position: absolute; right: -16px; bottom: -18px; width: 92px; height: 92px; background: var(--art) center / contain no-repeat; opacity: 0.16; transform: rotate(-14deg); pointer-events: none; }
+.sp-card > * { position: relative; }
 .sp-card.sp-empty { align-items: center; justify-content: center; color: var(--ink-muted); background: rgba(255,255,255,0.35); border-style: dashed; font-size: 0.8rem; }
 .sp-card.sp-affordable { outline: 2px solid var(--gold); }
 .sp-card.sp-suggested { box-shadow: 0 0 0 3px var(--info), var(--shadow-md); }
-.sp-rec { position: absolute; top: -9px; left: 50%; transform: translateX(-50%); background: var(--info); color: #fff; font-size: 0.66rem; font-weight: 800; padding: 1px 6px; border-radius: 999px; }
+.sp-card > .sp-rec { position: absolute; top: 2px; left: 50%; transform: translateX(-50%); background: var(--info); color: #fff; font-size: 0.66rem; font-weight: 800; padding: 1px 6px; border-radius: 999px; }
 .sp-bank-pile.sp-suggest .sp-token { box-shadow: 0 0 0 3px var(--info); }
 .sp-card-top { display: flex; justify-content: space-between; align-items: flex-start; }
 .sp-card-pts { font-weight: 900; font-size: 1.2rem; color: var(--ink); min-height: 1.2rem; }
-.sp-card-bonus { width: 20px; height: 20px; border-radius: 50%; background: var(--g); border: 1px solid var(--gb); }
-.sp-card-cost { display: flex; flex-wrap: wrap; gap: 3px; margin: 6px 0; }
+.sp-card-bonus { width: 32px; height: 32px; background: var(--art) center / contain no-repeat; filter: drop-shadow(0 2px 2px rgba(0, 0, 0, 0.28)); }
+.sp-card-cost { display: flex; flex-wrap: wrap; gap: 3px 7px; margin: 6px 0; }
 .sp-card-actions { display: flex; gap: 4px; }
 .sp-card-actions .btn { flex: 1 1 0; min-width: 0; white-space: nowrap; padding: 4px 2px; font-size: 0.72rem; }
 .sp-deck .btn { white-space: nowrap; padding: 3px 5px; font-size: 0.68rem; }
 
-.sp-cost { display: inline-flex; align-items: center; justify-content: center; min-width: 18px; height: 18px; padding: 0 4px; border-radius: 5px; font-size: 0.74rem; font-weight: 800; background: var(--g); color: var(--gt); border: 1px solid var(--gb); }
-.sp-cost.sp-free { background: #eee; color: var(--ink-muted); border-color: #ddd; }
+/* A price is the gem plus how many: shape and colour both tell them apart. */
+.sp-cost { display: inline-flex; align-items: center; height: 20px; padding-left: 20px; font-size: 0.92rem; font-weight: 900; color: var(--ink); background: var(--art) left center / 18px no-repeat; }
+.sp-cost.sp-free { background: #eee; color: var(--ink-muted); padding: 0 6px; border-radius: 5px; font-size: 0.74rem; }
 
 /* Bank + tokens */
 .sp-bank-row { margin: 6px 0; }
 .sp-bank { display: flex; gap: 10px; flex-wrap: wrap; }
 .sp-bank-pile { display: flex; flex-direction: column; align-items: center; gap: 2px; }
 .sp-bank-pile.sel .sp-token { outline: 3px solid var(--gold); transform: translateY(-3px); }
-.sp-token { width: 46px; height: 46px; border-radius: 50%; background: radial-gradient(circle at 32% 28%, rgba(255,255,255,0.55), transparent 60%), var(--g); border: 2px solid var(--gb); color: var(--gt); font-weight: 900; display: flex; align-items: center; justify-content: center; cursor: default; }
+.sp-token { position: relative; width: 54px; height: 54px; padding: 0; border: 0; border-radius: 14px; background: var(--art) center / 46px no-repeat; filter: drop-shadow(0 4px 4px rgba(0, 0, 0, 0.4)); color: #fff; font-weight: 900; cursor: default; }
 .sp-token.clickable { cursor: pointer; }
 .sp-token.clickable:hover { transform: translateY(-2px); }
-.sp-token:disabled { opacity: 0.55; }
-.sp-token-count { font-size: 1.1rem; }
+.sp-token:disabled { opacity: 0.6; }
+.sp-token.sp-gold:disabled { opacity: 1; } /* never clickable, not unavailable */
+.sp-token-count { position: absolute; right: -2px; bottom: -2px; min-width: 22px; height: 22px; padding: 0 5px; border-radius: 999px; display: flex; align-items: center; justify-content: center; font-size: 0.86rem; line-height: 1; background: #10231c; border: 1.5px solid rgba(255, 255, 255, 0.75); }
+.sp-token-count:empty { display: none; }
 .sp-token-label { font-size: 0.68rem; color: rgba(255,255,255,0.85); }
 
-.sp-chip { display: inline-flex; align-items: center; justify-content: center; min-width: 22px; height: 22px; padding: 0 5px; border-radius: 50%; font-weight: 800; font-size: 0.8rem; background: var(--g); color: var(--gt); border: 1px solid var(--gb); }
+.sp-chip { display: inline-flex; align-items: center; min-width: 40px; height: 24px; padding: 0 2px 0 25px; border: 0; border-radius: 6px; font-weight: 900; font-size: 0.9rem; color: inherit; background: var(--art) left center / 21px no-repeat; }
 .sp-chip.zero { opacity: 0.4; }
 .sp-chip.sel { outline: 2px solid var(--gold); }
 
@@ -85,10 +86,10 @@ button.sp-noble-choose:hover { box-shadow: 0 0 0 2px var(--gold); }
 /* label column + 6 gem columns (5 colours + gold); bonus row leaves gold empty */
 .sp-player-grid { display: grid; grid-template-columns: 32px repeat(6, minmax(0, 1fr)); gap: 4px 6px; align-items: center; justify-items: center; }
 .sp-grid-label { justify-self: start; font-size: 0.72rem; font-weight: 800; color: var(--ink-muted); }
-.sp-player-grid .sp-chip, .sp-player-grid .sp-bonus-chip { width: 100%; max-width: 38px; height: 24px; font-size: 0.86rem; }
-.sp-bonus-chip { display: inline-flex; align-items: center; justify-content: center; min-width: 22px; height: 22px; border-radius: 7px; font-weight: 800; font-size: 0.78rem; background: var(--g); color: var(--gt); border: 1px solid var(--gb); }
+.sp-player-grid .sp-chip, .sp-player-grid .sp-bonus-chip { width: 100%; min-width: 0; max-width: 44px; height: 24px; font-size: 0.88rem; }
+/* Bonuses are cards, tokens are loose gems: a small card frame tells the rows apart. */
+.sp-bonus-chip { display: inline-flex; align-items: center; min-width: 40px; height: 24px; padding: 0 2px 0 22px; border-radius: 5px; font-weight: 900; font-size: 0.88rem; color: var(--ink); background: var(--art) 3px center / 16px no-repeat, color-mix(in srgb, var(--gb) 20%, #fff); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--gb) 55%, #fff); }
 .sp-bonus-chip.zero { opacity: 0.35; }
-.sp-player-grid .sp-chip { border-radius: 999px; }
 .sp-player-meta { display: flex; flex-wrap: wrap; gap: 2px 12px; margin-top: 6px; font-size: 0.76rem; color: var(--ink-muted); }
 
 /* Gem Guild layout: wider board, side column holds players → reserve → tip → chat. */
@@ -105,6 +106,8 @@ button.sp-noble-choose:hover { box-shadow: 0 0 0 2px var(--gold); }
 @media (max-width: 720px) {
   .sp-tier-cards { grid-template-columns: repeat(2, 1fr); }
   .sp-reserved { grid-template-columns: repeat(2, 1fr); }
+  .sp-bank { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 4px; }
+  .sp-token { width: 46px; height: 48px; background-size: 40px; }
 }
 .gd-sp-card { width: 86px; min-height: 96px; }
 .gd-visual .sp-token { cursor: default; }
