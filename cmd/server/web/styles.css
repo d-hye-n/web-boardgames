@@ -580,17 +580,6 @@ button, input, select {
   margin-bottom: 14px;
 }
 
-.game-chip {
-  display: inline-block;
-  font-size: 0.76rem;
-  font-weight: 800;
-  color: var(--accent);
-  background: #e2f2eb;
-  padding: 3px 9px;
-  border-radius: 999px;
-  margin-bottom: 6px;
-}
-
 .invite-box {
   display: flex;
   align-items: center;
@@ -2091,3 +2080,35 @@ button, input, select {
 .review-bar { position: fixed; left: 50%; bottom: calc(14px + env(safe-area-inset-bottom)); transform: translateX(-50%); z-index: 60; display: flex; align-items: center; gap: 12px; padding: 8px 10px 8px 18px; border-radius: 999px; background: rgba(12, 18, 30, 0.94); color: #f3f5ff; font-weight: 700; white-space: nowrap; box-shadow: 0 8px 28px rgba(0, 0, 0, 0.45); }
 .review-bar.hidden { display: none; }
 html.reviewing body { padding-bottom: 84px; }
+
+/* Seats in the waiting room. */
+.player-actions { display: flex; flex-wrap: wrap; gap: 6px; justify-content: flex-end; }
+.watcher { display: inline-flex; align-items: center; gap: 8px; padding: 6px 8px 6px 12px; border: 1px solid var(--surface-line); border-radius: 10px; font-size: 0.88rem; font-weight: 700; }
+
+/* The waiting room's game, next to its title. */
+.lobby-title { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
+.lobby-title h2 { margin: 0; }
+.lobby-game { display: inline-flex; align-items: center; gap: 9px; padding: 6px 12px 6px 7px; border: 1px solid var(--surface-line); border-radius: 12px; background: var(--surface-2); color: inherit; font: inherit; font-weight: 800; cursor: pointer; }
+.lobby-game:disabled { cursor: default; opacity: 1; padding-right: 14px; }
+.lobby-game:not(:disabled):hover { border-color: var(--accent); }
+.lobby-game-change { font-size: 0.78rem; color: var(--accent); }
+.lobby-game-option { display: flex; align-items: center; gap: 9px; min-width: 0; padding: 8px 9px; border: 1px solid var(--surface-line); border-radius: 12px; background: #fff; color: inherit; font: inherit; font-size: 0.88rem; font-weight: 700; text-align: left; word-break: keep-all; cursor: pointer; }
+.lobby-game-option small { display: block; font-weight: 500; opacity: 0.7; }
+.lobby-game-option:hover, .lobby-game-option.selected { border-color: var(--accent); }
+.lobby-game-option.selected { background: #e2f2eb; }
+
+/* Game picker: only its list scrolls, however many games there are. */
+.games-panel { display: flex; flex-direction: column; max-height: min(720px, 86vh); max-height: min(720px, 86dvh); overflow: hidden; }
+.games-panel .modal-header { align-items: center; }
+.games-panel input { flex: none; width: 100%; padding: 11px 14px; border: 1px solid var(--surface-line); border-radius: 12px; background: #fff; color: inherit; font: inherit; }
+.games-list { flex: 1 1 auto; min-height: 0; margin-top: 12px; padding-right: 6px; overflow-y: auto; overscroll-behavior: contain; }
+.games-list h3 { margin: 6px 0 8px; font-size: 0.86rem; }
+.games-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; margin-bottom: 14px; }
+.lobby-game-option small b { color: #a4500a; }
+@keyframes sheet-in { from { transform: translateY(24px); opacity: 0; } }
+.modal-sheet:not(.hidden) .modal-panel { animation: sheet-in 0.2s ease-out; }
+@media (max-width: 560px) {
+  .modal-sheet { align-items: flex-end; padding: 0; }
+  .modal-sheet .modal-panel { border-radius: 20px 20px 0 0; padding: 18px 16px calc(12px + env(safe-area-inset-bottom)); }
+}
+@media (prefers-reduced-motion: reduce) { .modal-sheet:not(.hidden) .modal-panel { animation: none; } }

@@ -162,6 +162,19 @@ func (m *Manager) HandleMessage(c *Client, msg IncomingMessage) {
 		err = m.withRoom(c, func(r *Room, me *Member) error {
 			return r.updateSettingsLocked(me, msg)
 		})
+	case "change_game":
+		err = m.withRoom(c, func(r *Room, me *Member) error {
+			return r.changeGameLocked(me, msg)
+		})
+		var ask *needConfirm
+		if errors.As(err, &ask) {
+			c.send(map[string]any{"type": "confirm_change_game", "gameId": msg.GameID, "watchers": ask.watchers})
+			return
+		}
+	case "set_seat":
+		err = m.withRoom(c, func(r *Room, me *Member) error {
+			return r.setSeatLocked(me, msg.PlayerID, msg.Watch)
+		})
 	case "toggle_ready":
 		err = m.withRoom(c, func(r *Room, me *Member) error {
 			if r.status != "lobby" {
@@ -277,6 +290,7 @@ func (m *Manager) createRoom(c *Client, msg IncomingMessage) error {
 		Ready:     true,
 		Connected: true,
 		Seat:      0,
+		joinedAt:  time.Now(),
 		client:    c,
 	}
 	r := &Room{
@@ -342,9 +356,10 @@ func (m *Manager) joinRoom(c *Client, msg IncomingMessage) error {
 		}
 	}
 
-	// Newcomers need a free seat. In the lobby they take it now; once a match
-	// runs they watch and are seated at the next rematch. Connected spectators
-	// already hold free seats, so the room is closed when seats run out.
+	// Newcomers need a free seat, and a bot's seat counts as free. In the lobby
+	// they take it now; once a match runs they watch and are seated before the
+	// next one. Connected spectators already have a claim on a seat, so the room
+	// is closed when people alone would fill it.
 	seated := r.playerCountLocked()
 	waiting := 0
 	for _, mem := range r.members {
@@ -352,7 +367,7 @@ func (m *Manager) joinRoom(c *Client, msg IncomingMessage) error {
 			waiting++
 		}
 	}
-	if seated+waiting >= r.maxPlayers {
+	if r.seatedHumansLocked()+waiting >= r.maxPlayers {
 		return errors.New("방이 가득 찼습니다")
 	}
 	asSpectator := r.status != "lobby"
@@ -368,12 +383,22 @@ func (m *Manager) joinRoom(c *Client, msg IncomingMessage) error {
 		Spectator: asSpectator,
 		Ready:     false,
 		Seat:      seated,
+		joinedAt:  time.Now(),
 		client:    c,
 	}
-	r.members = append(r.members, mem)
+	replaced := ""
+	if i := lastBot(r.members); !asSpectator && seated >= r.maxPlayers && i >= 0 {
+		replaced = r.members[i].Name
+		r.members[i] = mem
+		r.reseatLocked()
+	} else {
+		r.members = append(r.members, mem)
+	}
 	r.lastActive = time.Now()
 	if asSpectator {
-		r.addSystemChatLocked(fmt.Sprintf("%s님이 관전으로 입장했습니다.", name))
+		r.addSystemChatLocked(fmt.Sprintf("%s님이 관전으로 입장했습니다. 다음 판부터 함께합니다.", name))
+	} else if replaced != "" {
+		r.addSystemChatLocked(fmt.Sprintf("%s님이 %s 대신 입장했습니다.", name, replaced))
 	} else {
 		r.addSystemChatLocked(fmt.Sprintf("%s님이 입장했습니다.", name))
 	}
