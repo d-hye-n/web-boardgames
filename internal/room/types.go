@@ -21,7 +21,9 @@ type ClientConn interface {
 	Close() error
 }
 
-// Client represents a connected session.
+// Client represents a connected session. Only its own connection may use
+// Token, Nickname and RoomCode: they have no lock. After a kick RoomCode still
+// names the old room, so membership is what counts.
 type Client struct {
 	ID       string
 	Token    string
@@ -53,7 +55,7 @@ type Member struct {
 	Seat      int    `json:"seat"`
 	// Waiting: the match is over and this person went ahead to the waiting room
 	// while others still look at the result.
-	Waiting  bool   `json:"waiting,omitempty"`
+	Waiting   bool   `json:"waiting,omitempty"`
 	BotLevel  string `json:"botLevel,omitempty"`
 	joinedAt  time.Time
 	keptLevel string // a bot's level, remembered while the room plays a game without levels
@@ -83,7 +85,7 @@ type RoomSnapshot struct {
 	ShowTips   bool   `json:"showTips"`
 	// TipsLocked is set while more than one human holds a seat: tips are a
 	// practice aid against bots and would be an unfair hint between people.
-	TipsLocked   bool          `json:"tipsLocked,omitempty"`
+	TipsLocked   bool               `json:"tipsLocked,omitempty"`
 	TurnTimer    int                `json:"turnTimer"`
 	Ruleset      string             `json:"ruleset"`
 	HandView     string             `json:"handView,omitempty"`
