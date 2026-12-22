@@ -342,45 +342,121 @@
   // ==================== TUTORIAL ====================
   function openTutorial() {
     const G = window.Guide;
+    const { yes, no, say, btn } = G;
     const T = (color, num, more = {}) => tileHTML({ color, num, revealed: !!more.open, not: more.not }, more);
+    const row = (...tiles) => `<div class="gd-row nc-gd-row">${tiles.join("")}</div>`;
+    const label = (text) => `<span class="nc-gd-label">${text}</span>`;
+    const pad = (from, to, on, off, color) =>
+      `<div class="nc-gd-pad">${Array.from({ length: to - from + 1 }, (_, i) => from + i)
+        .map((n) => `<button type="button" class="nc-num ${color ? "white" : "black"} ${on.includes(n) ? "on" : ""}" data-gd="num" data-arg="${n}" ${off ? "disabled" : ""}>${n}</button>`)
+        .join("")}</div>`;
+
     G.open({
       title: "🎓 숫자 암호 튜토리얼",
       sub: "다빈치 코드에서 영감을 받은 팬메이드 게임 (공식 아님)",
       steps: [
         {
-          h: "타일은 검정·흰색 0~11",
-          d: "검정 0~11, 흰색 0~11 모두 24장입니다. 각자 몇 장씩 받아 **작은 수부터 왼쪽에** 놓아요. 숫자가 같으면 **검정이 왼쪽**입니다.",
-          v: () => G.row(T(0, 1, { mine: true }), T(1, 4, { mine: true }), T(0, 7, { mine: true }), T(1, 7, { mine: true })) + G.cap("내 줄: 1 · 4 · 7(검정) · 7(흰색)"),
+          h: "작은 수부터 왼쪽에",
+          d: "타일은 검정 0-11, 흰색 0-11로 24장입니다. 내 줄은 **작은 수부터 왼쪽**에 놓고, 숫자가 같으면 **검정이 왼쪽**이에요. 새로 받은 **흰색 7**이 들어갈 자리(▼)를 눌러 보세요.",
+          play: {
+            init: () => ({ at: null }),
+            view(s, done) {
+              const mine = [[0, 1], [1, 4], [0, 7], [0, 10]];
+              const gap = (i) => (done ? "" : `<button type="button" class="nc-slot nc-gd-slot" data-gd="slot" data-arg="${i}" aria-label="${i + 1}번째 자리">▼</button>`);
+              const tiles = mine.map(([c, n]) => T(c, n, { mine: true }));
+              if (done) tiles.splice(3, 0, T(1, 7, { mine: true, flash: "hit" }));
+              return row(done ? label("제자리를 찾았어요") : T(1, 7, { mine: true, drawn: true })) + row(...tiles.map((t, i) => (done ? t : gap(i) + t)), gap(4));
+            },
+            act(s, what, i) {
+              if (i === "3") return yes("검정 7 바로 오른쪽! 게임에서는 자동으로 놓아 주지만, **상대 타일도 똑같이 늘어서 있다는 것**이 추리의 열쇠예요.");
+              if (i === "2") return no("숫자가 같으면 **검정이 왼쪽**이에요. 흰색 7은 검정 7의 어느 쪽일까요?");
+              return no(Number(i) < 2 ? "거기면 7보다 작은 수가 오른쪽에 있게 돼요." : "거기면 7보다 큰 10이 왼쪽에 있게 돼요.");
+            },
+            solve: [["slot", 3]],
+          },
         },
         {
-          h: "상대 타일은 색만 보여요",
-          d: "상대 줄은 색과 자리만 보입니다. 하지만 **정렬돼 있다는 것**이 큰 힌트예요. 양옆 타일보다 크고 작아야 하니까요.",
-          v: () => G.row(T(0, 2, { open: true }), T(1, -1), T(0, -1), T(1, 9, { open: true })) + G.cap("가운데 흰색은 2보다 크고, 검정은 9보다 작아요"),
+          h: "양옆을 보면 좁혀져요",
+          d: "상대 타일은 **색과 자리만** 보입니다. 공개된 검정 3과 검정 5 사이에 숨은 흰색 타일이 있어요. **올 수 있는 숫자를 모두** 고른 다음 확인을 누르세요.",
+          play: {
+            init: () => ({ on: [] }),
+            view: (s, done) => row(T(0, 3, { open: true }), T(1, -1, { sel: true }), T(0, 5, { open: true })) + pad(1, 6, s.on, done, 1) + G.row(btn("check", "", "확인", "gold", done || !s.on.length)),
+            act(s, what, arg) {
+              if (what === "num") {
+                const n = Number(arg);
+                s.on = s.on.includes(n) ? s.on.filter((x) => x !== n) : [...s.on, n];
+                return null;
+              }
+              const has = (n) => s.on.includes(n);
+              if (s.on.some((n) => n < 3 || n > 5)) return no("왼쪽 3보다 작거나 오른쪽 5보다 큰 수는 이 자리에 올 수 없어요.");
+              if (has(5)) return no("흰색 5라면 검정 5의 **오른쪽**에 있어야 해요. 숫자가 같으면 검정이 왼쪽이니까요.");
+              if (!has(4)) return no("3과 5 사이의 수를 빠뜨렸어요.");
+              if (!has(3)) return no("하나 더 있어요! 숫자가 같으면 검정이 왼쪽이니, 검정 3 오른쪽에는 **흰색 3**도 올 수 있습니다.");
+              return yes("3 아니면 4! 이렇게 후보가 적은 자리부터 노리면 됩니다.");
+            },
+            solve: [["num", 3], ["num", 4], ["check"]],
+          },
         },
         {
-          h: "1. 한 장 뽑기",
-          d: "내 차례가 오면 더미에서 **검정이나 흰색 중 원하는 색**으로 한 장 뽑습니다. 이 타일은 아직 줄에 넣지 않고 옆에 둬요.",
-          v: () => G.row(`<span class="nc-pile black"><span class="nc-tile black"><b></b></span><span>검정 8장</span></span>`, G.arrow(), T(0, 5, { mine: true, drawn: true })),
+          h: "한 차례를 통째로!",
+          d: "차례는 **뽑기 → 맞히기 → 계속하거나 멈추기**입니다. 더미에서 한 장 뽑고, 상대의 숨은 타일(?)을 골라 숫자를 맞혀 보세요. 힌트: 내가 가진 타일은 상대에게 없어요.",
+          play: {
+            init: () => ({ part: "draw", color: 0, sel: -1 }),
+            view(s, done) {
+              const hit = s.part === "more" || done;
+              const pick = s.part === "guess";
+              const their = [T(0, 3, { open: true }), T(1, hit ? 4 : -1, { open: hit, flash: hit ? "hit" : "", pick, sel: s.sel === 1, data: 'data-gd="tile" data-arg="1"' }), T(0, 5, { open: true }), T(1, -1, { pick, sel: s.sel === 3, data: 'data-gd="tile" data-arg="3"' })];
+              const mine = [T(0, 1, { mine: true }), T(1, 3, { mine: true }), T(1, 10, { mine: true })];
+              const drawn = T(s.color, 8, { mine: true, drawn: !done });
+              if (done) mine.splice(2, 0, drawn);
+              const tools =
+                s.part === "draw"
+                  ? G.row(btn("draw", 0, "⚫ 검정 뽑기"), btn("draw", 1, "⚪ 흰색 뽑기"))
+                  : s.part === "guess"
+                    ? s.sel < 0
+                      ? G.cap("상대의 ? 타일을 누르세요")
+                      : pad(0, 11, [], false, 1)
+                    : G.row(btn("more", "", "한 번 더 맞히기", "", done), btn("stop", "", "✋ 멈추기", "gold", done));
+              return row(label("상대"), ...their) + row(label("나"), ...mine, !done && s.part !== "draw" ? drawn : "") + `<div class="nc-gd-tools">${tools}</div>`;
+            },
+            act(s, what, arg) {
+              if (what === "draw") {
+                s.part = "guess";
+                s.color = Number(arg);
+                return say("8을 뽑았어요. 아직 줄에 넣지 않고 옆에 둡니다. 이제 상대의 **?** 타일을 하나 고르세요.");
+              }
+              if (what === "tile") {
+                if (arg === "3") return no("맨 오른쪽 흰색은 5부터 11까지 후보가 너무 많아요. **검정 3과 5 사이**를 노려 보세요.");
+                s.sel = 1;
+                return say("좋은 자리예요. 3 아니면 4인데… 내 줄을 잘 보고 숫자를 고르세요.");
+              }
+              if (what === "num") {
+                if (arg === "3") return no("**흰색 3은 내가 갖고 있어요!** 그럼 남는 숫자는?");
+                if (arg !== "4") return no(`검정 3과 검정 5 사이에 흰색 ${arg}은(는) 올 수 없어요.`);
+                s.part = "more";
+                return say("정답! 흰색 4가 공개됐어요. 남은 ?는 후보가 많습니다. 틀리면 **방금 뽑은 8이 공개**돼요. 어떻게 할까요?");
+              }
+              if (what === "more") return no("용감하지만, 후보가 5-11이라 틀리기 쉬워요. 틀리면 내 8이 공개됩니다. 이번엔 멈춰 보세요.");
+              s.part = "end";
+              return yes("뽑은 8이 **숨은 채로** 내 줄에 들어갔어요. 상대는 색과 자리만 봅니다. 하나도 못 맞히면 멈출 수 없다는 것도 기억하세요.");
+            },
+            solve: [["draw", 0], ["tile", 1], ["num", 4], ["stop"]],
+          },
         },
         {
-          h: "2. 상대 타일 맞히기",
-          d: "상대의 숨은 타일 하나를 고르고 숫자를 말합니다. **맞히면** 그 타일이 공개되고, 계속 맞힐지 멈출지 정해요. 멈추면 뽑은 타일은 **숨긴 채로** 내 줄에 들어갑니다.",
-          v: () => G.row(T(1, -1, { sel: true }), G.arrow(), G.chip("“5”"), G.arrow(), T(1, 5, { open: true, flash: "hit" })) + G.cap("정답 → 공개, 한 번 더 하거나 멈추기"),
+          h: "틀리면 뽑은 타일이 공개돼요",
+          d: "틀리면 방금 뽑은 타일이 **공개된 채로** 내 줄에 들어가고 차례가 끝납니다. 더미가 다 떨어져 뽑은 타일이 없으면, 내 숨은 타일 하나를 골라 공개해요.",
+          v: () => G.row(G.chip("“6!”"), T(1, -1, { flash: "miss", not: [6] }), G.arrow(), T(0, 5, { mine: true, open: true })) + G.cap("틀린 숫자는 그 타일 아래에 줄을 그어 남겨 둡니다. 빨간 숫자는 모두에게 공개된 타일이에요"),
         },
         {
-          h: "틀리면 뽑은 타일 공개",
-          d: "**틀리면** 방금 뽑은 타일이 모두에게 공개된 채로 내 줄에 들어가고 차례가 끝납니다. 더미가 다 떨어져 뽑은 게 없으면 내 숨은 타일 하나를 직접 골라 공개해요. 틀린 숫자는 그 타일 아래에 줄을 그어 남겨 둡니다.",
-          v: () => G.row(T(1, -1, { flash: "miss", not: [6] }), G.arrow(), T(0, 5, { mine: true, open: true })) + G.cap("“6”은 오답 → 내가 뽑은 검정 5 공개"),
+          h: "조커 ★",
+          d: "검정·흰색 조커가 한 장씩 섞여 있습니다(방 설정에서 끌 수 있어요). 조커는 **아무 자리에나** 놓을 수 있어서 순서를 믿을 수 없게 만듭니다. 조커 같으면 숫자 대신 **★**로 맞히세요.",
+          v: () => G.row(T(0, 2, { mine: true }), T(1, 12, { mine: true }), T(0, 5, { mine: true }), T(1, 9, { mine: true })) + G.cap("조커를 받으면 놓을 자리(▼)를 직접 고릅니다. 언제 고르는지는 게임이 알려 줘요"),
         },
         {
-          h: "조커 ★ (방 설정)",
-          d: "조커를 켜면 검정·흰색 조커가 한 장씩 처음부터 섞입니다. 조커는 숫자 규칙과 상관없이 **어디에나** 놓을 수 있어요. 처음에 받으면 **시작 전에** 자리(▼)를 정해요(누가 받았는지 모르게 모두 잠깐 기다렸다 시작). 게임 중에 뽑으면 맞힌 뒤 **멈출 때** 숨길 자리를 고르고, 틀려서 공개되면 그때 놓을 자리를 고릅니다. 맞힐 때는 숫자 대신 **★(조커)**를 고르면 돼요.",
-          v: () => G.row(T(0, 2, { mine: true }), T(1, 12, { mine: true }), T(0, 5, { mine: true }), T(1, 9, { mine: true })) + G.cap("조커는 2와 5 사이처럼 아무 데나 둘 수 있어요"),
-        },
-        {
-          h: "모두 공개되면 탈락",
-          d: "자기 타일이 전부 공개된 사람은 탈락합니다. **마지막까지 숨은 타일이 남은 한 사람**이 승리! 팁을 켜두면 타일마다 아직 가능한 숫자를 알려 줘요.",
-          v: () => G.row(T(0, 0, { open: true }), T(1, 3, { open: true }), T(0, 8, { open: true }), G.chip("💥 탈락", "bad")),
+          h: "끝까지 숨기면 승리",
+          d: "타일이 전부 공개된 사람은 탈락하고, **마지막까지 숨은 타일이 남은 사람**이 이깁니다. 처음에는 방 설정에서 **팁**을 켜 보세요. 가능한 숫자를 알려 줘요. 이제 준비 끝!",
+          v: () => row(label("친구"), T(0, 0, { open: true }), T(1, 3, { open: true }), T(0, 8, { open: true }), G.chip("💥 탈락", "bad")) + row(label("나"), T(0, 1, { open: true }), T(1, 6, { mine: true }), T(0, 9, { open: true }), G.chip("🏆 승리", "gold")),
         },
       ],
     });

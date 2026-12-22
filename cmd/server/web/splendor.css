@@ -110,7 +110,12 @@ button.sp-noble-choose:hover { box-shadow: 0 0 0 2px var(--gold); }
   .sp-token { width: 46px; height: 48px; background-size: 40px; }
 }
 .gd-sp-card { width: 86px; min-height: 96px; }
-.gd-visual .sp-token { cursor: default; }
+.gd-visual .sp-token:not(.clickable) { cursor: default; }
+.gd-visual .sp-token.gd-on { outline: 3px solid var(--gold); }
+.gd-sp-mine { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 6px; min-height: 26px; color: #fff; }
+.gd-sp-mine > span { font-size: 0.84rem; font-weight: 700; opacity: 0.85; }
+.gd-sp-mine i { font-style: normal; }
+.gd-sp-mine em { font-style: normal; opacity: 0.6; }
 
 .sp-open-reserved > small { display: block; margin-bottom: 4px; font-weight: 700; }
 .sp-open-reserved { grid-column: 1 / -1; }

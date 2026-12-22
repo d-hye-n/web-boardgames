@@ -2012,8 +2012,50 @@ button, input, select {
   color: #fff;
 }
 .gd-visual .rules-table { background: var(--surface); color: var(--ink); }
+/* Text and what came of the last press on the left, the felt on the right; one
+   column on a phone. The buttons stay in sight either way. */
+#modal-guide .modal-panel { max-width: 940px; }
+#modal-guide .gd-visual { box-sizing: border-box; margin: 0; }
+#modal-guide .modal-footer { position: sticky; bottom: -22px; margin-bottom: -22px; padding-bottom: 22px; background: var(--surface); }
+#modal-guide .modal-footer .btn { box-sizing: border-box; height: 46px; white-space: nowrap; }
+#guide-next, #guide-help { min-width: 136px; }
+.gd-body { display: grid; grid-template-columns: 300px minmax(0, 1fr); grid-template-rows: auto 1fr; gap: 6px 20px; margin-top: 12px; }
+.gd-body .gd-visual { grid-area: 1 / 2 / 3 / 3; }
+.gd-feedback { align-self: start; box-sizing: border-box; min-height: 172px; padding: 9px 13px; border-radius: 12px; border: 2px dashed var(--surface-line); line-height: 1.5; font-size: 0.94rem; word-break: keep-all; }
+.gd-wait { color: #8a948e; }
+.gd-feedback.good { border: 2px solid #7fc79a; background: #e2f4e6; color: #14522c; }
+.gd-feedback.hint { border: 2px solid #ecc165; background: #fff5d9; color: #6a4800; }
+.gd-feedback.say { border: 2px solid #8fb8dc; background: #e8f2fb; color: #173f63; }
+#guide-desc { word-break: keep-all; }
+.gd-visual [data-gd] { cursor: pointer; }
+.gd-visual [data-gd]:focus-visible { outline: 3px solid #f6d365; outline-offset: 2px; }
+.gd-btn { min-height: 38px; padding: 6px 14px; border-radius: 10px; border: 2px solid rgba(255, 255, 255, 0.35); background: rgba(255, 255, 255, 0.14); color: #fff; font: inherit; font-weight: 800; }
+.gd-btn:hover:not(:disabled) { background: rgba(255, 255, 255, 0.26); }
+.gd-btn.on { border-color: #f6d365; background: rgba(246, 211, 101, 0.3); }
+.gd-btn.gold { border-color: #f6d365; background: #f0b429; color: #2c2100; }
+.gd-btn:disabled { opacity: 0.4; cursor: default; }
+@media (max-width: 820px) {
+  .gd-body { display: flex; flex-direction: column; gap: 8px; }
+  .gd-feedback { align-self: stretch; min-height: 82px; }
+}
+@media (max-width: 560px) {
+  #modal-guide { padding: 8px; }
+  #modal-guide .modal-panel { padding: 14px 12px; max-height: 97vh; max-height: 97dvh; border-radius: 16px; }
+  #modal-guide .modal-header { margin-bottom: 8px; }
+  #modal-guide .modal-header h2 { font-size: 1.1rem; }
+  #guide-sub { margin: 0; font-size: 0.7rem; white-space: nowrap; }
+  #guide-heading { margin: 4px 0 2px; font-size: 1.05rem; }
+  #guide-desc { margin: 0; font-size: 0.92rem; line-height: 1.45; }
+  .gd-body { margin-top: 6px; }
+  .gd-feedback { min-height: 104px; padding: 8px 11px; font-size: 0.88rem; line-height: 1.45; }
+  #modal-guide .modal-footer { gap: 6px; margin-top: 8px; bottom: -14px; margin-bottom: -14px; padding-bottom: 14px; }
+  #modal-guide .modal-footer .btn { height: 42px; padding: 0 8px; font-size: 0.86rem; }
+  #guide-next, #guide-help { min-width: 108px; }
+  #modal-guide .gd-visual { padding: 10px 6px; gap: 8px; min-height: 0; }
+  .gd-row { gap: 7px; }
+}
 .gd-row { display: flex; gap: 10px; align-items: center; justify-content: center; flex-wrap: wrap; }
-.gd-cap { margin: 0; font-size: 0.86rem; color: rgba(255, 255, 255, 0.82); text-align: center; }
+.gd-cap { margin: 0; word-break: keep-all; font-size: 0.86rem; color: rgba(255, 255, 255, 0.82); text-align: center; }
 .gd-cap strong { color: #f6d365; }
 .gd-arrow { font-size: 1.5rem; font-weight: 900; color: #f6d365; }
 .gd-chip {

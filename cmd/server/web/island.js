@@ -768,124 +768,295 @@
     $("is-log").innerHTML = items.map((e) => `<div class="is-log-row ${e.highlight ? "hl" : ""}">${esc(e.text)}</div>`).join("");
   }
 
-  // ==================== TUTORIAL ====================
   // ==================== TUTORIAL (shared guide) ====================
-  // A few pointy-top hexes for the pictures: tiles [{ q, r, res, n, robber }],
-  // settlements/cities as [x, y] points in hex-size units, roads as segments.
-  function miniHexes(tiles, { houses = [], cities = [], roads = [], hot = 0 } = {}) {
-    const S = 34;
-    const cx = (t) => S * Math.sqrt(3) * (t.q + t.r / 2);
-    const cy = (t) => S * 1.5 * t.r;
-    const xs = tiles.map(cx);
-    const ys = tiles.map(cy);
-    const minX = Math.min(...xs) - S - 6;
-    const minY = Math.min(...ys) - S - 6;
-    const w = Math.max(...xs) - minX + S + 6;
-    const h = Math.max(...ys) - minY + S + 6;
-    let svg = "";
-    tiles.forEach((t) => {
-      const x = cx(t);
-      const y = cy(t);
-      const pts = [0, 1, 2, 3, 4, 5]
-        .map((k) => {
-          const a = (Math.PI / 180) * (60 * k - 30);
-          return `${x + S * 0.97 * Math.cos(a)},${y + S * 0.97 * Math.sin(a)}`;
-        })
-        .join(" ");
-      const lit = hot && t.n === hot;
-      svg += `<use href="#art-land-${t.res}" transform="translate(${x} ${y}) scale(${(S * 0.97) / 50})"/>`;
-      svg += `<polygon points="${pts}" fill="none" stroke="${lit ? "#f6d365" : "#f3e6c4"}" stroke-width="${lit ? 5 : 2}"/>`;
-      if (t.n) {
-        const ink = t.n === 6 || t.n === 8 ? "#c0392b" : "#2b2b2b";
-        const dots = 6 - Math.abs(7 - t.n);
-        svg += `<circle cx="${x}" cy="${y + 2}" r="12" fill="#f6f1e3"/><text x="${x}" y="${y + 4}" text-anchor="middle" font-size="11" font-weight="800" fill="${ink}">${t.n}</text>`;
-        for (let k = 0; k < dots; k++) svg += `<circle cx="${x + (k - (dots - 1) / 2) * 3.4}" cy="${y + 8.5}" r="1.25" fill="${ink}"/>`;
-      }
-      if (t.robber) svg += `<g class="is-robber" transform="translate(${x + 17},${y + 2}) scale(0.85)"><ellipse cx="0" cy="12" rx="9" ry="3.5"/><path d="M-7 11 Q-8 -2 0 -3 Q8 -2 7 11Z"/><circle cx="0" cy="-8" r="6"/></g>`;
+  // A small island whose corners and edges can be pressed. Tiles are
+  // { q, r, res, n }; corners and edges are worked out from them, and a corner
+  // is named by the tiles around it, so the steps below read like the table.
+  function isle(tiles) {
+    const S = 44;
+    const corners = [];
+    const edges = [];
+    const placed = tiles.map((t, k) => {
+      const x = S * Math.sqrt(3) * (t.q + t.r / 2);
+      const y = S * 1.5 * t.r;
+      const ids = [0, 1, 2, 3, 4, 5].map((i) => {
+        const a = (Math.PI / 180) * (60 * i - 30);
+        const px0 = x + S * Math.cos(a);
+        const py0 = y + S * Math.sin(a);
+        let c = corners.findIndex((o) => Math.hypot(o.x - px0, o.y - py0) < 2);
+        if (c < 0) c = corners.push({ x: px0, y: py0, tiles: [], next: [] }) - 1;
+        corners[c].tiles.push(k);
+        return c;
+      });
+      ids.forEach((a, i) => {
+        const b = ids[(i + 1) % 6];
+        if (corners[a].next.includes(b)) return;
+        corners[a].next.push(b);
+        corners[b].next.push(a);
+        edges.push([a, b]);
+      });
+      return { ...t, x, y };
     });
-    const P = ([px0, py0]) => [px0 * S, py0 * S];
-    roads.forEach(([a, b]) => {
-      const [x1, y1] = P(a);
-      const [x2, y2] = P(b);
-      svg += `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${SEAT_COLOR[0]}" stroke-width="7" stroke-linecap="round"/>`;
-    });
-    houses.forEach((pt) => {
-      const [x, y] = P(pt);
-      svg += `<path d="M${x - 7},${y + 6} v-7 l7,-6 l7,6 v7 z" fill="${SEAT_COLOR[0]}" stroke="#fff" stroke-width="1.5"/>`;
-    });
-    cities.forEach((pt) => {
-      const [x, y] = P(pt);
-      svg += `<path d="M${x - 10},${y + 7} v-9 l5,-5 l5,5 v-3 h10 v12 z" fill="${SEAT_COLOR[0]}" stroke="#fff" stroke-width="1.5"/>`;
-    });
-    return `<svg class="is-mini" viewBox="${minX} ${minY} ${w} ${h}" width="${Math.round(w)}" height="${Math.round(h)}">${svg}</svg>`;
+    const at = (...ks) => corners.findIndex((c) => c.tiles.length === ks.length && ks.every((k) => c.tiles.includes(k)));
+    const edge = (a, b) => edges.findIndex((e) => e.includes(a) && e.includes(b));
+    const dots = (c) => corners[c].tiles.reduce((n, k) => n + 6 - Math.abs(7 - tiles[k].n), 0);
+    return { S, tiles: placed, corners, edges, at, edge, dots };
   }
-  const resChips = (list) => list.map((r) => `<span class="gd-chip">${RES_ICON[r]} ${RES_LABEL[r]}</span>`).join("");
-  const resIcons = (list) => `<span class="gd-chip">${list.map((r) => RES_ICON[r]).join("")}</span>`;
-  // Three tiles meeting at one corner: (√3/2, 1/2) in hex-size units.
-  const TRIO = [
-    { q: 0, r: 0, res: "wood", n: 8 },
-    { q: 1, r: 0, res: "wheat", n: 5 },
-    { q: 0, r: 1, res: "brick", n: 10 },
-  ];
-  const CORNER = [Math.sqrt(3) / 2, 0.5];
+
+  // o: { houses: [[corner, seat]], cities, roads: [[edge, seat]], robber: tile,
+  //      hot: [tile], press: "corner" | "edge" | "tile", free: ids to offer }
+  function isleSVG(m, o = {}) {
+    const { S } = m;
+    const xs = m.corners.map((c) => c.x);
+    const ys = m.corners.map((c) => c.y);
+    const pad = 12;
+    const minX = Math.min(...xs) - pad;
+    const minY = Math.min(...ys) - pad;
+    const w = Math.max(...xs) - minX + pad;
+    const h = Math.max(...ys) - minY + pad;
+    const { spot } = window.Guide;
+    const hot = o.hot || [];
+    let svg = "";
+    m.tiles.forEach((t, k) => {
+      const lit = hot.includes(k);
+      const pts = [0, 1, 2, 3, 4, 5].map((i) => `${t.x + S * 0.97 * Math.cos((Math.PI / 180) * (60 * i - 30))},${t.y + S * 0.97 * Math.sin((Math.PI / 180) * (60 * i - 30))}`).join(" ");
+      const ink = t.n === 6 || t.n === 8 ? "#c0392b" : "#2b2b2b";
+      const n = 6 - Math.abs(7 - t.n);
+      svg += `<g ${o.press === "tile" ? spot("tile", k, `${RES_LABEL[t.res]} ${t.n}`) : ""}><use href="#art-land-${t.res}" transform="translate(${t.x} ${t.y}) scale(${(S * 0.97) / 50})"/>`;
+      svg += `<polygon points="${pts}" fill="${lit ? "rgba(246,211,101,0.28)" : "transparent"}" stroke="${lit ? "#f6d365" : "#f3e6c4"}" stroke-width="${lit ? 5 : 2}"/>`;
+      svg += `<circle cx="${t.x}" cy="${t.y + 2}" r="14" fill="#f6f1e3"/><text x="${t.x}" y="${t.y + 4}" text-anchor="middle" font-size="13" font-weight="800" fill="${ink}">${t.n}</text>`;
+      for (let i = 0; i < n; i++) svg += `<circle cx="${t.x + (i - (n - 1) / 2) * 4}" cy="${t.y + 10}" r="1.5" fill="${ink}"/>`;
+      if (o.robber === k) svg += `<g class="is-robber" transform="translate(${t.x + 22},${t.y + 2})"><ellipse cx="0" cy="12" rx="9" ry="3.5"/><path d="M-7 11 Q-8 -2 0 -3 Q8 -2 7 11Z"/><circle cx="0" cy="-8" r="6"/></g>`;
+      svg += "</g>";
+    });
+    const line = (e) => {
+      const [a, b] = m.edges[e].map((c) => m.corners[c]);
+      return `x1="${a.x}" y1="${a.y}" x2="${b.x}" y2="${b.y}"`;
+    };
+    if (o.press === "edge") {
+      (o.free || []).forEach((e) => {
+        svg += `<g ${spot("edge", e, "길 자리")}><line ${line(e)} stroke="transparent" stroke-width="22"/><line ${line(e)} stroke="#fff" stroke-width="6" stroke-dasharray="5 6" stroke-linecap="round"/></g>`;
+      });
+    }
+    (o.roads || []).forEach(([e, seat]) => (svg += `<line ${line(e)} stroke="#fff" stroke-width="10" stroke-linecap="round"/><line ${line(e)} stroke="${SEAT_COLOR[seat]}" stroke-width="7" stroke-linecap="round"/>`));
+    if (o.press === "corner") {
+      (o.free || []).forEach((c) => {
+        const { x, y } = m.corners[c];
+        svg += `<g ${spot("corner", c, "마을 자리")}><circle cx="${x}" cy="${y}" r="17" fill="transparent"/><circle cx="${x}" cy="${y}" r="7" fill="rgba(255,255,255,0.85)" stroke="#2b2b2b" stroke-width="1.5"/></g>`;
+      });
+    }
+    (o.houses || []).forEach(([c, seat]) => {
+      const { x, y } = m.corners[c];
+      svg += `<path d="M${x - 10},${y + 9} v-10 l10,-9 l10,9 v10 z" fill="${SEAT_COLOR[seat]}" stroke="#fff" stroke-width="2" pointer-events="none"/>`;
+    });
+    (o.cities || []).forEach(([c, seat]) => {
+      const { x, y } = m.corners[c];
+      svg += `<path d="M${x - 13},${y + 9} v-12 l7,-8 l7,8 v-4 h12 v16 z" fill="${SEAT_COLOR[seat]}" stroke="#fff" stroke-width="2" pointer-events="none"/>`;
+    });
+    return `<svg class="is-isle" viewBox="${minX} ${minY} ${w} ${h}">${svg}</svg>`;
+  }
+
+  // Seven tiles, one of each resource around the wheat. The best corner is
+  // where the wheat, the wood and the brick meet: 5 + 4 + 4 dots.
+  const [WHEAT, ORE, WOOD, BRICK, WOOL, WOOD4, WOOL10] = [0, 1, 2, 3, 4, 5, 6];
+  const ISLE = isle([
+    { q: 0, r: 0, res: "wheat", n: 6 },
+    { q: 1, r: -1, res: "ore", n: 3 },
+    { q: 1, r: 0, res: "wood", n: 9 },
+    { q: 0, r: 1, res: "brick", n: 5 },
+    { q: -1, r: 1, res: "sheep", n: 11 },
+    { q: -1, r: 0, res: "wood", n: 4 },
+    { q: 0, r: -1, res: "sheep", n: 10 },
+  ]);
+  const HOME = ISLE.at(WHEAT, WOOD, BRICK);
+  const THEIRS = ISLE.at(WHEAT, WOOD4, WOOL10);
 
   function openTutorial() {
     const G = window.Guide;
+    const { yes, no, say, btn } = G;
+    const icon = (r, n = 1) => RES_ICON[r].repeat(n);
+    const held = (hand) => G.row(`<span class="gd-chip">내 손: ${RES.filter((r) => hand[r]).map((r) => `${RES_ICON[r]}<b>${hand[r]}</b>`).join(" ") || "없음"}</span>`);
+    const tilesOf = (c) => ISLE.corners[c].tiles.map((k) => ISLE.tiles[k]);
+    const namesOf = (c) => tilesOf(c).map((t) => RES_LABEL[t.res]).join("·");
+    const sumOf = (c) => tilesOf(c).map((t) => 6 - Math.abs(7 - t.n)).join(" + ");
+    const NAME = { road: "길", settlement: "마을", city: "도시", dev: "개척 카드" };
+    const costOf = (k) => RES.filter((r) => COST[k][r]).map((r) => icon(r, COST[k][r])).join("");
+    const price = (k) => `<span class="gd-chip">${NAME[k]} ${costOf(k)}</span>`;
+
     G.open({
       title: "🎓 개척의 섬 튜토리얼",
       sub: "Catan에서 영감을 받은 팬메이드 게임 (공식 아님)",
       steps: [
         {
           h: "목표: 먼저 10점",
-          d: "섬에 길·마을·도시를 지어 점수를 모읍니다. **마을 1점, 도시 2점**, 최장 교역로와 최강 기사단이 각 2점, 승리 점수 카드가 1점이에요. 자기 차례에 10점이 되면 바로 이깁니다.",
-          v: () => G.row(G.chip("🏠 마을 1점"), G.chip("🏙️ 도시 2점"), G.chip("🛤️ 최장 교역로 +2"), G.chip("⚔️ 최강 기사단 +2"), G.chip("🏆 승점 카드 1점")),
-        },
-        {
-          h: "시작 배치",
-          d: "순서대로 **마을 1개 + 길 1개**를 놓고, 마지막 사람부터 거꾸로 한 번 더 놓습니다. 마을은 타일이 만나는 꼭짓점에 지어서, 붙은 타일들의 자원을 받아요.",
-          v: () => miniHexes(TRIO, { houses: [CORNER], roads: [[CORNER, [0, 1]]] }) + G.cap("나무·밀·흙 타일 세 개가 만나는 자리에 마을"),
-        },
-        {
-          h: "주사위 → 생산",
-          d: "내 차례에 주사위 2개를 굴립니다. 합과 **같은 숫자 타일**에 붙은 마을은 그 자원 1장, 도시는 2장을 받아요(상대도 받습니다). 빨간 6·8이 가장 자주 나옵니다.",
+          d: "섬에 길·마을·도시를 지어 점수를 모읍니다. 자기 차례에 **10점**이 되면 바로 이겨요. 시작할 때 마을 2개(2점)를 놓고 출발합니다.",
           v: () =>
-            G.row(G.chip("🎲 3 + 5 = 8", "gold")) +
-            miniHexes(TRIO, { houses: [CORNER], hot: 8 }) +
-            G.row(G.arrow("→"), `<span class="gd-chip good">${RES_ICON.wood} 나무 +1</span>`),
+            G.row(G.chip("🏠 마을 1점"), G.chip("🏙️ 도시 2점")) +
+            G.row(G.chip("🛤️ 가장 긴 길(5개 이상) +2점"), G.chip("⚔️ 기사를 가장 많이 씀(3장 이상) +2점")) +
+            G.row(G.chip("🏆 승리 점수 카드 1점")) +
+            G.cap("예: 마을 2 + 도시 3 + 가장 긴 길 = 10점"),
         },
         {
-          h: "숫자 밑의 점",
-          d: "점은 그 숫자가 **얼마나 잘 나오는지**예요. 주사위 2개의 36가지 경우 중 그 합이 되는 수만큼 찍혀 있습니다. 마을은 붙은 타일의 **점을 더해 많은 곳**에 놓으면 자원이 자주 들어와요.",
-          v: () =>
-            G.row(G.chip("6·8 ●●●●●", "bad"), G.chip("5·9 ●●●●"), G.chip("4·10 ●●●"), G.chip("3·11 ●●"), G.chip("2·12 ●")) +
-            miniHexes(TRIO, { houses: [CORNER] }) +
-            G.cap("이 자리는 5 + 4 + 3 = 점 12개"),
+          h: "첫 마을 놓기",
+          d: "마을은 타일이 만나는 **꼭짓점**에 짓고, 붙은 타일의 자원을 받습니다. 숫자 밑의 **점이 많을수록 자주** 나와요. 점을 더해 **가장 많은 꼭짓점**을 눌러 보세요.",
+          play: {
+            init: () => ({ at: null, road: null }),
+            view: (s) =>
+              isleSVG(ISLE, {
+                houses: s.at === null ? [] : [[s.at, 0]],
+                roads: s.road === null ? [] : [[s.road, 0]],
+                hot: s.at === null ? [] : ISLE.corners[s.at].tiles,
+                press: s.at === HOME ? (s.road === null ? "edge" : "") : "corner",
+                free: s.at === HOME ? ISLE.corners[HOME].next.map((c) => ISLE.edge(HOME, c)) : ISLE.corners.map((_, c) => c).filter((c) => c !== s.at),
+              }),
+            act(s, what, arg) {
+              if (what === "edge") {
+                s.road = Number(arg);
+                return yes("시작 배치 끝! 실제 게임에서는 순서대로 한 번, 마지막 사람부터 거꾸로 한 번 더 놓아 마을 2개로 시작합니다. 두 번째 마을 옆 자원은 1장씩 바로 받아요.");
+              }
+              s.at = Number(arg);
+              if (s.at === HOME) return say(`${sumOf(s.at)} = 점 ${ISLE.dots(s.at)}개, 가장 좋은 자리예요! 이제 마을에 붙은 **점선을 눌러 길**을 놓으세요.`);
+              const few = ISLE.corners[s.at].tiles.length < 3;
+              return no(`${namesOf(s.at)}: 점 ${ISLE.dots(s.at)}개. ${few ? "바닷가라 붙은 타일이 적어요. 타일 셋이 만나는 곳을 보세요." : "점이 더 많은 자리가 있어요."}`);
+            },
+            solve: [["corner", HOME], ["edge", ISLE.edge(HOME, ISLE.at(WOOD, BRICK))]],
+          },
+        },
+        {
+          h: "주사위를 굴리면 자원이 나와요",
+          d: "차례마다 주사위 2개를 굴립니다. **합과 같은 숫자 타일**에 붙은 마을은 자원 1장, 도시는 2장을 받아요. 다른 사람 차례에도 받습니다. 빨강이 내 건물이에요.",
+          play: {
+            init: () => ({ part: 0 }),
+            view: (s) =>
+              G.row(G.chip(s.part === 0 ? "🎲 4 + 5 = 9" : "🎲 2 + 4 = 6", "gold")) +
+              isleSVG(ISLE, { houses: [[HOME, 0]], cities: [[THEIRS, 0]], hot: s.part === 0 ? [] : [WHEAT], press: s.part === 0 ? "tile" : "" }) +
+              G.row(...[1, 2, 3].map((n) => btn("count", n, `${icon("wheat")} ${n}장`, "", s.part === 0))),
+            act(s, what, arg) {
+              if (what === "tile") {
+                const t = ISLE.tiles[arg];
+                if (Number(arg) !== WOOD) return no(`그 타일은 ${t.n}이에요. 주사위 합 **9**가 적힌 타일을 찾아보세요.`);
+                s.part = 1;
+                return say("맞아요, 마을이 붙어 있으니 나무 1장! 다음 주사위는 **6**. 밀 타일에 **마을과 도시**가 하나씩 붙어 있어요. 밀은 모두 몇 장일까요?");
+              }
+              if (arg === "3") return yes("마을 1장 + 도시 2장 = 밀 3장! 그래서 도시로 키우면 자원이 빨리 모입니다.");
+              return no("마을은 1장, 도시는 2장이에요. 둘을 더해 보세요.");
+            },
+            solve: [["tile", WOOD], ["count", 3]],
+          },
+        },
+        {
+          h: "길을 이어 마을 짓기",
+          d: "길은 내 길이나 건물에 이어서 짓습니다. 마을은 **내 길이 닿고, 바로 옆 꼭짓점이 비어 있는 곳**에만 지을 수 있어요. 길을 하나 더 놓고 **새 마을**을 지어 보세요.",
+          play: (() => {
+            const mid = ISLE.at(WHEAT, BRICK, WOOL);
+            const goals = ISLE.corners[mid].next.filter((c) => c !== HOME);
+            const first = ISLE.edge(HOME, mid);
+            return {
+              init: () => ({ hand: { wood: 2, brick: 2, sheep: 1, wheat: 1 }, end: null, built: null }),
+              view: (s) =>
+                isleSVG(ISLE, {
+                  houses: [[HOME, 0], ...(s.built === null ? [] : [[s.built, 0]])],
+                  roads: [[first, 0], ...(s.end === null ? [] : [[ISLE.edge(mid, s.end), 0]])],
+                  press: s.built !== null ? "" : s.end === null ? "edge" : "corner",
+                  free:
+                    s.end === null
+                      ? [...new Set([HOME, mid].flatMap((c) => ISLE.corners[c].next.map((n) => ISLE.edge(c, n))))].filter((e) => e !== first)
+                      : ISLE.corners.map((_, c) => c).filter((c) => c !== HOME),
+                }) +
+                held(s.hand) +
+                G.row(price("road"), price("settlement")),
+              act(s, what, arg) {
+                const i = Number(arg);
+                if (what === "edge") {
+                  const far = ISLE.edges[i].find((c) => goals.includes(c) && ISLE.edges[i].includes(mid));
+                  if (far === undefined) return no("그쪽 끝은 마을 바로 옆이라 새 마을을 못 지어요. **지금 있는 길의 끝**에서 한 칸 더 이어 보세요.");
+                  s.end = far;
+                  s.hand = { wood: 1, brick: 1, sheep: 1, wheat: 1 };
+                  return say("나무와 흙을 1장씩 썼어요. 이제 마을을 지을 **꼭짓점**을 누르세요.");
+                }
+                if (ISLE.corners[HOME].next.includes(i)) return no("거긴 **내 마을 바로 옆**이에요. 마을끼리는 꼭짓점 두 칸 이상 떨어져야 합니다. 남의 마을도 마찬가지예요.");
+                if (i !== s.end) return no("거긴 **내 길이 닿지 않아요**. 방금 놓은 길의 끝을 보세요.");
+                s.built = i;
+                s.hand = {};
+                return yes("새 마을로 +1점! 좋은 자리는 먼저 차지하는 사람이 임자이니, 길을 어디로 뻗을지 미리 정해 두세요.");
+              },
+              solve: [["edge", ISLE.edge(mid, goals[0])], ["corner", goals[0]]],
+            };
+          })(),
+        },
+        {
+          h: "무엇을 지을 수 있을까요?",
+          d: "건설 비용은 네 가지뿐입니다. **도시**는 이미 있는 내 마을 위에 지어 1점을 2점으로 올려요. 지금 손에 있는 자원으로 **지을 수 있는 것**을 눌러 보세요.",
+          play: {
+            init: () => ({ got: false }),
+            view: (s) =>
+              held(s.got ? { wood: 1 } : { wheat: 2, ore: 3, wood: 1 }) +
+              `<div class="is-gd-costs">${["road", "settlement", "city", "dev"]
+                .map((k) => btn("buy", k, `<b>${NAME[k]}</b><span>${costOf(k)}</span>`, s.got && k === "city" ? "on" : ""))
+                .join("")}</div>`,
+            act(s, what, k) {
+              const hand = { wheat: 2, ore: 3, wood: 1 };
+              const short = RES.filter((r) => (COST[k][r] || 0) > (hand[r] || 0)).map((r) => RES_LABEL[r]);
+              if (short.length) return no(`${NAME[k]}에는 **${short.join("·")}**이(가) 모자라요.`);
+              s.got = true;
+              return yes("밀 2장과 철 3장으로 도시 완성! 점수도 자원도 두 배입니다. 비용은 게임 화면에도 늘 나와 있으니 외우지 않아도 돼요.");
+            },
+            solve: [["buy", "city"]],
+          },
+        },
+        {
+          h: "모자란 자원은 바꾸기",
+          d: "은행에서는 **같은 자원 4장을 원하는 자원 1장**으로 바꿔 줍니다. 길을 지으려면 나무와 흙이 필요한데 흙이 없네요. **줄 자원**과 **받을 자원**을 골라 보세요.",
+          play: {
+            init: () => ({ hand: { wood: 5, sheep: 1, wheat: 2 }, give: null }),
+            view: (s, done) =>
+              held(s.hand) +
+              `<div class="is-gd-trade">${G.chip("줄 것 4장")}` + [...RES.map((r) => btn("give", r, icon(r), s.give === r ? "on" : "", done))].join("") + "</div>" +
+              `<div class="is-gd-trade">${G.chip("받을 것 1장")}` + [...RES.map((r) => btn("get", r, icon(r), done && r === "brick" ? "on" : "", done))].join("") + "</div>" +
+              G.cap("항구에 내 건물이 있으면 3장이나 2장으로도 바꿀 수 있어요"),
+            act(s, what, r) {
+              if (what === "give") {
+                if ((s.hand[r] || 0) < 4) return no(`${RES_LABEL[r]}은(는) ${s.hand[r] || 0}장뿐이에요. **4장 이상** 있는 자원을 고르세요.`);
+                s.give = r;
+                return say("나무 4장을 내기로 했어요. 이제 받을 자원을 고르세요.");
+              }
+              if (!s.give) return no("먼저 줄 자원을 고르세요.");
+              if (r !== "brick") return no("바꿀 수는 있지만, 길에는 나무와 **흙**이 필요해요.");
+              s.hand = { wood: 1, brick: 1, sheep: 1, wheat: 2 };
+              return yes("이제 길을 지을 수 있어요! 다른 사람에게 거래를 제안하면 1장씩 바꿀 수도 있으니, 은행에 가기 전에 먼저 물어보세요.");
+            },
+            solve: [["give", "wood"], ["get", "brick"]],
+          },
         },
         {
           h: "7이 나오면 도적",
-          d: "7이 나오면 카드가 **8장 이상**인 사람은 절반을 버립니다. 굴린 사람은 도적을 다른 타일로 옮기고, 그 타일에 건물이 있는 상대에게서 1장을 빼앗아요. 도적이 있는 타일은 생산하지 않습니다.",
-          v: () => G.row(G.chip("🎲 3 + 4 = 7", "bad")) + miniHexes([{ ...TRIO[0], robber: true }, TRIO[1], TRIO[2]], { houses: [CORNER] }) + G.cap("도적이 나무 타일을 막았습니다"),
-        },
-        {
-          h: "건설",
-          d: "**길**은 내 길·건물에 이어서, **마을**은 내 길이 닿고 이웃 꼭짓점이 모두 빈 곳에 짓습니다. **도시**는 내 마을을 업그레이드해 생산이 2배가 돼요.",
-          v: () =>
-            `<table class="rules-table"><tbody>
-              <tr><td>🛤️ 길</td><td>${resIcons(["wood", "brick"])}</td></tr>
-              <tr><td>🏠 마을</td><td>${resIcons(["wood", "brick", "sheep", "wheat"])}</td></tr>
-              <tr><td>🏙️ 도시</td><td>${resIcons(["wheat", "wheat", "ore", "ore", "ore"])}</td></tr>
-              <tr><td>🃏 개척 카드</td><td>${resIcons(["sheep", "wheat", "ore"])}</td></tr>
-            </tbody></table>`,
-        },
-        {
-          h: "거래",
-          d: "은행과는 **4:1**로 바꿀 수 있고, 항구에 건물이 있으면 3:1이나 2:1이 됩니다. 다른 사람에게 거래를 제안하면 상대가 수락·거절·역제안하고, 제안한 사람이 거래 상대를 고릅니다.",
-          v: () => G.row(resIcons(["wood", "wood", "wood", "wood"]), G.arrow("→"), resIcons(["ore"])) + G.cap("은행 4:1 · 3:1 항구 · 자원별 2:1 항구"),
+          d: "7이면 카드가 **8장 이상**인 사람은 절반을 버립니다. 굴린 사람은 도적을 옮겨 그 타일을 막고, 거기 붙은 상대에게서 카드 1장을 빼앗아요. **파랑만 막는 타일**로 옮겨 보세요.",
+          play: {
+            init: () => ({ robber: ORE }),
+            view: (s, done) => G.row(G.chip("🎲 3 + 4 = 7", "bad"), G.chip("빨강 = 나"), G.chip("파랑 = 상대")) + isleSVG(ISLE, { houses: [[HOME, 0], [THEIRS, 1]], robber: s.robber, hot: done ? [s.robber] : [], press: done ? "" : "tile" }),
+            act(s, what, arg) {
+              const k = Number(arg);
+              if (k === s.robber && k === ORE) return no("도적은 반드시 **다른 타일**로 옮겨야 해요.");
+              if (k === WHEAT) return no("밀 타일에는 상대뿐 아니라 **내 마을도** 붙어 있어요. 나도 밀을 못 받게 됩니다.");
+              if (ISLE.corners[HOME].tiles.includes(k)) return no("거긴 **내 마을**만 막혀요!");
+              if (!ISLE.corners[THEIRS].tiles.includes(k)) return no("아무 건물도 없는 타일이라 막히는 사람도, 빼앗을 카드도 없어요.");
+              s.robber = k;
+              return yes("상대의 자원을 막고 카드 1장을 빼앗았어요! 도적이 있는 타일은 숫자가 나와도 자원이 나오지 않습니다. **기사 카드**로도 옮길 수 있어요.");
+            },
+            solve: [["tile", WOOL10]],
+          },
         },
         {
           h: "개척 카드",
-          d: "양털+밀+철로 뽑습니다. **기사**는 도적을 옮기고, 길 건설·독점·풍년은 한 번 쓰고 버리고, 승리 점수 카드는 가지고만 있어도 1점이에요. 한 턴에 1장만, 산 턴이 지나야 쓸 수 있습니다.",
-          v: () => G.row(resChips(["sheep", "wheat", "ore"])) + G.row(G.chip("⚔️ 기사"), G.chip("🛤️ 길 건설"), G.chip("💰 독점"), G.chip("🌾 풍년"), G.chip("🏆 승리 점수")),
+          d: `양털·밀·철로 한 장씩 뽑습니다. 산 차례에는 못 쓰고, 한 차례에 1장만 쓸 수 있어요. **승리 점수** 카드만은 가지고 있기만 해도 1점입니다. 이제 준비 끝!`,
+          v: () =>
+            `<table class="rules-table is-gd-devs"><tbody>
+              <tr><td>⚔️ 기사 <small>14장</small></td><td>도적을 옮기고 1장 빼앗기</td></tr>
+              <tr><td>🏆 승리 점수 <small>5장</small></td><td>가지고만 있어도 1점</td></tr>
+              <tr><td>🛤️ 길 건설 <small>2장</small></td><td>길 2개 무료</td></tr>
+              <tr><td>💰 독점 <small>2장</small></td><td>고른 자원을 모두에게서 전부 받기</td></tr>
+              <tr><td>🌾 풍년 <small>2장</small></td><td>은행에서 원하는 자원 2장</td></tr>
+            </tbody></table>`,
         },
       ],
     });

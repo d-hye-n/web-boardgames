@@ -1,16 +1,43 @@
-// Shared step-by-step tutorial ("guide") used by every game except the
-// interactive Yacht tutorial: one modal, one look — progress dots, a step
-// badge, a heading, a short text and a picture of the step on the felt.
+// Shared step-by-step tutorial ("guide") used by every game except Yacht and
+// 캄차카, which bring their own: one modal, one look — progress dots, a step
+// badge, a heading, a short text and the step on the felt.
 //
-// Guide.open({ title, sub, steps: [{ h, d, v?: () => html }] })
+// Guide.open({ title, sub, steps: [{ h, d, v } | { h, d, play }] })
 //   d is plain text; **bold** is the only markup.
+//   v: () => html          a picture.
+//   play: {                something to do. Nothing talks to the server.
+//     init: () => state,
+//     view: (state, done) => html,   // data-gd="what" data-arg="x" is clickable
+//     act: (state, what, arg) => Guide.yes(msg) | Guide.no(msg) | Guide.say(msg) | null,
+//     key?: (event) => [what, arg] | null,
+//     solve: [[what, arg], ...] | (state) => the same,   // played for "정답 보기"
+//   }
 // The small helpers below draw the pieces games use in their pictures.
 (function () {
   const { $, esc } = window.WBGUtil;
   const rich = (s) => esc(s).replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>");
+  const yes = (msg) => ({ kind: "good", msg });
+  const no = (msg) => ({ kind: "hint", msg });
+  const say = (msg) => ({ kind: "say", msg }); // on the right track
+  const MARK = { good: "✅", hint: "💬", say: "👉" };
 
   let cur = null;
   let idx = 0;
+  let state = null; // of a step to play
+  let feedback = null;
+  let demo = null; // timer while the answer is being shown
+
+  const play = () => cur.steps[idx].play;
+  const done = () => !!feedback && feedback.kind === "good";
+
+  function begin(i) {
+    clearTimeout(demo);
+    demo = null;
+    idx = i;
+    state = play() ? play().init() : null;
+    feedback = null;
+    draw();
+  }
 
   function draw() {
     const steps = cur.steps;
@@ -21,42 +48,106 @@
     $("guide-dots").innerHTML = steps
       .map((_, i) => `<div class="tut-dot ${i < idx ? "done" : i === idx ? "active" : ""}"></div>`)
       .join("");
-    $("guide-badge").textContent = `STEP ${idx + 1}/${steps.length}`;
+    $("guide-badge").textContent = `STEP ${idx + 1}/${steps.length}${s.play ? " · 직접 해 보기" : ""}`;
     $("guide-heading").textContent = s.h;
     $("guide-desc").innerHTML = rich(s.d);
     const vis = $("guide-visual");
-    vis.innerHTML = s.v ? s.v() : "";
-    vis.classList.toggle("hidden", !s.v);
+    const on = document.activeElement;
+    const held = on && vis.contains(on) && on.dataset.gd ? [on.dataset.gd, on.dataset.arg || ""] : null;
+    vis.innerHTML = s.play ? s.play.view(state, done()) : s.v ? s.v() : "";
+    vis.classList.toggle("hidden", !s.v && !s.play);
+    if (held) {
+      const el = [...vis.querySelectorAll("[data-gd]")].find((x) => x.dataset.gd === held[0] && (x.dataset.arg || "") === held[1]);
+      if (el) el.focus({ preventScroll: true });
+    }
+
+    const fb = $("guide-feedback");
+    fb.className = `gd-feedback ${s.play ? (feedback ? feedback.kind : "") : steps.some((x) => x.play) ? "invisible" : "hidden"}`;
+    fb.innerHTML = feedback ? `${MARK[feedback.kind]} ${rich(feedback.msg)}` : `<span class="gd-wait">판을 눌러 보면 여기에서 알려 드려요.</span>`;
+
+    const last = idx === steps.length - 1;
     $("guide-prev").disabled = idx === 0;
-    $("guide-next").textContent = idx === steps.length - 1 ? "끝내기" : "다음 →";
+    const help = $("guide-help");
+    help.classList.toggle("invisible", !s.play);
+    help.textContent = done() ? "↺ 다시 해 보기" : "💡 정답 보기";
+    help.disabled = !!demo;
+    const next = $("guide-next");
+    next.textContent = last ? "끝내기" : s.play && !done() ? "건너뛰기 →" : "다음 →";
+    next.className = `btn ${s.play && !done() ? "btn-ghost-dark" : "btn-primary"}`;
+  }
+
+  function act(what, arg) {
+    if (!play() || done()) return;
+    feedback = play().act(state, what, arg) || null;
+    if (done()) window.SoundFX.score();
+    else window.SoundFX.hold(!feedback || feedback.kind !== "hint");
+    draw();
+  }
+
+  // Shows the answer one move at a time, from the start of the step.
+  function showAnswer() {
+    begin(idx);
+    const list = typeof play().solve === "function" ? play().solve(state) : play().solve;
+    let i = 0;
+    const next = () => {
+      demo = null;
+      const [what, arg] = list[i++];
+      act(what, arg === undefined ? undefined : String(arg));
+      if (i < list.length && !done()) demo = setTimeout(next, 650);
+      draw();
+    };
+    next();
+  }
+
+  // Every step gets the room the tallest one needs, so the buttons stay put.
+  function settle() {
+    const desc = $("guide-desc");
+    const vis = $("guide-visual");
+    desc.style.minHeight = vis.style.minHeight = "";
+    let a = 0;
+    let b = 0;
+    cur.steps.forEach((_, i) => {
+      begin(i);
+      a = Math.max(a, desc.offsetHeight);
+      b = Math.max(b, vis.offsetHeight);
+    });
+    desc.style.minHeight = `${a}px`;
+    vis.style.minHeight = `${b}px`;
   }
 
   function open(def) {
     cur = def;
-    idx = 0;
-    draw();
     $("modal-guide").classList.remove("hidden");
+    settle();
+    begin(0);
   }
 
   document.addEventListener("DOMContentLoaded", () => {
-    $("guide-prev").addEventListener("click", () => {
-      if (!cur || idx === 0) return;
-      idx--;
-      draw();
-    });
+    const vis = $("guide-visual");
+    const press = (e) => {
+      const el = e.target.closest("[data-gd]");
+      if (!el || el.disabled || demo) return false;
+      act(el.dataset.gd, el.dataset.arg);
+      return true;
+    };
+    vis.addEventListener("click", press);
+    $("guide-help").addEventListener("click", () => (done() ? begin(idx) : showAnswer()));
+    $("guide-prev").addEventListener("click", () => cur && idx > 0 && begin(idx - 1));
     $("guide-next").addEventListener("click", () => {
       if (!cur) return;
-      if (idx < cur.steps.length - 1) {
-        idx++;
-        draw();
-      } else {
-        $("modal-guide").classList.add("hidden");
-      }
+      if (idx < cur.steps.length - 1) begin(idx + 1);
+      else $("modal-guide").classList.add("hidden");
     });
     document.addEventListener("keydown", (e) => {
       if (!cur || $("modal-guide").classList.contains("hidden")) return;
-      if (e.key === "ArrowRight") $("guide-next").click();
-      else if (e.key === "ArrowLeft") $("guide-prev").click();
+      const hit = play() && play().key && !done() && !demo ? play().key(e) : null;
+      if (hit) {
+        e.preventDefault();
+        act(hit[0], String(hit[1]));
+      } else if ((e.key === "Enter" || e.key === " ") && vis.contains(e.target) && e.target.tagName !== "BUTTON") {
+        if (press(e)) e.preventDefault(); // a spot drawn in SVG
+      } else if (e.key === "ArrowRight" && !play()) $("guide-next").click();
+      else if (e.key === "ArrowLeft" && !play()) $("guide-prev").click();
     });
   });
 
@@ -81,6 +172,12 @@
   const back = (label = "") => `<div class="gd-card back"><span class="gd-card-icon">🂠</span>${label ? `<small>${esc(label)}</small>` : ""}</div>`;
   const player = (name, extra = "") => `<span class="gd-player">👤 ${esc(name)}${extra}</span>`;
 
+  // Things to press in a step to play: a button, and the attributes of a spot
+  // drawn in SVG.
+  const btn = (what, arg, label, cls = "", off = false) =>
+    `<button type="button" class="gd-btn ${cls}" data-gd="${what}" data-arg="${esc(arg)}" ${off ? "disabled" : ""}>${label}</button>`;
+  const spot = (what, arg, label) => `data-gd="${what}" data-arg="${esc(arg)}" role="button" tabindex="0" aria-label="${esc(label)}"`;
+
   // Rules modal role list: [{ title, roles: [{ icon, name, team, desc, note? }] }].
   const roleGrid = (groups) =>
     groups
@@ -96,5 +193,5 @@
       )
       .join("");
 
-  window.Guide = { open, row, cap, arrow, chip, card, back, player, roleGrid };
+  window.Guide = { open, yes, no, say, btn, spot, row, cap, arrow, chip, card, back, player, roleGrid };
 })();

@@ -212,3 +212,26 @@
   #view-robots .turn-banner { margin-bottom: 8px; padding: 7px 14px; }
   .rb-board { width: min(100%, 760px, max(380px, calc(100vh - 250px))); margin: 0 auto; }
 }
+
+/* Tutorial: a small board to play on. */
+.rb-mini .r[data-gd] { z-index: 1; border-radius: 8px; }
+.rb-mini .r.on { box-shadow: 0 0 0 3px #f6d365; }
+.rb-gd { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 16px; }
+.rb-gd .rb-mini { grid-template-columns: repeat(var(--n), 46px); }
+.rb-gd .rb-mini i { width: 46px; height: 46px; }
+.rb-gd .rb-mini .t { font-size: 27px; }
+.rb-gd-side { display: flex; flex-direction: column; align-items: center; gap: 8px; }
+.rb-gd-pad { display: grid; grid-template-columns: repeat(3, 46px); grid-template-rows: repeat(2, 42px); gap: 5px; }
+.rb-gd-pad .gd-btn { padding: 0; font-size: 1.2rem; }
+.rb-gd-pad .d0 { grid-area: 1 / 2; }
+.rb-gd-pad .d1 { grid-area: 2 / 3; }
+.rb-gd-pad .d2 { grid-area: 2 / 2; }
+.rb-gd-pad .d3 { grid-area: 2 / 1; }
+@media (max-width: 560px) {
+  .rb-gd .rb-mini { grid-template-columns: repeat(var(--n), 29px); }
+  .rb-gd .rb-mini i { width: 29px; height: 29px; }
+  .rb-gd .rb-mini .t { font-size: 17px; }
+  .rb-gd { flex-wrap: nowrap; gap: 10px; }
+  .rb-gd-side { flex: 1; min-width: 0; }
+  .rb-gd-pad { grid-template-columns: repeat(3, minmax(30px, 42px)); }
+}

@@ -190,3 +190,18 @@
   .is-hand-line { height: 22px; flex-wrap: nowrap; overflow: hidden; }
   .is-board-wrap { flex: 1 0 auto; display: grid; align-items: center; }
 }
+
+/* Tutorial: a small island to press. */
+.is-isle { width: 100%; max-width: 300px; height: auto; display: block; }
+.is-gd-trade { display: grid; grid-template-columns: 96px repeat(5, minmax(0, 52px)); gap: 5px; align-items: center; }
+.is-gd-trade .gd-chip { justify-content: center; padding: 5px 4px; font-size: 0.8rem; }
+.is-gd-trade .gd-btn { padding: 4px 0; }
+.is-isle [data-gd]:hover circle:last-child { fill: #f6d365; }
+.is-isle [data-gd]:hover polygon { fill: rgba(255, 255, 255, 0.18); }
+.is-isle [data-gd]:hover line:last-child { stroke: #f6d365; }
+.is-gd-costs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; width: min(100%, 380px); }
+.is-gd-costs .gd-btn { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 8px 6px; }
+.is-gd-devs { width: min(100%, 440px); }
+.is-gd-devs td { padding: 6px 8px; }
+.is-gd-devs td:first-child { white-space: nowrap; }
+@media (max-width: 560px) { .is-isle { max-width: 236px; } }
