@@ -180,7 +180,7 @@ type Game struct {
 	wrong      map[int][]int // tile id → numbers already guessed wrong (public)
 	places     [NumTiles]int // 0 = dealt; else how many gaps its row had when it was placed (public)
 	guesses    []guessRec    // every guess and what the guesser held then (public)
-	review   []GuessReview // shown once the game is over
+	review     []GuessReview // shown once the game is over
 	outOrder   []int         // seats in the order they went out
 	last       *Guess
 	seq        int

@@ -4,7 +4,7 @@ import "fmt"
 
 // Tip provides contextual strategy guidance to the active player.
 type Tip struct {
-	Badge       string   `json:"badge"`                 // e.g. "추천", "보너스", "기회", "방어"
+	Badge       string   `json:"badge"` // e.g. "추천", "보너스", "기회", "방어"
 	Title       string   `json:"title"`
 	Detail      string   `json:"detail"`
 	BestCat     Category `json:"bestCategory,omitempty"`
