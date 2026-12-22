@@ -125,6 +125,7 @@ func TestChangeGameSeatsAndBots(t *testing.T) {
 }
 
 func TestChangeGameKeepsBotLevel(t *testing.T) {
+	plainBots("plain-change")
 	mgr := NewManager()
 	defer mgr.Close()
 	conn := &fakeConn{}
@@ -132,9 +133,9 @@ func TestChangeGameKeepsBotLevel(t *testing.T) {
 	mgr.HandleMessage(host, IncomingMessage{Type: "create_room", Nickname: "방장", GameID: "yacht"})
 	mgr.HandleMessage(host, IncomingMessage{Type: "add_bot", BotLevel: "hard"})
 	mgr.HandleMessage(host, IncomingMessage{Type: "add_bot", BotLevel: "easy"})
-	// The island has no levels; the bots get theirs back afterwards.
+	// One game has no levels; the bots get theirs back afterwards.
 	for _, step := range []struct{ id, first, second string }{
-		{"vegas", "hard", "easy"}, {"island", "", ""}, {"yacht", "hard", "easy"},
+		{"vegas", "hard", "easy"}, {"island", "hard", "easy"}, {"plain-change", "", ""}, {"yacht", "hard", "easy"},
 	} {
 		mgr.HandleMessage(host, IncomingMessage{Type: "change_game", GameID: step.id})
 		snap, _ := conn.lastRoom()

@@ -107,6 +107,14 @@ type MultiActor interface {
 	ActivePlayerIDs() []string
 }
 
+// BotThinker is implemented by games whose bots may need a good part of a
+// second for a move. PrepareBot runs with the room locked and must be quick: it
+// copies what the bot needs and returns the slow part, which the room runs
+// unlocked. A nil result means BotAction answers at once.
+type BotThinker interface {
+	PrepareBot(playerID string) func() (Action, bool)
+}
+
 // TimeoutHandler is optionally implemented to supply the move made for a
 // player whose turn timer runs out.
 type TimeoutHandler interface {

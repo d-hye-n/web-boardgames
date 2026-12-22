@@ -3,17 +3,110 @@ package island
 import (
 	"encoding/json"
 	"fmt"
-	"sort"
 
 	"webboardgames/internal/game"
 )
 
-func act(typ string, v any) (game.Action, bool) {
-	if v == nil {
-		return game.Action{Type: typ}, true
+// move is a decided action before it is written out as JSON, so that the hard
+// bot's playouts can apply it directly.
+type move struct {
+	typ        string
+	at         int // vertex, edge or tile
+	seat       int // victim or trade partner
+	card       string
+	res, res2  int
+	give, want [NumRes]int
+	to         []int
+	accept     bool
+}
+
+// action writes the move the way a player's client would send it.
+func (g *Game) action(m move) game.Action {
+	var v any
+	switch m.typ {
+	case "place_settlement", "build_settlement", "build_city":
+		v = map[string]int{"vertex": m.at}
+	case "place_road", "build_road":
+		v = map[string]int{"edge": m.at}
+	case "move_robber":
+		v = map[string]int{"tile": m.at}
+	case "steal", "confirm_trade":
+		v = map[string]string{"playerId": g.players[m.seat].ID}
+	case "play_dev":
+		p := map[string]string{"card": m.card}
+		if m.card == DevMonopo || m.card == DevPlenty {
+			p["res"] = resKeys[m.res]
+		}
+		if m.card == DevPlenty {
+			p["res2"] = resKeys[m.res2]
+		}
+		v = p
+	case "bank_trade":
+		v = map[string]string{"res": resKeys[m.res], "get": resKeys[m.res2]}
+	case "discard":
+		v = map[string]any{"cards": bundleMap(m.give)}
+	case "offer":
+		var ids []string
+		for _, s := range m.to {
+			ids = append(ids, g.players[s].ID)
+		}
+		v = map[string]any{"give": bundleMap(m.give), "want": bundleMap(m.want), "to": ids}
+	case "respond":
+		if m.give != ([NumRes]int{}) {
+			v = map[string]any{"give": bundleMap(m.give), "want": bundleMap(m.want)}
+		} else {
+			v = map[string]any{"accept": m.accept}
+		}
 	}
-	raw, _ := json.Marshal(v)
-	return game.Action{Type: typ, Payload: raw}, true
+	a := game.Action{Type: m.typ}
+	if v != nil {
+		a.Payload, _ = json.Marshal(v)
+	}
+	return a
+}
+
+// do applies a move for the seat, without the JSON round trip.
+func (g *Game) do(seat int, m move) error {
+	var err error
+	switch m.typ {
+	case "discard":
+		_, err = g.discardCards(seat, m.give)
+	case "respond":
+		_, err = g.respond(seat, m.accept, m.give, m.want)
+	case "place_settlement":
+		_, err = g.doSetupSettle(m.at)
+	case "place_road":
+		_, err = g.doSetupRoad(m.at)
+	case "roll":
+		_, err = g.doRoll()
+	case "move_robber":
+		_, err = g.doMoveRobber(m.at)
+	case "steal":
+		_, err = g.doSteal(m.seat)
+	case "build_road":
+		_, err = g.doBuildRoad(m.at)
+	case "build_settlement":
+		_, err = g.doBuildSettle(m.at)
+	case "build_city":
+		_, err = g.doBuildCity(m.at)
+	case "buy_dev":
+		_, err = g.doBuyDev()
+	case "play_dev":
+		_, err = g.doPlayDev(m.card, resKeys[m.res], resKeys[m.res2])
+	case "bank_trade":
+		_, err = g.doBankTrade(resKeys[m.res], resKeys[m.res2])
+	case "offer":
+		_, err = g.offerTrade(m.give, m.want, m.to)
+	case "cancel_offer":
+		_, err = g.doCancelOffer()
+	case "confirm_trade":
+		_, err = g.doConfirmTrade(m.seat)
+	case "end_turn":
+		_, err = g.doEndTurn()
+	default:
+		err = fmt.Errorf("unknown move %q", m.typ)
+	}
+	return err
 }
 
 func bundleMap(b [NumRes]int) map[string]int {
@@ -50,10 +143,14 @@ func (g *Game) production(seat int) [NumRes]float64 {
 // spotValue rates a vertex for the seat: dice odds of its tiles, extra for
 // resources the seat does not produce yet, variety, and a useful harbor.
 func (g *Game) spotValue(seat, v int) float64 {
-	prod := g.production(seat)
+	return g.spotWith(g.production(seat), v)
+}
+
+// spotWith is spotValue for a known production, for loops over many spots.
+func (g *Game) spotWith(prod [NumRes]float64, v int) float64 {
 	weight := [NumRes]float64{Wood: 1.1, Brick: 1.1, Sheep: 0.8, Wheat: 1.05, Ore: 1.0}
 	val := 0.0
-	seen := map[int]bool{}
+	var seen [NumRes]bool
 	for _, ti := range g.board.Verts[v].Tiles {
 		t := g.board.Tiles[ti]
 		if t.Res < 0 {
@@ -90,13 +187,34 @@ func (g *Game) spotValue(seat, v int) float64 {
 // bestSpot is the best open vertex the seat could reach within `reach` new
 // roads (0: already connected), with the roads it would take.
 func (g *Game) bestSpot(seat, reach int) (spot int, val float64, path []int) {
-	spot = -1
-	type node struct {
-		v    int
-		path []int
+	if !g.quiet || reach >= len(g.spots[0]) {
+		return g.findSpot(seat, reach)
 	}
-	start := map[int]bool{}
-	var queue []node
+	// Playouts ask far more often than anything is built or the robber moves.
+	c := &g.spots[seat][reach]
+	if c.rev != g.boardRev || c.rev == 0 {
+		c.spot, c.val, c.path = g.findSpot(seat, reach)
+		c.rev = g.boardRev
+	}
+	return c.spot, c.val, c.path
+}
+
+// spotMemo is a bestSpot answer, good while the board stays at rev.
+type spotMemo struct {
+	rev, spot int
+	val       float64
+	path      []int
+}
+
+func (g *Game) findSpot(seat, reach int) (spot int, val float64, path []int) {
+	spot = -1
+	prod := g.production(seat)
+	type node struct {
+		v, prev, via, dist int // prev is the queue index it was reached from
+	}
+	var start [64]bool // more than the board's 54 vertices
+	var buf [64]node
+	queue := buf[:0]
 	for v, o := range g.owner {
 		if o == seat {
 			start[v] = true
@@ -111,22 +229,22 @@ func (g *Game) bestSpot(seat, reach int) (spot int, val float64, path []int) {
 			}
 		}
 	}
-	seen := map[int]bool{}
-	for v := range start {
-		queue = append(queue, node{v: v})
-		seen[v] = true
+	seen := &start
+	for v, ok := range start {
+		if ok {
+			queue = append(queue, node{v: v, prev: -1})
+		}
 	}
-	sort.Slice(queue, func(i, j int) bool { return queue[i].v < queue[j].v })
-	for len(queue) > 0 {
-		n := queue[0]
-		queue = queue[1:]
-		if g.canSettleAt(n.v) && (len(n.path) > 0 || g.touchesOwnRoad(seat, n.v)) {
+	end := -1
+	for i := 0; i < len(queue); i++ {
+		n := queue[i]
+		if g.canSettleAt(n.v) && (n.dist > 0 || g.touchesOwnRoad(seat, n.v)) {
 			// Each extra road costs about one settlement's worth of turns.
-			if s := g.spotValue(seat, n.v) - 2.5*float64(len(n.path)); spot < 0 || s > val {
-				spot, val, path = n.v, s, n.path
+			if s := g.spotWith(prod, n.v) - 2.5*float64(n.dist); spot < 0 || s > val {
+				spot, val, end = n.v, s, i
 			}
 		}
-		if len(n.path) >= reach || (g.owner[n.v] >= 0 && g.owner[n.v] != seat) {
+		if n.dist >= reach || (g.owner[n.v] >= 0 && g.owner[n.v] != seat) {
 			continue
 		}
 		for _, ei := range g.board.Verts[n.v].Edges {
@@ -138,7 +256,13 @@ func (g *Game) bestSpot(seat, reach int) (spot int, val float64, path []int) {
 				continue
 			}
 			seen[w] = true
-			queue = append(queue, node{v: w, path: append(append([]int{}, n.path...), ei)})
+			queue = append(queue, node{v: w, prev: i, via: ei, dist: n.dist + 1})
+		}
+	}
+	if end >= 0 && queue[end].dist > 0 {
+		path = make([]int, queue[end].dist)
+		for i := end; queue[i].dist > 0; i = queue[i].prev {
+			path[queue[i].dist-1] = queue[i].via
 		}
 	}
 	return spot, val, path
@@ -163,11 +287,12 @@ type goal struct {
 
 func (g *Game) planGoal(seat int) goal {
 	p := g.players[seat]
-	var opts []goal
+	opts := make([]goal, 0, 4)
 	if p.Cities > 0 {
 		best, bv := -1, -1.0
+		prod := g.production(seat)
 		for _, v := range g.legalCities(seat) {
-			if val := g.spotValue(seat, v); val > bv {
+			if val := g.spotWith(prod, v); val > bv {
 				best, bv = v, val
 			}
 		}
@@ -191,11 +316,21 @@ func (g *Game) planGoal(seat int) goal {
 		return goal{}
 	}
 	// Prefer what is nearest; ties go to the stronger build (list order).
-	weight := map[string]float64{"city": 2.4, "settlement": 2.2, "road": 1.3, "dev": 1.0}
+	weight := func(kind string) float64 {
+		switch kind {
+		case "city":
+			return 2.4
+		case "settlement":
+			return 2.2
+		case "road":
+			return 1.3
+		}
+		return 1.0
+	}
 	best, bs := opts[0], -1.0
 	for _, o := range opts {
 		_, d := deficit(p.Res, o.cost)
-		s := weight[o.kind] / float64(1+d)
+		s := weight(o.kind) / float64(1+d)
 		if s > bs {
 			best, bs = o, s
 		}
@@ -237,41 +372,54 @@ func (g *Game) BotAction(playerID string) (game.Action, bool) {
 	if g.finished || s < 0 {
 		return game.Action{}, false
 	}
+	if think := g.PrepareBot(playerID); think != nil {
+		return think()
+	}
+	m, ok := g.easyMove(s)
+	if !ok {
+		return game.Action{}, false
+	}
+	return g.action(m), true
+}
+
+// easyMove is the easy bot's rule, also the way everyone plays in the hard
+// bot's playouts.
+func (g *Game) easyMove(s int) (move, bool) {
 	if g.phase == PhaseDiscard {
 		if g.discard[s] > 0 {
-			return act("discard", map[string]any{"cards": bundleMap(g.discardPlan(s))})
+			return move{typ: "discard", give: g.discardPlan(s)}, true
 		}
-		return game.Action{}, false
+		return move{}, false
 	}
 	if g.offer != nil && s != g.offer.From {
 		if g.offer.Responses[s].Status == RespPending {
 			return g.botRespond(s)
 		}
-		return game.Action{}, false
+		return move{}, false
 	}
 	if s != g.turn {
-		return game.Action{}, false
+		return move{}, false
 	}
 	switch g.phase {
 	case PhaseSetupSettle:
-		return act("place_settlement", map[string]int{"vertex": g.setupSpot(s)})
+		return move{typ: "place_settlement", at: g.setupSpot(s)}, true
 	case PhaseSetupRoad:
-		return act("place_road", map[string]int{"edge": g.setupRoad(s)})
+		return move{typ: "place_road", at: g.setupRoad(s)}, true
 	case PhaseRoll:
 		if g.playable(s, DevKnight) && g.robberHurts(s) {
-			return act("play_dev", map[string]string{"card": DevKnight})
+			return move{typ: "play_dev", card: DevKnight}, true
 		}
-		return act("roll", nil)
+		return move{typ: "roll"}, true
 	case PhaseRobber:
-		return act("move_robber", map[string]int{"tile": g.robberTile(s)})
+		return move{typ: "move_robber", at: g.robberTile(s)}, true
 	case PhaseSteal:
-		return act("steal", map[string]string{"playerId": g.players[g.stealTarget()].ID})
+		return move{typ: "steal", seat: g.stealTarget()}, true
 	case PhaseRoadBuild:
-		return act("build_road", map[string]int{"edge": g.roadToward(s)})
+		return move{typ: "build_road", at: g.roadToward(s)}, true
 	case PhaseMain:
 		return g.botMain(s)
 	}
-	return game.Action{}, false
+	return move{}, false
 }
 
 func (g *Game) setupSpot(seat int) int {
@@ -394,12 +542,12 @@ func (g *Game) discardPlan(seat int) [NumRes]int {
 	return drop
 }
 
-func (g *Game) botRespond(seat int) (game.Action, bool) {
+func (g *Game) botRespond(seat int) (move, bool) {
 	o := g.offer
 	leader := g.publicPoints(o.From) >= WinPoints-3
 	// We give what they want and get what they give.
 	if !leader && g.tradeGain(seat, o.Want, o.Give) > 0 {
-		return act("respond", map[string]any{"accept": true})
+		return move{typ: "respond", accept: true}, true
 	}
 	// Counter: take what they offer but pay with a card we can spare.
 	p := g.players[seat]
@@ -415,59 +563,58 @@ func (g *Game) botRespond(seat int) (game.Action, bool) {
 				var myGive [NumRes]int
 				myGive[r] = gives
 				if g.tradeGain(seat, myGive, o.Give) > 0 {
-					return act("respond", map[string]any{"give": bundleMap(myGive), "want": bundleMap(o.Give)})
+					return move{typ: "respond", give: myGive, want: o.Give}, true
 				}
 			}
 		}
 	}
-	return act("respond", map[string]any{"accept": false})
+	return move{typ: "respond"}, true
 }
 
-func (g *Game) botMain(s int) (game.Action, bool) {
+func (g *Game) botMain(s int) (move, bool) {
 	p := g.players[s]
 	if o := g.offer; o != nil {
 		for i, r := range o.Responses {
 			if (r.Status == RespAccept || r.Status == RespCounter) && g.tradeGain(s, r.Give, r.Want) > 0 &&
 				g.players[i].has(r.Want) {
-				return act("confirm_trade", map[string]string{"playerId": g.players[i].ID})
+				return move{typ: "confirm_trade", seat: i}, true
 			}
 		}
 		for _, r := range o.Responses {
 			if r.Status == RespPending {
-				return game.Action{}, false // wait for the answers
+				return move{}, false // wait for the answers
 			}
 		}
-		return act("cancel_offer", nil)
+		return move{typ: "cancel_offer"}, true
 	}
 
 	gl := g.planGoal(s)
 	if g.playable(s, DevKnight) && (g.robberHurts(s) || (p.Knights >= 2 && g.armyHolder != s)) {
-		return act("play_dev", map[string]string{"card": DevKnight})
+		return move{typ: "play_dev", card: DevKnight}, true
 	}
 	if g.playable(s, DevRoads) && gl.kind == "road" {
-		return act("play_dev", map[string]string{"card": DevRoads})
+		return move{typ: "play_dev", card: DevRoads}, true
 	}
 	missing, short := deficit(p.Res, gl.cost)
 	if g.playable(s, DevPlenty) && short > 0 && short <= 2 {
-		var want []string
+		a, b := -1, -1
 		for r, n := range missing {
 			for i := 0; i < n; i++ {
-				want = append(want, resKeys[r])
+				if a < 0 {
+					a = r
+				}
+				b = r
 			}
 		}
-		if len(want) == 1 {
-			want = append(want, want[0])
-		}
-		a, b := mustRes(want[0]), mustRes(want[1])
 		// Asking for two of one resource needs two of it in the bank.
 		if g.bank[a] > 0 && g.bank[b] > 0 && (a != b || g.bank[a] > 1) {
-			return act("play_dev", map[string]string{"card": DevPlenty, "res": want[0], "res2": want[1]})
+			return move{typ: "play_dev", card: DevPlenty, res: a, res2: b}, true
 		}
 	}
 	if g.playable(s, DevMonopo) && short > 0 {
 		for r, n := range missing {
 			if n > 0 {
-				return act("play_dev", map[string]string{"card": DevMonopo, "res": resKeys[r]})
+				return move{typ: "play_dev", card: DevMonopo, res: r}, true
 			}
 		}
 	}
@@ -475,13 +622,13 @@ func (g *Game) botMain(s int) (game.Action, bool) {
 	if short == 0 && gl.kind != "" {
 		switch gl.kind {
 		case "city":
-			return act("build_city", map[string]int{"vertex": gl.where})
+			return move{typ: "build_city", at: gl.where}, true
 		case "settlement":
-			return act("build_settlement", map[string]int{"vertex": gl.where})
+			return move{typ: "build_settlement", at: gl.where}, true
 		case "road":
-			return act("build_road", map[string]int{"edge": gl.where})
+			return move{typ: "build_road", at: gl.where}, true
 		case "dev":
-			return act("buy_dev", nil)
+			return move{typ: "buy_dev"}, true
 		}
 	}
 
@@ -494,7 +641,7 @@ func (g *Game) botMain(s int) (game.Action, bool) {
 			}
 			for give := 0; give < NumRes; give++ {
 				if give != r && sp[give] >= g.ratio(s, give) {
-					return act("bank_trade", map[string]string{"res": resKeys[give], "get": resKeys[r]})
+					return move{typ: "bank_trade", res: give, res2: r}, true
 				}
 			}
 		}
@@ -512,7 +659,7 @@ func (g *Game) botMain(s int) (game.Action, bool) {
 						}
 						var gv, wt [NumRes]int
 						gv[give], wt[r] = 1, 1
-						return act("offer", map[string]any{"give": bundleMap(gv), "want": bundleMap(wt), "to": to})
+						return move{typ: "offer", give: gv, want: wt, to: to}, true
 					}
 				}
 			}
@@ -522,20 +669,15 @@ func (g *Game) botMain(s int) (game.Action, bool) {
 	// Holding too many cards invites the robber: spend on something useful.
 	if p.cards() > DiscardAbove {
 		if p.has(costDev) && len(g.devDeck) > 0 {
-			return act("buy_dev", nil)
+			return move{typ: "buy_dev"}, true
 		}
 		if p.has(costRoad) && p.Roads > 0 {
 			if e := g.roadToward(s); e >= 0 {
-				return act("build_road", map[string]int{"edge": e})
+				return move{typ: "build_road", at: e}, true
 			}
 		}
 	}
-	return act("end_turn", nil)
-}
-
-func mustRes(k string) int {
-	r, _ := resIndex(k)
-	return r
+	return move{typ: "end_turn"}, true
 }
 
 // TimeoutAction plays for a human whose timer ran out: answers "no" to
@@ -548,14 +690,18 @@ func (g *Game) TimeoutAction(playerID string) (game.Action, bool) {
 	}
 	if g.offer != nil {
 		if s == g.offer.From {
-			return act("cancel_offer", nil)
+			return game.Action{Type: "cancel_offer"}, true
 		}
-		return act("respond", map[string]any{"accept": false})
+		return g.action(move{typ: "respond"}), true
 	}
 	if g.phase == PhaseMain && s == g.turn {
-		return act("end_turn", nil)
+		return game.Action{Type: "end_turn"}, true
 	}
-	return g.BotAction(playerID)
+	m, ok := g.easyMove(s)
+	if !ok {
+		return game.Action{}, false
+	}
+	return g.action(m), true
 }
 
 // Tip is advice for the acting player.
@@ -632,16 +778,18 @@ func (g *Game) tipFor(seat int) *Tip {
 
 // mayHold lists the other players who could hold resource r, judged only by
 // what the table can see (or every card when hands are open).
-func (g *Game) mayHold(seat, r int) []string {
-	var out []string
+func (g *Game) mayHold(seat, r int) []int {
+	var out []int
 	for i, p := range g.players {
 		if i == seat {
 			continue
 		}
-		t := g.track[i]
-		open := g.cfg.HandView == game.HandOpen
-		if (open && p.Res[r] > 0) || (!open && (t.Known[r] > 0 || t.Unknown > 0)) {
-			out = append(out, p.ID)
+		could := p.Res[r] > 0
+		if g.cfg.HandView != game.HandOpen {
+			could = g.track[i].Known[r] > 0 || g.track[i].Unknown > 0
+		}
+		if could {
+			out = append(out, i)
 		}
 	}
 	return out

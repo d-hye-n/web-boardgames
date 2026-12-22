@@ -137,6 +137,11 @@ type Game struct {
 	winner   int
 	log      []game.Event
 	rng      *mrand.Rand
+	hardBots map[string]bool // bots that look ahead (hard.go)
+	botRng   *mrand.Rand     // for hardBots, so that thinking does not change the dice
+	spots    [4][5]spotMemo  // bestSpot answers by seat and reach (playouts only)
+	boardRev int             // counts builds and robber moves, for spots
+	quiet    bool            // a playout copy (hard.go): no event texts, no hand tracking
 	cfg      game.Config
 }
 
@@ -154,6 +159,14 @@ func newWithRng(players []game.PlayerInfo, cfg game.Config, rng *mrand.Rand) (*G
 	for _, p := range players {
 		g.players = append(g.players, &Player{ID: p.ID, Name: p.Name, IsBot: p.IsBot,
 			Roads: MaxRoads, Settles: MaxSettle, Cities: MaxCities})
+	}
+	for _, p := range players {
+		if p.IsBot && game.NormalizeBotLevel(p.BotLevel) == game.BotHard {
+			if g.hardBots == nil {
+				g.hardBots, g.botRng = map[string]bool{}, mrand.New(mrand.NewSource(rng.Int63()))
+			}
+			g.hardBots[p.ID] = true
+		}
 	}
 	g.track = make([]handInfo, len(g.players))
 	g.owner = make([]int, len(g.board.Verts))
@@ -200,6 +213,7 @@ func init() {
 		MinPlayers:  3,
 		MaxPlayers:  4,
 		SupportsBot: true,
+		BotLevels:   true,
 		Duration:    "40~60분",
 		Tags:        []string{"전략", "거래", "3~4인"},
 		Factory: func(players []game.PlayerInfo, cfg game.Config) (game.Game, error) {
@@ -274,6 +288,9 @@ func (g *Game) Standings() []game.Standing {
 }
 
 func (g *Game) event(kind string, seat int, highlight bool, format string, args ...any) game.Event {
+	if g.quiet {
+		return game.Event{}
+	}
 	ev := game.Event{Kind: kind, Text: fmt.Sprintf(format, args...), Highlight: highlight}
 	if seat >= 0 {
 		ev.PlayerID = g.players[seat].ID
@@ -403,6 +420,7 @@ func (g *Game) doSetupSettle(v int) (game.ActionResult, error) {
 	}
 	p := g.cur()
 	g.owner[v] = g.turn
+	g.boardRev++
 	p.Settles--
 	g.lastSettle = v
 	text := fmt.Sprintf("%s님이 마을을 세웠습니다", p.Name)
@@ -433,6 +451,7 @@ func (g *Game) doSetupRoad(ei int) (game.ActionResult, error) {
 		return game.ActionResult{}, errors.New("방금 지은 마을에 붙은 빈 길에만 놓을 수 있습니다")
 	}
 	g.road[ei] = g.turn
+	g.boardRev++
 	g.cur().Roads--
 	ev := g.event("build", g.turn, false, "%s님이 길을 놓았습니다", g.cur().Name)
 	g.setupStep++
