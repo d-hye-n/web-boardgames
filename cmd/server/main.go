@@ -143,10 +143,20 @@ func main() {
 		counts.Connect(client.Browser)
 		defer counts.Disconnect()
 
+		count := 0
+		start := time.Now()
 		for {
 			_, raw, err := conn.ReadMessage()
 			if err != nil {
 				return
+			}
+			if time.Since(start) > time.Second {
+				count = 0
+				start = time.Now()
+			}
+			count++
+			if count > 20 {
+				continue
 			}
 			_ = conn.SetReadDeadline(time.Now().Add(90 * time.Second))
 
