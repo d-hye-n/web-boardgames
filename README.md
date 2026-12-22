@@ -1,5 +1,7 @@
 # Web Boardgames (웹 보드게임 라운지)
 
+**한국어** | [English](README.en.md) | [日本語](README.ja.md)
+
 친구들과 실시간으로 즐기는 초경량 온라인 보드게임 허브입니다.
 Go 단일 바이너리(WebSocket + 임베드 웹 UI)로 만들어져 OCI E2.Micro 같은 저사양 서버에서도 가볍게 돌아갑니다.
 
