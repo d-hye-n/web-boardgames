@@ -602,5 +602,16 @@
     render,
     rulesModal: "modal-rules-splendor",
     openTutorial,
+    brief: {
+      lines: [
+        "차례마다 **하나만** 합니다: 토큰 가져오기, 카드 예약하기, 카드 사기.",
+        "산 카드의 보석은 그 색 가격을 **계속 1씩 깎아** 줍니다. 싼 카드부터 모으면 비싼 카드가 쉬워져요.",
+        "누가 **15점**이 되면 그 라운드까지만 하고, 점수가 가장 높은 사람이 이깁니다.",
+      ],
+      pic: () => {
+        const G = window.Guide;
+        return G.row(tok("red"), tok("blue"), tok("green")) + G.arrow("↓") + G.row(pcard("white", 1, cost({ red: 1, blue: 1, green: 1 })), G.chip("1점 + 다이아 할인", "gold"));
+      },
+    },
   });
 })();

@@ -955,6 +955,15 @@
     reset,
     openRules,
     openTutorial,
+    rulesModal: "modal-rules-robots",
+    brief: {
+      lines: [
+        "로봇은 밀면 **벽이나 다른 로봇에 막힐 때까지** 미끄러집니다. 한 번 미는 것이 1수예요.",
+        "목표와 **같은 색 로봇**을 목표 칸에 멈춰 세우는 길을 찾습니다.",
+        "**가장 적은 수**로 푼 사람이 칩을 가져가고, 칩이 가장 많은 사람이 이깁니다.",
+      ],
+      pic: () => miniBoard({ e: [34], s: [4], robots: [[30, 0]], target: [10, 0], path: [31, 32, 33, 34, 28, 22, 16] }) + window.Guide.cap("→ 다음 ↑, **2수**면 도착"),
+    },
     options: { turnTimer: false, showTips: false, defaultMaxPlayers: 4 },
   });
 })();

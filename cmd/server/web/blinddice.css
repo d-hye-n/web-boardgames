@@ -127,3 +127,17 @@
 @keyframes bd-land { 0% { transform: translateY(-20px) rotate(-14deg); } 45% { transform: translateY(0) scale(1.1, 0.9); } 70% { transform: translateY(-6px); } 100% { transform: none; } }
 @keyframes bd-wobble { 25% { transform: rotate(-4deg); } 75% { transform: rotate(4deg); } }
 @keyframes bd-flip { from { transform: perspective(400px) rotateY(180deg) scale(1.25); filter: brightness(1.6); } }
+
+/* Tutorial */
+.bd-gd-set { display: inline-flex; gap: 6px; }
+.gd-pick .bd-die:not(.empty):not(.bd-hidden), .rule-brief .bd-die:not(.bd-hidden) { color: var(--ink); }
+.gd-visual .bd-die, .rule-brief .bd-die { width: 48px; height: 48px; min-height: 0; padding: 6px; flex: none; }
+.rule-brief .bd-die { width: 40px; height: 40px; padding: 5px; }
+.rule-brief .bd-die .pip { width: 7px; height: 7px; }
+.gd-pick .bd-die { pointer-events: none; }
+.gd-visual .bd-fix-table { max-width: 380px; }
+.gd-visual .bd-fix-table th, .gd-visual .bd-fix-table td { padding: 7px 10px; }
+@media (max-width: 560px) {
+  .gd-visual .bd-die, .rule-brief .bd-die { width: 38px; height: 38px; padding: 5px; }
+  .gd-visual .bd-die .pip, .rule-brief .bd-die .pip { width: 7px; height: 7px; }
+}

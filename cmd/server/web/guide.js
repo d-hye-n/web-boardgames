@@ -106,13 +106,16 @@
     desc.style.minHeight = vis.style.minHeight = "";
     let a = 0;
     let b = 0;
-    cur.steps.forEach((_, i) => {
-      begin(i);
-      a = Math.max(a, desc.offsetHeight);
-      b = Math.max(b, vis.offsetHeight);
-    });
-    desc.style.minHeight = `${a}px`;
-    vis.style.minHeight = `${b}px`;
+    // Twice: a scrollbar that this brings in narrows the text.
+    for (let pass = 0; pass < 2; pass++) {
+      cur.steps.forEach((_, i) => {
+        begin(i);
+        a = Math.max(a, desc.offsetHeight);
+        b = Math.max(b, vis.offsetHeight);
+      });
+      desc.style.minHeight = `${a}px`;
+      vis.style.minHeight = `${b}px`;
+    }
   }
 
   function open(def) {
@@ -178,6 +181,37 @@
     `<button type="button" class="gd-btn ${cls}" data-gd="${what}" data-arg="${esc(arg)}" ${off ? "disabled" : ""}>${label}</button>`;
   const spot = (what, arg, label) => `data-gd="${what}" data-arg="${esc(arg)}" role="button" tabindex="0" aria-label="${esc(label)}"`;
 
+  // Someone at the table, to press or just to show: o = { icon, note, cls, what,
+  // off }; the name is what the step is told.
+  const seat = (name, o = {}) => {
+    const body = `<span class="gd-seat-icon">${o.icon || "👤"}</span><b>${esc(name)}</b><small>${o.note ? esc(o.note) : "&nbsp;"}</small>`;
+    return o.what
+      ? `<button type="button" class="gd-seat press ${o.cls || ""}" data-gd="${o.what}" data-arg="${esc(name)}" ${o.off ? "disabled" : ""}>${body}</button>`
+      : `<div class="gd-seat ${o.cls || ""}">${body}</div>`;
+  };
+
+  // The top of a game's rules window: def.brief = { lines: [three], pic: () =>
+  // html }, with the way to its tutorial.
+  function brief(def) {
+    const pane = def.brief && $(def.rulesModal).querySelector(".tab-pane");
+    if (!pane) return;
+    const box = document.createElement("div");
+    box.className = "rule-brief";
+    box.innerHTML = `<div class="rule-brief-pic">${def.brief.pic()}</div><ol>${def.brief.lines.map((l) => `<li>${rich(l)}</li>`).join("")}</ol>${
+      def.openTutorial && !def.brief.noButton ? `<button type="button" class="btn btn-sm btn-primary">🎓 직접 해 보며 배우기</button>` : ""
+    }`;
+    const go = box.querySelector("button");
+    if (go)
+      go.addEventListener("click", () => {
+        $(def.rulesModal).classList.add("hidden");
+        def.openTutorial();
+      });
+    const more = document.createElement("h4");
+    more.className = "rule-section-title";
+    more.textContent = "자세한 규칙";
+    pane.prepend(box, more);
+  }
+
   // Rules modal role list: [{ title, roles: [{ icon, name, team, desc, note? }] }].
   const roleGrid = (groups) =>
     groups
@@ -193,5 +227,5 @@
       )
       .join("");
 
-  window.Guide = { open, yes, no, say, btn, spot, row, cap, arrow, chip, card, back, player, roleGrid };
+  window.Guide = { open, yes, no, say, btn, spot, row, cap, arrow, chip, card, back, player, seat, brief, roleGrid };
 })();

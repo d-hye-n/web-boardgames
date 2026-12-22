@@ -368,7 +368,7 @@
           subtitle: "요트 다이스",
           minPlayers: 1,
           maxPlayers: 8,
-          duration: "10~20분",
+          duration: "10-20분",
         },
       ];
     }
@@ -1126,6 +1126,7 @@
     document.addEventListener("visibilitychange", loadRoomList);
     setInterval(loadRoomList, 5000);
 
+    Games.all().forEach(window.Guide.brief);
     loadCatalog();
     loadRoomList();
     connectWS();

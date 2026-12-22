@@ -1036,6 +1036,19 @@
     handleEvent,
     openRules,
     openTutorial: () => window.KamTutorial.open(),
+    rulesModal: "modal-rules-kamchatka",
+    brief: {
+      noButton: true, // the window has its own
+      lines: [
+        "차례마다 시장에서 **타일과 동물 한 쌍**을 골라 내 땅에 놓습니다.",
+        "동물마다 **좋아하는 배치**가 다릅니다. 같은 지형을 길게 이어도 점수예요.",
+        "20차례가 끝나면 동물, 지형, 남은 눈꽃을 더해 **점수가 가장 높은 사람**이 이깁니다.",
+      ],
+      pic: () => {
+        const G = window.Guide;
+        return `<div class="gd-row km-brief">${[0, 1, 2, 3, 4].map((a) => K.icon(`km-a${a}`)).join("")}</div>` + G.row(G.chip("고르기 → 놓기 → 점수", "gold"));
+      },
+    },
     seatColors: SEATS,
     options: { defaultMaxPlayers: 4 },
   });

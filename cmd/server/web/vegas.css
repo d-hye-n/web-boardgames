@@ -415,3 +415,15 @@ button.vg-card:not(:disabled):hover, .vg-card.armed { border-color: #30d07c; box
 .vg-tray.rolling .vg-row:nth-child(4) .vg-die { animation-delay: 0.15s; }
 .vg-tray.rolling .vg-row:nth-child(5) .vg-die { animation-delay: 0.2s; }
 .vg-tray.rolling .vg-row:nth-child(6) .vg-die { animation-delay: 0.25s; }
+
+/* Tutorial: casinos small enough to sit three in a row. */
+.vg-gd-grid { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
+.vg-gd-casino { display: flex; flex-direction: column; align-items: center; gap: 6px; min-width: 108px; box-sizing: border-box; padding: 8px; border: 2px solid rgba(255, 255, 255, 0.2); border-radius: 12px; background: rgba(0, 0, 0, 0.28); color: #fff; font: inherit; }
+.vg-gd-casino span { display: flex; justify-content: center; gap: 4px; }
+.vg-gd-casino.hot { border-color: #f6d365; }
+button.vg-gd-casino:not(:disabled) { border-color: rgba(246, 211, 101, 0.7); }
+button.vg-gd-casino:hover:not(:disabled) { background: rgba(246, 211, 101, 0.2); }
+.vg-gd-dice { min-height: 26px; align-items: center; }
+.vg-gd-dice em { font-style: normal; font-size: 0.78rem; opacity: 0.6; }
+.vg-gd-hand { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 4px 12px; min-height: 112px; }
+.gd-visual .gd-pick { display: inline-flex; gap: 4px; }

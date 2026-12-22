@@ -260,7 +260,7 @@
     } else if (g.phase === "finished") {
       text.textContent = "게임 종료";
     } else if (g.phase === "fix") {
-      text.textContent = isMain ? "굴린 주사위 중 1~3개를 골라 고정하세요." : `${mainName}님이 고정할 주사위를 고르는 중입니다.`;
+      text.textContent = isMain ? "굴린 주사위 중 1-3개를 골라 고정하세요." : `${mainName}님이 고정할 주사위를 고르는 중입니다.`;
     } else if (g.phase === "pick") {
       if (iAmActive) {
         text.textContent = isMain
@@ -542,45 +542,146 @@
   }
 
   // ==================== TUTORIAL ====================
-  const TUT = [
-    {
-      h: "1대1, 12라운드",
-      d: "한 라운드에 두 사람이 번갈아 한 번씩 '주 플레이어'가 됩니다. 점수표는 각자 따로이고, 점수는 그 턴의 주 플레이어만 적어요.",
-      v: () => `<div class="gd-row">${dieHTML(0, "", "A")}<span class="gd-arrow">⇄</span>${dieHTML(0, "", "B")}</div>`,
-    },
-    {
-      h: "주사위 3개가 굴려집니다",
-      d: "주 플레이어 앞에 주사위 3개가 랜덤으로 나옵니다. 이 중 1~3개를 골라 고정하고, 나머지는 버려요.",
-      v: () => `<div class="gd-row">${dieHTML(2, "bd-discarded")}${dieHTML(4, "bd-discarded")}${dieHTML(5, "held")}</div><p class="gd-cap">예: 5 하나만 고정</p>`,
-    },
-    {
-      h: "고정 개수에 따라 나눠 갖기",
-      d: "1개를 고정하면 나와 상대가 2개씩, 2개를 고정하면 나 1개·상대 2개, 3개(게임당 1번)를 고정하면 1개씩 직접 눈을 정합니다.",
-      v: () =>
-        `<table class="rules-table bd-fix-table"><thead><tr><th>고정</th><th>나</th><th>상대</th></tr></thead><tbody><tr><td>1개</td><td>2개</td><td>2개</td></tr><tr><td>2개</td><td>1개</td><td>2개</td></tr><tr><td>3개</td><td>1개</td><td>1개</td></tr></tbody></table>`,
-    },
-    {
-      h: "몰래 고르고 동시에 공개",
-      d: "나는 5를 더 모으려고 5·5를, 상대는 그걸 막으려고 1·3을 몰래 골랐습니다. 둘 다 확정하면 한 번에 공개돼요.",
-      v: () =>
-        `<div class="gd-row">${dieHTML(5, "held")}<span class="gd-arrow">+</span>${dieHTML(5)}${dieHTML(5)}<span class="gd-arrow">+</span>${dieHTML(0, "bd-hidden", "?")}${dieHTML(0, "bd-hidden", "?")}</div>`,
-    },
-    {
-      h: "5개로 한 칸 채우기",
-      d: "5·5·5·1·3 → '5' 칸에 15점. 조건을 만족하는 칸이 있으면 그중에서 골라야 하고, 하나도 없을 때만 원하는 칸에 0점을 적습니다.",
-      v: () => `<div class="gd-row">${[5, 5, 5, 1, 3].map((f) => dieHTML(f)).join("")}</div><p class="gd-cap"><strong>5 칸 → 15점</strong></p>`,
-    },
-    {
-      h: "1과 6은 이어져 있어요",
-      d: "5·6·1·2도 4연속입니다. 그래서 서로 다른 눈 5개면 항상 5연속이에요. 상대는 고정된 눈과 같은 눈을 줘서 연속을 깨거나, 다른 눈을 줘서 4 다이스를 막습니다. 팁을 켜두면 매 단계 추천을 보여줘요.",
-      v: () => `<div class="gd-row">${[5, 6, 1, 2, 2].map((f) => dieHTML(f)).join("")}</div><p class="gd-cap"><strong>4연속 → 20점</strong></p>`,
-    },
-  ];
+  // What five dice make, for the steps below: runs wrap from 6 to 1.
+  function comboOf(dice) {
+    const c = [0, 0, 0, 0, 0, 0];
+    dice.forEach((f) => c[f - 1]++);
+    const run = (n) => c.some((_, s) => Array.from({ length: n }, (_, k) => c[(s + k) % 6]).every(Boolean));
+    if (run(5)) return "5연속";
+    if (Math.max(...c) >= 4) return "4 다이스";
+    if (run(4)) return "4연속";
+    return c.includes(3) && c.includes(2) ? "2·3 다이스" : "";
+  }
+
   function openTutorial() {
-    window.Guide.open({
+    const G = window.Guide;
+    const { yes, no, say, btn } = G;
+    const dice = (list, cls = "") => list.map((f) => dieHTML(f, cls)).join("");
+    const hidden = (n) => Array.from({ length: n }, () => dieHTML(0, "bd-hidden", "?")).join("");
+    const plus = `<span class="gd-arrow">+</span>`;
+    const pad = (on, off) => G.row(...[1, 2, 3, 4, 5, 6].map((f) => btn("face", f, f, on.includes(f) ? "on" : "", off)));
+    // Two faces of my own: a third press starts over.
+    const pick = (s, f) => (s.mine = s.mine.length >= 2 ? [f] : [...s.mine, f]);
+    const slots = (s) => [0, 1].map((i) => (s.mine[i] ? dieHTML(s.mine[i]) : dieHTML(0, "bd-hidden", "?"))).join("");
+
+    G.open({
       title: "🎓 요트 듀얼 튜토리얼",
       sub: "피의 게임 '시크릿 다이스'에서 영감을 받은 팬메이드 게임 (공식 아님)",
-      steps: TUT,
+      steps: [
+        {
+          h: "방해하는 상대가 있는 요트",
+          d: "주사위 5개로 점수표 12칸을 한 번씩 채우는 1대1 게임입니다. 다만 5개 중 **일부는 상대가 정해요**. 번갈아 주 플레이어가 되고, 점수는 **주 플레이어만** 적습니다.",
+          v: () =>
+            G.row(dieHTML(5, "held"), plus, dice([5, 5]), plus, dice([1, 3])) +
+            G.cap("굴려서 고정한 눈 + 내가 정한 눈 + 상대가 정한 눈") +
+            G.row(G.chip("12라운드 뒤 합계가 높은 쪽이 승리", "gold")),
+        },
+        {
+          h: "주사위 고정하기",
+          d: "주사위 3개가 굴려지면 1-3개를 고정하고 나머지는 버립니다. 몇 개를 고정하느냐에 따라 각자 정할 눈의 수가 달라져요. **내가 눈을 2개** 정할 수 있게 골라 보세요.",
+          play: {
+            init: () => ({ on: [] }),
+            view: (s, done) =>
+              G.row(...[2, 4, 5].map((f, i) => `<button type="button" class="gd-pick" data-gd="die" data-arg="${i}" aria-label="${f}" ${done ? "disabled" : ""}>${dieHTML(f, s.on.includes(i) ? "held" : done ? "bd-discarded" : "")}</button>`)) +
+              `<table class="rules-table bd-fix-table"><thead><tr><th>고정</th><th>내 눈</th><th>상대 눈</th></tr></thead><tbody>${[
+                ["1개", "2개", "2개"],
+                ["2개", "1개", "2개"],
+                ["3개 (게임당 1번)", "1개", "1개"],
+              ]
+                .map((r, i) => `<tr class="${s.on.length === i + 1 ? "gd-lit" : ""}">${r.map((x) => `<td>${x}</td>`).join("")}</tr>`)
+                .join("")}</tbody></table>` +
+              btn("fix", "", "고정 확정", "gold", done || !s.on.length),
+            act(s, what, arg) {
+              const i = Number(arg);
+              if (what === "die") {
+                s.on = s.on.includes(i) ? s.on.filter((x) => x !== i) : [...s.on, i];
+                return null;
+              }
+              if (s.on.length > 1) return no(`${s.on.length}개를 고정하면 내가 정하는 눈은 **1개**뿐이에요. 표를 보고 다시 골라 보세요.`);
+              return yes(`${[2, 4, 5][s.on[0]]} 하나만 남겼어요. 이제 나와 상대가 눈을 2개씩 정합니다. 많이 고정하면 안전하지만 내 선택은 줄어들어요.`);
+            },
+            solve: [["die", 2], ["fix"]],
+          },
+        },
+        {
+          h: "몰래 정하고 동시에 공개",
+          d: "5를 고정했습니다. 이제 둘 다 **몰래** 눈을 정하고 한꺼번에 공개해요. **5가 가장 많아지도록** 내 눈 2개를 고르고 공개해 보세요.",
+          play: {
+            init: () => ({ mine: [] }),
+            view: (s, done) => G.row(dieHTML(5, "held"), plus, slots(s), plus, done ? dice([1, 3]) : hidden(2)) + G.row(G.chip("고정"), G.chip("내 눈"), G.chip("상대 눈")) + pad(s.mine, done) + btn("open", "", "공개하기", "gold", done || s.mine.length < 2),
+            act(s, what, arg) {
+              if (what === "face") {
+                pick(s, Number(arg));
+                return s.mine.length < 2 ? say("하나 더 고르세요. 같은 눈을 또 골라도 됩니다.") : say(`${s.mine.join("·")}을 골랐어요. 바꾸려면 다시 누르고, 정했으면 공개하세요.`);
+              }
+              if (s.mine.some((f) => f !== 5)) return no("5를 가장 많이 모으려면 **둘 다 5**여야 해요.");
+              return yes("5가 3개! 상대는 5를 더 못 모으게 1과 3을 냈네요. 상대가 5를 줄 리는 없으니, 내가 정할 수 있는 것만 믿고 계획하세요.");
+            },
+            solve: [["face", 5], ["face", 5], ["open"]],
+          },
+        },
+        {
+          h: "한 칸 채우기",
+          d: "5·5·5·1·3이 나왔고 아래 다섯 칸이 비어 있습니다. **조건에 맞는 칸이 있으면 그중에서** 골라야 해요. 점수가 가장 높은 칸을 눌러 보세요.",
+          play: (() => {
+            const cells = [["1 칸", 1], ["3 칸", 3], ["5 칸", 15], ["4연속", 0], ["4 다이스", 0]];
+            return {
+              init: () => ({ at: -1 }),
+              view: (s, done) => G.row(dice([5, 5, 5, 1, 3])) + G.row(...cells.map(([name, pts], i) => btn("cell", i, done && s.at === i ? `${name} ${pts}점` : name, s.at === i ? "on" : "", done))) + G.cap("숫자 칸은 그 눈의 합 · 4연속과 4 다이스는 20점"),
+              act(s, what, arg) {
+                s.at = Number(arg);
+                const [name, pts] = cells[s.at];
+                if (!pts) return no(`${name}${s.at === 3 ? "은" : "는"} 만들어지지 않았어요. 맞는 칸이 남아 있을 때는 **0점을 적을 수도 없습니다**.`);
+                if (pts < 15) return no(`적을 수는 있지만 ${pts}점이에요. 더 높은 칸이 있어요.`);
+                return yes("5 × 3 = 15점! 맞는 칸이 하나도 없을 때만 원하는 칸에 0점을 적습니다. 그래서 숫자 칸을 일찍 다 쓰면 불리해요.");
+              },
+              solve: [["cell", 2]],
+            };
+          })(),
+        },
+        {
+          h: "1과 6은 이어져 있어요",
+          d: "연속은 6 다음에 1로 **돌아갑니다**. 4연속은 20점, 5연속은 30점이에요. 셋 중 **4연속이 되는 것**은 무엇일까요?",
+          play: (() => {
+            const sets = [[1, 2, 3, 5, 5], [5, 6, 1, 2, 2], [2, 3, 4, 6, 6]];
+            return {
+              init: () => ({ at: -1 }),
+              view: (s, done) => sets.map((d, i) => `<button type="button" class="gd-pick bd-gd-set ${done && i === 1 ? "on" : ""}" data-gd="set" data-arg="${i}" aria-label="${d.join(" ")}" ${done ? "disabled" : ""}>${dice(d)}</button>`).join(""),
+              act(s, what, arg) {
+                if (arg === "0") return no("1·2·3까지는 이어지지만 4가 없어요. 6에서 1로 이어지는 것도 생각해 보세요.");
+                if (arg === "2") return no("2·3·4 다음의 5가 없어서 3연속뿐이에요.");
+                return yes("5 → 6 → 1 → 2, 4연속! 이렇게 돌아가기 때문에 **서로 다른 눈 5개는 항상 5연속**입니다.");
+              },
+              solve: [["set", 1]],
+            };
+          })(),
+        },
+        {
+          h: "이번엔 내가 방해할 차례",
+          d: "상대가 **5·5를 고정**했습니다. 상대는 눈을 1개 더 정해요. 상대가 **무엇을 내도 조합이 안 되도록** 내 눈 2개를 골라 막아 보세요.",
+          play: {
+            init: () => ({ mine: [] }),
+            view: (s, done) => G.row(dice([5, 5], "held"), plus, hidden(1), plus, slots(s)) + G.row(G.chip("상대가 고정"), G.chip("상대 눈"), G.chip("내 방해")) + pad(s.mine, done) + btn("block", "", "이걸로 막기", "gold", done || s.mine.length < 2),
+            act(s, what, arg) {
+              if (what === "face") {
+                pick(s, Number(arg));
+                return s.mine.length < 2 ? say("하나 더 고르세요.") : say(`${s.mine.join("·")}으로 막아 볼까요?`);
+              }
+              for (const x of [1, 2, 3, 4, 5, 6]) {
+                const made = comboOf([5, 5, x, ...s.mine]);
+                if (made) return no(`상대가 ${x}${"245".includes(x) ? "를" : "을"} 내면 **${made}** 완성이에요! 5에서 두 칸씩 떨어진 눈을 생각해 보세요.`);
+              }
+              return yes("완벽해요! 1과 3을 내면 상대가 무엇을 내도 조합이 없습니다. 같은 눈 2개를 고정하면 이렇게 막힐 수 있다는 뜻이기도 해요.");
+            },
+            solve: [["face", 1], ["face", 3], ["block"]],
+          },
+        },
+        {
+          h: "마지막으로 알아 둘 것",
+          d: "같은 눈 5개는 **5 다이스**로 40점입니다. 이 칸은 **조커**로도 쓸 수 있어서, 다른 조합이 나왔을 때 그 조합의 점수를 적어도 돼요. 이제 준비 끝!",
+          v: () => G.row(dice([4, 4, 4, 4, 4]), G.arrow(), G.chip("40점", "gold")) + G.row(G.chip("🔒 3개 고정은 게임당 1번"), G.chip("💡 팁을 켜면 단계마다 추천")) + G.cap("처음에는 AI 봇과 팁을 켜고 연습해 보세요"),
+        },
+      ],
     });
   }
 
@@ -599,5 +700,17 @@
     handleEvent,
     rulesModal: "modal-rules-blind",
     openTutorial,
+    brief: {
+      lines: [
+        "1대1로 번갈아 **주 플레이어**가 됩니다. 주사위 3개를 굴려 1-3개를 고정해요.",
+        "남은 눈은 나와 상대가 **몰래 정해 동시에 공개**합니다. 상대는 당연히 방해해요.",
+        "주 플레이어가 그 5개로 점수표 한 칸을 채웁니다. 12라운드 뒤 **합계가 높은 쪽**이 이겨요.",
+      ],
+      pic: () => {
+        const G = window.Guide;
+        const plus = `<span class="gd-arrow">+</span>`;
+        return G.row(dieHTML(5, "held"), plus, dieHTML(5), dieHTML(5), plus, dieHTML(1), dieHTML(3)) + G.row(G.chip("고정"), G.chip("내가 정한 눈"), G.chip("상대가 정한 눈", "bad"));
+      },
+    },
   });
 })();
