@@ -171,6 +171,7 @@
               <span class="invite-label">방 코드</span>
               <strong id="lobby-room-code" class="invite-code">----</strong>
               <button id="btn-copy-invite" class="btn btn-sm btn-primary" type="button">초대 링크 복사</button>
+              <button id="btn-invite-qr" class="btn btn-sm btn-secondary" type="button">QR 만들기</button>
             </div>
           </div>
 
@@ -183,6 +184,11 @@
             <div class="section-label">관전자</div>
             <div id="lobby-spectators" class="spectator-list"></div>
             <p id="lobby-seat-note" class="muted small hidden">자리가 꽉 찼어요. 앉은 사람이 관전으로 바꾸면 앉을 수 있습니다.</p>
+          </div>
+
+          <div id="lobby-record-wrap" class="hidden">
+            <div class="section-label">이 방 전적 <span id="lobby-record-count"></span></div>
+            <div id="lobby-record" class="room-record"></div>
           </div>
 
           <div id="host-controls" class="host-controls hidden">
@@ -954,6 +960,7 @@
       <h2 id="result-title">게임 종료!</h2>
       <p id="result-subtitle" class="muted center"></p>
       <div id="result-standings" class="standings-list"></div>
+      <div id="result-record" class="result-record hidden"></div>
       <div class="modal-actions">
         <button id="btn-rematch" class="btn btn-primary btn-lg" type="button">🔄 다시 하기</button>
         <button id="btn-return-lobby" class="btn btn-secondary btn-lg" type="button">⚙️ 대기실로</button>
@@ -967,6 +974,7 @@
   <!-- Shown instead of the result while looking over the finished table. -->
   <div id="review-bar" class="review-bar hidden">
     <span>🔍 복기 중</span>
+    <button id="btn-stats" class="btn btn-secondary btn-sm hidden" type="button">📊 통계</button>
     <button id="btn-review-close" class="btn btn-primary btn-sm" type="button">🏆 결과·다음 판</button>
   </div>
 
@@ -993,6 +1001,50 @@
       </div>
       <input id="games-search" type="search" autocomplete="off" maxlength="20" placeholder="게임 이름 검색" aria-label="게임 이름 검색" />
       <div id="games-list" class="games-list"></div>
+    </div>
+  </div>
+
+  <!-- ==================== MATCH STATS / INVITE QR ==================== -->
+  <div id="modal-stats" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="stats-title">
+    <div class="modal-backdrop" data-close-modal="modal-stats"></div>
+    <div class="modal-panel modal-wide">
+      <div class="modal-header">
+        <h2 id="stats-title">📊 이번 판 통계</h2>
+        <button class="modal-close" type="button" data-close-modal="modal-stats" aria-label="닫기">✕</button>
+      </div>
+      <div id="stats-body" class="st-body"></div>
+    </div>
+  </div>
+  <div id="modal-invite" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="invite-title">
+    <div class="modal-backdrop"></div>
+    <div class="modal-panel qr-panel">
+      <div class="modal-header">
+        <h2 id="invite-title">초대받은 방</h2>
+        <button class="modal-close" type="button" data-close-modal="modal-invite" aria-label="닫기">✕</button>
+      </div>
+      <p id="invite-info"></p>
+      <form id="invite-form">
+        <label class="field">
+          <span>닉네임</span>
+          <input id="invite-nickname" type="text" autocomplete="off" maxlength="16" placeholder="예: 민수, 지영" required />
+        </label>
+        <button class="btn btn-primary btn-block btn-lg" type="submit">입장하기</button>
+      </form>
+    </div>
+  </div>
+  <div id="modal-qr" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="qr-title">
+    <div class="modal-backdrop" data-close-modal="modal-qr"></div>
+    <div class="modal-panel qr-panel">
+      <div class="modal-header">
+        <h2 id="qr-title">친구 초대</h2>
+        <button class="modal-close" type="button" data-close-modal="modal-qr" aria-label="닫기">✕</button>
+      </div>
+      <div id="qr-code" class="qr-code"></div>
+      <p class="center">휴대폰 카메라로 찍으면 바로 들어와요.<br />방 코드 <strong id="qr-room-code" class="invite-code"></strong></p>
+      <div class="modal-actions">
+        <button id="btn-qr-copy" class="btn btn-secondary" type="button">초대 링크 복사</button>
+        <button id="btn-qr-share" class="btn btn-primary hidden" type="button">공유하기</button>
+      </div>
     </div>
   </div>
 
@@ -1619,6 +1671,8 @@
   <script src="art.js"></script>
   <script src="audio.js"></script>
   <script src="registry.js"></script>
+  <script src="qr.js"></script>
+  <script src="stats.js"></script>
   <script src="tutorial.js"></script>
   <script src="guide.js"></script>
   <script src="yacht.js"></script>

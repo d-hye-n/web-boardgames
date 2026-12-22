@@ -58,6 +58,7 @@ type Game struct {
 	picks     map[string][]int
 	dice      [5]int
 	history   []TurnRecord
+	totals    [2][]int // total after each own turn, for the review
 	finished  bool
 	rollDieFn func() int
 	hardBots  map[string]bool // bots that play the equilibrium strategy
@@ -341,6 +342,7 @@ func (g *Game) applyScore(id string, cat Category) (game.ActionResult, error) {
 	pts := Score(g.dice, cat)
 	m.Scores[cat] = &pts
 	m.recompute()
+	g.totals[g.mainIdx] = append(g.totals[g.mainIdx], m.Total)
 	if n := len(g.history); n > 0 {
 		g.history[n-1].Category = cat
 		g.history[n-1].Points = pts

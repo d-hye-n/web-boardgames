@@ -61,6 +61,7 @@ type Game struct {
 	pendingNoble []int // noble IDs the current player may choose from
 	rng          *mrand.Rand
 	cfg          game.Config
+	pointsBy     [][]int         // by seat: points after each of its turns, for the review; nil in copies
 	hardBots     map[string]bool // bots that look ahead (hard.go)
 }
 
@@ -75,7 +76,8 @@ func newWithRng(players []game.PlayerInfo, cfg game.Config, rng *mrand.Rand) (*G
 		return nil, errors.New("보석 길드는 2~4명이 플레이합니다")
 	}
 	supply := map[int]int{2: 4, 3: 5, 4: 7}[n]
-	g := &Game{phase: PhaseAction, round: 1, rng: rng, cfg: cfg, hardBots: map[string]bool{}}
+	g := &Game{phase: PhaseAction, round: 1, rng: rng, cfg: cfg, hardBots: map[string]bool{},
+		pointsBy: make([][]int, n)}
 	for c := 0; c < nColors; c++ {
 		g.bank[c] = supply
 	}

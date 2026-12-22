@@ -36,7 +36,7 @@ func (g *Game) PrepareBot(playerID string) func() (game.Action, bool) {
 // shared, and the event log is left out.
 func (g *Game) clone() *Game {
 	c := *g
-	c.log, c.hidden = nil, nil
+	c.log, c.hidden, c.tally = nil, nil, nil
 	b := *g.board // the robber moves
 	c.board = &b
 	c.owner = append([]int(nil), g.owner...)

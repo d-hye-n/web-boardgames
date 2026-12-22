@@ -40,6 +40,8 @@ type Room struct {
 	// timedPhase identifies the running PhaseTimer phase so simultaneous clicks
 	// do not reset the clock.
 	timedPhase string
+	record     map[string]*RecordEntry // by recordKey (record.go)
+	matches    int
 }
 
 func (r *Room) updateSettingsLocked(me *Member, msg IncomingMessage) error {
@@ -324,6 +326,7 @@ func (r *Room) afterActionLocked(res game.ActionResult) {
 	}
 	if res.Finished {
 		r.status = "finished"
+		r.recordMatchLocked()
 		r.turnDeadline = 0
 		r.timedPhase = ""
 		r.stopTimerLocked()
@@ -599,6 +602,11 @@ func (r *Room) broadcastLocked() {
 	copy(chatCopy, r.chat)
 
 	tipsLocked := r.seatedHumansLocked() > 1
+	record := r.recordLocked()
+	var stats []game.Stat
+	if sp, ok := r.engine.(game.StatsProvider); ok && r.status == "finished" {
+		stats = sp.Stats()
+	}
 	cp := r.activeChatPolicyLocked()
 	for _, mem := range r.members {
 		if mem.IsBot || !mem.Connected || mem.client == nil {
@@ -642,6 +650,9 @@ func (r *Room) broadcastLocked() {
 			Players:      players,
 			Spectators:   spectators,
 			Chat:         visibleChat,
+			Stats:        stats,
+			Record:       record,
+			Matches:      r.matches,
 		}
 		if r.engine != nil {
 			snap.Game = r.engine.Snapshot(mem.ID, tips)

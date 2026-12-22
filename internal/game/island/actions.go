@@ -18,6 +18,7 @@ func (g *Game) doRoll() (game.ActionResult, error) {
 	g.rollSeq++
 	g.rolled = true
 	sum := g.dice[0] + g.dice[1]
+	g.tallyRoll(sum)
 	evs := []game.Event{g.event("dice", g.turn, sum == 7, "%s님이 주사위 %d (%d+%d)", g.cur().Name, sum, g.dice[0], g.dice[1])}
 	if sum == 7 {
 		g.discard = map[int]int{}
@@ -86,6 +87,9 @@ func (g *Game) produce(sum int) []game.Event {
 				if g.quiet {
 					continue
 				}
+				if g.tally != nil {
+					g.tally.got[i][r] += n
+				}
 				got[i] = append(got[i], fmt.Sprintf("%s %d", resLabel[r], n))
 			}
 		}
@@ -130,6 +134,9 @@ func (g *Game) discardCards(seat int, drop [NumRes]int) (game.ActionResult, erro
 		g.bank[r] += n
 	}
 	delete(g.discard, seat)
+	if g.tally != nil {
+		g.tally.dropped[seat] += total
+	}
 	ev := g.event("discard", seat, false, "%s님이 자원 %d장을 버렸습니다: %s", p.Name, total, g.bundle(drop))
 	if len(g.discard) == 0 {
 		g.phase = PhaseRobber
@@ -194,6 +201,10 @@ func (g *Game) doSteal(victim int) (game.ActionResult, error) {
 
 func (g *Game) stealFrom(victim int) game.Event {
 	vp := g.players[victim]
+	if g.tally != nil {
+		g.tally.stole[g.turn]++
+		g.tally.lost[victim]++
+	}
 	n := g.rng.Intn(vp.cards())
 	for r := 0; r < NumRes; r++ {
 		if n < vp.Res[r] {

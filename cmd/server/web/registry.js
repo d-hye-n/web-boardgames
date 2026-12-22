@@ -14,6 +14,7 @@
 //   rulesModal?,          // modal id opened by the rules button, or
 //   openRules?(),         //   a function that opens them
 //   openTutorial?(),
+//   seatColors?,          // player colors by seat, used for the lines in the match stats
 //   options?: {           // which shared room options apply (defaults below)
 //     ruleset: false, handView: false, turnTimer: true, showTips: true,
 //     defaultMaxPlayers: 4,

@@ -141,6 +141,7 @@ type Game struct {
 	botRng   *mrand.Rand     // for hardBots, so that thinking does not change the dice
 	spots    [4][5]spotMemo  // bestSpot answers by seat and reach (playouts only)
 	boardRev int             // counts builds and robber moves, for spots
+	tally    *tally          // for the review; nil in copies (stats.go)
 	quiet    bool            // a playout copy (hard.go): no event texts, no hand tracking
 	cfg      game.Config
 }
@@ -169,6 +170,7 @@ func newWithRng(players []game.PlayerInfo, cfg game.Config, rng *mrand.Rand) (*G
 		}
 	}
 	g.track = make([]handInfo, len(g.players))
+	g.tally = newTally(len(g.players))
 	g.owner = make([]int, len(g.board.Verts))
 	g.city = make([]bool, len(g.board.Verts))
 	for i := range g.owner {
@@ -472,6 +474,7 @@ func (g *Game) startTurn() {
 	g.offer = nil
 	g.offersThisTurn = 0
 	g.turnNo++
+	g.tallyPoints()
 }
 
 // ---------- end of turn and scoring ----------
@@ -497,6 +500,7 @@ func (g *Game) finishIfWon(evs []game.Event) (game.ActionResult, error) {
 		g.winner = g.turn
 		g.phase = PhaseDone
 		g.offer = nil
+		g.tallyPoints()
 		evs = append(evs, g.event("finish", g.turn, true, "🏆 %s님이 %d점으로 승리했습니다!", g.cur().Name, g.VictoryPoints(g.turn)))
 	}
 	return g.result(evs...)

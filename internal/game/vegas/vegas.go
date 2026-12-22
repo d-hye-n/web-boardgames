@@ -174,6 +174,7 @@ type Game struct {
 	last       *move
 	payout     [Faces][]payLine // set in PhasePayout and PhaseDone
 	payoutEnds time.Time
+	rounds     []roundTally // for the review (stats.go)
 	log        []string
 	tipSeq     int // cached tip: valid while seq == tipSeq
 	tip        []optionValue
@@ -520,6 +521,7 @@ func (g *Game) payOut() game.Event {
 		}
 		g.deck = append(g.deck, c.Notes[taken:]...)
 	}
+	g.tallyRound()
 	g.phase = PhasePayout
 	humans := false
 	for _, p := range g.players {
