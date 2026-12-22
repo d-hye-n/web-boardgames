@@ -52,6 +52,9 @@ type Member struct {
 	Connected bool   `json:"connected"`
 	Spectator bool   `json:"spectator"`
 	Seat      int    `json:"seat"`
+	// Waiting: the match is over and this person went ahead to the waiting room
+	// while others still look at the result.
+	Waiting  bool   `json:"waiting,omitempty"`
 	BotLevel  string `json:"botLevel,omitempty"`
 	joinedAt  time.Time
 	keptLevel string // a bot's level, remembered while the room plays a game without levels

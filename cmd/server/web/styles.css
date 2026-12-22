@@ -1456,6 +1456,33 @@ button, input, select {
 }
 
 /* Result Modal */
+/* The next match on its own row, the other choices sharing one below it. */
+.result-actions {
+  gap: 8px;
+}
+
+.result-actions .btn {
+  flex: 1 1 0;
+  padding-inline: 4px;
+  white-space: nowrap;
+}
+
+.result-actions .btn-primary {
+  flex-basis: 100%;
+}
+
+.result-actions .btn-secondary {
+  font-size: 0.92rem;
+}
+
+@media (max-width: 480px) {
+  .result-actions .btn-secondary {
+    flex-direction: column;
+    gap: 2px;
+    padding-block: 9px;
+  }
+}
+
 .modal-result-panel {
   text-align: center;
 }

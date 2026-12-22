@@ -117,7 +117,7 @@ func (m *Manager) Disconnect(c *Client) {
 			mem.Connected = false
 			mem.client = nil
 			changed = true
-			if r.status == "lobby" {
+			if r.status == "lobby" || mem.Waiting {
 				mem.Ready = false
 			}
 		}
@@ -177,7 +177,7 @@ func (m *Manager) HandleMessage(c *Client, msg IncomingMessage) {
 		})
 	case "toggle_ready":
 		err = m.withRoom(c, func(r *Room, me *Member) error {
-			if r.status != "lobby" {
+			if r.status != "lobby" && !me.Waiting {
 				return errors.New("게임 중에는 준비 상태를 바꿀 수 없습니다")
 			}
 			if me.Spectator {
@@ -210,7 +210,7 @@ func (m *Manager) HandleMessage(c *Client, msg IncomingMessage) {
 		})
 	case "return_lobby":
 		err = m.withRoom(c, func(r *Room, me *Member) error {
-			return r.returnToLobbyLocked(me)
+			return r.goToLobbyLocked(me)
 		})
 	case "chat":
 		err = m.handleChat(c, msg.Text, msg.Channel)
@@ -435,6 +435,8 @@ func (m *Manager) leaveRoom(c *Client) {
 			r.addSystemChatLocked(fmt.Sprintf("%s님이 퇴장했습니다.", leaving.Name))
 		} else {
 			leaving.Connected = false
+			leaving.Waiting = false
+			leaving.joinedAt = time.Now() // back of the line if they return
 			leaving.client = nil
 			r.addSystemChatLocked(fmt.Sprintf("%s님이 자리를 비웠습니다.", leaving.Name))
 		}

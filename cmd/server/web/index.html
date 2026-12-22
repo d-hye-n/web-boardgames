@@ -245,9 +245,18 @@
             </div>
           </div>
 
+          <!-- The match is over but the room has not come back yet. -->
+          <div id="waiting-controls" class="guest-controls hidden">
+            <p id="waiting-note" class="muted center"></p>
+            <div id="waiting-host-buttons" class="lobby-buttons">
+              <button id="btn-waiting-open" class="btn btn-secondary" type="button">⚙️ 모두 대기실로</button>
+              <button id="btn-waiting-rematch" class="btn btn-primary btn-lg" type="button">🔄 다시 하기</button>
+            </div>
+          </div>
+
           <div id="guest-controls" class="guest-controls hidden">
             <button id="btn-toggle-ready" class="btn btn-primary btn-lg btn-block" type="button">준비 완료</button>
-            <p class="muted center">방장이 게임을 시작하면 바로 진행됩니다.</p>
+            <p id="guest-note" class="muted center">방장이 게임을 시작하면 바로 진행됩니다.</p>
           </div>
 
           <div id="lobby-tabula-options" class="tabula-lobby-panel hidden"></div>
@@ -961,13 +970,13 @@
       <p id="result-subtitle" class="muted center"></p>
       <div id="result-standings" class="standings-list"></div>
       <div id="result-record" class="result-record hidden"></div>
-      <div class="modal-actions">
+      <div class="modal-actions result-actions">
         <button id="btn-rematch" class="btn btn-primary btn-lg" type="button">🔄 다시 하기</button>
-        <button id="btn-return-lobby" class="btn btn-secondary btn-lg" type="button">⚙️ 대기실로</button>
-        <button id="btn-review" class="btn btn-secondary btn-lg" type="button">🔍 복기하기</button>
-        <button id="btn-result-home" class="btn btn-secondary btn-lg" type="button">🚪 나가기</button>
+        <button id="btn-return-lobby" class="btn btn-secondary btn-lg" type="button"><span aria-hidden="true">⚙️</span> 대기실로</button>
+        <button id="btn-review" class="btn btn-secondary btn-lg" type="button"><span aria-hidden="true">🔍</span> 복기하기</button>
+        <button id="btn-result-home" class="btn btn-secondary btn-lg" type="button"><span aria-hidden="true">🚪</span> 나가기</button>
       </div>
-      <p id="result-guest-note" class="muted small center hidden">방장이 다음 판을 시작하거나 대기실로 돌아가면 함께 이동합니다.</p>
+      <p id="result-guest-note" class="muted small center hidden">대기실에서 먼저 기다릴 수 있어요. 방장이 다음 판을 시작하면 함께 시작합니다.</p>
     </div>
   </div>
 

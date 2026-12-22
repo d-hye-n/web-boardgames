@@ -196,12 +196,20 @@ func (r *Room) rematchLocked(me *Member) error {
 	// Rotate seated players so starting player changes.
 	var seated []*Member
 	var rest []*Member
+	people := 0
 	for _, mem := range r.members {
-		if !mem.Spectator {
+		switch {
+		case !mem.IsBot && !mem.Connected:
+			continue // nobody would play this seat
+		case !mem.Spectator:
 			seated = append(seated, mem)
-		} else {
+		default:
 			rest = append(rest, mem)
 		}
+		people++
+	}
+	if people < r.gameDef.MinPlayers {
+		return fmt.Errorf("최소 %d명이 필요합니다. 대기실에서 인원을 채워 주세요", r.gameDef.MinPlayers)
 	}
 	if len(seated) > 1 {
 		seated = append(seated[1:], seated[0])
@@ -256,6 +264,22 @@ func lastBot(members []*Member) int {
 	return -1
 }
 
+// goToLobbyLocked is the "대기실로" button after a match. The host takes the
+// whole room back; anyone else goes ahead alone and waits there.
+func (r *Room) goToLobbyLocked(me *Member) error {
+	if me.IsHost {
+		return r.returnToLobbyLocked(me)
+	}
+	if r.status != "finished" {
+		return errors.New("게임이 끝난 후에만 대기실로 돌아갈 수 있습니다")
+	}
+	if !me.Waiting {
+		me.Waiting = true
+		me.Ready = false
+	}
+	return nil
+}
+
 // returnToLobbyLocked takes everyone back to the waiting room after a match, so
 // settings, bots and players can change before the next one. People who left are
 // dropped, and watchers take the free seats and then those of bots.
@@ -279,7 +303,9 @@ func (r *Room) returnToLobbyLocked(me *Member) error {
 	seated, watching = r.seatWatchersLocked(seated, watching)
 	r.members = append(seated, watching...)
 	for _, mem := range r.members {
-		mem.Ready = mem.IsBot || mem.IsHost
+		// Whoever went ahead may have said they are ready.
+		mem.Ready = mem.IsBot || mem.IsHost || (mem.Waiting && mem.Ready)
+		mem.Waiting = false
 	}
 	r.reseatLocked()
 	r.ensureHostLocked()
@@ -307,6 +333,9 @@ func (r *Room) launchNewMatchLocked(players []game.PlayerInfo) error {
 	}
 	r.engine = eng
 	r.status = "playing"
+	for _, mem := range r.members {
+		mem.Waiting = false
+	}
 	r.generation++
 	r.timedActive = nil
 	r.timedPhase = ""
@@ -759,6 +788,8 @@ func (r *Room) reseatLocked() {
 	}
 }
 
+// ensureHostLocked passes the room on when the host is gone: to whoever has been
+// here longest among the people still connected.
 func (r *Room) ensureHostLocked() {
 	var host *Member
 	for _, mem := range r.members {
@@ -769,18 +800,12 @@ func (r *Room) ensureHostLocked() {
 	}
 	if host == nil {
 		for _, mem := range r.members {
-			if !mem.IsBot && !mem.Spectator && mem.Connected {
+			if !mem.IsBot && mem.Connected && (host == nil || mem.joinedAt.Before(host.joinedAt)) {
 				host = mem
-				break
 			}
 		}
-	}
-	if host == nil {
-		for _, mem := range r.members {
-			if !mem.IsBot && mem.Connected {
-				host = mem
-				break
-			}
+		if host != nil {
+			r.addSystemChatLocked(fmt.Sprintf("👑 %s님이 방장이 되었습니다.", host.Name))
 		}
 	}
 	if host != nil {

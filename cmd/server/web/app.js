@@ -567,7 +567,8 @@
       history.pushState({ wbgRoom: room.code }, "", roomURL(room.code));
     }
 
-    if (room.status === "lobby") {
+    if (room.status === "lobby" || waitingAhead()) {
+      $("modal-result").classList.add("hidden");
       setView("lobby");
       renderLobby();
     } else {
@@ -649,9 +650,18 @@
     else if (!$("modal-games").classList.contains("hidden")) renderGameList();
   }
 
+  // Went back to the waiting room while the finished table is still open.
+  function waitingAhead() {
+    if (!room || room.status !== "finished") return false;
+    return [...room.players, ...(room.spectators || [])].some((p) => p.id === room.myId && p.waiting);
+  }
+
   function renderLobby() {
+    // Until the room itself is back, nothing can be set up, by the host either.
+    const waiting = room.status === "finished";
+    const owner = room.hostId === room.myId;
     $("lobby-game-name").textContent = room.gameName || room.gameId;
-    renderGamePicker(room.hostId === room.myId);
+    renderGamePicker(owner && !waiting);
     const opts = gameOptions(room.gameId);
     $("lobby-ruleset-badge").textContent = room.ruleset === "classic" ? "클래식 룰" : "아소비 51 룰";
     $("lobby-ruleset-badge").classList.toggle("hidden", !opts.ruleset);
@@ -664,7 +674,7 @@
     $("lobby-room-code").textContent = room.code;
     $("lobby-player-count").textContent = `${room.players.length} / ${room.maxPlayers}`;
 
-    const isHost = room.hostId === room.myId;
+    const isHost = owner && !waiting;
     const myMem = room.players.find((p) => p.id === room.myId);
 
     const watchers = room.spectators || [];
@@ -680,6 +690,7 @@
         if (p.isHost) badges.push(`<span class="badge badge-host">방장</span>`);
         if (p.isBot) badges.push(`<span class="badge badge-bot">AI 봇${p.botLevel === "hard" ? " · 어려움" : p.botLevel === "easy" ? " · 쉬움" : ""}</span>`);
         if (!p.connected && !p.isBot) badges.push(`<span class="badge badge-off">연결 끊김</span>`);
+        else if (waiting && !p.isBot && !p.waiting) badges.push(`<span class="badge badge-wait">결과 보는 중</span>`);
         else if (p.ready || p.isHost || p.isBot) badges.push(`<span class="badge badge-ready">준비 완료</span>`);
         else badges.push(`<span class="badge badge-wait">대기 중</span>`);
 
@@ -689,7 +700,7 @@
         } else if (isHost && !p.isHost && p.id !== room.myId) {
           actionBtn = `<button class="btn btn-xs btn-ghost-dark" data-kick="${escapeHTML(p.id)}" type="button">내보내기</button>`;
         }
-        if (watchers.length && !p.isBot && (isHost || p.id === room.myId)) {
+        if (!waiting && watchers.length && !p.isBot && (isHost || p.id === room.myId)) {
           actionBtn = `<button class="btn btn-xs btn-ghost-dark" data-watch="${escapeHTML(p.id)}" type="button">관전으로</button>${actionBtn}`;
         }
 
@@ -722,13 +733,13 @@
         .map((s) => {
           const mine = s.id === room.myId;
           const btn =
-            isHost || mine
+            !waiting && (isHost || mine)
               ? `<button class="btn btn-xs btn-secondary" data-sit="${escapeHTML(s.id)}" type="button" ${seatOpen && s.connected ? "" : "disabled"}>${mine ? "앉기" : "앉히기"}</button>`
               : "";
           return `<span class="watcher">👀 ${escapeHTML(s.name)}${mine ? " (나)" : ""}${s.connected ? "" : " · 연결 끊김"}${btn}</span>`;
         })
         .join("");
-      $("lobby-seat-note").classList.toggle("hidden", seatOpen);
+      $("lobby-seat-note").classList.toggle("hidden", seatOpen || waiting);
     } else {
       specWrap.classList.add("hidden");
     }
@@ -742,10 +753,16 @@
 
     renderRecord();
     $("host-controls").classList.toggle("hidden", !isHost);
-    $("guest-controls").classList.toggle("hidden", isHost || room.isSpectator);
+    $("guest-controls").classList.toggle("hidden", owner || room.isSpectator);
+    $("guest-note").classList.toggle("hidden", waiting);
+    $("waiting-controls").classList.toggle("hidden", !waiting);
+    $("waiting-host-buttons").classList.toggle("hidden", !owner);
+    $("waiting-note").textContent = owner
+      ? "방장이 되었어요. 아직 결과를 보는 사람이 있을 수 있습니다."
+      : "방장이 대기실로 오거나 다음 판을 시작하기를 기다리고 있어요.";
 
     const def = catalog.find((g) => g.id === room.gameId);
-    Games.all().forEach((g) => g.renderLobby && g.renderLobby(room));
+    Games.all().forEach((g) => g.renderLobby && g.renderLobby(waiting ? { ...room, hostId: "" } : room));
     $("lobby-turn-timer").closest(".field").classList.toggle("hidden", !opts.turnTimer);
     $("lobby-show-tips").closest(".switch-row").classList.toggle("hidden", !opts.showTips);
     $("btn-add-bot").classList.toggle("hidden", !!def && !def.supportsBot);
@@ -762,7 +779,7 @@
       const levels = !!def?.botLevels;
       $("lobby-bot-level").classList.toggle("hidden", !levels);
       $("btn-start-game").disabled = room.players.length < room.minPlayers;
-    } else if (myMem) {
+    } else if (myMem && !owner) {
       const readyBtn = $("btn-toggle-ready");
       readyBtn.textContent = myMem.ready ? "준비 취소" : "준비 완료";
       readyBtn.className = myMem.ready ? "btn btn-secondary btn-lg btn-block" : "btn btn-primary btn-lg btn-block";
@@ -802,6 +819,7 @@
   }
 
   function renderResultModal(g) {
+    if (waitingAhead()) return;
     const standings = g.standings || [];
     const winner = standings[0];
     const tie = standings.length > 1 && standings[1].rank === 1;
@@ -827,7 +845,6 @@
 
     const isHost = room.hostId === room.myId;
     $("btn-rematch").classList.toggle("hidden", !isHost);
-    $("btn-return-lobby").classList.toggle("hidden", !isHost);
     $("result-guest-note").classList.toggle("hidden", isHost);
     $("modal-result").classList.toggle("hidden", reviewing);
   }
@@ -1042,6 +1059,8 @@
     // Result modal actions.
     $("btn-rematch").addEventListener("click", () => send({ type: "rematch" }));
     $("btn-return-lobby").addEventListener("click", () => send({ type: "return_lobby" }));
+    $("btn-waiting-rematch").addEventListener("click", () => send({ type: "rematch" }));
+    $("btn-waiting-open").addEventListener("click", () => send({ type: "return_lobby" }));
     const openReview = () => {
       $("modal-result").classList.add("hidden");
       setReviewing(true);
