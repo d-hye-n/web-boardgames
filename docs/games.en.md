@@ -85,3 +85,18 @@ For each game: differences from the original, rules of our own where the ruleboo
   - Some of the animals counted by landmark cards A-D were filled in from the pattern across the cards. Of the extra landmark cards, one per terrain, those for volcano, tundra and river are original.
 - The hard bot picks about 10 plausible moves and compares them by simulating each to the end 60 times (up to 0.35 seconds). Playing solo it averages around 100 points, against 72-85 for the easy bot. Head to head, the hard bot won all 88 two-player games and all 41 four-player games (one hard against three easy).
 - To generate the bot score table: `KAMCHATKA_GAMES=30 go test -run Strength -v ./internal/game/kamchatka`
+
+## SETI Project
+
+- With the default settings, the base game is mixed with the 42 expansion cards and the 3 expansion species. Space agencies (four rounds) and the neutral quick start are switched on in the room settings. Starting alone pits you against a rival institute with five difficulty levels.
+- Free actions can be taken even in the middle of a main action, and card effects are resolved one question at a time. Missions whose condition is met but were not completed are completed automatically at the end of the turn.
+- The server sends a list of everything you can do now; the page only decides where to show each option. Undiscovered species, other hands, face-down Exertian cards and specimens in capsules are never sent.
+- Card effects are written in a small notation in one table (`cards.go`). Both the engine and the Korean card texts (`fx.go`) read that table.
+- Differences from the original and decisions of our own
+  - Card names, texts and artwork are original. The promo card (Pluto) is not included.
+  - The spaces of the Arkhos board and its exploration rewards could not be found in public sources, so all of them are our own.
+  - The Glyphids' lower spaces (3 points), the placement of glyph tokens, some decoder rewards and the starting places of the Amoeba's organelles are estimates, as sources were incomplete.
+  - Sources disagree on the conditions of three Exertian cards, the planet order of two rival cards and the rival's starting progress; we picked one version of each.
+  - One of the rival's special cards has a scan added for when nothing else on it is possible.
+  - Where the rules are unclear, using a tech researched by someone else does not give its immediate effect.
+- Bots try each move on a copy of the game with the hidden information reshuffled, and pick the one with the best evaluation of points, resources, income and traces. The hard bot makes up to 1,500 trials per move, the easy bot 300 with noise added to the evaluation. Win rates between bots have not been measured yet.
