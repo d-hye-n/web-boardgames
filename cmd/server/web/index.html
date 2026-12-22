@@ -917,6 +917,7 @@
               <div class="status-pills">
                 <span id="vg-room-badge" class="pill pill-dark">방 ----</span>
                 <span id="vg-round-badge" class="pill pill-gold">1 / 4 라운드</span>
+                <span id="vg-beggar-badge" class="pill pill-info hidden">🥣 거지 룰: 돈이 적어야 승리</span>
                 <span id="vg-timer-badge" class="pill pill-warn hidden">--초</span>
                 <span id="vg-spectator-badge" class="pill pill-info hidden">관전 중</span>
               </div>
@@ -927,6 +928,7 @@
             <div id="vg-banner" class="turn-banner"><span id="vg-banner-text">게임을 불러오는 중...</span></div>
             <div id="vg-casinos" class="vg-casinos"></div>
             <div id="vg-tray" class="vg-tray"></div>
+            <div id="vg-hand" class="vg-hand hidden"></div>
             <div id="vg-event-bar" class="last-event-bar"></div>
           </div>
         </div>
@@ -934,6 +936,7 @@
           <div class="card">
             <h3>플레이어</h3>
             <div id="vg-players" class="vg-players"></div>
+            <p id="vg-extra" class="muted small vg-extra"></p>
           </div>
           <div class="card">
             <h3>진행 기록</h3>
@@ -1596,7 +1599,8 @@
       <div class="tabs" role="tablist">
         <button class="tab-btn active" data-tab="vg-basic" type="button">진행</button>
         <button class="tab-btn" data-tab="vg-pay" type="button">정산</button>
-        <button class="tab-btn" data-tab="vg-extra" type="button">추가 룰 &amp; 조작</button>
+        <button class="tab-btn" data-tab="vg-extra" type="button">추가 룰</button>
+        <button class="tab-btn" data-tab="vg-cards" type="button">카드 &amp; 조작</button>
       </div>
       <div class="tab-body">
         <div id="tab-vg-basic" class="tab-pane active">
@@ -1618,11 +1622,38 @@
           </div>
         </div>
         <div id="tab-vg-extra" class="tab-pane">
+          <p class="muted small">모두 방 설정에서 켜고 끕니다. 거지 룰 말고는 섞어 켜도 목표는 같습니다.</p>
           <div class="tips-grid">
-            <div class="tip-mini"><h4>⚪ 중립 주사위 (방 설정)</h4><p>흰 주사위를 2명이면 4개씩, 3명 이상이면 2개씩 더 받아 함께 굴리고, 같은 숫자끼리 함께 놓습니다. 3명일 때는 2개를 라운드 시작 때 미리 굴려 놓습니다. 흰 주사위는 가상의 플레이어로 정산하고, 딴 돈은 더미로 돌아갑니다. 2~3명이면 켜는 것을 권합니다.</p></div>
-            <div class="tip-mini"><h4>🎲 큰 주사위 (방 설정)</h4><p>각자 주사위 하나가 큰 주사위로 바뀝니다. 굴리고 놓는 방법은 같지만 정산할 때 2개로 칩니다.</p></div>
-            <div class="tip-mini"><h4>⌨️ 조작</h4><p>스페이스바로 굴리고 숫자키 1~6으로 놓습니다. 빛나는 카지노나 주사위 묶음을 눌러도 됩니다.</p></div>
-            <div class="tip-mini"><h4>💡 팁 켜기</h4><p>AI 봇과 할 때 팁을 켜면, 숫자마다 이번 라운드에 벌 것으로 예상되는 금액과 추천을 보여 줍니다.</p></div>
+            <div class="tip-mini"><h4>⚪ 중립 주사위</h4><p>흰 주사위를 2명이면 4개씩, 3명 이상이면 2개씩 더 받아 함께 굴리고, 같은 숫자끼리 함께 놓습니다. 3명일 때는 2개를 라운드 시작 때 미리 굴려 놓습니다. 흰 주사위는 가상의 플레이어로 정산하고, 딴 돈은 더미로 돌아갑니다. 2~3명이면 켜는 것을 권합니다.</p></div>
+            <div class="tip-mini"><h4>🎲 왕 주사위</h4><p>각자 주사위 하나가 왕 주사위로 바뀝니다. 굴리고 놓는 방법은 같지만 정산할 때 2개로 칩니다.</p></div>
+            <div class="tip-mini"><h4>🦵 킥 주사위</h4><p>각자 주사위 2개(6명부터는 1개)가 킥 주사위로 바뀝니다. 놓을 때마다 그 카지노의 주사위 하나를 골라 주인에게 돌려보내야 합니다. 남의 것이 없으면 내 것이라도 보내야 하고, 비어 있으면 아무 일도 없습니다. 돌려받은 사람은 주사위를 다 썼더라도 다시 참여합니다. 쓴 킥 주사위와 내보낸 중립 주사위는 이번 라운드에서 빠집니다.</p></div>
+            <div class="tip-mini"><h4>🎰 7번째 카지노</h4><p>슬롯머신에는 어떤 숫자든 놓을 수 있지만, 숫자마다 한 번만 놓을 수 있습니다. 개수가 같으면 탈락하지 않고 눈의 합, 그다음 가장 높은 눈으로 순위를 가립니다. 왕 주사위는 합도 2배로 칩니다.</p></div>
+            <div class="tip-mini"><h4>💵 10만 달러 지폐</h4><p>10만 달러 지폐 5장을 더미에 섞습니다.</p></div>
+            <div class="tip-mini"><h4>🌈 무지개 지폐</h4><p>6장을 섞습니다. 깔 때는 4만 달러로 치고, 정산할 때 더미 맨 위 지폐로 바뀝니다. 얼마가 될지는 그때 알 수 있습니다.</p></div>
+            <div class="tip-mini"><h4>👥 인원별 배당금</h4><p>카지노마다 까는 최소 금액이 2명 3만, 3명 4만, 4명 5만, 5명 6만 달러처럼 한 명 늘 때마다 1만씩 올라 8명이면 9만 달러가 됩니다. 끄면 항상 5만 달러입니다.</p></div>
+            <div class="tip-mini"><h4>🥣 거지 룰</h4><p>공식 룰이 아닌 로컬 룰입니다. 진행과 정산은 똑같지만, 4라운드가 끝났을 때 돈이 <strong>가장 적은</strong> 사람이 이깁니다. 돈이 같으면 지폐가 적은 쪽이 이기고, 그것도 같으면 공동 우승입니다. 일부러 동점을 만들어 탈락하거나, 남에게 큰 지폐를 떠넘겨 보세요.</p></div>
+          </div>
+        </div>
+        <div id="tab-vg-cards" class="tab-pane">
+          <div class="tips-grid">
+            <div class="tip-mini"><h4>🎁 보너스 카드 (방 설정)</h4><p>라운드마다 3만~7만 달러가 적힌 비밀 카드 2장(6명부터는 1장)을 받습니다. 그 금액의 지폐를 벌면 카드마다 보너스가 한 단계 오릅니다. 1단계에서 시작해 6단계까지 오르고, 단계마다 5만 달러로 쳐서 총액에 더합니다.</p></div>
+            <div class="tip-mini"><h4>🃏 액션 카드 (방 설정)</h4><p>라운드마다 비밀 카드 2장(6명부터는 1장)을 받습니다. 내 차례에 카드를 누르면 설명과 선택지가 나옵니다. 안 쓴 카드는 라운드가 끝나면 사라집니다.</p></div>
+          </div>
+          <ul class="rule-steps">
+              <li><strong>🥇 동점 승리</strong> — 내 첫 차례에만 씁니다. 정산 때 동점 하나를 이깁니다. 가장 득이 되는 곳에 자동으로 적용됩니다.</li>
+              <li><strong>🔁 다시 굴리기</strong> — 이번 라운드 동안 차례마다 한 번 전부 다시 굴릴 수 있습니다.</li>
+              <li><strong>✌️ 두 곳에 놓기</strong> — 내 다음 차례 전까지 다른 사람은 차례마다 두 곳에 놓아야 합니다.</li>
+              <li><strong>↩️ 되가져오기</strong> — 방금 놓은 내 주사위를 원하는 만큼 되가져옵니다.</li>
+              <li><strong>👯 더블 이동</strong> — 정확히 2개 나온 숫자를 아무 카지노에나 놓습니다. 슬롯머신은 그 숫자가 비어 있어야 합니다.</li>
+              <li><strong>⏰ 조기 정산</strong> — 방금 놓은 카지노를 내 다음 차례가 될 때 먼저 정산합니다. 남은 지폐는 라운드 끝에 다시 정산합니다.</li>
+              <li><strong>💵 지폐 추가</strong> — 깔린 무지개 지폐를 모두 공개하고, 지폐 3장을 뽑아 가운데 금액을 원하는 카지노에 더합니다.</li>
+              <li><strong>🔄 지폐 교환</strong> — 정산 화면에서 이번에 번 지폐 하나를 더미 맨 위 지폐와 바꿉니다.</li>
+              <li><strong>⏭️ 건너뛰기</strong> — 굴리지 않고 넘깁니다. 원하면 놓아 둔 내 주사위 하나를 되가져옵니다.</li>
+              <li><strong>🎯 주사위 돌리기</strong> — 남은 주사위 중 숫자 하나를 골라 방금 놓은 카지노에 더 놓습니다.</li>
+          </ul>
+          <div class="tips-grid">
+            <div class="tip-mini"><h4>⌨️ 조작</h4><p>스페이스바로 굴리거나 차례를 끝내고, 숫자키 1~6으로 놓습니다. 슬롯머신은 Shift+숫자입니다. 빛나는 카지노나 주사위 묶음을 눌러도 됩니다.</p></div>
+            <div class="tip-mini"><h4>💡 팁 켜기</h4><p>AI 봇과 할 때 팁을 켜면, 놓을 곳마다 이번 라운드에 벌 것으로 예상되는 금액과 추천을 보여 줍니다.</p></div>
           </div>
         </div>
       </div>

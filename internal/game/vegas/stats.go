@@ -19,10 +19,14 @@ func (g *Game) tallyRound() {
 			if l.Seat == Neutral {
 				continue
 			}
-			t.won[l.Seat] += l.Note
 			if l.Tied {
-				t.tied[l.Seat] += g.casinos[i].Dice[l.Seat].Count
+				t.tied[l.Seat] += int(g.piles(i)[l.Seat].Count)
 			}
+		}
+	}
+	for s, p := range g.players { // early payouts included
+		for _, v := range p.Won {
+			t.won[s] += v
 		}
 	}
 	g.rounds = append(g.rounds, t)
@@ -37,6 +41,9 @@ func (g *Game) Stats() []game.Stat {
 		money.Labels = append(money.Labels, strconv.Itoa(r+1))
 		table.Labels = append(table.Labels, strconv.Itoa(r+1)+"R")
 	}
+	if g.opts.Bonus {
+		table.Labels = append(table.Labels, "보너스")
+	}
 	table.Labels = append(table.Labels, "합계", "지폐", "날린 주사위")
 	for s, p := range g.players {
 		row, line, sum, tied := []string{p.Name}, []int{}, 0, 0
@@ -47,6 +54,10 @@ func (g *Game) Stats() []game.Stat {
 			row = append(row, strconv.Itoa(t.won[s]))
 		}
 		money.Series = append(money.Series, game.StatSeries{Name: p.Name, Values: game.Floats(line)})
+		if g.opts.Bonus {
+			row = append(row, strconv.Itoa(bonusWorth*p.Level))
+			sum += bonusWorth * p.Level
+		}
 		table.Rows = append(table.Rows, append(row, strconv.Itoa(sum), strconv.Itoa(len(p.Notes)), strconv.Itoa(tied)))
 	}
 	return []game.Stat{money, table}
