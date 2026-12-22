@@ -135,11 +135,7 @@
     el.innerHTML = `<div class="bw-hand-row">${hand
       .map((n) => tile(colorOf(n), n, `${myTurn ? "pickable" : ""} ${pick === n ? "sel" : ""}`, myTurn ? `data-tile="${n}"` : ""))
       .join("")}</div>
-      ${
-        myTurn
-          ? `<button type="button" class="btn btn-primary" id="bw-play" ${pick ? "" : "disabled"}>${pick ? `${CNAME[colorOf(pick)]} ${pick} 내기` : "타일을 고르세요"}</button>`
-          : ""
-      }`;
+      <button type="button" class="btn btn-primary" id="bw-play" ${myTurn && pick ? "" : "disabled"}>${!myTurn ? "상대 차례" : pick ? `${CNAME[colorOf(pick)]} ${pick} 내기` : "타일을 고르세요"}</button>`;
     el.querySelectorAll("[data-tile]").forEach((b) =>
       b.addEventListener("click", () => {
         const n = Number(b.dataset.tile);
@@ -197,22 +193,24 @@
         return `<tr class="${r.winner === view ? "won" : r.winner < 0 ? "" : "lost"}"><td>${r.no}</td><td>${cell(view)}</td><td>${cell(opp)} ${maybe}</td><td><b>${esc(res)}</b></td></tr>`;
       })
       .join("");
-    $("bw-history").innerHTML = rows
-      ? `<table class="bw-table"><thead><tr><th>R</th><th>${me >= 0 ? "나" : esc(g.players[view].name)}</th><th>${me >= 0 ? "상대 (가능한 수)" : esc(g.players[opp].name)}</th><th>결과</th></tr></thead><tbody>${rows}</tbody></table>`
-      : `<p class="muted small">아직 라운드가 없습니다.</p>`;
+    // Nine lines from the start: the table does not grow round by round.
+    const rest = Array.from({ length: Math.max(0, 9 - g.history.length) }, (_, i) => `<tr class="todo"><td>${g.history.length + i + 1}</td><td></td><td></td><td></td></tr>`).join("");
+    $("bw-history").innerHTML =
+      `<table class="bw-table"><thead><tr><th>R</th><th>${me >= 0 ? "나" : esc(g.players[view].name)}</th><th>${me >= 0 ? "상대 (가능한 수)" : esc(g.players[opp].name)}</th><th>결과</th></tr></thead><tbody>${rows}${rest}</tbody></table>`;
   }
 
   function renderTip(g) {
     const el = $("bw-tip");
     const t = g.tip;
+    window.WBGUtil.tipSlot(el, !!t && !g.finished, lastRoom);
     if (!t || g.finished) {
-      el.classList.add("hidden");
+      el.innerHTML = "";
       return;
     }
-    el.classList.remove("hidden");
     const bar = (p) => `<span class="bw-prob" style="--p:${Math.round(p.p * 100)}%">${tile(colorOf(p.n), p.n, "xs")}<i></i><em>${Math.round(p.p * 100)}%</em></span>`;
     el.innerHTML = `<h3>💡 추리 도우미</h3>
-      ${t.leadMaybe ? `<div class="muted small">상대가 낸 ${CNAME[g.leadColor]} 타일 후보</div><div class="bw-probs">${t.leadMaybe.map(bar).join("")}</div>` : ""}
+      <div class="muted small">${t.leadMaybe ? `상대가 낸 ${CNAME[g.leadColor]} 타일 후보` : "상대가 타일을 내면 후보가 여기에 나와요"}</div>
+      <div class="bw-probs">${t.leadMaybe ? t.leadMaybe.map(bar).join("") : ""}</div>
       <div class="muted small">상대가 아직 가지고 있을 타일</div>
       <div class="bw-probs">${t.holds.map(bar).join("")}</div>`;
   }

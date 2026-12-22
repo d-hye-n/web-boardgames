@@ -79,6 +79,8 @@
   let clockTimer = null;
   let picks = [];
   let pickKey = "";
+  let playedIn = null; // room whose match was seen going on here
+  let shown = false; // the end of this match is on screen
 
   const ROLES = window.ONENIGHT_ROLES;
   const meta = (id) => ROLES.find((r) => r.id === id) || { id, name: id, icon: "❔", team: "village", desc: "" };
@@ -243,15 +245,17 @@
     if (g.phase === "night" && g.step && g.step.dusk) phase = "🌆 황혼";
     $("on-phase-badge").textContent = phase;
     $("on-spectator-badge").classList.toggle("hidden", !g.isSpectator);
-    $("on-table-felt").classList.toggle("is-day", g.phase === "day" || g.phase === "vote" || g.phase === "done");
+    if (!g.finished) $("on-table-felt").classList.toggle("is-day", g.phase === "day" || g.phase === "vote");
+    $("on-table-felt").classList.toggle("replaying", g.finished);
+    ["on-players", "on-center"].forEach((id) => $(id).classList.toggle("hidden", g.finished));
+    document.querySelectorAll("#view-onenight [data-on-playing]").forEach((el) => el.classList.toggle("hidden", g.finished));
     renderClock(room);
 
     const banner = $("on-banner");
     const btext = $("on-banner-text");
-    banner.className = "turn-banner";
+    if (!g.finished) banner.className = "turn-banner";
     if (g.finished) {
-      banner.className = "turn-banner my-turn";
-      btext.textContent = g.winReason || "게임 종료!";
+      // The replay writes here what is happening.
     } else if (g.isSpectator) {
       btext.textContent = "관전 중 — 공개 정보만 보입니다. 관전 채팅은 플레이어에게 보이지 않습니다.";
     } else if (g.phase === "deal") {
@@ -296,15 +300,10 @@
       cardEl.className = "tb-role-card hidden";
     }
 
-    const res = {};
-    (g.results || []).forEach((r) => (res[r.seat] = r));
     $("on-players").innerHTML = g.players
       .map((p) => {
-        const r = res[p.seat];
         const cls = ["tb-seat"];
         if (p.seat === g.mySeat) cls.push("me");
-        if (r && r.dead) cls.push("dead");
-        if (r && r.winner) cls.push("winner");
         const tags = [];
         if (p.shield) tags.push("🛡️ 방패");
         if (p.artifact) tags.push("🏺 유물");
@@ -312,18 +311,11 @@
         if (g.phase === "deal" && p.ready) tags.push("✅ 확인");
         if (g.phase === "day" && p.voteReady) tags.push("⏭ 투표 동의");
         if (g.phase === "vote" && p.voted) tags.push("🗳️ 투표함");
-        if (r) {
-          tags.push(`${roleLabel(r.dealt)} → ${roleLabel(r.final)}`);
-          if (r.mark && r.mark !== "clarity") tags.push(markLabel(r.mark));
-          if (r.traitor) tags.push("🐍 배신자");
-          tags.push(`${r.votes}표${r.vote >= 0 ? ` · ${g.players[r.vote].name}에게 투표` : ""}`);
-        }
         return `
           <div class="${cls.join(" ")} on-seat">
-            <i class="on-mini ${r || p.faceUp ? "open" : ""}">${r ? meta(r.final).icon : p.faceUp ? meta(p.faceUp).icon : ""}</i>
+            <i class="on-mini ${p.faceUp ? "open" : ""}">${p.faceUp ? meta(p.faceUp).icon : ""}</i>
             <div class="tb-seat-top">
               <span>${esc(p.name)}${p.seat === g.mySeat ? " (나)" : ""}</span>
-              <span>${r ? (r.dead ? "💀" : r.winner ? "🏆" : "") : ""}</span>
             </div>
             <div class="tb-seat-meta">${esc(tags.join(" · ") || "\u00a0")}</div>
           </div>`;
@@ -333,17 +325,13 @@
     const n = g.players.length;
     const centerN = g.centerCount + (g.hasSlot ? 1 : 0);
     $("on-center").innerHTML = Array.from({ length: centerN }, (_, i) => {
-      const shown = g.center && g.center[i];
-      return `<div class="on-card ${shown ? "open" : ""} ${i === 3 ? "slot" : ""}">
-        <div class="on-card-face">${shown ? meta(shown).icon : ""}</div>
-        <div class="on-card-name">${esc(posLabel(g, n + i))}${shown ? `<br>${esc(meta(shown).name)}` : ""}</div>
-      </div>`;
+      return `<div class="on-card ${i === 3 ? "slot" : ""}"><div class="on-card-name">${esc(posLabel(g, n + i))}</div></div>`;
     }).join("");
 
     renderActions(room, g);
 
     const clueCard = $("on-clue-card");
-    if (g.clues && g.clues.length) {
+    if (g.clues && g.clues.length && !g.finished) {
       clueCard.classList.remove("hidden");
       $("on-clues").innerHTML = g.clues
         .slice()
@@ -369,7 +357,7 @@
       .join("");
 
     renderChatControls(room);
-    renderResult(g);
+    renderResult(room, g);
   }
 
   function renderActions(room, g) {
@@ -456,33 +444,49 @@
       });
   }
 
-  function renderResult(g) {
-    const el = $("on-result");
+  // The end: the night is played again, then the result comes up.
+  function renderResult(room, g) {
+    $("on-replay").classList.toggle("hidden", !g.finished);
+    $("on-story-card").classList.toggle("hidden", !g.finished);
     if (!g.finished) {
-      el.classList.add("hidden");
-      delete el.dataset.shown;
+      playedIn = room.code;
+      if (shown) window.OneNightReplay.end();
+      shown = false;
       return;
     }
-    el.classList.remove("hidden");
-    el.innerHTML = `
-      ${g.epic ? `<div class="tb-log-item">⚔️ 정상결전 규칙으로 처형했습니다.</div>` : ""}
-      <details open><summary>🌙 밤에 일어난 일</summary>
-        <div class="tb-log-list">${
-          (g.history || []).map((h) => `<div class="tb-log-item">${esc(h)}</div>`).join("") || `<div class="tb-log-item">아무 일도 없었습니다.</div>`
-        }</div>
-      </details>`;
-    if (el.dataset.shown) return;
-    el.dataset.shown = "1";
+    if (shown) return;
+    shown = true;
+    const live = playedIn === room.code;
+    const ui = {
+      meta,
+      role: roleLabel,
+      mark: markLabel,
+      team: teamClass,
+      caption(b, night) {
+        $("on-banner").className = `turn-banner ${b.kind === "end" ? "my-turn" : ""}`;
+        $("on-banner-text").textContent = `${b.icon} ${b.text}`;
+        $("on-table-felt").classList.toggle("is-day", !night);
+        $("on-phase-badge").textContent = b.kind === "end" ? "🏁 게임 종료" : "🔁 되짚어 보기";
+      },
+      result: () => showResult(g),
+    };
+    window.OneNightReplay.start(g, $("on-replay"), $("on-story"), ui, live);
+    if (!live) showResult(g);
+  }
+
+  function showResult(g) {
     const res = {};
     (g.results || []).forEach((r) => (res[r.seat] = r));
     const seatOf = {};
     g.players.forEach((p) => (seatOf[p.id] = p.seat));
+    W().closeReview();
     W().renderResultModal({
       standings: (g.standings || []).map((s) => {
         const r = res[seatOf[s.playerId]] || {};
+        const role = r.dealt === r.final ? roleLabel(r.final) : `${roleLabel(r.dealt)} → ${roleLabel(r.final)}`;
         return {
           ...s,
-          name: `${s.name} · ${roleLabel(r.final)}${r.dead ? " 💀" : ""}`,
+          name: `${s.name} · ${role}${r.dead ? " 💀" : ""}`,
           medal: s.score === 1 ? "🏆" : "·",
           scoreLabel: s.score === 1 ? "승리" : "패배",
         };
@@ -498,7 +502,7 @@
     const btn = $("on-chat-form").querySelector("button[type='submit']");
     const chans = room.chatChannels || [];
     const g = room.game || {};
-    if (!chans.length) {
+    if (room.chatLocked) {
       locked.classList.remove("hidden");
       locked.textContent = g.phase === "day" || g.phase === "vote" ? "🤐 침묵의 가면 때문에 말할 수 없습니다." : "🌙 밤에는 말할 수 없습니다.";
       input.disabled = true;
@@ -508,7 +512,7 @@
     locked.classList.add("hidden");
     input.disabled = false;
     btn.disabled = false;
-    input.placeholder = chans[0].id === "spec" ? "[관전] 메시지 입력..." : "메시지를 입력하세요...";
+    input.placeholder = chans.length && chans[0].id === "spec" ? "[관전] 메시지 입력..." : "메시지를 입력하세요...";
   }
 
   function openRules() {
@@ -583,6 +587,9 @@
     clearInterval(clockTimer);
     picks = [];
     pickKey = "";
+    playedIn = null;
+    shown = false;
+    window.OneNightReplay.end();
   }
 
   window.GameRegistry.register({

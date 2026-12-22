@@ -2179,3 +2179,111 @@ html.reviewing body { padding-bottom: 84px; }
 .st-table thead th { color: var(--ink-muted); font-weight: 700; }
 .st-more { margin-top: 6px; font-size: 0.86rem; }
 .st-more summary { cursor: pointer; color: var(--ink-muted); }
+
+/* ==================== WHAT MUST FIT ON ONE SCREEN ====================
+   Each game puts its board and the player's own moves above the fold and
+   lays them out its own way (see the game's css). Logs and chat come last,
+   in .below-column under everything. */
+.table-column, .scoreboard-column, .below-column { min-width: 0; }
+.scoreboard-column { display: flex; flex-direction: column; gap: 14px; }
+.below-column {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr));
+  gap: 14px;
+}
+.below-column > .card { display: flex; flex-direction: column; }
+.below-column .chat-log { flex: 1 0 auto; height: 150px; min-height: 0; max-height: none; }
+.below-column :is(.tb-log-list, .bd-history, .is-log) { height: 200px; max-height: none; }
+/* The player's own controls, at the top of the side column. */
+.play-panel { padding: 12px 14px; }
+.play-panel:not(:has(> :not(.hidden):not(:empty))) { display: none; }
+
+/* Yacht games: the whole score sheet is where one plays, so all of it shows. */
+.race-card { padding: 10px 16px; }
+.race-card .race-strip { margin: 0; }
+@media (min-width: 961px) {
+  #view-game .game-layout, #view-blind .game-layout { grid-template-columns: minmax(410px, 1fr) minmax(0, 1.3fr); }
+  #view-game .scoreboard-card, #view-blind .scoreboard-card { padding: 12px 16px; }
+  #view-game .score-table th, #view-game .score-table td,
+  #view-blind .score-table th, #view-blind .score-table td { height: clamp(28px, 3.9vh, 40px); padding: 1px 10px; }
+  #view-game .score-pick-btn, #view-blind .score-pick-btn { padding: 2px 6px; }
+  #view-game .score-cell { min-width: 56px; }
+  /* Name and rule on one line. */
+  #view-game .score-table .cat-col, #view-blind .score-table .cat-col { overflow: hidden; text-overflow: ellipsis; }
+  /* Fixed columns and rows: a score or a badge never widens anything. */
+  #view-game .score-table, #view-blind .score-table { table-layout: fixed; }
+  #view-game .score-table th.cat-col { width: 36%; }
+  #view-game .score-table th { padding: 1px 5px; }
+  #view-blind .score-table th.cat-col { width: 54%; }
+  #view-game .score-table:has(thead th:nth-child(6)) th.cat-col { width: 112px; }
+  #view-game .score-table th, #view-blind .score-table th { overflow: hidden; text-overflow: ellipsis; }
+  #view-game .score-pick-btn, #view-blind .score-pick-btn { height: clamp(22px, 3.1vh, 32px); line-height: 1; white-space: nowrap; }
+  /* Many players: the columns need the room, the rule stays in the tooltip. */
+  #view-game .score-table:has(thead th:nth-child(6)) :is(.cat-rule, .bot-mark) { display: none; }
+  #view-game .score-table:has(thead th:nth-child(6)) :is(th, td) { padding: 1px 4px; }
+  #view-game .score-table:has(thead th:nth-child(6)) .cat-col { min-width: 0; font-size: 0.82rem; }
+  #view-game .score-table:has(thead th:nth-child(6)) th:not(.cat-col) { max-width: 62px; overflow: hidden; text-overflow: ellipsis; }
+  #view-game .cat-name, #view-blind .cat-name { display: inline; margin-right: 6px; }
+  #view-game .cat-rule, #view-blind .cat-rule { display: inline; white-space: nowrap; }
+}
+@media (min-width: 961px) and (max-width: 1200px) {
+  #view-game .score-table :is(th, td) { padding: 1px 6px; }
+}
+
+/* ==================== NOTHING MOVES DURING A GAME ====================
+   Every area gets its size when the game starts. Buttons, tips and dice come
+   and go inside it, so the table never grows, shrinks or slides. */
+html { overflow-y: scroll; } /* a scrollbar that comes and goes changes the page's width */
+.tip-card { position: relative; }
+.tip-card.idle, .bw-tip.idle { background: rgba(255, 255, 255, 0.05); border: 1.5px dashed rgba(255, 255, 255, 0.2); color: rgba(255, 255, 255, 0.6); box-shadow: none; }
+.tip-card.idle > * { visibility: hidden; }
+.tip-card.idle::after {
+  content: "내 차례가 되면 여기에 추천이 나와요";
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  font-size: 0.86rem;
+}
+.tip-card-head { min-height: 28px; }
+.tip-card .tip-detail { min-height: 2.9em; } /* two lines */
+.last-event-bar { height: 20px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.table-felt > .turn-banner { text-wrap: balance; word-break: keep-all; display: flex; align-items: center; justify-content: center; line-height: 1.35; }
+.table-status-bar { min-height: 30px; }
+.scoreboard-card { position: relative; }
+/* Over the hint in the head instead of under the sheet. */
+.scoreboard-card .pending-zero-banner { position: absolute; top: 8px; left: 12px; right: 12px; z-index: 2; margin: 0; padding: 6px 12px; }
+#dice-hint { min-height: 2.8em; }
+#dice-tray { min-height: 96px; }
+@media (min-width: 961px) and (max-width: 1200px) {
+  .dice-tray .die-btn { width: 60px; height: 60px; padding: 8px; }
+  #view-game .tip-card { min-height: 186px; }
+}
+@media (max-width: 960px) { :is(#view-game, #view-blind) .tip-detail { min-height: 4.35em; } }
+@media (max-width: 1200px) { .table-felt > .turn-banner { min-height: 66px; } }
+@media (min-width: 961px) {
+  :is(#view-game, #view-blind, #view-bwduel) .turn-banner { min-height: 66px; margin-bottom: 10px; }
+  /* Both columns end on the same line: the tables take up the difference. */
+  :is(#view-game, #view-blind, #view-splendor, #view-island, #view-numcode, #view-bwduel, #view-vegas) .game-layout { align-items: stretch; }
+  :is(#view-game, #view-blind, #view-splendor, #view-island, #view-numcode, #view-bwduel, #view-vegas) .table-column > .table-felt { flex: 1 0 auto; display: flex; flex-direction: column; }
+  :is(#view-game, #view-blind, #view-splendor, #view-island, #view-bwduel, #view-vegas) .scoreboard-column > .card:last-child { flex: 1 0 auto; }
+  #view-game .dice-stage { flex: 1 0 auto; justify-content: center; }
+  #view-game .tip-detail { min-height: 4.35em; }
+  #view-game .tip-bonus-pace { min-height: 1.5em; }
+}
+
+/* ==================== THINGS THAT JUST CHANGED ====================
+   Set by newcomers() in util.js. Only transform, opacity and colour: the
+   layout never moves. */
+[data-fx] { animation: fx-pop 0.45s cubic-bezier(0.3, 1.5, 0.5, 1) var(--fx, 0ms) backwards; }
+[data-fx="drop"] { animation-name: fx-drop; }
+[data-fx="deal"] { animation: fx-deal 0.5s ease-out var(--fx, 0ms) backwards; }
+[data-fx="bump"] { animation: fx-bump 0.7s ease-out var(--fx, 0ms); }
+[data-fx="build"] { animation-name: fx-build; transform-box: fill-box; transform-origin: center bottom; }
+@keyframes fx-pop { from { opacity: 0; transform: scale(0.4); } }
+@keyframes fx-drop { from { opacity: 0; transform: translateY(-26px) rotate(-50deg) scale(1.25); } }
+@keyframes fx-deal { from { opacity: 0; transform: perspective(600px) translateY(-14px) rotateY(95deg); } }
+@keyframes fx-bump { 25% { transform: scale(1.4); filter: brightness(1.25); } }
+@keyframes fx-build { from { opacity: 0; transform: translateY(-18px) scale(1.7); } }
+@media (prefers-reduced-motion: reduce) { [data-fx] { animation: none; } }

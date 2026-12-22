@@ -1,6 +1,7 @@
 // 숫자 암호 (numcode) table UI. Rendered by app.js when room.gameId === "numcode".
 (function () {
-  const { $, W, esc, sendAction } = window.WBGUtil;
+  const { $, W, esc, sendAction, newcomers } = window.WBGUtil;
+  const newTile = newcomers(600); // the tile just drawn
 
   let lastRoom = null;
   let sel = null; // {target, index} the tile I am about to guess
@@ -102,10 +103,14 @@
     $("nc-banner").className = "turn-banner" + (myTurn || placing ? " my-turn" : "");
     $("nc-banner-text").innerHTML = banner;
 
+    newTile.see(room.code, g.drawn ? [`${g.poolBlack}|${g.poolWhite}`] : []);
     renderTable(g, me, myTurn);
     renderControls(g, me, myTurn);
-    renderSide(g, me);
-
+    $("nc-log").innerHTML = (g.log || [])
+      .slice()
+      .reverse()
+      .map((l) => `<div class="tb-log-item">${esc(l)}</div>`)
+      .join("");
     renderReview(g);
     if (g.finished) W().renderResultModal(g);
     else $("modal-result").classList.add("hidden");
@@ -124,6 +129,7 @@
     const slotting = myTurn && g.needSlot;
     const arranging = g.phase === "arrange";
     const hold = g.hold || [];
+    $("nc-table").className = `nc-table n${n}`;
     $("nc-table").innerHTML = order
       .map((s) => {
         const p = g.players[s];
@@ -155,7 +161,7 @@
             if (k < parts.length) tiles += parts[k];
           }
           const rest = hold.filter((_, j) => arrangePicks[j] === null);
-          if (rest.length) tiles += `<span class="nc-drawn-wrap"><small>받은 조커</small>${rest.map((t) => tileHTML(t, { mine: true, drawn: true })).join("")}</span>`;
+          if (rest.length) tiles += `<span class="nc-drawn-wrap"><small>받은<br />조커</small>${rest.map((t) => tileHTML(t, { mine: true, drawn: true })).join("")}</span>`;
         } else if (mine && slotting) {
           // A ▼ gap before every tile and after the last; the chosen gap shows the joker.
           tiles = "";
@@ -168,7 +174,7 @@
           }
         } else tiles = parts.join("");
         const showDrawn = g.drawn && s === g.turn && !g.finished && !(mine && slotting && slotPick !== null);
-        const drawn = showDrawn ? `<span class="nc-drawn-wrap"><small>뽑은 타일</small>${tileHTML(g.drawn, { mine, drawn: true })}</span>` : "";
+        const drawn = showDrawn ? `<span class="nc-drawn-wrap"><small>뽑은<br />타일</small>${tileHTML(g.drawn, { mine, drawn: true, data: newTile.attr(`${g.poolBlack}|${g.poolWhite}`, "deal") })}</span>` : "";
         const flag =
           flashing && flashing.target === s
             ? `<span class="nc-flash ${flashing.correct ? "hit" : "miss"}">${flashing.correct ? "✔ 정답" : `✘ ${numWord(flashing.num)} 아님`}</span>`
@@ -223,6 +229,31 @@
     });
   }
 
+  // The number pad is always on the table, dimmed while there is nothing to
+  // guess, so the racks above it never move.
+  function padHTML(g, myTurn) {
+    const guessing = myTurn && (g.phase === "guess" || g.phase === "decide");
+    const t = guessing && sel ? g.players[sel.target].tiles[sel.index] : null;
+    const not = new Set((t && t.not) || []);
+    const maybe = t && t.maybe ? new Set(t.maybe) : null;
+    const nums = Array.from({ length: g.jokers ? 13 : 12 }, (_, n) => {
+      const unlikely = maybe && !maybe.has(n);
+      return `<button type="button" class="nc-num ${t ? (t.color ? "white" : "black") : "idle"} ${n === JOKER ? "joker" : ""} ${t && pickNum === n ? "on" : ""} ${unlikely ? "dim" : ""} ${not.has(n) ? "off" : ""}" data-num="${n}" ${!t || not.has(n) ? "disabled" : ""}>${n === JOKER ? "★ 조커" : n}</button>`;
+    }).join("");
+    const label = !t || pickNum === null ? "숫자 고르기" : pickNum === JOKER ? "조커로 추리" : `${pickNum}(으)로 추리`;
+    let say = "";
+    if (t) say = `${esc(g.players[sel.target].name)}님의 ${t.color ? "흰색" : "검정"} 타일은 몇일까요?${maybe ? ` <span class="nc-hint">💡 ${hintText(t)}</span>` : ""}`;
+    else if (guessing) say = "위에서 상대의 숨은 타일을 누르세요.";
+    const wait = g.needSlot && slotPick === null;
+    const canStop = myTurn && g.phase === "decide";
+    return `<div class="nc-guess ${t || canStop ? "" : "idle"}">
+        <div class="nc-say muted small">${say}</div>
+        <div class="nc-pad"><div class="nc-nums ${g.jokers ? "with-joker" : ""}">${nums}</div>
+          <div class="nc-go"><button type="button" class="btn btn-primary" id="nc-guess" ${!t || pickNum === null ? "disabled" : ""}>🔍 ${label}</button>
+          <button type="button" class="btn btn-secondary" id="nc-stop" ${canStop && !wait ? "" : "disabled"} title="${g.drawn ? "뽑은 타일은 숨긴 채로 차례를 끝냅니다" : "차례를 끝냅니다"}">✋ ${canStop && wait ? "조커 자리(▼) 먼저" : "멈추기"}</button></div></div>
+      </div>`;
+  }
+
   function renderControls(g, me, myTurn) {
     const el = $("nc-controls");
     if (g.phase === "arrange" && (g.hold || []).length) {
@@ -231,42 +262,14 @@
       $("nc-ready").addEventListener("click", () => sendAction("arrange", { slots: arrangePicks.slice() }));
       return;
     }
-    if (!myTurn) {
-      el.innerHTML = "";
-      return;
-    }
     let html = "";
-    if (g.phase === "draw") {
+    if (myTurn && g.phase === "draw") {
       const pile = (c, n, label) =>
         `<button type="button" class="nc-pile ${c ? "white" : "black"}" data-draw="${c}" ${n ? "" : "disabled"}><span class="nc-tile ${c ? "white" : "black"}"><b></b></span><span>${label} ${n}장</span></button>`;
       html = `<div class="nc-piles">${pile(0, g.poolBlack, "검정")}${pile(1, g.poolWhite, "흰색")}</div>`;
-    } else if (g.phase === "guess" || g.phase === "decide") {
-      if (sel) {
-        const p = g.players[sel.target];
-        const t = p.tiles[sel.index];
-        const not = new Set(t.not || []);
-        const maybe = t.maybe ? new Set(t.maybe) : null;
-        const nums = Array.from({ length: g.jokers ? 13 : 12 }, (_, n) => {
-          const off = not.has(n);
-          const unlikely = maybe && !maybe.has(n);
-          return `<button type="button" class="nc-num ${t.color ? "white" : "black"} ${n === JOKER ? "joker" : ""} ${pickNum === n ? "on" : ""} ${unlikely ? "dim" : ""}" data-num="${n}" ${off ? "disabled" : ""} >${n === JOKER ? "★ 조커" : n}</button>`;
-        }).join("");
-        const label = pickNum === null ? "숫자를 고르세요" : pickNum === JOKER ? "조커라고 추리" : `${pickNum}(이)라고 추리`;
-        html = `<div class="nc-guess">
-            <div class="muted small">${esc(p.name)}님의 ${t.color ? "흰색" : "검정"} 타일은 몇일까요?${maybe ? ` <span class="nc-hint">💡 ${hintText(t)}</span>` : ""}</div>
-            <div class="nc-nums">${nums}</div>
-            <button type="button" class="btn btn-primary" id="nc-guess" ${pickNum === null ? "disabled" : ""}>🔍 ${label}</button>
-          </div>`;
-      } else {
-        html = `<p class="muted small center" style="margin:0">위에서 상대의 숨은 타일을 누르세요.</p>`;
-      }
-      if (g.phase === "decide") {
-        const wait = g.needSlot && slotPick === null;
-        html += `<button type="button" class="btn btn-secondary" id="nc-stop" ${wait ? "disabled" : ""}>✋ 멈추기${wait ? " (조커 자리를 먼저 고르세요)" : g.drawn ? " (뽑은 타일은 숨긴 채로)" : ""}</button>`;
-      }
-    } else if (g.phase === "place") {
+    } else if (myTurn && g.phase === "place") {
       html = `<button type="button" class="btn btn-primary" id="nc-place" ${slotPick === null ? "disabled" : ""}>🃏 ${slotPick === null ? "놓을 자리(▼)를 고르세요" : "여기에 놓기"}</button>`;
-    }
+    } else html = padHTML(g, myTurn);
     el.innerHTML = html;
     el.querySelectorAll("[data-draw]").forEach((b) => b.addEventListener("click", () => sendAction("draw", { color: Number(b.dataset.draw) })));
     el.querySelectorAll("[data-num]").forEach((b) =>
@@ -286,23 +289,6 @@
     if (sb) sb.addEventListener("click", () => sendAction("stop", g.needSlot ? { slot: slotPick } : {}));
     const pb = $("nc-place");
     if (pb) pb.addEventListener("click", () => slotPick !== null && sendAction("place", { slot: slotPick }));
-  }
-
-  function renderSide(g, me) {
-    $("nc-players").innerHTML = g.players
-      .map((p, s) => {
-        const blacks = p.tiles.filter((t) => t.color === 0).length;
-        return `<div class="rb-player ${s === me ? "me" : ""}">
-          <div><strong>${p.isBot ? "🤖 " : ""}${esc(p.name)}${s === me ? " (나)" : ""}</strong>${g.phase === "arrange" ? "" : s === g.turn && !g.finished ? " · 차례" : ""}</div>
-          <span class="muted small">${p.out ? "💥 탈락" : g.phase === "arrange" ? `타일 ${p.hidden}장` : `타일 ${p.tiles.length}장 (검정 ${blacks} · 흰색 ${p.tiles.length - blacks}) · 숨김 ${p.hidden}`}</span>
-        </div>`;
-      })
-      .join("");
-    $("nc-log").innerHTML = (g.log || [])
-      .slice()
-      .reverse()
-      .map((l) => `<div class="tb-log-item">${esc(l)}</div>`)
-      .join("");
   }
 
   // Every guess with the true number, once the game is over.

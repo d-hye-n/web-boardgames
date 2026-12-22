@@ -144,3 +144,25 @@
 .bw-tile.rev.used { opacity: 0.28; }
 .bw-tile.rev.now { outline: 3px solid #f0b429; outline-offset: 1px; }
 @media (max-width: 560px) { .bw-rev-row > div { gap: 4px; } .bw-tile.rev { width: 28px; height: 40px; } }
+.bw-table tr.todo { color: rgba(0, 0, 0, 0.35); }
+@media (min-width: 961px) {
+  .bw-arena { flex: 1 0 auto; min-height: 204px; }
+  .bw-hand { min-height: 122px; }
+  .bw-hand-row { flex-wrap: nowrap; width: 100%; height: 72px; align-items: flex-end; }
+  .bw-hand-row .bw-tile { flex: 0 1 46px; min-width: 0; }
+  .bw-backs { flex-wrap: nowrap; }
+  .bw-side { min-width: 0; }
+  .bw-side > .small { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .bw-side-head { min-height: 24px; }
+  .bw-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .bw-table { table-layout: fixed; }
+  .bw-table th:first-child { width: 12%; }
+  .bw-table th:nth-child(3) { width: 48%; }
+  .bw-table td { height: 36px; padding: 0 6px; }
+  .bw-table .bw-tile.xs { width: 22px; height: 28px; }
+  .bw-tip { height: 226px; padding: 14px 18px; }
+  .bw-tip h3 { margin-bottom: 6px; }
+  .bw-tip.idle { display: grid; place-items: center; }
+  .bw-tip.idle::after { content: "내 차례가 되면 여기에 추리 도우미가 나와요"; font-size: 0.86rem; }
+  .bw-probs { height: 52px; flex-wrap: nowrap; }
+}

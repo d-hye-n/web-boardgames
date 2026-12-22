@@ -1,6 +1,8 @@
 // 개척의 섬 table UI. Rendered by app.js when room.gameId === "island".
 (function () {
-  const { $, W, esc, sendAction } = window.WBGUtil;
+  const { $, W, esc, sendAction, newcomers } = window.WBGUtil;
+  const newPieces = newcomers(600); // roads, buildings and the robber
+  const newCounts = newcomers(750); // my resources and everyone's points
 
   const RES = ["wood", "brick", "sheep", "wheat", "ore"];
   const RES_LABEL = { wood: "나무", brick: "흙", sheep: "양털", wheat: "밀", ore: "철", desert: "사막", any: "아무 자원" };
@@ -105,6 +107,12 @@
     lastMine = active;
 
     const tip = active && room.showTips && g.tip ? g.tip : null;
+    newPieces.see(room.code, [
+      `rob${g.board.robber}`,
+      ...g.board.edges.map((e, i) => (e.owner >= 0 ? `e${i}` : "")).filter(Boolean),
+      ...g.board.verts.map((v, i) => (v.owner >= 0 ? `v${i}${v.city ? "c" : ""}` : "")).filter(Boolean),
+    ]);
+    newCounts.see(room.code, [...(me ? RES.map((r) => `${r}|${me.res[r] || 0}`) : []), ...g.players.map((p) => `${p.id}|${p.points}`)]);
     renderBanner(g, myId, active, myTurn);
     renderBoard(g, myTurn, tip);
     renderDice(g);
@@ -113,7 +121,7 @@
     renderHand(g, me);
     renderActions(g, me, myId, active, myTurn);
     renderPlayers(g, myId);
-    renderTip(tip);
+    renderTip(tip, room);
     renderLog(g);
     W().updateTimerBadge();
 
@@ -227,7 +235,7 @@
       }
       if (i === b.robber) {
         svg += `<g class="is-robber" transform="translate(${cx + 22},${cy + 6})"><title>도적: 이 타일은 생산하지 않습니다</title>
-          <ellipse cx="0" cy="12" rx="9" ry="3.5"/><path d="M-7 11 Q-8 -2 0 -3 Q8 -2 7 11Z"/><circle cx="0" cy="-8" r="6"/></g>`;
+          <g ${newPieces.attr(`rob${i}`, "build")}><ellipse cx="0" cy="12" rx="9" ry="3.5"/><path d="M-7 11 Q-8 -2 0 -3 Q8 -2 7 11Z"/><circle cx="0" cy="-8" r="6"/></g></g>`;
       }
       svg += `</g>`;
     });
@@ -243,7 +251,7 @@
       const seg = `x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}"`;
       const tipped = tip && tip.edge === i;
       if (e.owner >= 0) {
-        svg += `<line ${seg} class="is-road-shadow"/><line ${seg} class="is-road" stroke="${SEAT_COLOR[e.owner]}"/>`;
+        svg += `<g ${newPieces.attr(`e${i}`, "build")}><line ${seg} class="is-road-shadow"/><line ${seg} class="is-road" stroke="${SEAT_COLOR[e.owner]}"/></g>`;
       } else if (showRoad && legalRoad.has(i)) {
         svg += `<line ${seg} class="is-road-spot ${tipped ? "is-tipped" : ""}"/><line ${seg} class="is-hit" data-edge="${i}"/>`;
       } else if (tipped) {
@@ -258,9 +266,10 @@
       const tipped = tip && tip.vertex === i;
       if (v.owner >= 0) {
         const cityHere = showCity && legalCity.has(i);
+        const isNew = newPieces.attr(`v${i}${v.city ? "c" : ""}`, "build");
         const shape = v.city
-          ? `<path d="M-11 9 V-3 L-5 -9 L1 -3 V-1 H11 V9Z" fill="${SEAT_COLOR[v.owner]}" class="is-bldg"/>`
-          : `<path d="M-7 7 V-2 L0 -9 L7 -2 V7Z" fill="${SEAT_COLOR[v.owner]}" class="is-bldg"/>`;
+          ? `<path ${isNew} d="M-11 9 V-3 L-5 -9 L1 -3 V-1 H11 V9Z" fill="${SEAT_COLOR[v.owner]}" class="is-bldg"/>`
+          : `<path ${isNew} d="M-7 7 V-2 L0 -9 L7 -2 V7Z" fill="${SEAT_COLOR[v.owner]}" class="is-bldg"/>`;
         svg += `<g transform="translate(${x},${y})" class="${cityHere ? "is-clickable" : ""}" ${cityHere ? `data-city="${i}"` : ""}>
           ${cityHere || tipped ? `<circle r="15" class="is-spot-ring ${tipped ? "is-tipped" : ""}"/>` : ""}${shape}</g>`;
       } else if (showSet && legalSet.has(i)) {
@@ -363,7 +372,7 @@
     const cards = RES.map(
       (r) => `<div class="is-card ${me.res[r] ? "" : "zero"}" style="--res:${RES_COLOR[r]}" title="${RES_LABEL[r]} · 은행 교환 ${me.ratios[r]}:1">
           <span class="is-card-icon">${RES_ICON[r]}</span>
-          <span class="is-card-count">${me.res[r] || 0}</span>
+          <span class="is-card-count" ${newCounts.attr(`${r}|${me.res[r] || 0}`, "bump")}>${me.res[r] || 0}</span>
           <span class="is-card-name">${RES_LABEL[r]} <small>${me.ratios[r]}:1</small></span>
         </div>`
     ).join("");
@@ -376,7 +385,7 @@
       )
       .join("");
     el.innerHTML = `<div class="is-cards">${cards}</div>
-      ${devs ? `<div class="is-devs"><span class="is-strip-label">개척 카드${me.hiddenPoints ? ` · 숨은 ${me.hiddenPoints}점` : ""}</span>${devs}</div>` : ""}`;
+      <div class="is-devs"><span class="is-strip-label">개척 카드${me.hiddenPoints ? ` · 숨은 ${me.hiddenPoints}점` : ""}</span>${devs || `<span class="is-none">없음</span>`}</div>`;
     el.querySelectorAll("[data-dev]").forEach((b) =>
       b.addEventListener("click", async () => {
         const d = me.dev[Number(b.dataset.dev)];
@@ -422,7 +431,7 @@
       }
     }
     bar.innerHTML = html;
-    bar.classList.toggle("hidden", !html);
+    bar.classList.toggle("hidden", !me); // the space is kept for my next move
     wireActions(g, me, myId);
   }
 
@@ -436,20 +445,22 @@
     const btn = (id, label, cost, ok, why) =>
       `<button type="button" class="is-build ${mode === id ? "on" : ""}" data-mode="${id}" ${ok ? "" : "disabled"} title="${why}">
         <strong>${label}</strong><span>${bundle(cost)}</span></button>`;
-    let html = `<div class="is-builds">
+    // An open panel takes the place of the build buttons.
+    const builds = `<div class="is-builds">
       ${btn("road", "길", COST.road, canRoad, canRoad ? "지도에서 놓을 곳을 고르세요" : "자원이 부족하거나 놓을 곳이 없어요")}
       ${btn("settlement", "마을 +1점", COST.settlement, canSet, canSet ? "지도에서 교차점을 고르세요" : "자원이 부족하거나, 내 길이 닿고 이웃이 빈 교차점이 없어요")}
       ${btn("city", "도시 +1점", COST.city, canCity, canCity ? "업그레이드할 내 마을을 고르세요" : "자원이 부족하거나 업그레이드할 마을이 없어요")}
       <button type="button" class="is-build" id="is-buy-dev" ${canDev ? "" : "disabled"} title="개척 카드 1장 뽑기 (남은 ${g.devLeft}장)">
         <strong>개척 카드</strong><span>${bundle(COST.dev)}</span></button>
-    </div>
-    <div class="is-row">
-      <button type="button" class="btn btn-sm ${panel === "bank" ? "btn-gold" : "btn-secondary"}" id="is-open-bank">🏦 은행·항구 교환</button>
-      <button type="button" class="btn btn-sm ${panel === "offer" ? "btn-gold" : "btn-secondary"}" id="is-open-offer" ${g.offersLeft > 0 ? "" : "disabled"}>🤝 거래 제안 (${g.offersLeft}회 남음)</button>
+    </div>`;
+    let html = `${panel ? "" : builds}
+    <div class="is-row is-main-row">
+      <button type="button" class="btn btn-sm ${panel === "bank" ? "btn-gold" : "btn-secondary"}" id="is-open-bank">🏦 은행·항구</button>
+      <button type="button" class="btn btn-sm ${panel === "offer" ? "btn-gold" : "btn-secondary"}" id="is-open-offer" title="이번 차례에 ${g.offersLeft}번 더 제안할 수 있어요" ${g.offersLeft > 0 ? "" : "disabled"}>🤝 거래 제안 (${g.offersLeft})</button>
       <span class="is-spacer"></span>
       <button type="button" class="btn btn-primary btn-sm" id="is-end-turn">차례 마치기 →</button>
     </div>`;
-    if (mode) {
+    if (mode && !panel) {
       const label = { road: "길을 놓을 자리", settlement: "마을을 지을 교차점", city: "도시로 바꿀 마을" }[mode];
       html += `<p class="is-hint">지도에서 빛나는 ${label}을(를) 누르세요. <button type="button" class="btn btn-xs btn-ghost-dark" id="is-cancel-mode">취소</button></p>`;
     }
@@ -473,6 +484,7 @@
       <div class="is-row"><span class="is-strip-label">줄 자원</span>${giveBtns}</div>
       <div class="is-row"><span class="is-strip-label">받을 자원</span>${getBtns}</div>
       <div class="is-row"><button type="button" class="btn btn-gold btn-sm" id="is-bank-go" ${ready ? "" : "disabled"}>교환하기</button>
+      <button type="button" class="btn btn-ghost-dark btn-sm" id="is-offer-close">닫기</button>
       <span class="is-hint">기본 4:1 · 3:1 항구에 건물이 있으면 3:1 · 그 자원의 2:1 항구면 2:1</span></div>
     </div>`;
   }
@@ -497,8 +509,8 @@
           .join("")}</div>`
       : "";
     return `<div class="is-panel">${whom}
-      <div class="is-row"><span class="is-strip-label">내가 줄 것</span>${stepper("give", offerGive, (r) => me.res[r] || 0)}</div>
-      <div class="is-row"><span class="is-strip-label">내가 받을 것</span>${stepper("want", offerWant, () => 9)}</div>
+      <div class="is-row"><span class="is-strip-label">줄 것</span>${stepper("give", offerGive, (r) => me.res[r] || 0)}</div>
+      <div class="is-row"><span class="is-strip-label">받을 것</span>${stepper("want", offerWant, () => 9)}</div>
       <div class="is-row"><button type="button" class="btn btn-gold btn-sm" id="is-offer-go" ${ok ? "" : "disabled"}>${sendLabel}</button>
       <button type="button" class="btn btn-ghost-dark btn-sm" id="is-offer-close">닫기</button>
       <span class="is-hint">같은 자원을 주고받을 수는 없어요.</span></div>
@@ -697,19 +709,20 @@
       .map((p) => {
         const turn = p.id === g.turnId && g.phase !== "finished";
         const badges = [];
-        if (p.longestRoad) badges.push(`<span class="is-badge" title="+2점">🛤️ 최장 교역로</span>`);
-        if (p.army) badges.push(`<span class="is-badge" title="+2점">🛡️ 최강 기사단</span>`);
-        if (p.discard) badges.push(`<span class="is-badge warn">${p.discard}장 버리는 중</span>`);
+        if (p.longestRoad) badges.push(`<span class="is-badge" title="최장 교역로 +2점">🛤️ +2</span>`);
+        if (p.army) badges.push(`<span class="is-badge" title="최강 기사단 +2점">🛡️ +2</span>`);
+        if (p.discard) badges.push(`<span class="is-badge warn">${p.discard}장 버리기</span>`);
         if (p.response) {
           const label = { pending: "생각 중", accept: "수락", reject: "거절", counter: "역제안" }[p.response];
-          badges.push(`<span class="is-badge resp-${p.response}">거래: ${label}</span>`);
+          badges.push(`<span class="is-badge resp-${p.response}">${label}</span>`);
         }
         return `
           <div class="is-player ${turn ? "active" : ""} ${p.id === myId ? "me" : ""}" style="--seat:${SEAT_COLOR[p.seat]}">
             <div class="is-player-head">
               <span class="is-swatch"></span>
               <span class="is-player-name">${turn ? "▶ " : ""}${p.isBot ? "🤖 " : ""}${esc(p.name)}${p.id === myId ? " (나)" : ""}</span>
-              <span class="is-player-pts">${p.points}<small>점</small></span>
+              ${badges.length ? `<span class="is-badges">${badges.join("")}</span>` : ""}
+              <span class="is-player-pts" ${newCounts.attr(`${p.id}|${p.points}`, "bump")}>${p.points}<small>점</small></span>
             </div>
             <div class="is-player-meta">
               <span title="자원 카드 수">🃏 ${p.cards}</span>
@@ -720,7 +733,6 @@
             </div>
             ${handHTML(p, g.phase === "finished" ? "" : myId)}
             ${p.dev ? `<div class="muted small">쓰지 않은 개척 카드: ${esc(p.dev.join(", "))}</div>` : ""}
-            ${badges.length ? `<div class="is-badges">${badges.join("")}</div>` : ""}
           </div>`;
       })
       .join("");
@@ -728,23 +740,24 @@
 
   // Open hands show every card; otherwise what public play has revealed.
   function handHTML(p, myId) {
-    if (p.id === myId) return "";
+    const none = `<div class="is-hand-line"></div>`; // keeps every player the same height
+    if (p.id === myId) return none;
     if (p.hand) {
       return `<div class="is-hand-line" title="손패 공개">${RES.map(
         (r) => `<span class="is-mini ${p.hand[r] ? "" : "zero"}" style="--res:${RES_COLOR[r]}">${RES_ICON[r]}${p.hand[r] || 0}</span>`
       ).join("")}</div>`;
     }
-    if (!p.cards) return "";
+    if (!p.cards) return none;
     const known = RES.filter((r) => p.known && p.known[r] > 0)
       .map((r) => `<span class="is-mini" style="--res:${RES_COLOR[r]}">${RES_ICON[r]}${p.known[r]}</span>`)
       .join("");
     const unk = p.unknown ? `<span class="is-mini unknown" title="도적에게 빼앗기거나 빼앗아 종류를 모르는 카드">?${p.unknown}</span>` : "";
-    if (!known && !unk) return ""; // sizes only: the room hides hands
+    if (!known && !unk) return none; // sizes only: the room hides hands
     return `<div class="is-hand-line" title="지금까지 공개된 생산·거래·건설로 추적한 손패">${known}${unk}</div>`;
   }
 
-  function renderTip(tip) {
-    $("is-tip-card").classList.toggle("hidden", !tip);
+  function renderTip(tip, room) {
+    window.WBGUtil.tipSlot($("is-tip-card"), !!tip, room);
     if (!tip) return;
     $("is-tip-title").textContent = tip.title || "";
     $("is-tip-detail").textContent = tip.detail || "";

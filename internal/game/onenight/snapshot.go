@@ -135,7 +135,7 @@ type Snapshot struct {
 	MyReady     bool            `json:"myReady,omitempty"`
 	Results     []SeatResult    `json:"results,omitempty"`
 	Center      []string        `json:"center,omitempty"` // final center cards (game over)
-	History     []string        `json:"history,omitempty"`
+	Replay      []Beat          `json:"replay,omitempty"`
 	RoleCatalog []RoleMeta      `json:"roleCatalog"`
 	Options     Options         `json:"options"`
 	Standings   []game.Standing `json:"standings,omitempty"`
@@ -230,7 +230,7 @@ func (g *Game) Snapshot(viewerID string, _ bool) any {
 		for _, pos := range g.centerPositions() {
 			snap.Center = append(snap.Center, g.cardAt(pos).eff())
 		}
-		snap.History = g.history
+		snap.Replay = g.beats
 		snap.Standings = g.Standings()
 	}
 	return snap

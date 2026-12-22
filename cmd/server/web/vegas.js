@@ -1,6 +1,6 @@
 // 더 베가스 (vegas) table UI. Rendered by app.js when room.gameId === "vegas".
 (function () {
-  const { $, W, esc, sendAction } = window.WBGUtil;
+  const { $, W, esc, sendAction, newcomers } = window.WBGUtil;
 
   const SLOT = 7;
   // Made-up casinos, by number.
@@ -42,12 +42,38 @@
   const times = (n, fn) => Array.from({ length: n }, fn).join("");
   const dice = (seat, face, n, cls = "") => times(n, () => die(seat, face, cls));
   // Everything of one kind of roll or hand: big, regular, kickers, neutral.
-  const diceSet = (seat, face, o, cls = "") =>
-    (o.big ? die(seat, face, `${cls} big`) : "") + dice(seat, face, o.reg, cls) + times(o.kick, () => kicker(seat, face, cls)) + dice(-1, face, o.white, cls);
+  const diceList = (seat, face, o, cls = "") => [
+    ...(o.big ? [die(seat, face, `${cls} big`)] : []),
+    ...Array.from({ length: o.reg || 0 }, () => die(seat, face, cls)),
+    ...Array.from({ length: o.kick || 0 }, () => kicker(seat, face, cls)),
+    ...Array.from({ length: o.white || 0 }, () => die(-1, face, cls)),
+  ];
+  const diceSet = (seat, face, o, cls) => diceList(seat, face, o, cls).join("");
+  // One line of dice that overlap when there is no room: never a second line.
+  const line = (list, cls = "", at = null) => `<span class="vg-line ${cls}">${list.map((d, i) => `<i ${at ? at(i) : ""}>${d}</i>`).join("")}</span>`;
   // A banknote; 0 is a rainbow, whose worth nobody knows yet.
-  const note = (v) => `<span class="vg-note ${v === 0 ? "rainbow" : v >= 10 ? "rich" : v >= 7 ? "high" : ""}">${v === 0 ? "🌈 ?" : won(v)}</span>`;
+  const note = (v, attr = "") => `<span ${typeof attr === "string" ? attr : ""} class="vg-note ${v === 0 ? "rainbow" : v >= 10 ? "rich" : v >= 7 ? "high" : ""}">${v === 0 ? "🌈 ?" : won(v)}</span>`;
   const nameOf = (g, seat) => (seat < 0 ? "중립" : g.players[seat].name);
   const placeName = (c) => (c === SLOT ? "슬롯머신" : `${c}번 카지노`);
+
+  // Notes are dealt, dice land and winnings are paid out one after another.
+  const newNotes = newcomers(600);
+  const newDice = newcomers(600);
+  const newPay = newcomers(600);
+  const noteKeys = (g, c) => {
+    const nth = {};
+    return c.notes.map((v) => `${g.round}|${c.num}|${v}|${(nth[v] = (nth[v] || 0) + 1)}`);
+  };
+  function seeNew(g) {
+    const at = lastRoom.code;
+    newNotes.see(at, g.casinos.flatMap((c) => noteKeys(g, c)), 45);
+    const dice = g.casinos.flatMap((c) => [
+      ...c.dice.flatMap((d) => Array.from({ length: d.count }, (_, k) => `${g.round}|${c.num}|${d.seat}|${k}`)),
+      ...(c.slot || []).map((x) => `${g.round}|slot|${x.face}`),
+    ]);
+    newDice.see(at, dice, 80).slice(0, 8).forEach((_, i) => setTimeout(() => window.SoundFX.clack(), i * 80));
+    newPay.see(at, g.casinos.flatMap((c) => (c.payout || []).filter((p) => p.note || p.tied).map((p) => `${g.round}|${c.num}|${p.seat}`)), 110);
+  }
 
   // One send per game state, so a double click cannot act twice.
   function act(type, payload) {
@@ -86,6 +112,8 @@
 
     $("vg-room-badge").textContent = `방 ${room.code}`;
     $("vg-round-badge").textContent = g.finished ? "게임 종료" : `${g.round} / ${g.rounds} 라운드`;
+    // Secret cards take the space beside the casinos; the players go below.
+    $("view-vegas").classList.toggle("vg-cards", !!(g.options && (g.options.action || g.options.bonus)));
     const beggar = !!(g.options && g.options.beggar); // the least money wins
     $("vg-beggar-badge").classList.toggle("hidden", !beggar);
     const extras = OPTIONS.filter((o) => o.key !== "beggar" && g.options[o.key]).map((o) => o.short);
@@ -95,6 +123,7 @@
 
     $("vg-banner").className = "turn-banner" + (g.isMyTurn ? " my-turn" : "");
     $("vg-banner-text").innerHTML = bannerText(g);
+    seeNew(g);
     renderTable(g);
     renderPlayers(g);
     $("vg-log").innerHTML = (g.log || [])
@@ -169,7 +198,7 @@
     }
     if (g.phase !== "place" || num === SLOT) return null; // the slot machine has a button per number
     const o = g.roll.find((x) => x.face === num && x.to.includes(num));
-    return o ? { run: () => place(num, num), text: `${groupText(o)} 놓기` } : null;
+    return o ? { run: () => place(num, num), text: `주사위 ${o.reg + o.kick + o.white + (o.big ? 1 : 0)}개 놓기`, tip: groupText(o) } : null;
   }
 
   function renderCasinos(g) {
@@ -181,13 +210,13 @@
         const tag = move ? "button" : "div";
         const cls = `vg-casino ${c.num === SLOT ? "slot" : ""} ${g.last && g.last.casino === c.num ? "last" : ""}`;
         const early = g.earlyAt === c.num ? `<div class="vg-early">⏰ ${esc(nameOf(g, g.earlySeat))}님의 다음 차례에 정산</div>` : "";
-        return `<${tag} ${move ? on(move.run) : ""} class="${cls}" style="--neon:${neon};--art:url('vegas/${c.num}.svg')">
+        return `<${tag} ${move ? on(move.run) : ""} ${move && move.tip ? `title="${move.tip}"` : ""} class="${cls}" style="--neon:${neon};--art:url('vegas/${c.num}.svg')">
             <div class="vg-casino-head"><span class="vg-num">${c.num}</span><span class="vg-sign">${name}</span></div>
-            <div class="vg-notes">${c.notes.map(note).join("")}</div>
+            <div class="vg-notes ${c.notes.length > 3 ? "many" : ""}">${c.notes.map((v, i) => note(v, newNotes.attr(noteKeys(g, c)[i], "deal"))).join("")}</div>
             ${early}
             ${c.num === SLOT ? slotCells(g, c, !move && !armed ? on : null) : ""}
-            <div class="vg-piles">${pilesOf(g, c)}</div>
-            ${move ? `<div class="vg-add">▶ ${move.text}</div>` : ""}
+            <div class="vg-piles ${c.dice.length > 3 && c.num !== SLOT ? "many" : ""}">${pilesOf(g, c)}</div>
+            ${c.num === SLOT && !move ? "" : `<div class="vg-add">${move ? `▶ ${move.text}` : ""}</div>`}
           </${tag}>`;
       })
       .join("");
@@ -200,7 +229,7 @@
       const row = (c.slot || []).find((r) => r.face === f);
       if (row) {
         const small = row.count - (row.big ? 1 : 0);
-        return `<span class="vg-cell">${row.big ? die(row.seat, f, "big") : ""}${dice(row.seat, f, small)}${dice(-1, f, row.white)}</span>`;
+        return `<span class="vg-cell"><span class="vg-cell-dice" ${newDice.attr(`${g.round}|slot|${f}`, "drop")}>${row.big ? die(row.seat, f, "big") : ""}${dice(row.seat, f, small)}${dice(-1, f, row.white)}</span></span>`;
       }
       const o = on && g.isMyTurn && g.phase === "place" && g.roll.find((x) => x.face === f && x.to.includes(SLOT));
       if (o) return `<button ${on(() => place(f, SLOT))} class="vg-cell open" aria-label="슬롯머신에 ${f} 놓기">${f}<small>놓기</small></button>`;
@@ -216,16 +245,21 @@
       (c.slot || []).reduce((n, r) => n + r.face * (seat < 0 ? r.white : r.seat === seat ? r.count + (r.big ? 1 : 0) : 0), 0);
     const top = (seat) => Math.max(0, ...(c.slot || []).filter((r) => (seat < 0 ? r.white : r.seat === seat && r.count)).map((r) => r.face));
     const slot = c.num === SLOT;
+    const many = c.dice.length > 3; // two columns: the count stands for the dice
     const order = (a, b) => b.power - a.power || (slot ? sum(b.seat) - sum(a.seat) || top(b.seat) - top(a.seat) : 0);
     return c.dice
       .slice()
       .sort(order)
       .map((d) => {
         const p = pay.find((x) => x.seat === d.seat);
-        const result = !p ? "" : p.tied ? `<em>탈락</em>` : p.note ? note(p.note) : "";
+        const paid = newPay.attr(`${g.round}|${c.num}|${d.seat}`, "pop");
+        const result = !p ? "" : p.tied ? `<em ${paid}>탈락</em>` : p.note ? note(p.note, paid) : "";
+        const landed = (i) => newDice.attr(`${g.round}|${c.num}|${d.seat}|${i}`, "drop");
         const shown = slot
           ? `<span class="vg-die ${colorCls(d.seat)}"></span><small>합 ${sum(d.seat)}</small>`
-          : `${d.big ? die(d.seat, c.num, "big") : ""}${dice(d.seat, c.num, d.count - (d.big ? 1 : 0))}`;
+          : many
+            ? `<i class="vg-one" ${landed(d.count - 1)}><span class="vg-die ${colorCls(d.seat)}"></span></i>`
+            : line(diceList(d.seat, c.num, { big: d.big, reg: d.count - (d.big ? 1 : 0) }), "", landed);
         return `<div class="vg-pile ${p && p.tied ? "tied" : ""}">
             <b>${d.power}</b>${shown}
             <span class="vg-who">${esc(nameOf(g, d.seat))}</span>${result}
@@ -271,26 +305,29 @@
     return `<${tag} ${attrs || ""} class="vg-group">${die(x.seat, x.face || x.casino, x.big ? "lg big" : "lg")}<small>${label || esc(nameOf(g, x.seat))}</small></${tag}>`;
   }
 
-  // The dice rolled, by number, with where each may go.
+  // The dice rolled: a line per number, always all six at the same place, with
+  // where each may go. Only what is on a line changes, never its size.
   function rollTray(g, on) {
-    const slot = g.casinos.some((c) => c.num === SLOT); // two ways to go: one compact row per number
-    const groups = g.roll.map((o) => {
-      const tip = (i) => (o.expect ? `<small class="vg-tip">${o.best === o.to[i] ? "👍 추천 · " : ""}예상 ${o.expect[i].toFixed(1)}만</small>` : "");
-      const body = `<span class="vg-group-dice">${diceSet(g.turn, o.face, o, "lg")}</span>`;
-      const best = o.best ? "best" : "";
-      if (!g.isMyTurn || !o.to.length) return `<div class="vg-group ${o.to.length ? "" : "off"}">${body}<small>${o.to.map(placeName).join(" / ")}</small></div>`;
-      if (!slot)
-        return `<button ${on(() => place(o.face, o.to[0]))} class="vg-group ${best}">${body}<small>${placeName(o.to[0])}</small>${tip(0)}</button>`;
-      const to = o.to.map((c, i) => {
-        const worth = o.expect ? `<small class="vg-tip">${o.best === c ? "👍 " : ""}${o.expect[i].toFixed(1)}만</small>` : "";
-        return `<button ${on(() => place(o.face, c))} class="vg-to ${o.best === c ? "best" : ""}" aria-label="${o.face}: ${placeName(c)}에 놓기"><small>${c === SLOT ? "🎰 슬롯" : `${c}번`}</small>${worth}</button>`;
-      });
-      return `<div class="vg-group row">${body}<span class="vg-tos">${to.join("")}</span></div>`;
+    const slot = g.casinos.some((c) => c.num === SLOT);
+    const cell = (o, c) => {
+      const i = o ? o.to.indexOf(c) : -1;
+      if (i < 0) return `<span class="vg-to none"></span>`;
+      const best = o.best === c;
+      const worth = o.expect ? `<small class="vg-tip">${best ? "👍 " : ""}${slot ? "" : "예상 "}${o.expect[i].toFixed(1)}만</small>` : "";
+      const name = `<small>${c === SLOT ? "🎰 슬롯" : slot ? `${c}번` : placeName(c)}</small>`;
+      if (!g.isMyTurn) return `<span class="vg-to">${name}${worth}</span>`;
+      return `<button ${on(() => place(o.face, c))} class="vg-to ${best ? "best" : ""}" aria-label="${o.face}: ${placeName(c)}에 놓기">${name}${worth}</button>`;
+    };
+    const rows = [1, 2, 3, 4, 5, 6].map((f) => {
+      const o = g.roll.find((x) => x.face === f);
+      return `<div class="vg-row ${o ? "" : "none"}"><b>${f}</b>${line(o ? diceList(g.turn, f, o, "md") : [])}
+          ${cell(o, f)}${slot ? cell(o, SLOT) : ""}</div>`;
     });
-    if (slot && g.roll.some((o) => o.expect)) groups.push(`<small class="vg-wide vg-tip">금액은 이번 라운드 예상 수입, 👍는 추천</small>`);
-    if (g.isMyTurn && g.canReroll) groups.push(`<button ${on(() => act("reroll"))} class="btn btn-secondary">🔁 전부 다시 굴리기</button>`);
-    if (g.isMyTurn && g.phase === "after") groups.push(`<button ${on(() => act("end"))} class="btn btn-gold">차례 끝내기</button>`);
-    return groups.join("") || `<span class="muted">남은 주사위가 없습니다</span>`;
+    const foot = [];
+    if (g.isMyTurn && g.canReroll) foot.push(`<button ${on(() => act("reroll"))} class="btn btn-secondary btn-sm">🔁 전부 다시 굴리기</button>`);
+    if (g.isMyTurn && g.phase === "after") foot.push(`<button ${on(() => act("end"))} class="btn btn-gold btn-sm">차례 끝내기</button>`);
+    if (!foot.length && g.roll.some((o) => o.expect)) foot.push(`<small class="vg-tip">금액은 이번 라운드 예상 수입, 👍는 추천</small>`);
+    return `<div class="vg-rows ${slot ? "two" : ""}">${rows.join("")}</div><div class="vg-foot">${foot.join("")}</div>`;
   }
 
   function payoutTray(g, on) {
@@ -343,34 +380,37 @@
       return `<button ${on(() => arm(c.id))} ${c.playable ? "" : "disabled"} class="vg-card ${armed && armed.id === c.id ? "armed" : ""}">
           <b>${icon} ${name}</b><small>${text}</small></button>`;
     });
+    // Used cards leave their place empty, so the rest stays where it is.
+    const dealt = g.options.action && g.mySeat >= 0 ? (g.players.length <= 5 ? 2 : 1) : 0;
+    while (cards.length < dealt) cards.push(`<div class="vg-card empty"><small>쓴 카드 자리</small></div>`);
+    $("vg-hand").classList.toggle("one", dealt === 1);
     if (g.bonus && g.bonus.length) {
       const got = g.won || [];
       cards.push(`<div class="vg-card bonus"><b>🎁 보너스 카드</b>
           <span class="vg-notes">${g.bonus.map((v) => `<span class="${got.includes(v) ? "vg-hit" : ""}">${note(v)}</span>`).join("")}</span>
-          <small>이번 라운드에 이 금액의 지폐를 벌면 보너스가 한 단계 올라요 (단계마다 5만)</small></div>`);
+          <small>이번 라운드에 이 금액을 벌면 보너스 한 단계 (단계마다 5만)</small></div>`);
     }
     const el = $("vg-hand");
-    el.classList.toggle("hidden", g.finished || !cards.length);
+    el.classList.toggle("hidden", !cards.length);
     fill(el, cards.join(""), todo);
   }
 
   function renderPlayers(g) {
+    const n = g.players.length;
+    $("vg-players").style.setProperty("--cols", n <= 5 ? n : Math.ceil(n / 2));
     $("vg-players").innerHTML = g.players
       .map((p) => {
-        const left = p.reg + p.white + p.kick + (p.big ? 1 : 0);
         const badges = [];
         if (g.phase === "payout" && p.ready && !p.isBot) badges.push(`<span class="badge badge-ready">확인</span>`);
         if (p.seat === g.starter && !g.finished) badges.push(`<span class="badge badge-host">시작</span>`);
-        const money = p.money >= 0 ? `💰 <b>${p.money ? `${p.money}만 달러` : "0달러"}</b> · 지폐 ${p.notes}장${p.level ? " · 보너스 포함" : ""}` : `💰 지폐 ${p.notes}장 (금액 비공개)`;
-        const extra = [];
-        if (p.level) extra.push(`🎁 보너스 ${p.level}단계 (+${p.level * 5}만)`);
-        if (p.cards && !g.finished) extra.push(`🃏 카드 ${p.cards}장`);
-        if (p.two && !g.finished) extra.push("✌️ 다음에 두 곳");
+        const facts = [p.money >= 0 ? `💰 <b>${p.money ? `${p.money}만 달러` : "0달러"}</b> (${p.notes}장${p.level ? ", 보너스 포함" : ""})` : `💰 지폐 ${p.notes}장`];
+        if (p.level) facts.push(`🎁 ${p.level}단계 (+${p.level * 5}만)`);
+        if (p.cards && !g.finished) facts.push(`🃏 ${p.cards}장`);
+        if (p.two && !g.finished) facts.push("✌️ 두 곳에 놓기");
         return `<div class="vg-player ${colorCls(p.seat)} ${p.seat === g.turn ? "acting" : ""}">
             <div class="vg-player-head"><span>${p.isBot ? "🤖 " : ""}${esc(p.name)}${p.seat === g.mySeat ? " (나)" : ""}</span><span>${badges.join("")}</span></div>
-            <div class="vg-player-dice">${left ? diceSet(p.seat, 0, p) : `<span class="muted small">주사위를 다 썼습니다</span>`}</div>
-            <div class="small">${money}</div>
-            ${extra.length ? `<div class="small">${extra.join(" · ")}</div>` : ""}
+            <div class="vg-player-dice">${line(diceList(p.seat, 0, p))}</div>
+            <div class="small vg-facts">${facts.join(" · ")}</div>
           </div>`;
       })
       .join("");

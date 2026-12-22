@@ -914,6 +914,7 @@
     showToast,
     updateTimerBadge,
     renderResultModal,
+    closeReview: () => setReviewing(false),
     applyGameEvent,
     askConfirm,
     isConfirmOpen: () => !!confirmResolve,

@@ -13,6 +13,11 @@
 .nc-name { font-weight: 800; }
 .nc-left { font-size: 0.82rem; opacity: 0.75; }
 .nc-row { display: flex; gap: 8px; flex-wrap: wrap; align-items: flex-end; }
+.nc-seat-head { min-height: 26px; }
+.nc-num.idle { background: rgba(255, 255, 255, 0.1); color: #cfe0ea; border-color: rgba(255, 255, 255, 0.16); }
+.nc-num.idle:disabled { opacity: 0.45; text-decoration: none; }
+.nc-say { min-height: 1.5em; }
+.nc-go { display: flex; gap: 8px; }
 
 .nc-tile {
   position: relative;
@@ -58,8 +63,8 @@
 @keyframes nc-shake { 0%, 100% { transform: translateX(0); } 25% { transform: translateX(-5px); } 75% { transform: translateX(5px); } }
 .nc-not { position: absolute; bottom: 3px; left: 0; right: 0; display: flex; justify-content: center; gap: 2px; font-size: 0.6rem; opacity: 0.75; flex-wrap: wrap; }
 .nc-not s { text-decoration-thickness: 2px; text-decoration-color: #e5484d; }
-.nc-drawn-wrap { display: inline-flex; flex-direction: column; align-items: center; gap: 4px; margin-left: 14px; padding-left: 14px; border-left: 2px dashed rgba(255, 255, 255, 0.2); color: #e2eee8; }
-.nc-drawn-wrap small { font-size: 0.7rem; opacity: 0.8; }
+.nc-drawn-wrap { display: inline-flex; align-items: center; gap: 8px; margin-left: 14px; padding-left: 14px; border-left: 2px dashed rgba(255, 255, 255, 0.2); color: #e2eee8; }
+.nc-drawn-wrap small { font-size: 0.7rem; line-height: 1.3; opacity: 0.8; }
 .nc-flash { font-weight: 800; padding: 2px 10px; border-radius: 999px; font-size: 0.85rem; }
 .nc-flash.hit { background: rgba(48, 164, 108, 0.3); color: #b7f0d0; }
 .nc-flash.miss { background: rgba(229, 72, 77, 0.3); color: #ffd1d3; }
@@ -96,7 +101,7 @@
 .nc-num.white { background: #f7f3e8; color: #141a26; border-color: #cfc6ad; }
 .nc-num.dim { opacity: 0.35; }
 .nc-num.on { outline: 3px solid #3e8bff; outline-offset: 1px; opacity: 1; }
-.nc-num:disabled { opacity: 0.15; text-decoration: line-through; cursor: not-allowed; }
+.nc-num.off:disabled { opacity: 0.15; text-decoration: line-through; cursor: not-allowed; }
 .nc-hint { color: #fde68a; }
 .nc-scale { display: flex; align-items: center; gap: 8px; margin-top: 6px; font-size: 0.68rem; color: rgba(226, 238, 232, 0.6); }
 .nc-scale i {
@@ -128,6 +133,7 @@
 .nc-felt .muted, .nc-guess .muted { color: #c9dcd3; }
 
 /* Guesses with their true numbers, after the game. */
+#nc-review { max-height: 420px; overflow-y: auto; }
 .nc-review-table { width: 100%; border-collapse: collapse; font-size: 0.84rem; }
 .nc-review-table th { text-align: left; font-size: 0.74rem; opacity: 0.7; }
 .nc-review-table td { padding: 4px 4px 4px 0; border-top: 1px solid var(--surface-line); word-break: break-all; }
@@ -135,3 +141,55 @@
 .nc-tile.mini { display: inline-flex; width: 24px; height: 32px; border-radius: 5px; border-width: 1px; vertical-align: middle; box-shadow: none; }
 .nc-tile.mini b { font-size: 0.85rem; }
 .nc-tile.mini.joker::after { content: none; }
+
+/* Layout: every rack and the number pad on one screen, two racks a row. */
+#view-numcode .game-layout { grid-template-columns: minmax(0, 1fr); }
+.nc-seat { min-width: 0; }
+.nc-guess { width: 100%; }
+.nc-pad { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: center; }
+/* In reach even when the racks are taller than the screen. */
+.nc-controls:not(:empty) {
+  position: sticky;
+  bottom: 8px;
+  z-index: 3;
+  padding: 10px 12px;
+  border-radius: 14px;
+  background: rgba(9, 36, 27, 0.94);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+}
+@media (max-width: 560px) {
+  .nc-controls:not(:empty) { padding: 8px 6px; }
+  .nc-nums { grid-template-columns: repeat(7, 38px); }
+  .nc-num.joker { grid-column: span 2; }
+  .nc-pad { gap: 6px; }
+}
+/* Small screens: the pad covers the racks, so only while it is needed. */
+@media (max-width: 960px) { .nc-guess.idle .nc-pad { display: none; } .nc-guess.idle:has(.nc-say:empty) { display: none; } }
+@media (min-width: 961px) {
+  .nc-table { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .nc-table.n2 { grid-template-columns: minmax(0, 1fr); }
+  .nc-table.n3 .nc-seat:last-child { grid-column: 1 / -1; }
+  .nc-nums { grid-template-columns: repeat(12, 46px); }
+  .nc-nums.with-joker { grid-template-columns: repeat(12, 46px) 84px; }
+  .nc-num.joker { grid-column: auto; }
+  .nc-num { height: 46px; }
+  /* A rack is one line whatever it holds: a long one squeezes its tiles. */
+  .nc-row { flex-wrap: nowrap; }
+  .nc-row > .nc-tile { flex: 0 1 44px; min-width: 24px; }
+  .nc-row > .nc-slot { flex: 0 1 20px; min-width: 12px; }
+  .nc-row > .nc-slot.on { flex: none; }
+  .nc-felt > .nc-controls { height: 112px; justify-content: center; }
+  .nc-go .btn { width: 158px; padding-inline: 8px; white-space: nowrap; }
+  .nc-pile { padding-block: 5px; }
+}
+@media (min-width: 961px) and (max-width: 1200px) {
+  .nc-nums { grid-template-columns: repeat(12, 34px); gap: 5px; }
+  .nc-nums.with-joker { grid-template-columns: repeat(12, 34px) 70px; }
+  .nc-go .btn { width: 142px; font-size: 0.86rem; }
+}
+@media (min-width: 961px) and (min-height: 780px) {
+  .nc-tile:not(.mini) { width: 52px; height: 72px; }
+  .nc-row > .nc-tile { flex-basis: 52px; }
+  .nc-slot { height: 72px; }
+  .nc-felt .nc-pile .nc-tile { width: 44px; height: 60px; }
+}

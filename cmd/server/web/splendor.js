@@ -1,6 +1,8 @@
 // Splendor table UI. Rendered by app.js when room.gameId === "splendor".
 (function () {
-  const { $, W, esc, sendAction } = window.WBGUtil;
+  const { $, W, esc, sendAction, newcomers } = window.WBGUtil;
+  const newCards = newcomers(600); // dealt to the board or to my reserve
+  const newCounts = newcomers(750); // numbers that just changed, whoever did it
 
   const GEMS = ["white", "blue", "green", "red", "black"];
   const GEM_LABEL = {
@@ -53,6 +55,13 @@
     if (mine && !lastMine && g.phase === "action") window.SoundFX.turn();
     lastMine = mine;
 
+    const meNow = g.players.find((p) => p.id === room.myId);
+    const deck = GEMS.concat(["gold"]);
+    newCards.see(room.code, [...g.board.flatMap((row) => row.filter(Boolean).map((c) => `b${c.id}`)), ...((meNow && meNow.reserved) || []).map((c) => `r${c.id}`)], 60);
+    newCounts.see(room.code, [
+      ...deck.map((c) => `bank|${c}|${g.bank[c] || 0}`),
+      ...g.players.flatMap((p) => [`${p.id}|pts|${p.points}`, ...deck.flatMap((c) => [`${p.id}|t|${c}|${p.tokens[c] || 0}`, `${p.id}|b|${c}|${p.bonuses[c] || 0}`])]),
+    ]);
     renderBanner(g, mine);
     renderNobles(g);
     renderBoard(g, mine);
@@ -114,7 +123,7 @@
       }
     }
     return `
-      <div class="sp-card sp-bonus-${card.bonus} ${buyable && opts.mine ? "sp-affordable" : ""} ${tipNow && tipNow.suggestBuy === card.id ? "sp-suggested" : ""}">
+      <div ${newCards.attr((opts.reserve ? "r" : "b") + card.id, "deal")} class="sp-card sp-bonus-${card.bonus} ${buyable && opts.mine ? "sp-affordable" : ""} ${tipNow && tipNow.suggestBuy === card.id ? "sp-suggested" : ""}">
         ${tipNow && tipNow.suggestBuy === card.id ? `<span class="sp-rec">추천</span>` : ""}
         <div class="sp-card-top">
           <span class="sp-card-pts">${card.points > 0 ? card.points : ""}</span>
@@ -183,7 +192,7 @@
         return `
           <div class="sp-bank-pile ${selected ? "sel" : ""} ${tipNow && (tipNow.suggestColors || []).includes(c) && canPick ? "sp-suggest" : ""}">
             <button type="button" class="sp-token sp-${c} ${canPick ? "clickable" : ""}" data-pick="${c}" ${canPick ? "" : "disabled"} title="${GEM_LABEL[c]}">
-              <span class="sp-token-count">${count}</span>
+              <span class="sp-token-count" ${newCounts.attr(`bank|${c}|${count}`, "bump")}>${count}</span>
             </button>
             <span class="sp-token-label">${GEM_LABEL[c]}</span>
             ${canTwo ? `<button type="button" class="btn btn-xs btn-ghost-dark sp-two" data-two="${c}">2개</button>` : ""}
@@ -229,11 +238,12 @@
 
   function renderActionBar(g, mine) {
     const bar = $("sp-action-bar");
+    bar.classList.toggle("hidden", !g.players.some((p) => p.id === lastRoom.myId));
+    bar.classList.toggle("idle", !mine);
     if (!mine) {
-      bar.classList.add("hidden");
+      bar.innerHTML = `<p class="sp-hint">내 차례가 되면 여기에서 토큰을 가져와요.</p>`;
       return;
     }
-    bar.classList.remove("hidden");
 
     if (g.phase === "discard") {
       renderDiscardBar(g);
@@ -348,18 +358,18 @@
         // so you can read at a glance what an opponent can afford next turn.
         const bonusCells = GEMS.map((c) => {
           const n = p.bonuses[c] || 0;
-          return `<span class="sp-bonus-chip sp-${c} ${n ? "" : "zero"}" title="${GEM_LABEL[c]} 보너스">${n}</span>`;
+          return `<span ${newCounts.attr(`${p.id}|b|${c}|${n}`, "bump")} class="sp-bonus-chip sp-${c} ${n ? "" : "zero"}" title="${GEM_LABEL[c]} 보너스">${n}</span>`;
         }).join("");
         const tokenCells = GEMS.concat(["gold"]).map((c) => {
           const n = p.tokens[c] || 0;
-          return `<span class="sp-chip sp-${c} ${n ? "" : "zero"}" title="${GEM_LABEL[c]} 토큰">${n}</span>`;
+          return `<span ${newCounts.attr(`${p.id}|t|${c}|${n}`, "bump")} class="sp-chip sp-${c} ${n ? "" : "zero"}" title="${GEM_LABEL[c]} 토큰">${n}</span>`;
         }).join("");
         const tokenTotal = GEMS.concat(["gold"]).reduce((s, c) => s + (p.tokens[c] || 0), 0);
         return `
           <div class="sp-player ${p.isCurrent ? "active" : ""} ${p.id === myId ? "me" : ""}">
             <div class="sp-player-head">
               <span class="sp-player-name">${p.isCurrent ? "▶ " : ""}${p.isBot ? "🤖 " : ""}${esc(p.name)}${p.id === myId ? " (나)" : ""}</span>
-              <span class="sp-player-pts">${p.points}<small>점</small></span>
+              <span class="sp-player-pts" ${newCounts.attr(`${p.id}|pts|${p.points}`, "bump")}>${p.points}<small>점</small></span>
             </div>
             <div class="sp-player-grid">
               <span class="sp-grid-label">카드</span>${bonusCells}<span></span>
@@ -390,7 +400,7 @@
         .join("");
       return;
     }
-    if (!me || !me.reserved || me.reserved.length === 0) {
+    if (!me || !me.reserved) {
       section.classList.add("hidden");
       wrap.innerHTML = "";
       return;
@@ -403,8 +413,10 @@
       needGold: g.needGold || [],
       allowBuy: true,
       allowReserve: false,
+      reserve: true,
     };
-    wrap.innerHTML = me.reserved.map((c) => cardHTML(c, opts)).join("");
+    const free = Array.from({ length: Math.max(0, 3 - me.reserved.length) }, () => `<div class="sp-card sp-empty">예약 자리</div>`);
+    wrap.innerHTML = me.reserved.map((c) => cardHTML(c, opts)).concat(free).join("");
     wrap.querySelectorAll("[data-buy]").forEach((b) =>
       b.addEventListener("click", () => {
         if (b.disabled) return;
@@ -416,7 +428,7 @@
   function renderTip(g, mine, showTips) {
     const card = $("sp-tip-card");
     const show = !!(g.tip && mine && showTips);
-    card.classList.toggle("hidden", !show);
+    window.WBGUtil.tipSlot(card, show, lastRoom);
     if (!show) return;
     $("sp-tip-title").textContent = g.tip.title || "";
     $("sp-tip-detail").textContent = g.tip.detail || "";

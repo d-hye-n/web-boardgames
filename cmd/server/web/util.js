@@ -16,5 +16,41 @@
 
   const sendAction = (type, payload) => W().send({ type: "game_action", action: { type, payload: payload || {} } });
 
-  window.WBGUtil = { $, W, escapeHTML, esc: escapeHTML, sendAction };
+  // A tip card keeps its place while it has nothing to say, so the table under
+  // it stays put. It is gone only for people who never get tips.
+  function tipSlot(card, showing, room) {
+    card.classList.toggle("hidden", !showing && (!room.showTips || room.isSpectator));
+    card.classList.toggle("idle", !showing);
+  }
+
+  // People who asked for less motion, or who are looking at another tab.
+  const still = () => document.hidden || matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+  // Animates what is new on a table that is redrawn from scratch every time.
+  // see() takes the keys of everything there now; attr() marks an element while
+  // it is new. A redraw halfway goes on where the animation was.
+  function newcomers(ms) {
+    let scope = null;
+    let seen = new Set();
+    const born = new Map();
+    return {
+      // step: delay between one new thing and the next. Returns the new keys.
+      see(where, keys, step = 0) {
+        const now = performance.now();
+        const next = new Set(keys);
+        const fresh = where === scope && !still() ? [...next].filter((k) => !seen.has(k)) : [];
+        born.forEach((t, k) => (!next.has(k) || where !== scope || now - t > ms) && born.delete(k));
+        fresh.forEach((k, i) => born.set(k, now + i * step));
+        scope = where;
+        seen = next;
+        return fresh;
+      },
+      attr(key, kind) {
+        const t = born.get(key);
+        return t === undefined ? "" : `data-fx="${kind}" style="--fx:${Math.round(t - performance.now())}ms"`;
+      },
+    };
+  }
+
+  window.WBGUtil = { $, W, escapeHTML, esc: escapeHTML, sendAction, tipSlot, still, newcomers };
 })();

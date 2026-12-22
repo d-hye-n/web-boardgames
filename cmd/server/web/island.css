@@ -158,3 +158,35 @@
 @keyframes is-tumble { 0% { transform: rotate(0) translateY(0); } 50% { transform: rotate(180deg) translateY(-12px); } 100% { transform: rotate(360deg) translateY(0); } }
 @keyframes is-land { 0% { transform: scale(1.18); } 100% { transform: scale(1); } }
 @media (max-width: 640px) { .is-big-die { width: 64px; height: 64px; padding: 9px; } .is-big-die .pip { width: 10px; height: 10px; } .is-roll-total { font-size: 2rem; } }
+
+/* Layout: the map as big as the screen allows, my cards and moves beside it. */
+.play-panel .is-hand { margin-top: 0; }
+@media (min-width: 961px) {
+  #view-island .game-layout { grid-template-columns: minmax(0, 1.45fr) minmax(380px, 1fr); }
+  #view-island .turn-banner { margin-bottom: 8px; padding: 7px 14px; }
+  .is-svg { max-width: none; max-height: max(360px, calc(100vh - 262px)); }
+  .is-card { padding: 4px; }
+  .is-card-icon { font-size: 1.5rem; }
+}
+.is-badges { margin-top: 0; flex-wrap: nowrap; }
+.is-badge { white-space: nowrap; }
+@media (min-width: 961px) {
+  /* Dev cards: one line. Moves and trades: one space, whatever is open in it. */
+  .is-devs { height: 44px; flex-wrap: nowrap; overflow-x: auto; }
+  .is-devs > * { flex: none; }
+  .is-dev { padding: 3px 9px; }
+  .is-actions { height: 214px; overflow-y: auto; }
+  .is-actions > .is-hint:only-child, .is-actions > .is-row:only-child { margin: auto; }
+  .is-panel { padding: 7px; gap: 5px; }
+  /* All five resources on one line. */
+  .is-row:has(> .is-stepper) { flex-wrap: nowrap; gap: 4px; }
+  .is-row:has(> .is-stepper) > .is-strip-label { width: 46px; flex: none; }
+  .is-stepper { padding: 2px; gap: 2px; font-size: 0.8rem; white-space: nowrap; }
+  .is-stepper button { width: 20px; }
+  .is-players { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  #view-island .scoreboard-column > .card { padding: 12px; }
+  .is-player { padding: 5px 9px; }
+  .is-player-meta { height: 2.7em; overflow: hidden; }
+  .is-hand-line { height: 22px; flex-wrap: nowrap; overflow: hidden; }
+  .is-board-wrap { flex: 1 0 auto; display: grid; align-items: center; }
+}
