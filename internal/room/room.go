@@ -45,6 +45,7 @@ type Room struct {
 	timedPhase string
 	record     map[string]*RecordEntry // by recordKey (record.go)
 	matches    int
+	closed     bool // no longer in Manager.rooms; nobody may join
 
 	usage     *usage.Store
 	startedAt time.Time // the running match
@@ -161,7 +162,6 @@ func (r *Room) kickLocked(me *Member, targetID string) error {
 			r.reseatLocked()
 			r.addSystemChatLocked(fmt.Sprintf("%s님이 방에서 제외되었습니다.", mem.Name))
 			if c != nil {
-				c.RoomCode = ""
 				c.send(map[string]any{"type": "left_room"})
 				c.send(map[string]any{"type": "error", "message": "방장에 의해 방에서 나갔습니다."})
 			}

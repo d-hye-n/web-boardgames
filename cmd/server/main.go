@@ -53,19 +53,6 @@ var upgrader = websocket.Upgrader{
 	},
 }
 
-type wsConn struct {
-	conn *websocket.Conn
-}
-
-func (w *wsConn) SendJSON(v any) error {
-	_ = w.conn.SetWriteDeadline(time.Now().Add(10 * time.Second))
-	return w.conn.WriteJSON(v)
-}
-
-func (w *wsConn) Close() error {
-	return w.conn.Close()
-}
-
 // usageHandler shows the counts to whoever has the key, and only over HTTPS:
 // Caddy says in X-Forwarded-Proto how the visitor came. Without a key set
 // there is nothing to see.
@@ -140,7 +127,8 @@ func main() {
 		if err != nil {
 			return
 		}
-		defer conn.Close()
+		out := newWSConn(conn)
+		defer out.Close()
 
 		conn.SetReadLimit(16 * 1024)
 		_ = conn.SetReadDeadline(time.Now().Add(90 * time.Second))
@@ -149,26 +137,11 @@ func main() {
 		})
 
 		token := r.URL.Query().Get("token")
-		client := mgr.NewClient(&wsConn{conn: conn}, token)
+		client := mgr.NewClient(out, token)
 		defer mgr.Disconnect(client)
 		client.Browser = r.URL.Query().Get("browser")
 		counts.Connect(client.Browser)
 		defer counts.Disconnect()
-
-		done := make(chan struct{})
-		defer close(done)
-		go func() {
-			ticker := time.NewTicker(30 * time.Second)
-			defer ticker.Stop()
-			for {
-				select {
-				case <-ticker.C:
-					_ = conn.WriteControl(websocket.PingMessage, []byte{}, time.Now().Add(5*time.Second))
-				case <-done:
-					return
-				}
-			}
-		}()
 
 		for {
 			_, raw, err := conn.ReadMessage()
@@ -179,7 +152,7 @@ func main() {
 
 			var msg room.IncomingMessage
 			if err := json.Unmarshal(raw, &msg); err != nil {
-				_ = conn.WriteJSON(map[string]any{
+				_ = out.SendJSON(map[string]any{
 					"type":    "error",
 					"message": "잘못된 메시지 형식입니다",
 				})

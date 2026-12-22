@@ -20,7 +20,6 @@ import (
 type Manager struct {
 	mu       sync.RWMutex
 	rooms    map[string]*Room
-	clients  map[string]*Client // token -> client
 	botDelay time.Duration
 	shuffle  func(n int, swap func(i, j int))
 	usage    *usage.Store
@@ -32,7 +31,6 @@ type Manager struct {
 func NewManager() *Manager {
 	m := &Manager{
 		rooms:    map[string]*Room{},
-		clients:  map[string]*Client{},
 		botDelay: 650 * time.Millisecond,
 		shuffle:  mrand.Shuffle,
 		stopCh:   make(chan struct{}),
@@ -75,16 +73,16 @@ func (m *Manager) pruneStaleRooms(maxIdle time.Duration) {
 				break
 			}
 		}
-		idle := now.Sub(r.lastActive) > maxIdle
-		r.mu.Unlock()
-		if !anyOnline && idle {
+		if !anyOnline && now.Sub(r.lastActive) > maxIdle {
 			r.stopTimerLocked()
+			r.closed = true
 			delete(m.rooms, code)
 		}
+		r.mu.Unlock()
 	}
 }
 
-// NewClient registers a connected WebSocket client (reusing token if provided).
+// NewClient greets a connected WebSocket client (reusing token if provided).
 func (m *Manager) NewClient(conn ClientConn, token string) *Client {
 	if token == "" || len(token) > 64 {
 		token = randomHex(16)
@@ -94,9 +92,6 @@ func (m *Manager) NewClient(conn ClientConn, token string) *Client {
 		Token: token,
 		Conn:  conn,
 	}
-	m.mu.Lock()
-	m.clients[token] = c
-	m.mu.Unlock()
 	c.send(map[string]any{
 		"type":     "welcome",
 		"clientId": c.ID,
@@ -147,11 +142,7 @@ func (m *Manager) HandleMessage(c *Client, msg IncomingMessage) {
 	case "hello":
 		// Allows client to supply a persisted sessionStorage token right after connect.
 		if msg.Token != "" && len(msg.Token) <= 64 {
-			m.mu.Lock()
-			delete(m.clients, c.Token)
 			c.Token = msg.Token
-			m.clients[c.Token] = c
-			m.mu.Unlock()
 			c.send(map[string]any{
 				"type":     "welcome",
 				"clientId": c.ID,
@@ -302,21 +293,21 @@ func (m *Manager) createRoom(c *Client, msg IncomingMessage) error {
 		client:    c,
 	}
 	r := &Room{
-		code:       code,
-		gameDef:    def,
-		status:     "lobby",
-		hostID:     me.ID,
-		maxPlayers: maxP,
-		showTips:   showTips,
-		turnTimer:  turnTimer,
+		code:        code,
+		gameDef:     def,
+		status:      "lobby",
+		hostID:      me.ID,
+		maxPlayers:  maxP,
+		showTips:    showTips,
+		turnTimer:   turnTimer,
 		ruleset:     ruleset,
 		handView:    handView,
 		gameOptions: gameOpts,
 		members:     []*Member{me},
-		lastActive: time.Now(),
-		botDelay:   m.botDelay,
-		shuffle:    m.shuffle,
-		usage:      m.usage,
+		lastActive:  time.Now(),
+		botDelay:    m.botDelay,
+		shuffle:     m.shuffle,
+		usage:       m.usage,
 	}
 	r.addSystemChatLocked(fmt.Sprintf("%s님이 방(%s)을 만들었습니다.", name, code))
 
@@ -347,6 +338,9 @@ func (m *Manager) joinRoom(c *Client, msg IncomingMessage) error {
 
 	r.mu.Lock()
 	defer r.mu.Unlock()
+	if r.closed { // deleted since getRoom found it
+		return errors.New("해당 코드의 방을 찾을 수 없습니다")
+	}
 
 	// Reconnect existing session by token.
 	for _, mem := range r.members {
@@ -430,6 +424,7 @@ func (m *Manager) leaveRoom(c *Client) {
 		return
 	}
 
+	empty := false
 	r.mu.Lock()
 	idx := -1
 	for i, mem := range r.members {
@@ -466,11 +461,26 @@ func (m *Manager) leaveRoom(c *Client) {
 		r.broadcastLocked()
 	} else if r.status == "lobby" {
 		r.stopTimerLocked()
-		m.mu.Lock()
-		delete(m.rooms, code)
-		m.mu.Unlock()
+		empty = true
 	}
 	r.mu.Unlock()
+	if empty {
+		m.mu.Lock()
+		r.mu.Lock()
+		online := false
+		for _, mem := range r.members {
+			if !mem.IsBot && mem.Connected {
+				online = true
+				break
+			}
+		}
+		if !online && r.status == "lobby" {
+			r.closed = true
+			delete(m.rooms, code)
+		}
+		r.mu.Unlock()
+		m.mu.Unlock()
+	}
 
 	c.send(map[string]any{"type": "left_room"})
 }
@@ -487,8 +497,9 @@ func (m *Manager) withRoom(c *Client, fn func(r *Room, me *Member) error) error 
 	r.mu.Lock()
 	defer r.mu.Unlock()
 	me := r.findByTokenLocked(c.Token)
-	if me == nil {
-		return errors.New("방 멤버 정보를 찾을 수 없습니다")
+	if me == nil { // kicked
+		c.RoomCode = ""
+		return errors.New("먼저 방에 입장해주세요")
 	}
 	if err := fn(r, me); err != nil {
 		return err
