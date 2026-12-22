@@ -18,7 +18,7 @@ For each game: differences from the original, rules of our own where the ruleboo
 - Every board is generated from scratch. Boards where a robot would slide forever are discarded, and targets reachable in two moves or fewer are never used.
 - Easy mode: everyone tries moves on their own board and submits a route.
 - Classic mode: players only declare a number of moves, and the lowest bid demonstrates first on the shared board. A failed demonstration voids the bid.
-- The shortest solution is found by an IDA* solver (used to grade solo play and to replay the best route on the result screen).
+- The shortest solution is found by an IDA* solver (used to grade solo play and to replay the best route on the result screen). The approach follows [Lireer/ricochet-robot-solver](https://github.com/Lireer/ricochet-robot-solver); the code is our own.
 
 ## Gem Guild
 
