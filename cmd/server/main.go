@@ -122,7 +122,14 @@ func main() {
 
 	mux.HandleFunc("/api/usage", usageHandler(counts, mgr, os.Getenv("STATS_KEY")))
 
+	places := newIPLimit()
 	mux.HandleFunc("/ws", func(w http.ResponseWriter, r *http.Request) {
+		ip := visitorIP(r)
+		if !places.enter(ip) {
+			http.Error(w, "too many connections", http.StatusTooManyRequests)
+			return
+		}
+		defer places.leave(ip)
 		conn, err := upgrader.Upgrade(w, r, nil)
 		if err != nil {
 			return
@@ -143,10 +150,20 @@ func main() {
 		counts.Connect(client.Browser)
 		defer counts.Disconnect()
 
+		count := 0
+		start := time.Now()
 		for {
 			_, raw, err := conn.ReadMessage()
 			if err != nil {
 				return
+			}
+			if time.Since(start) > time.Second {
+				count = 0
+				start = time.Now()
+			}
+			count++
+			if count > 20 {
+				continue
 			}
 			_ = conn.SetReadDeadline(time.Now().Add(90 * time.Second))
 
