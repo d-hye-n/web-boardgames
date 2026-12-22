@@ -46,6 +46,8 @@
 
   function showToast(msg, kind = "") {
     const root = $("toast-root");
+    // Repeated taps must not stack the same message.
+    if ([...root.children].some((t) => t.textContent === String(msg))) return;
     const el = document.createElement("div");
     el.className = "toast" + (kind ? ` ${kind}` : "");
     el.textContent = msg;
@@ -210,7 +212,11 @@
           }
         }
         clearInterval(timerInterval);
-        Games.all().forEach((g) => g.reset && g.reset());
+        Games.all().forEach((g) => {
+          if (g.reset) g.reset();
+          const bar = $(`${g.prefix}-event-bar`);
+          if (bar) bar.textContent = ""; // or the next room shows this one's last line
+        });
         setView("home");
         break;
       }
@@ -226,10 +232,9 @@
 
   function applyGameEvent(ev, afterReveal = false) {
     if (ev.text) {
-      Games.all().forEach((g) => {
-        const bar = $(`${g.prefix}-event-bar`);
-        if (bar) bar.textContent = ev.text;
-      });
+      const g = room && gameOf(room.gameId);
+      const bar = g && $(`${g.prefix}-event-bar`);
+      if (bar) bar.textContent = ev.text;
     }
     if (ev.kind === "reveal") window.SoundFX.roll();
     if (ev.kind === "fix" || ev.kind === "picked") window.SoundFX.hold(true);

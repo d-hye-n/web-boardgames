@@ -458,7 +458,9 @@ func (g *Game) botMain(s int) (game.Action, bool) {
 		if len(want) == 1 {
 			want = append(want, want[0])
 		}
-		if g.bank[mustRes(want[0])] > 0 && g.bank[mustRes(want[1])] > 0 {
+		a, b := mustRes(want[0]), mustRes(want[1])
+		// Asking for two of one resource needs two of it in the bank.
+		if g.bank[a] > 0 && g.bank[b] > 0 && (a != b || g.bank[a] > 1) {
 			return act("play_dev", map[string]string{"card": DevPlenty, "res": want[0], "res2": want[1]})
 		}
 	}

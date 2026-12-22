@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"log"
 	"sync"
 	"time"
 
@@ -317,7 +318,20 @@ func (r *Room) scheduleTurnAutomationLocked() {
 			}
 			res, err := r.engine.ApplyAction(botID, act)
 			if err != nil {
-				return
+				// Nothing else would move this turn on: bots have no turn timer.
+				// Fall back to the safe timeout move so the match does not freeze.
+				log.Printf("bot move rejected: game=%s action=%s: %v", r.gameDef.ID, act.Type, err)
+				th, ok := r.engine.(game.TimeoutHandler)
+				if !ok {
+					return
+				}
+				if act, ok = th.TimeoutAction(botID); !ok {
+					return
+				}
+				if res, err = r.engine.ApplyAction(botID, act); err != nil {
+					log.Printf("bot fallback rejected: game=%s action=%s: %v", r.gameDef.ID, act.Type, err)
+					return
+				}
 			}
 			r.afterActionLocked(res)
 		}()

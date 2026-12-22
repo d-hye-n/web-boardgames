@@ -1786,7 +1786,7 @@ button, input, select {
   .lobby-grid,
   .game-layout,
   .tips-grid {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr); /* a wide child must not widen the page */
   }
   .game-catalog {
     grid-template-columns: 1fr;
@@ -1801,6 +1801,58 @@ button, input, select {
     padding: 8px 12px;
   }
   .brand-text {
+    display: none;
+  }
+  .topbar,
+  .topbar-left,
+  .topbar-actions {
+    gap: 4px;
+  }
+  .topbar-actions {
+    flex-wrap: nowrap;
+  }
+  .topbar .btn-sm {
+    padding: 8px 7px;
+    font-size: 0.78rem;
+  }
+  .topbar .btn-sm {
+    white-space: nowrap;
+  }
+  .topbar .btn-emoji {
+    display: none;
+  }
+  .conn-badge {
+    white-space: nowrap;
+  }
+  /* Connected is the normal state: a dot is enough. Problems keep their words. */
+  .conn-ok {
+    width: 10px;
+    height: 10px;
+    padding: 0;
+    overflow: hidden;
+    text-indent: 20px;
+    background: #22c55e;
+  }
+  .hero-dice-showcase {
+    display: none;
+  }
+  .game-catalog {
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+  }
+  .game-tile {
+    padding: 8px;
+    gap: 8px;
+  }
+  .game-tile .game-icon {
+    width: 32px;
+    height: 32px;
+  }
+  .game-tile-title {
+    flex-wrap: wrap;
+    gap: 2px 6px;
+  }
+  .game-tile-meta {
     display: none;
   }
   .form-row {
