@@ -17,6 +17,7 @@ var rollAction = game.Action{Type: "roll"}
 func TestTipsOnlyWhenOneHumanIsSeated(t *testing.T) {
 	mgr := NewManager()
 	defer mgr.Close()
+	mgr.shuffle = joinOrder
 	mgr.botDelay = 5 * time.Millisecond
 
 	on := true
@@ -61,6 +62,7 @@ func TestTipsOnlyWhenOneHumanIsSeated(t *testing.T) {
 func TestTipsStayLockedWhenAPlayerDropsMidGame(t *testing.T) {
 	mgr := NewManager()
 	defer mgr.Close()
+	mgr.shuffle = joinOrder
 	mgr.botDelay = 5 * time.Millisecond
 
 	on := true

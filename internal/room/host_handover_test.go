@@ -34,7 +34,7 @@ func handoverRoom(t *testing.T) (mgr *Manager, cs []*Client, conns []*fakeConn) 
 		t.Fatalf("status = %s", r.status)
 	}
 	r.status = "finished"
-	// A rematch turns the seats, so seat order is not joining order.
+	// People change seats, so seat order is not always joining order.
 	r.members = append(r.members[2:], r.members[0], r.members[1])
 	r.reseatLocked()
 	return mgr, cs, conns

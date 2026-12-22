@@ -173,6 +173,7 @@ func waitBlind(t *testing.T, c *fakeConn, cond func(blinddice.Snapshot) bool) bl
 func TestBlindDiceSimultaneousPickWithBot(t *testing.T) {
 	mgr := NewManager()
 	defer mgr.Close()
+	mgr.shuffle = joinOrder
 	mgr.botDelay = 5 * time.Millisecond
 
 	conn := &fakeConn{}
@@ -215,6 +216,7 @@ func TestBlindDiceBotKeepsDelayAfterHumanPick(t *testing.T) {
 	mgr := NewManager()
 	defer mgr.Close()
 	const delay = 250 * time.Millisecond
+	mgr.shuffle = joinOrder
 	mgr.botDelay = 5 * time.Millisecond
 
 	conn := &fakeConn{}
@@ -268,6 +270,7 @@ func TestBlindDiceBotKeepsDelayAfterHumanPick(t *testing.T) {
 func TestBlindDiceTimerNotResetByOpponentPick(t *testing.T) {
 	mgr := NewManager()
 	defer mgr.Close()
+	mgr.shuffle = joinOrder
 	mgr.botDelay = 150 * time.Millisecond
 
 	conn := &fakeConn{}

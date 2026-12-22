@@ -45,6 +45,7 @@ func TestRejectedBotMoveDoesNotFreezeTheMatch(t *testing.T) {
 		}})
 	mgr := NewManager()
 	defer mgr.Close()
+	mgr.shuffle = joinOrder
 	mgr.botDelay = time.Millisecond
 	conn := &fakeConn{}
 	c := mgr.NewClient(conn, "tok")

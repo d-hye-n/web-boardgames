@@ -30,6 +30,7 @@ type Room struct {
 	generation   uint64
 	lastActive   time.Time
 	botDelay     time.Duration
+	shuffle      func(n int, swap func(i, j int)) // turn order of a new match
 	timerCancel  chan struct{}
 	chatSeq      int64
 	// turnStep changes on every reschedule so bot steps queued for an earlier
@@ -171,19 +172,19 @@ func (r *Room) startGameLocked(me *Member) error {
 	if r.status != "lobby" {
 		return errors.New("이미 게임이 진행 중입니다")
 	}
-	players := r.activePlayersInfoLocked()
-	if len(players) < r.gameDef.MinPlayers {
+	count := r.playerCountLocked()
+	if count < r.gameDef.MinPlayers {
 		return fmt.Errorf("최소 %d명이 필요합니다", r.gameDef.MinPlayers)
 	}
 	// Check non-host human readiness (skip if solo).
-	if len(players) > 1 {
+	if count > 1 {
 		for _, mem := range r.members {
 			if !mem.Spectator && !mem.IsBot && !mem.IsHost && mem.Connected && !mem.Ready {
 				return fmt.Errorf("%s님이 아직 준비되지 않았습니다", mem.Name)
 			}
 		}
 	}
-	return r.launchNewMatchLocked(players)
+	return r.launchNewMatchLocked()
 }
 
 func (r *Room) rematchLocked(me *Member) error {
@@ -193,7 +194,6 @@ func (r *Room) rematchLocked(me *Member) error {
 	if r.status != "finished" {
 		return errors.New("게임이 끝난 후에만 다시 시작할 수 있습니다")
 	}
-	// Rotate seated players so starting player changes.
 	var seated []*Member
 	var rest []*Member
 	people := 0
@@ -211,21 +211,14 @@ func (r *Room) rematchLocked(me *Member) error {
 	if people < r.gameDef.MinPlayers {
 		return fmt.Errorf("최소 %d명이 필요합니다. 대기실에서 인원을 채워 주세요", r.gameDef.MinPlayers)
 	}
-	if len(seated) > 1 {
-		seated = append(seated[1:], seated[0])
-	}
 	seated, remainingSpectators := r.seatWatchersLocked(seated, rest)
 	for _, mem := range seated {
 		mem.Ready = true
 	}
 	r.members = append(seated, remainingSpectators...)
 	r.reseatLocked()
-	players := make([]game.PlayerInfo, len(seated))
-	for i, mem := range seated {
-		players[i] = game.PlayerInfo{ID: mem.ID, Name: mem.Name, IsBot: mem.IsBot, Seat: i, BotLevel: mem.BotLevel}
-	}
 	r.addSystemChatLocked("🔄 새 게임이 시작되었습니다!")
-	return r.launchNewMatchLocked(players)
+	return r.launchNewMatchLocked()
 }
 
 // seatWatchersLocked gives connected watchers a seat between matches: free seats
@@ -320,7 +313,13 @@ func (r *Room) returnToLobbyLocked(me *Member) error {
 	return nil
 }
 
-func (r *Room) launchNewMatchLocked(players []game.PlayerInfo) error {
+func (r *Room) launchNewMatchLocked() error {
+	// Draw the turn order for this match; the room's own list keeps its order.
+	players := r.activePlayersInfoLocked()
+	r.shuffle(len(players), func(i, j int) { players[i], players[j] = players[j], players[i] })
+	for i := range players {
+		players[i].Seat = i
+	}
 	eng, err := r.gameDef.Factory(players, game.Config{
 		ShowTips:  r.showTips,
 		TurnTimer: r.turnTimer,
