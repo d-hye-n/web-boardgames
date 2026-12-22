@@ -14,6 +14,7 @@ import (
 func TestSplendorMidGameJoinIsSpectator(t *testing.T) {
 	mgr := NewManager()
 	defer mgr.Close()
+	mgr.shuffle = joinOrder
 	mgr.botDelay = 5 * time.Millisecond
 
 	hostConn := &fakeConn{}

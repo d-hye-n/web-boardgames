@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"math/big"
+	mrand "math/rand"
 	"strings"
 	"sync"
 	"sync/atomic"
@@ -20,6 +21,7 @@ type Manager struct {
 	rooms    map[string]*Room
 	clients  map[string]*Client // token -> client
 	botDelay time.Duration
+	shuffle  func(n int, swap func(i, j int))
 	seq      atomic.Int64
 	stopCh   chan struct{}
 }
@@ -30,6 +32,7 @@ func NewManager() *Manager {
 		rooms:    map[string]*Room{},
 		clients:  map[string]*Client{},
 		botDelay: 650 * time.Millisecond,
+		shuffle:  mrand.Shuffle,
 		stopCh:   make(chan struct{}),
 	}
 	go m.cleanupLoop()
@@ -307,6 +310,7 @@ func (m *Manager) createRoom(c *Client, msg IncomingMessage) error {
 		members:     []*Member{me},
 		lastActive: time.Now(),
 		botDelay:   m.botDelay,
+		shuffle:    m.shuffle,
 	}
 	r.addSystemChatLocked(fmt.Sprintf("%s님이 방(%s)을 만들었습니다.", name, code))
 
