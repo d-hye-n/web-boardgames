@@ -318,6 +318,10 @@
             <div id="game-event-bar" class="last-event-bar"></div>
           </div>
 
+          <div class="card race-card">
+            <div id="race-strip" class="race-strip" aria-label="실시간 점수 레이스"></div>
+          </div>
+
           <!-- Contextual Live Tip Card -->
           <div id="live-tip-card" class="tip-card hidden">
             <div class="tip-card-head">
@@ -328,8 +332,24 @@
             <p id="tip-detail" class="tip-detail"></p>
             <div id="tip-bonus-pace" class="tip-bonus-pace"></div>
           </div>
+        </div>
 
-          <!-- Compact chat & quick reactions under the table -->
+        <!-- Right column: Multi-player Scoreboard -->
+        <div class="scoreboard-column">
+          <div class="card scoreboard-card">
+            <div class="scoreboard-head">
+              <h3>점수판</h3>
+              <span class="muted small">내 차례에 빈 칸을 클릭해 기록 (0점 기록은 2번 클릭)</span>
+            </div>
+            <div id="scoreboard-wrap" class="scoreboard-wrap"></div>
+            <div id="pending-zero-banner" class="pending-zero-banner hidden">
+              <span id="pending-zero-text"></span>
+              <button id="btn-cancel-zero" class="btn btn-xs btn-ghost-dark" type="button">취소</button>
+            </div>
+          </div>
+        </div>
+        <!-- Least important: below the fold. -->
+        <div class="below-column">
           <div class="card compact-social">
             <div class="reaction-bar">
               <span class="muted small">리액션</span>
@@ -348,22 +368,6 @@
               <input id="game-chat-input" type="text" autocomplete="off" maxlength="200" placeholder="친구에게 한마디..." />
               <button class="btn btn-primary btn-sm" type="submit">전송</button>
             </form>
-          </div>
-        </div>
-
-        <!-- Right column: Multi-player Scoreboard -->
-        <div class="scoreboard-column">
-          <div class="card scoreboard-card">
-            <div class="scoreboard-head">
-              <h3>점수판</h3>
-              <span class="muted small">내 차례에 빈 칸을 클릭해 기록 (0점 기록은 2번 클릭)</span>
-            </div>
-            <div id="race-strip" class="race-strip" aria-label="실시간 점수 레이스"></div>
-            <div id="scoreboard-wrap" class="scoreboard-wrap"></div>
-            <div id="pending-zero-banner" class="pending-zero-banner hidden">
-              <span id="pending-zero-text"></span>
-              <button id="btn-cancel-zero" class="btn btn-xs btn-ghost-dark" type="button">취소</button>
-            </div>
           </div>
         </div>
       </div>
@@ -393,23 +397,35 @@
             <div class="bd-stage">
               <div class="bd-label">굴린 주사위</div>
               <div id="blind-rolled" class="dice-tray bd-rolled"></div>
-              <div id="blind-fix-bar" class="bd-actions hidden">
-                <span id="blind-fix-info" class="bd-info"></span>
-                <button id="btn-blind-fix" class="btn btn-gold" type="button">고정하기</button>
-              </div>
 
               <div class="bd-label">이번 주사위 5개</div>
               <div id="blind-five" class="bd-five"></div>
-              <div id="blind-picker" class="bd-picker hidden"></div>
-              <div id="blind-pick-bar" class="bd-actions hidden">
-                <span id="blind-pick-info" class="bd-info"></span>
-                <button id="btn-blind-pick" class="btn btn-gold" type="button">눈 확정</button>
+              <div class="bd-control">
+                <div id="blind-fix-bar" class="bd-actions hidden">
+                  <span id="blind-fix-info" class="bd-info"></span>
+                  <button id="btn-blind-fix" class="btn btn-gold" type="button">고정하기</button>
+                </div>
+                <div id="blind-picker" class="bd-picker hidden"></div>
+                <div id="blind-pick-bar" class="bd-actions hidden">
+                  <span id="blind-pick-info" class="bd-info"></span>
+                  <button id="btn-blind-pick" class="btn btn-gold" type="button">눈 확정</button>
+                </div>
               </div>
             </div>
 
             <div id="blind-event-bar" class="last-event-bar"></div>
           </div>
 
+        </div>
+
+        <div class="scoreboard-column">
+          <div class="card scoreboard-card">
+            <div class="scoreboard-head">
+              <h3>점수판</h3>
+              <span class="muted small">조건을 만족하는 칸이 있으면 그중에서 골라야 해요</span>
+            </div>
+            <div id="blind-scoreboard" class="scoreboard-wrap"></div>
+          </div>
           <div id="blind-tip-card" class="tip-card hidden">
             <div class="tip-card-head">
               <span class="tip-pill">팁</span>
@@ -418,7 +434,13 @@
             </div>
             <p id="blind-tip-detail" class="tip-detail"></p>
           </div>
-
+        </div>
+        <!-- Least important: below the fold. -->
+        <div class="below-column">
+          <div class="card">
+            <h3>기록</h3>
+            <div id="blind-history" class="bd-history"></div>
+          </div>
           <div class="card compact-social">
             <div class="reaction-bar">
               <span class="muted small">리액션</span>
@@ -436,20 +458,6 @@
               <input id="blind-chat-input" type="text" autocomplete="off" maxlength="200" placeholder="상대에게 한마디..." />
               <button class="btn btn-primary btn-sm" type="submit">전송</button>
             </form>
-          </div>
-        </div>
-
-        <div class="scoreboard-column">
-          <div class="card scoreboard-card">
-            <div class="scoreboard-head">
-              <h3>점수판</h3>
-              <span class="muted small">조건을 만족하는 칸이 있으면 그중에서 골라야 해요</span>
-            </div>
-            <div id="blind-scoreboard" class="scoreboard-wrap"></div>
-          </div>
-          <div class="card">
-            <h3>기록</h3>
-            <div id="blind-history" class="bd-history"></div>
           </div>
         </div>
       </div>
@@ -476,24 +484,30 @@
             <div id="sp-banner" class="turn-banner"><span id="sp-banner-text">게임을 불러오는 중...</span></div>
 
             <div class="sp-nobles-row">
-              <span class="sp-section-label">귀족 (조건 충족 시 방문 · 각 3점)</span>
-              <div id="sp-nobles" class="sp-nobles"></div>
+              <div id="sp-nobles" class="sp-nobles" title="귀족: 조건을 채우면 방문합니다 (각 3점)"></div>
             </div>
 
-            <div id="sp-board" class="sp-board"></div>
-
-            <div class="sp-bank-row">
-              <span class="sp-section-label">보석 은행</span>
-              <div id="sp-bank" class="sp-bank"></div>
+            <div class="sp-market">
+              <div id="sp-board" class="sp-board"></div>
+              <div class="sp-bank-row">
+                <div id="sp-bank" class="sp-bank"></div>
+              </div>
             </div>
 
             <div id="sp-my-tokens" class="sp-my-tokens"></div>
             <div id="sp-action-bar" class="sp-action-bar hidden"></div>
             <div id="sp-event-bar" class="last-event-bar"></div>
           </div>
+          <div id="sp-tip-card" class="tip-card hidden">
+            <div class="tip-card-head">
+              <span class="tip-pill">팁</span>
+              <strong id="sp-tip-title"></strong>
+            </div>
+            <p id="sp-tip-detail" class="tip-detail"></p>
+          </div>
         </div>
 
-        <!-- Side column: who has what, my reserve, tip, then chat (fills the space under the players). -->
+        <!-- Side column: who has what, my reserve, tip. -->
         <div class="scoreboard-column sp-side">
           <div class="card">
             <div class="scoreboard-head">
@@ -507,14 +521,9 @@
             <div id="sp-reserved" class="sp-reserved"></div>
           </div>
 
-          <div id="sp-tip-card" class="tip-card hidden">
-            <div class="tip-card-head">
-              <span class="tip-pill">팁</span>
-              <strong id="sp-tip-title"></strong>
-            </div>
-            <p id="sp-tip-detail" class="tip-detail"></p>
-          </div>
-
+        </div>
+        <!-- Least important: below the fold. -->
+        <div class="below-column">
           <div class="card compact-social sp-social">
             <div class="reaction-bar">
               <span class="muted small">리액션</span>
@@ -562,21 +571,15 @@
               <div id="is-board" class="is-board"></div>
               <div id="is-roll-pop" class="is-roll-pop hidden" aria-live="polite"></div>
             </div>
-            <div id="is-hand" class="is-hand"></div>
-            <div id="is-actions" class="is-actions hidden"></div>
             <div id="is-event-bar" class="last-event-bar"></div>
           </div>
         </div>
 
         <div class="scoreboard-column is-side">
-          <div class="card">
-            <div class="scoreboard-head">
-              <h3>플레이어</h3>
-              <span class="muted small">공개 점수 · 카드 수</span>
-            </div>
-            <div id="is-players" class="is-players"></div>
+          <div class="table-felt is-felt play-panel">
+            <div id="is-hand" class="is-hand"></div>
+            <div id="is-actions" class="is-actions hidden"></div>
           </div>
-
           <div id="is-tip-card" class="tip-card hidden">
             <div class="tip-card-head">
               <span class="tip-pill">팁</span>
@@ -584,7 +587,13 @@
             </div>
             <p id="is-tip-detail" class="tip-detail"></p>
           </div>
+          <div class="card">
+            <div id="is-players" class="is-players"></div>
+          </div>
 
+        </div>
+        <!-- Least important: below the fold. -->
+        <div class="below-column">
           <div class="card is-cost-card">
             <h3>건설 비용</h3>
             <div class="is-costs">
@@ -594,12 +603,10 @@
               <span>개척 카드</span><span><svg class="art is-ric" aria-hidden="true"><use href="#art-res-sheep"/></svg><svg class="art is-ric" aria-hidden="true"><use href="#art-res-wheat"/></svg><svg class="art is-ric" aria-hidden="true"><use href="#art-res-ore"/></svg></span>
             </div>
           </div>
-
           <div class="card">
             <h3>기록</h3>
             <div id="is-log" class="is-log"></div>
           </div>
-
           <div class="card compact-social is-social">
             <div class="reaction-bar">
               <span class="muted small">리액션</span>
@@ -712,24 +719,31 @@
             <div id="on-players" class="tb-player-grid"></div>
             <div id="on-center" class="on-center"></div>
             <div id="on-actions" class="tb-actions hidden"></div>
-            <div id="on-result" class="on-result hidden"></div>
+            <div id="on-replay" class="or-box hidden"></div>
             <div id="on-event-bar" class="last-event-bar"></div>
           </div>
         </div>
 
         <div class="scoreboard-column">
+          <div id="on-story-card" class="card hidden">
+            <h3>되짚어 보기 <small class="muted">누르면 그 장면으로 가요</small></h3>
+            <div id="on-story" class="or-story"></div>
+          </div>
           <div id="on-clue-card" class="card hidden">
             <h3>내가 아는 것</h3>
             <div id="on-clues" class="tb-log-list"></div>
           </div>
-          <div class="card">
+          <div class="card" data-on-playing>
             <h3>이번 판에 들어간 카드</h3>
             <div id="on-deck" class="on-deck"></div>
           </div>
-          <div class="card">
+          <div class="card" data-on-playing>
             <h3>진행 기록</h3>
             <div id="on-log" class="tb-log-list"></div>
           </div>
+        </div>
+
+        <div class="below-column">
           <div class="card compact-social">
             <div class="reaction-bar">
               <span class="muted small">리액션</span>
@@ -770,16 +784,21 @@
             </div>
             <div class="turn-banner"><span id="rb-banner-text">게임을 불러오는 중...</span></div>
             <div id="rb-board" class="rb-board"></div>
-            <div id="rb-controls" class="rb-controls"></div>
             <div id="rb-event-bar" class="last-event-bar"></div>
           </div>
         </div>
 
         <div class="scoreboard-column">
+          <div class="table-felt rb-felt play-panel">
+            <div id="rb-controls" class="rb-controls"></div>
+          </div>
           <div class="card">
             <h3>플레이어</h3>
             <div id="rb-players" class="rb-players"></div>
           </div>
+        </div>
+        <!-- Least important: below the fold. -->
+        <div class="below-column">
           <div class="card">
             <h3>진행 기록</h3>
             <div id="rb-log" class="tb-log-list"></div>
@@ -825,11 +844,8 @@
             <div id="nc-event-bar" class="last-event-bar"></div>
           </div>
         </div>
-        <div class="scoreboard-column">
-          <div class="card">
-            <h3>플레이어</h3>
-            <div id="nc-players"></div>
-          </div>
+        <!-- Least important: below the fold. -->
+        <div class="below-column">
           <div id="nc-review" class="card hidden"></div>
           <div class="card">
             <h3>진행 기록</h3>
@@ -884,6 +900,9 @@
             <h3>라운드 기록</h3>
             <div id="bw-history"></div>
           </div>
+        </div>
+        <!-- Least important: below the fold. -->
+        <div class="below-column">
           <div class="card">
             <h3>진행 기록</h3>
             <div id="bw-log" class="tb-log-list"></div>
@@ -927,17 +946,21 @@
             </div>
             <div id="vg-banner" class="turn-banner"><span id="vg-banner-text">게임을 불러오는 중...</span></div>
             <div id="vg-casinos" class="vg-casinos"></div>
-            <div id="vg-tray" class="vg-tray"></div>
-            <div id="vg-hand" class="vg-hand hidden"></div>
             <div id="vg-event-bar" class="last-event-bar"></div>
           </div>
         </div>
         <div class="scoreboard-column">
+          <div class="table-felt vg-felt play-panel">
+            <div id="vg-tray" class="vg-tray"></div>
+            <div id="vg-hand" class="vg-hand hidden"></div>
+          </div>
           <div class="card">
-            <h3>플레이어</h3>
             <div id="vg-players" class="vg-players"></div>
             <p id="vg-extra" class="muted small vg-extra"></p>
           </div>
+        </div>
+        <!-- Least important: below the fold. -->
+        <div class="below-column">
           <div class="card">
             <h3>진행 기록</h3>
             <div id="vg-log" class="tb-log-list"></div>
@@ -1720,6 +1743,7 @@
   <script src="splendor.js"></script>
   <script src="island.js"></script>
   <script src="tabula.js"></script>
+  <script src="onenight-replay.js"></script>
   <script src="onenight.js"></script>
   <script src="robots.js"></script>
   <script src="numcode.js"></script>

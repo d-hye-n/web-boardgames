@@ -1,6 +1,6 @@
 // Yacht Duel (blinddice) table UI. Rendered by app.js when room.gameId === "blinddice".
 (function () {
-  const { $, W } = window.WBGUtil;
+  const { $, W, still, newcomers } = window.WBGUtil;
 
   let draftKey = "";
   let fixDraft = new Set();
@@ -34,15 +34,165 @@
     return `<span class="die-btn bd-die${empty} ${extraCls}">${content}</span>`;
   }
 
-  // ==================== RENDER ====================
+  // ==================== SHOWS ====================
+  // The three dice tumble in, and what the two chose in secret is turned over
+  // one by one. The server does not wait for that: states that arrive meanwhile
+  // queue up here and are shown in order.
+  const ROLL_AT = [620, 860, 1100];
+  const FLIP_FIRST = 650;
+  const FLIP_STEP = 450;
+  const RESULT_MS = 1100; // time to read the result before the next roll
+  let show = null; // {kind, start, at: {index: ms}, open: Set, end, news}
+  let showTimer = null;
+  let holdUntil = 0;
+  let holdTimer = null;
+  let shownStep = null;
+  let queue = [];
+  let news = []; // events that came just before their state
+  const fx = newcomers(500);
+
+  const turnOf = (g) => `${g.round}|${g.mainId}`;
+  const stepOf = (g) => `${turnOf(g)}|${g.phase}`;
+  const tell = (list) => list.forEach((ev) => W().applyGameEvent(ev));
+  const sealed = (kind, i) => !!show && show.kind === kind && i in show.at && !show.open.has(i);
+
+  function handleEvent(ev) {
+    if (!ev) return false;
+    news.push(ev);
+    return true;
+  }
+
   function render(room) {
+    if (!room.game) return;
+    const step = stepOf(room.game);
+    const item = { room, step, news };
+    news = [];
+    const tail = queue[queue.length - 1];
+    if (tail && tail.step === step) {
+      tail.room = room;
+      tail.news.push(...item.news);
+    } else if (!tail && step === shownStep) {
+      if (show) show.news.push(...item.news);
+      else tell(item.news);
+      draw(room);
+    } else queue.push(item);
+    // Nobody is watching, or too far behind: straight to the latest.
+    if (still() || queue.length > 4) {
+      const told = (show ? show.news : []).concat(...queue.map((q) => q.news));
+      const last = queue.pop();
+      stopShow();
+      queue = [];
+      if (last) shownStep = last.step;
+      tell(told);
+      draw(last ? last.room : lastRoom);
+      return;
+    }
+    next();
+  }
+
+  function next() {
+    clearTimeout(holdTimer);
+    if (show || !queue.length) return;
+    const wait = holdUntil - performance.now();
+    if (wait > 0) {
+      holdTimer = setTimeout(next, wait);
+      return;
+    }
+    const now = W().room;
+    if (!now || now.gameId !== "blinddice" || now.status === "lobby") {
+      queue = []; // the table is gone
+      return;
+    }
+    const { room, step, news: told } = queue.shift();
+    const g = room.game;
+    const before = shownStep;
+    shownStep = step;
+    if (g.phase === "fix" && (before ? !before.startsWith(turnOf(g) + "|") : !(g.history || []).length)) {
+      tell(told);
+      window.SoundFX.roll();
+      startShow("roll", { 0: ROLL_AT[0], 1: ROLL_AT[1], 2: ROLL_AT[2] }, 200, []);
+    } else if (g.phase === "score" && before === `${turnOf(g)}|pick`) {
+      const at = {};
+      secretSlots(g, room.myId).forEach((i, k) => (at[i] = FLIP_FIRST + k * FLIP_STEP));
+      startShow("reveal", at, 380, told);
+    } else tell(told);
+    draw(room);
+    next();
+  }
+
+  // Of the five dice, the ones I had not seen before the reveal.
+  function secretSlots(g, myId) {
+    const main = (g.fixedFaces || []).length;
+    const opp = main + g.mainNeed;
+    const mine = g.players.some((p) => p.id === myId) ? (g.mainId === myId ? "main" : "opp") : "";
+    return [0, 1, 2, 3, 4].filter((i) => i >= main && mine !== (i < opp ? "main" : "opp"));
+  }
+
+  function startShow(kind, at, after, told) {
+    clearInterval(showTimer);
+    show = { kind, at, open: new Set(), start: performance.now(), end: Math.max(0, ...Object.values(at)) + after, news: told };
+    showTimer = setInterval(tick, 70);
+  }
+
+  function stopShow() {
+    clearInterval(showTimer);
+    clearTimeout(holdTimer);
+    show = null;
+    holdUntil = 0;
+  }
+
+  function tick() {
+    const g = lastRoom.game;
+    const t = performance.now() - show.start;
+    const rolling = show.kind === "roll";
+    Object.keys(show.at).forEach((k) => {
+      const i = Number(k);
+      if (show.open.has(i)) return;
+      const slot = (rolling ? $("blind-rolled") : $("blind-five")).children[i];
+      const el = slot && slot.querySelector(".die-btn");
+      if (t >= show.at[i]) {
+        show.open.add(i);
+        if (rolling) window.SoundFX.clack();
+        else window.SoundFX.hold(true);
+        if (!el) return;
+        el.style.transform = "";
+        el.innerHTML = pips(rolling ? g.rolled[i] : g.dice[i]);
+        el.classList.remove("spinning", "bd-hidden", "bd-text", "bd-next");
+        el.classList.add(rolling ? "bd-land" : "bd-flip");
+      } else if (el && rolling) {
+        // Thrown high, lower and lower until it lands.
+        const left = 1 - t / show.at[i];
+        el.innerHTML = pips(1 + Math.floor(Math.random() * 6));
+        el.style.transform = `translate(${(Math.random() * 16 - 8) * left}px, ${-34 * left * Math.random()}px) rotate(${Math.random() * 80 - 40}deg)`;
+      }
+    });
+    if (t < show.end) return;
+    const told = show.news;
+    const reveal = !rolling;
+    stopShow();
+    if (reveal && g.mainId !== lastRoom.myId) holdUntil = performance.now() + RESULT_MS;
+    tell(told);
+    draw(lastRoom);
+    next();
+  }
+
+  // ==================== RENDER ====================
+  function draw(room) {
     lastRoom = room;
     const g = room.game;
     if (!g) return;
     const myId = room.myId;
     g.categories.forEach((c) => (CAT_LABEL[c.id] = c.label));
     const isPlayer = g.players.some((p) => p.id === myId);
-    const iAmActive = !!(g.active && g.active.includes(myId));
+    const iAmActive = !show && !!(g.active && g.active.includes(myId));
+    const scored = g.players.flatMap((p) => g.categories.filter((c) => p.scores[c.id] !== null && p.scores[c.id] !== undefined).map((c) => `s|${p.id}|${c.id}`));
+    fx.see(room.code, [
+      ...scored,
+      ...g.players.map((p) => `t|${p.id}|${p.total}`),
+      ...(g.phase === "pick" ? (g.fixedFaces || []).map((f, i) => `f|${turnOf(g)}|${i}`) : []),
+      ...pickDraft.map((f, i) => (f ? `m|${turnOf(g)}|${i}|${f}` : "")).filter(Boolean),
+      ...Object.keys(g.submitted || {}).filter((id) => g.submitted[id]).map((id) => `d|${turnOf(g)}|${id}`),
+    ]);
 
     const key = `${g.round}|${g.mainId}|${g.phase}`;
     if (key !== draftKey) {
@@ -87,7 +237,7 @@
           <div class="bd-player ${isMain ? "main" : ""} ${p.id === myId ? "me" : ""}">
             <div class="bd-player-top">
               <span class="bd-player-name">${p.isBot ? "🤖 " : ""}${esc(p.name)}${p.id === myId ? " (나)" : ""}</span>
-              <span class="bd-player-total">${p.total}</span>
+              <span class="bd-player-total" ${fx.attr(`t|${p.id}|${p.total}`, "bump")}>${p.total}</span>
             </div>
             <div class="bd-player-meta">
               ${isMain ? `<span class="badge badge-host">주 플레이어</span>` : `<span class="badge badge-wait">상대</span>`}
@@ -105,7 +255,9 @@
     const mainName = nameOf(g, g.mainId, myId);
     const isMain = g.mainId === myId;
     banner.className = "turn-banner" + (iAmActive ? " my-turn" : "");
-    if (g.phase === "finished") {
+    if (show) {
+      text.textContent = show.kind === "roll" ? `🎲 ${mainName}님의 주사위를 굴립니다…` : "🤫 숨긴 눈을 공개합니다…";
+    } else if (g.phase === "finished") {
       text.textContent = "게임 종료";
     } else if (g.phase === "fix") {
       text.textContent = isMain ? "굴린 주사위 중 1~3개를 골라 고정하세요." : `${mainName}님이 고정할 주사위를 고르는 중입니다.`;
@@ -126,7 +278,7 @@
 
   function renderRolled(g, myId) {
     const isMain = g.mainId === myId;
-    const canFix = g.phase === "fix" && isMain;
+    const canFix = !show && g.phase === "fix" && isMain;
     const suggest = new Set(canFix && g.tip && g.tip.suggestFix ? g.tip.suggestFix : []);
     const fixedSet = new Set(g.fixedIdx || []);
     const tray = $("blind-rolled");
@@ -137,6 +289,8 @@
         let tagCls = "";
         if (g.phase === "finished") {
           cls.push("empty");
+        } else if (sealed("roll", i)) {
+          cls.push("spinning");
         } else if (g.phase === "fix") {
           const sel = fixDraft.has(i);
           if (sel) cls.push("held");
@@ -153,7 +307,7 @@
         return `
           <div class="die-slot">
             <button type="button" class="${cls.join(" ")}" data-roll-idx="${i}" ${canFix ? "" : "disabled"}>
-              ${g.phase === "finished" ? "?" : pips(face)}
+              ${g.phase === "finished" ? "?" : pips(sealed("roll", i) ? 1 + Math.floor(Math.random() * 6) : face)}
             </button>
             <span class="die-tag ${tagCls}">${tag}</span>
           </div>`;
@@ -165,7 +319,7 @@
         if (fixDraft.has(i)) fixDraft.delete(i);
         else fixDraft.add(i);
         window.SoundFX.hold(fixDraft.has(i));
-        render(lastRoom);
+        draw(lastRoom);
       });
     });
 
@@ -198,10 +352,11 @@
     } else if (g.phase === "score") {
       g.dice.forEach((face, i) => {
         const owner = i < fixed.length ? "fixed" : i < fixed.length + g.mainNeed ? "main" : "opp";
-        slots.push({ face, owner });
+        // Still face down: it is turned over in a moment.
+        slots.push(sealed("reveal", i) ? { face: 0, owner, hidden: true, done: false, next: true } : { face, owner });
       });
     } else {
-      fixed.forEach((face) => slots.push({ face, owner: "fixed" }));
+      fixed.forEach((face, i) => slots.push({ face, owner: "fixed", fx: fx.attr(`f|${turnOf(g)}|${i}`, "drop") }));
       const mySide = isMain ? "main" : "opp";
       ["main", "opp"].forEach((side) => {
         const n = side === "main" ? g.mainNeed : g.oppNeed;
@@ -209,9 +364,9 @@
         for (let k = 0; k < n; k++) {
           if (side === mySide && g.myNeed) {
             const face = g.myPicks ? g.myPicks[k] : pickDraft[k];
-            slots.push({ face: face || 0, owner: side });
+            slots.push({ face: face || 0, owner: side, fx: g.myPicks ? "" : fx.attr(`m|${turnOf(g)}|${k}|${face}`, "pop") });
           } else {
-            slots.push({ face: 0, owner: side, hidden: true, done: !!(g.submitted && g.submitted[ownerId]) });
+            slots.push({ face: 0, owner: side, hidden: true, done: !!(g.submitted && g.submitted[ownerId]), fx: fx.attr(`d|${turnOf(g)}|${ownerId}`, "pop") });
           }
         }
       });
@@ -225,7 +380,7 @@
         const inner = s.hidden ? (s.done ? "✓" : "?") : null;
         return `
           <div class="bd-slot bd-owner-${s.owner || "none"}">
-            ${dieHTML(s.face, s.hidden ? "bd-hidden" : "", inner)}
+            <span ${s.fx || ""}>${dieHTML(s.face, s.hidden ? `bd-hidden ${s.next ? "bd-next" : ""}` : "", inner)}</span>
             <span class="bd-owner">${esc(ownerLabel[s.owner])}</span>
           </div>`;
       })
@@ -235,10 +390,10 @@
   function renderPicker(g, iAmActive) {
     const picker = $("blind-picker");
     const bar = $("blind-pick-bar");
-    const show = g.phase === "pick" && iAmActive && g.myNeed > 0;
-    picker.classList.toggle("hidden", !show);
-    bar.classList.toggle("hidden", !show);
-    if (!show) return;
+    const open = g.phase === "pick" && iAmActive && g.myNeed > 0;
+    picker.classList.toggle("hidden", !open);
+    bar.classList.toggle("hidden", !open);
+    if (!open) return;
     if (pickDraft.length !== g.myNeed) pickDraft = new Array(g.myNeed).fill(null);
 
     picker.innerHTML = pickDraft
@@ -261,7 +416,7 @@
       btn.addEventListener("click", () => {
         pickDraft[Number(btn.dataset.pick)] = Number(btn.dataset.face);
         window.SoundFX.hold(true);
-        render(lastRoom);
+        draw(lastRoom);
       });
     });
     const ready = pickDraft.every((f) => f);
@@ -273,9 +428,9 @@
 
   function renderTip(g, iAmActive) {
     const card = $("blind-tip-card");
-    const show = !!(g.tip && iAmActive && lastRoom.showTips);
-    card.classList.toggle("hidden", !show);
-    if (!show) return;
+    const open = !!(g.tip && iAmActive && lastRoom.showTips);
+    window.WBGUtil.tipSlot(card, open, lastRoom);
+    if (!open) return;
     $("blind-tip-title").textContent = g.tip.title || "";
     $("blind-tip-detail").textContent = g.tip.detail || "";
     const apply = $("btn-blind-apply-tip");
@@ -285,7 +440,7 @@
       if (g.phase === "fix") fixDraft = new Set(g.tip.suggestFix);
       else pickDraft = g.tip.suggestFaces.slice();
       window.SoundFX.hold(true);
-      render(lastRoom);
+      draw(lastRoom);
     };
   }
 
@@ -307,9 +462,10 @@
             const val = p.scores[cat.id];
             const activeCol = p.id === g.mainId && g.phase !== "finished";
             if (val !== null && val !== undefined) {
-              return `<td class="score-cell filled ${val === 0 ? "zero" : ""} ${activeCol ? "active-col" : ""}">${val}</td>`;
+              const isNew = fx.attr(`s|${p.id}|${cat.id}`, "bump");
+              return `<td class="score-cell filled ${val === 0 ? "zero" : ""} ${activeCol ? "active-col" : ""} ${isNew ? "last-scored" : ""}"><span class="bd-score" ${isNew}>${val}</span></td>`;
             }
-            if (activeCol && g.phase === "score" && g.potential && cat.id in g.potential) {
+            if (activeCol && !show && g.phase === "score" && g.potential && cat.id in g.potential) {
               const pot = g.potential[cat.id];
               if (isMain && legal.has(cat.id)) {
                 const confirming = pendingZero === cat.id && pot === 0;
@@ -339,7 +495,7 @@
         const cat = btn.dataset.cat;
         if (Number(btn.dataset.pot) === 0 && pendingZero !== cat) {
           pendingZero = cat;
-          render(lastRoom);
+          draw(lastRoom);
           return;
         }
         pendingZero = null;
@@ -358,6 +514,7 @@
       .slice()
       .reverse()
       .map((h) => {
+        if (show && show.kind === "reveal" && !h.category) return ""; // not before the dice show it
         const who = nameOf(g, h.mainId, myId);
         const result = h.category ? `${esc(CAT_LABEL[h.category] || h.category)} ${h.points}점` : "기록 중…";
         return `
@@ -373,6 +530,15 @@
           </div>`;
       })
       .join("");
+  }
+
+  function reset() {
+    stopShow();
+    queue = [];
+    news = [];
+    shownStep = null;
+    draftKey = "";
+    lastRoom = null;
   }
 
   // ==================== TUTORIAL ====================
@@ -429,6 +595,8 @@
     view: "blind",
     prefix: "blind",
     render,
+    reset,
+    handleEvent,
     rulesModal: "modal-rules-blind",
     openTutorial,
   });

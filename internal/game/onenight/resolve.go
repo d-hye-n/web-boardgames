@@ -110,6 +110,13 @@ func (g *Game) resolve() {
 		return false
 	}
 
+	g.beat("vote", nil, nil, g.voteText(votes))
+	for s, f := range fs {
+		if f.ability == RoleCursed && f.wolf {
+			g.beat("turned", nil, []int{s}, fmt.Sprintf("🐺 %s님은 늑대인간에게 표를 받아 늑대인간이 됨", g.players[s].Name))
+		}
+	}
+
 	kill := func(s int, cause string) {
 		if !g.players[s].Dead {
 			g.players[s].Dead = true
@@ -161,6 +168,38 @@ func (g *Game) resolve() {
 		}
 	}
 
+	var executed []int
+	most := 0 // votes it took to die
+	for s, p := range g.players {
+		if p.Dead {
+			executed = append(executed, s)
+			most = max(most, votes[s])
+		}
+	}
+	for s := range fs {
+		if votes[s] > 0 && votes[s] >= most && immune(s) && (g.epic || votes[s] >= 2) {
+			why := "뱀파이어 군주가 뱀파이어에게 표를 받아"
+			if protected[s] {
+				why = "호위병이 지켜서"
+			} else if fs[s].ability == RolePrince {
+				why = "왕자라서"
+			}
+			g.beat("saved", nil, []int{s}, fmt.Sprintf("🛡️ %s님은 %d표를 받았지만 %s 죽지 않음", g.players[s].Name, votes[s], why))
+		}
+	}
+	cards := func(seats []int) string {
+		var out []string
+		for _, s := range seats {
+			out = append(out, fmt.Sprintf("%s(%s)", g.players[s].Name, roleName(fs[s].card)))
+		}
+		return joinNames(out)
+	}
+	if len(executed) > 0 {
+		g.beat("death", nil, executed, "💀 투표로 처형: "+cards(executed))
+	} else {
+		g.beat("saved", nil, nil, "🕊️ 아무도 처형되지 않음")
+	}
+
 	// Hunters and lovers, until nothing changes.
 	for changed := true; changed; {
 		changed = false
@@ -169,6 +208,7 @@ func (g *Game) resolve() {
 				t := p.Vote
 				if !g.players[t].Dead && !immune(t) {
 					kill(t, "hunter")
+					g.beat("death", []int{p.Seat}, []int{t}, fmt.Sprintf("🏹 %s(사냥꾼)이 죽으면서 %s 쏨", p.Name, cards([]int{t})))
 					changed = true
 				}
 			}
@@ -178,17 +218,77 @@ func (g *Game) resolve() {
 			loverDead = loverDead || (p.Dead && p.Mark == MarkLove)
 		}
 		if loverDead {
+			var hearts []int
 			for _, p := range g.players {
 				if !p.Dead && p.Mark == MarkLove {
 					kill(p.Seat, "love")
+					hearts = append(hearts, p.Seat)
 					changed = true
 				}
+			}
+			if len(hearts) > 0 {
+				g.beat("death", nil, hearts, "💔 사랑의 표식으로 함께 죽음: "+cards(hearts))
 			}
 		}
 	}
 
 	g.score(fs)
 	g.finishLog(fs, votes)
+	g.beat("end", nil, nil, g.endText(fs))
+}
+
+func (g *Game) voteText(votes []int) string {
+	var parts []string
+	for s, v := range votes {
+		if v > 0 {
+			parts = append(parts, fmt.Sprintf("%s %d표", g.players[s].Name, v))
+		}
+	}
+	text := "🗳️ 투표 결과: " + strings.Join(parts, ", ")
+	if len(parts) == 0 {
+		text = "🗳️ 아무도 투표하지 않음"
+	}
+	if g.epic {
+		text += " (늑대인간과 뱀파이어가 모두 있어 정상결전 규칙)"
+	}
+	return text
+}
+
+// endText is the outcome with what decided it.
+func (g *Game) endText(fs []final) string {
+	var died, lived []string
+	add := func(label string, is func(final) bool) {
+		any, dead := false, false
+		for s, f := range fs {
+			if is(f) {
+				any = true
+				dead = dead || g.players[s].Dead
+			}
+		}
+		if dead {
+			died = append(died, label)
+		} else if any {
+			lived = append(lived, label)
+		}
+	}
+	add("늑대인간", func(f final) bool { return f.wolf })
+	add("뱀파이어", func(f final) bool { return f.vamp })
+	add("무두장이", func(f final) bool { return f.team == TeamTanner && f.ability == RoleTanner })
+	var why []string
+	if len(died) > 0 {
+		why = append(why, strings.Join(died, "·")+" 사망")
+	}
+	if len(lived) > 0 {
+		why = append(why, strings.Join(lived, "·")+" 생존")
+	}
+	if len(why) == 0 {
+		why = []string{"사람들 중에 늑대인간이 없었음"}
+	}
+	text := g.winReason
+	if !strings.HasPrefix(text, "🏆") {
+		text = "🤷 " + text
+	}
+	return text + " (" + strings.Join(why, ", ") + ")"
 }
 
 // score decides each seat's win.
@@ -356,16 +456,7 @@ func hasTeam(fs []final, team string) bool {
 }
 
 func (g *Game) finishLog(fs []final, votes []int) {
-	var parts []string
-	for s, v := range votes {
-		if v > 0 {
-			parts = append(parts, fmt.Sprintf("%s %d표", g.players[s].Name, v))
-		}
-	}
-	g.addLog("🗳️ 투표 결과: " + strings.Join(parts, ", "))
-	if g.epic {
-		g.addLog("⚔️ 늑대인간과 뱀파이어가 모두 있어 정상결전 규칙으로 처형했습니다.")
-	}
+	g.addLog(g.voteText(votes))
 	cause := map[string]string{"vote": "처형", "hunter": "사냥꾼의 화살", "love": "사랑의 표식"}
 	any := false
 	for s, p := range g.players {

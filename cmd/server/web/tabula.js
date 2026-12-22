@@ -580,7 +580,7 @@
     const input = $("tb-chat-input");
     const btn = $("tb-chat-form").querySelector("button[type='submit']");
     const chans = room.chatChannels || [];
-    if (chans.length === 0) {
+    if (room.chatLocked) {
       tabs.innerHTML = "";
       locked.classList.remove("hidden");
       input.disabled = true;
@@ -592,7 +592,7 @@
     locked.classList.add("hidden");
     input.disabled = false;
     btn.disabled = false;
-    if (!chans.some((c) => c.id === activeChannel)) activeChannel = chans[0].id;
+    if (!chans.some((c) => c.id === activeChannel)) activeChannel = chans.length ? chans[0].id : ""; // no channels once it is over
     tabs.innerHTML = chans
       .map(
         (c) => `<button type="button" class="tb-chan-btn chan-${c.id} ${c.id === activeChannel ? "active" : ""}" data-chan="${c.id}">${esc(c.label)}</button>`

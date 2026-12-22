@@ -135,7 +135,7 @@
     // Live Tip Card.
     const tipCard = $("live-tip-card");
     if (g.isMyTurn && g.tip && room.showTips && !isRevealing()) {
-      tipCard.classList.remove("hidden");
+      window.WBGUtil.tipSlot(tipCard, true, room);
       $("tip-badge").textContent = g.tip.badge || "팁";
       $("tip-title").textContent = g.tip.title || "";
       $("tip-detail").textContent = g.tip.detail || "";
@@ -155,7 +155,7 @@
         });
       };
     } else {
-      tipCard.classList.add("hidden");
+      window.WBGUtil.tipSlot(tipCard, false, room);
     }
 
     renderScoreboard(g);
@@ -377,7 +377,7 @@
       .map((p) => {
         const active = g.phase === "playing" && p.id === g.currentPlayerId;
         const me = p.id === room.myId;
-        return `<th class="${active ? "active-col" : ""}">${p.isBot ? "🤖 " : ""}${escapeHTML(p.name)}${me ? " (나)" : ""}</th>`;
+        return `<th class="${active ? "active-col" : ""}">${p.isBot ? `<span class="bot-mark">🤖 </span>` : ""}${escapeHTML(p.name)}${me ? " (나)" : ""}</th>`;
       })
       .join("");
 

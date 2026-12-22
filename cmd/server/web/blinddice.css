@@ -19,6 +19,8 @@
 .bd-player-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 6px; }
 .bd-status { font-size: 0.75rem; color: rgba(255, 255, 255, 0.7); }
 
+/* The buttons of every step share one space under the dice. */
+.bd-control { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; width: 100%; min-height: 146px; }
 .bd-stage { display: flex; flex-direction: column; align-items: center; gap: 10px; margin: 14px 0 6px; }
 .bd-label { align-self: flex-start; font-size: 0.75rem; font-weight: 700; color: rgba(255, 255, 255, 0.6); letter-spacing: 0.02em; }
 .bd-rolled { justify-content: center; }
@@ -38,7 +40,7 @@
   font-size: 1.4rem;
   font-weight: 800;
 }
-.bd-owner { font-size: 0.7rem; font-weight: 700; color: rgba(255, 255, 255, 0.7); max-width: 72px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.bd-owner { min-height: 1.4em; font-size: 0.7rem; font-weight: 700; color: rgba(255, 255, 255, 0.7); max-width: 72px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .bd-owner-fixed .die-btn:not(.empty) { border-color: var(--gold); }
 .bd-owner-main .die-btn:not(.empty):not(.bd-hidden) { border-color: #60a5fa; }
 .bd-owner-opp .die-btn:not(.empty):not(.bd-hidden) { border-color: #f87171; }
@@ -95,6 +97,31 @@
   .bd-players { grid-template-columns: 1fr; }
   .bd-five { flex-wrap: nowrap; gap: 7px; width: 100%; }
   .bd-five > * { flex: 0 1 54px; min-width: 0; }
+  .bd-owner { max-width: 100%; }
   .bd-five .die-btn { width: 100%; max-width: 54px; height: auto; min-height: 0; aspect-ratio: 1; padding: 5px; gap: 0; }
 }
 .die-btn.bd-text { display: flex; align-items: center; justify-content: center; font-size: 1.3rem; font-weight: 900; color: var(--ink); }
+@media (min-width: 961px) {
+  .bd-stage { flex: 1 0 auto; justify-content: center; gap: 7px; margin: 4px 0 0; }
+  .bd-player { padding: 6px 12px; }
+  .bd-player-total { font-size: 1.25rem; line-height: 1.2; }
+  .bd-player-meta { margin-top: 3px; flex-wrap: nowrap; white-space: nowrap; }
+  .bd-status { overflow: hidden; text-overflow: ellipsis; }
+  .bd-face-btns { grid-template-columns: repeat(6, 44px); justify-content: center; }
+  .bd-face-btn { width: 44px; height: 44px; }
+  #view-blind .tip-detail { min-height: 4.35em; }
+}
+
+/* Shows: the roll, and turning over what was chosen in secret. */
+.bd-slot > span { display: block; }
+.bd-slot > span:first-child { width: 100%; }
+.bd-slot > span:first-child > .die-btn { margin: 0 auto; }
+.die-btn.spinning { will-change: transform; }
+.die-btn.bd-land { animation: bd-land 0.42s cubic-bezier(0.3, 0.7, 0.4, 1); }
+.die-btn.bd-next { animation: bd-wobble 0.3s ease-in-out infinite; border-color: rgba(253, 230, 138, 0.8); }
+.die-btn.bd-flip { animation: bd-flip 0.45s ease-out; }
+.bd-score { display: inline-block; }
+.bd-player-total { display: inline-block; }
+@keyframes bd-land { 0% { transform: translateY(-20px) rotate(-14deg); } 45% { transform: translateY(0) scale(1.1, 0.9); } 70% { transform: translateY(-6px); } 100% { transform: none; } }
+@keyframes bd-wobble { 25% { transform: rotate(-4deg); } 75% { transform: rotate(4deg); } }
+@keyframes bd-flip { from { transform: perspective(400px) rotateY(180deg) scale(1.25); filter: brightness(1.6); } }

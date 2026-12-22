@@ -107,8 +107,8 @@ type Game struct {
 	vampTarget  int
 	artPool     []string
 
-	log     []string // public
-	history []string // full night record, shown when the game ends
+	log   []string // public
+	beats []Beat   // everything that happened, sent when the game ends
 
 	finished  bool
 	winReason string
@@ -227,10 +227,6 @@ func (g *Game) addLog(text string) {
 	}
 }
 
-func (g *Game) record(text string) {
-	g.history = append(g.history, text)
-}
-
 // cardAt is the card currently at a position.
 func (g *Game) cardAt(pos int) Card { return g.cards[g.pos[pos]] }
 
@@ -256,6 +252,14 @@ func (g *Game) posLabel(pos int) string {
 		return fmt.Sprintf("가운데 %d번", pos-g.n+1)
 	}
 	return "?"
+}
+
+// cardLabel names the card lying there: "… 카드".
+func (g *Game) cardLabel(pos int) string {
+	if pos == g.n+3 {
+		return g.posLabel(pos)
+	}
+	return g.posLabel(pos) + " 카드"
 }
 
 func (g *Game) swap(a, b int) {

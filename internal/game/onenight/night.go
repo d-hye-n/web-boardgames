@@ -149,6 +149,7 @@ func (g *Game) stepActors(st Step) []int {
 
 func (g *Game) startNight() {
 	g.phase = PhaseNight
+	g.beat("deal", nil, nil, "🃏 처음 받은 카드입니다")
 	g.addLog("🌙 밤이 되었습니다. 모두 눈을 감으세요.")
 	g.stepIdx = -1
 	g.nextStep()
@@ -178,6 +179,9 @@ func (g *Game) nextStep() {
 	}
 	if st.Group && st.Role == RoleVampire {
 		g.awakeVamps = append([]int(nil), g.order...)
+	}
+	if st.Group {
+		g.recordGroup(st.Role)
 	}
 	for _, s := range g.order {
 		a := &actState{seat: s, first: -1}
@@ -234,7 +238,7 @@ func (g *Game) finishGroup() {
 	for _, s := range g.order {
 		g.players[s].addClue(fmt.Sprintf("🧛 뱀파이어 표식을 %s님에게 주었습니다", g.players[best].Name))
 	}
-	g.record(fmt.Sprintf("🧛 뱀파이어들이 %s님에게 뱀파이어 표식을 줌", g.players[best].Name))
+	g.beat("act", g.order, []int{best}, fmt.Sprintf("🧛 뱀파이어들이 %s님에게 뱀파이어 표식을 줌", g.players[best].Name))
 }
 
 // autoFinishStep makes the choices of actors who ran out of time.
@@ -273,15 +277,22 @@ func (g *Game) autoFinishStep() {
 // markCheck: everyone looks at their mark; fear stops night actions.
 func (g *Game) markCheck() {
 	g.marked = true
+	var feared []int
 	for _, p := range g.players {
 		p.SeenMark = p.Mark
 		p.addClue(fmt.Sprintf("🔖 표식 확인: %s", markName(p.Mark)))
 		if p.Mark == MarkFear {
 			p.Feared = true
+			feared = append(feared, p.Seat)
 			p.addClue("😱 공포 표식 때문에 이번 밤에는 행동할 수 없습니다")
 		}
 	}
 	g.addLog("🔖 모두 자기 표식을 확인했습니다.")
+	text := "🔖 황혼이 끝나고 모두 자기 표식을 확인"
+	if len(feared) > 0 {
+		text += " · 공포 표식으로 이번 밤 행동 못 함: " + g.names(feared)
+	}
+	g.beat("mark", nil, feared, text)
 }
 
 // --- Prompts ---------------------------------------------------------------
@@ -385,41 +396,37 @@ func (g *Game) begin(a *actState, role string, st Step) {
 		a.done = true
 		return
 	case RoleMinion:
-		p.addClue(g.listSeats("🤡 늑대인간", a.seat, func(q *Player) bool { return g.wakesAsAny(q, isWerewolfRole) }, false))
+		g.learnSeats(a, "🤡 늑대인간", isWerewolfRole, false)
 		a.done = true
 		return
 	case RoleSquire:
-		p.addClue(g.listSeats("🛡 늑대인간", a.seat, func(q *Player) bool { return g.wakesAsAny(q, isWerewolfRole) }, true))
+		g.learnSeats(a, "🛡 늑대인간", isWerewolfRole, true)
 		a.done = true
 		return
 	case RoleApprenticeTanner:
-		p.addClue(g.listSeats("🪢 무두장이", a.seat, func(q *Player) bool {
-			return g.wakesAsAny(q, func(r string) bool { return r == RoleTanner })
-		}, false))
+		g.learnSeats(a, "🪢 무두장이", func(r string) bool { return r == RoleTanner }, false)
 		a.done = true
 		return
 	case RoleBeholder:
-		p.addClue(g.listSeats("🔮 예언자·견습 예언자", a.seat, func(q *Player) bool {
-			return g.wakesAsAny(q, func(r string) bool { return r == RoleSeer || r == RoleApprenticeSeer })
-		}, true))
+		g.learnSeats(a, "🔮 예언자·견습 예언자", func(r string) bool { return r == RoleSeer || r == RoleApprenticeSeer }, true)
 		a.done = true
 		return
 	case RoleInsomniac:
 		p.addClue(fmt.Sprintf("🥱 지금 내 카드: %s", roleName(g.cardAt(a.seat).eff())))
-		g.record(fmt.Sprintf("🥱 %s(불면증환자): 자기 카드를 확인: %s", p.Name, roleName(g.cardAt(a.seat).eff())))
+		g.record(a.seat, []int{a.seat}, fmt.Sprintf("🥱 %s(불면증환자): 자기 카드를 확인: %s", p.Name, roleName(g.cardAt(a.seat).eff())))
 		a.done = true
 		return
 	case RoleAuraSeer:
-		var names []string
+		var seen []int
 		for _, q := range g.players {
 			if q.Seat != a.seat && g.auraSeen[q.Seat] {
-				names = append(names, q.Name)
+				seen = append(seen, q.Seat)
 			}
 		}
-		if len(names) == 0 {
-			p.addClue("✨ 오늘 밤 카드를 보거나 옮긴 사람이 없습니다")
+		if len(seen) == 0 {
+			g.learn(a, nil, "✨ 오늘 밤 카드를 보거나 옮긴 사람이 없습니다")
 		} else {
-			p.addClue("✨ 카드를 보거나 옮긴 사람: " + joinNames(names))
+			g.learn(a, seen, "✨ 카드를 보거나 옮긴 사람: "+g.names(seen))
 		}
 		a.done = true
 		return
@@ -437,23 +444,18 @@ func (g *Game) begin(a *actState, role string, st Step) {
 		if g.vampTarget >= 0 {
 			text += fmt.Sprintf(" · 뱀파이어 표식: %s", g.players[g.vampTarget].Name)
 		}
-		p.addClue(text)
 		p.Mark = MarkBat
+		g.learn(a, g.awakeVamps, text)
 		p.addClue("🦇 내 표식을 박쥐 표식으로 바꿨습니다")
 		a.done = true
 		return
 	case RolePriest:
 		p.Mark = MarkClarity
 		p.addClue("✝️ 내 표식을 결백 표식으로 바꿨습니다")
+		g.record(a.seat, []int{a.seat}, fmt.Sprintf("✝️ %s(성직자): 자기 표식을 결백으로 바꿈", p.Name))
 	case RoleApprenticeAssassin:
-		var names []string
-		for _, q := range g.players {
-			if q.Seat != a.seat && g.wakesAsAny(q, func(r string) bool { return r == RoleAssassin }) {
-				names = append(names, q.Name)
-			}
-		}
-		if len(names) > 0 {
-			p.addClue("🗡️ 암살자: " + joinNames(names))
+		if seats := g.seatsWhere(a.seat, func(r string) bool { return r == RoleAssassin }); len(seats) > 0 {
+			g.learn(a, seats, "🗡️ 암살자: "+g.names(seats))
 			a.done = true
 			return
 		}
@@ -461,6 +463,7 @@ func (g *Game) begin(a *actState, role string, st Step) {
 	case RoleRobber, RoleDrunk:
 		if g.shields[a.seat] {
 			p.addClue("🛡️ 내 카드에 방패가 있어 바꿀 수 없습니다")
+			g.recordIdle(a, "방패 때문에 카드를 바꾸지 못함")
 			a.done = true
 			return
 		}
@@ -475,37 +478,54 @@ func (g *Game) wakesAsAny(p *Player, pred func(string) bool) bool {
 	return pred(p.Wake) || (p.Wake == RoleDoppelganger && pred(p.Dop))
 }
 
-func (g *Game) listSeats(label string, self int, match func(*Player) bool, withCards bool) string {
-	var parts []string
+// seatsWhere lists the other seats whose night identity satisfies pred.
+func (g *Game) seatsWhere(self int, pred func(string) bool) []int {
+	var out []int
 	for _, q := range g.players {
-		if q.Seat == self || !match(q) {
-			continue
+		if q.Seat != self && g.wakesAsAny(q, pred) {
+			out = append(out, q.Seat)
 		}
+	}
+	return out
+}
+
+// dreamWolves: the werewolves who stay asleep.
+func (g *Game) dreamWolves(self int) []int {
+	var out []int
+	for _, s := range g.seatsWhere(self, func(r string) bool { return r == RoleDreamWolf }) {
+		if !g.players[s].Feared {
+			out = append(out, s)
+		}
+	}
+	return out
+}
+
+// learnSeats tells the actor which other seats satisfy pred.
+func (g *Game) learnSeats(a *actState, label string, pred func(string) bool, withCards bool) {
+	seats := g.seatsWhere(a.seat, pred)
+	var parts []string
+	for _, s := range seats {
 		if withCards {
-			parts = append(parts, fmt.Sprintf("%s(지금 카드: %s)", q.Name, roleName(g.cardAt(q.Seat).eff())))
+			parts = append(parts, fmt.Sprintf("%s(지금 카드: %s)", g.players[s].Name, roleName(g.cardAt(s).eff())))
 		} else {
-			parts = append(parts, q.Name)
+			parts = append(parts, g.players[s].Name)
 		}
 	}
 	if len(parts) == 0 {
-		return label + ": 아무도 없습니다"
+		parts = []string{"아무도 없습니다"}
 	}
-	return label + ": " + joinNames(parts)
+	g.learn(a, seats, label+": "+joinNames(parts))
 }
 
 func (g *Game) tellWolves(a *actState) {
 	p := g.players[a.seat]
-	var mates, dreams []string
+	var mates []string
 	for _, s := range g.order {
 		if s != a.seat {
 			mates = append(mates, g.players[s].Name)
 		}
 	}
-	for _, q := range g.players {
-		if !q.Feared && q.Seat != a.seat && g.wakesAsAny(q, func(r string) bool { return r == RoleDreamWolf }) {
-			dreams = append(dreams, q.Name)
-		}
-	}
+	dreams := g.dreamWolves(a.seat)
 	text := "🐺 다른 늑대인간: "
 	if len(mates) == 0 {
 		text += "없음"
@@ -513,7 +533,7 @@ func (g *Game) tellWolves(a *actState) {
 		text += joinNames(mates)
 	}
 	if len(dreams) > 0 {
-		text += " · 잠자는 늑대인간: " + joinNames(dreams)
+		text += " · 잠자는 늑대인간: " + g.names(dreams)
 	}
 	p.addClue(text)
 	if len(g.order) == 1 && len(dreams) == 0 {
@@ -684,7 +704,7 @@ func (g *Game) act(a *actState, choice string, targets []int) error {
 		g.cards[g.pos[a.seat]].As = x
 		g.auraSeen[a.seat] = true
 		p.addClue(fmt.Sprintf("🎭 %s님의 카드는 %s — 이제 나는 %s입니다", g.players[t].Name, roleName(x), roleName(x)))
-		g.record(fmt.Sprintf("🎭 %s(도플갱어): %s님의 카드를 보고 %s 복사", name, g.players[t].Name, roleName(x)))
+		g.record(a.seat, []int{t}, fmt.Sprintf("🎭 %s(도플갱어): %s님의 카드를 보고 %s 복사", name, g.players[t].Name, roleName(x)))
 		if dopImmediate[x] {
 			g.begin(a, x, Step{Role: x})
 			return nil
@@ -696,19 +716,19 @@ func (g *Game) act(a *actState, choice string, targets []int) error {
 		g.cards[g.pos[a.seat]].As = x
 		g.auraSeen[a.seat] = true
 		p.addClue(fmt.Sprintf("🐈 %s: %s — 이제 나는 %s입니다", g.posLabel(t), roleName(x), roleName(x)))
-		g.record(fmt.Sprintf("🐈 %s(카피캣): %s(%s)를 보고 그 직업이 됨", name, g.posLabel(t), roleName(x)))
+		g.record(a.seat, []int{t}, fmt.Sprintf("🐈 %s(카피캣): %s(%s)를 보고 그 직업이 됨", name, g.posLabel(t), roleName(x)))
 		a.done = true
 	case "lonewolf":
 		g.auraSeen[a.seat] = true
 		p.addClue(fmt.Sprintf("🐺 %s: %s", g.posLabel(t), view(t)))
-		g.record(fmt.Sprintf("🐺 %s(혼자인 늑대): %s(%s)를 봄", name, g.posLabel(t), view(t)))
+		g.record(a.seat, []int{t}, fmt.Sprintf("🐺 %s(혼자인 늑대): %s(%s)를 봄", name, g.posLabel(t), view(t)))
 		a.done = true
 	case RoleAlphaWolf:
 		slot := g.n + 3
 		g.swap(t, slot)
 		g.auraSeen[a.seat] = true
 		p.addClue(fmt.Sprintf("🌑 늑대 자리 카드를 %s님에게 주었습니다 (이제 늑대인간)", g.players[t].Name))
-		g.record(fmt.Sprintf("🌑 %s(태초의 늑대인간): 늑대 자리 카드를 %s님과 바꿈", name, g.players[t].Name))
+		g.record(a.seat, []int{t, slot}, fmt.Sprintf("🌑 %s(태초의 늑대인간): 늑대 자리 카드를 %s님과 바꿈", name, g.players[t].Name))
 		a.done = true
 	case RoleMysticWolf, "seer_player", RoleApprenticeSeer:
 		g.auraSeen[a.seat] = true
@@ -716,19 +736,19 @@ func (g *Game) act(a *actState, choice string, targets []int) error {
 			delete(g.auraSeen, a.seat) // the apprentice seer is not on the aura seer's list
 		}
 		p.addClue(fmt.Sprintf("%s %s: %s", roleMeta(a.role).Icon, g.posLabel(t), view(t)))
-		g.record(fmt.Sprintf("%s(%s): %s(%s)를 봄", name, roleMeta(a.role).Name, g.posLabel(t), view(t)))
+		g.record(a.seat, []int{t}, fmt.Sprintf("%s %s(%s): %s(%s)를 봄", roleMeta(a.role).Icon, name, roleMeta(a.role).Name, g.posLabel(t), view(t)))
 		a.done = true
 	case "seer_center":
 		g.auraSeen[a.seat] = true
 		u := targets[1]
 		p.addClue(fmt.Sprintf("🔮 %s: %s · %s: %s", g.posLabel(t), view(t), g.posLabel(u), view(u)))
-		g.record(fmt.Sprintf("🔮 %s(예언자): %s(%s), %s(%s)를 봄", name, g.posLabel(t), view(t), g.posLabel(u), view(u)))
+		g.record(a.seat, []int{t, u}, fmt.Sprintf("🔮 %s(예언자): %s(%s), %s(%s)를 봄", name, g.posLabel(t), view(t), g.posLabel(u), view(u)))
 		a.done = true
 	case RoleInvestigator, "pi2":
 		g.auraSeen[a.seat] = true
 		x := g.cardAt(t).eff()
 		p.addClue(fmt.Sprintf("🕵️ %s님의 카드: %s", g.players[t].Name, roleName(x)))
-		g.record(fmt.Sprintf("🕵️ %s(심령 수사관): %s님의 카드(%s)를 봄", name, g.players[t].Name, roleName(x)))
+		g.record(a.seat, []int{t}, fmt.Sprintf("🕵️ %s(심령 수사관): %s님의 카드(%s)를 봄", name, g.players[t].Name, roleName(x)))
 		if isTannerOrMonster(x) {
 			become := RoleTanner
 			if isWerewolfRole(x) {
@@ -738,7 +758,7 @@ func (g *Game) act(a *actState, choice string, targets []int) error {
 			}
 			g.cards[g.pos[a.seat]].As = become
 			p.addClue(fmt.Sprintf("🕵️ 나는 이제 %s입니다", roleName(become)))
-			g.record(fmt.Sprintf("🕵️ %s → %s(으)로 변함", name, roleName(become)))
+			g.record(a.seat, []int{a.seat}, fmt.Sprintf("🕵️ %s → %s(으)로 변함", name, roleName(become)))
 			a.done = true
 			return nil
 		}
@@ -751,71 +771,71 @@ func (g *Game) act(a *actState, choice string, targets []int) error {
 	case RoleMarksman:
 		g.auraSeen[a.seat] = true
 		p.addClue(fmt.Sprintf("🎯 %s님의 카드: %s", g.players[t].Name, view(t)))
-		g.record(fmt.Sprintf("🎯 %s(저격수): %s님의 카드(%s)를 봄", name, g.players[t].Name, view(t)))
+		g.record(a.seat, []int{t}, fmt.Sprintf("🎯 %s(저격수): %s님의 카드(%s)를 봄", name, g.players[t].Name, view(t)))
 		a.first = t
 		a.stage = "mk_mark"
 	case "mk_mark":
 		p.addClue(fmt.Sprintf("🎯 %s님의 표식: %s", g.players[t].Name, markName(g.players[t].Mark)))
-		g.record(fmt.Sprintf("🎯 %s(저격수): %s님의 표식(%s)을 봄", name, g.players[t].Name, markName(g.players[t].Mark)))
+		g.record(a.seat, []int{t}, fmt.Sprintf("🎯 %s(저격수): %s님의 표식(%s)을 봄", name, g.players[t].Name, markName(g.players[t].Mark)))
 		a.done = true
 	case RoleRobber:
 		g.swap(a.seat, t)
 		g.auraSeen[a.seat] = true
 		p.addClue(fmt.Sprintf("🦹 %s님과 카드를 바꿨습니다. 새 카드: %s", g.players[t].Name, view(a.seat)))
-		g.record(fmt.Sprintf("🦹 %s(강도): %s님과 카드를 바꿔 %s 카드를 가져감", name, g.players[t].Name, view(a.seat)))
+		g.record(a.seat, []int{a.seat, t}, fmt.Sprintf("🦹 %s(강도): %s님과 카드를 바꿔 %s 카드를 가져감", name, g.players[t].Name, view(a.seat)))
 		a.done = true
 	case RoleWitch:
 		g.auraSeen[a.seat] = true
 		p.addClue(fmt.Sprintf("🧹 %s: %s", g.posLabel(t), view(t)))
-		g.record(fmt.Sprintf("🧹 %s(마녀): %s(%s)를 봄", name, g.posLabel(t), view(t)))
+		g.record(a.seat, []int{t}, fmt.Sprintf("🧹 %s(마녀): %s(%s)를 봄", name, g.posLabel(t), view(t)))
 		a.first = t
 		a.stage = "witch_give"
 	case "witch_give":
 		g.swap(a.first, t)
 		p.addClue(fmt.Sprintf("🧹 그 카드를 %s님에게 주었습니다", g.players[t].Name))
-		g.record(fmt.Sprintf("🧹 %s(마녀): %s 카드를 %s님과 바꿈", name, g.posLabel(a.first), g.players[t].Name))
+		g.record(a.seat, []int{a.first, t}, fmt.Sprintf("🧹 %s(마녀): %s를 %s님과 바꿈", name, g.cardLabel(a.first), g.players[t].Name))
 		a.done = true
 	case RolePickpocket:
 		q := g.players[t]
 		p.Mark, q.Mark = q.Mark, p.Mark
 		p.SeenMark = p.Mark
 		p.addClue(fmt.Sprintf("👛 %s님과 표식을 바꿨습니다. 새 표식: %s", q.Name, markName(p.Mark)))
-		g.record(fmt.Sprintf("👛 %s(소매치기): %s님과 표식을 바꿈 (%s)", name, q.Name, markName(p.Mark)))
+		g.record(a.seat, []int{a.seat, t}, fmt.Sprintf("👛 %s(소매치기): %s님과 표식을 바꿈 (%s)", name, q.Name, markName(p.Mark)))
 		a.done = true
 	case RoleTroublemaker:
 		u := targets[1]
 		g.swap(t, u)
 		g.auraSeen[a.seat] = true
 		p.addClue(fmt.Sprintf("🃏 %s님과 %s님의 카드를 맞바꿨습니다", g.players[t].Name, g.players[u].Name))
-		g.record(fmt.Sprintf("🃏 %s(말썽쟁이): %s님과 %s님의 카드를 맞바꿈", name, g.players[t].Name, g.players[u].Name))
+		g.record(a.seat, []int{t, u}, fmt.Sprintf("🃏 %s(말썽쟁이): %s님과 %s님의 카드를 맞바꿈", name, g.players[t].Name, g.players[u].Name))
 		a.done = true
 	case "gr_cards":
 		u := targets[1]
 		g.swap(t, u)
 		p.addClue(fmt.Sprintf("👺 %s님과 %s님의 카드를 맞바꿨습니다", g.players[t].Name, g.players[u].Name))
-		g.record(fmt.Sprintf("👺 %s(그렘린): %s님과 %s님의 카드를 맞바꿈", name, g.players[t].Name, g.players[u].Name))
+		g.record(a.seat, []int{t, u}, fmt.Sprintf("👺 %s(그렘린): %s님과 %s님의 카드를 맞바꿈", name, g.players[t].Name, g.players[u].Name))
 		a.done = true
 	case "gr_marks":
 		u := targets[1]
 		g.players[t].Mark, g.players[u].Mark = g.players[u].Mark, g.players[t].Mark
 		p.addClue(fmt.Sprintf("👺 %s님과 %s님의 표식을 맞바꿨습니다", g.players[t].Name, g.players[u].Name))
-		g.record(fmt.Sprintf("👺 %s(그렘린): %s님과 %s님의 표식을 맞바꿈", name, g.players[t].Name, g.players[u].Name))
+		g.record(a.seat, []int{t, u}, fmt.Sprintf("👺 %s(그렘린): %s님과 %s님의 표식을 맞바꿈", name, g.players[t].Name, g.players[u].Name))
 		a.done = true
 	case RoleDrunk:
 		g.swap(a.seat, t)
-		p.addClue(fmt.Sprintf("🍺 %s 카드와 내 카드를 바꿨습니다 (새 카드는 모름)", g.posLabel(t)))
-		g.record(fmt.Sprintf("🍺 %s(주정뱅이): %s 카드와 바꿔 %s 카드를 받음", name, g.posLabel(t), view(a.seat)))
+		p.addClue(fmt.Sprintf("🍺 %s와 내 카드를 바꿨습니다 (새 카드는 모름)", g.cardLabel(t)))
+		g.record(a.seat, []int{a.seat, t}, fmt.Sprintf("🍺 %s(주정뱅이): %s와 바꿔 %s 카드를 받음", name, g.cardLabel(t), view(a.seat)))
 		a.done = true
 	case RoleRevealer:
 		x := g.cardAt(t).eff()
 		if isTannerOrMonster(x) {
 			p.addClue(fmt.Sprintf("💡 %s님의 카드: %s — 다시 덮었습니다", g.players[t].Name, roleName(x)))
-			g.record(fmt.Sprintf("💡 %s(계시자): %s님의 카드(%s)를 보고 다시 덮음", name, g.players[t].Name, roleName(x)))
+			g.record(a.seat, []int{t}, fmt.Sprintf("💡 %s(계시자): %s님의 카드(%s)를 보고 다시 덮음", name, g.players[t].Name, roleName(x)))
 		} else {
 			g.faceUp[t] = x
 			p.addClue(fmt.Sprintf("💡 %s님의 카드(%s)를 공개해 두었습니다", g.players[t].Name, roleName(x)))
 			g.addLog(fmt.Sprintf("💡 %s님의 카드가 앞면으로 놓여 있습니다: %s", g.players[t].Name, roleName(x)))
-			g.record(fmt.Sprintf("💡 %s(계시자): %s님의 카드(%s)를 공개", name, g.players[t].Name, roleName(x)))
+			g.record(a.seat, []int{t}, fmt.Sprintf("💡 %s(계시자): %s님의 카드(%s)를 공개", name, g.players[t].Name, roleName(x)))
 		}
 		a.done = true
 	case RoleCurator:
@@ -825,13 +845,13 @@ func (g *Game) act(a *actState, choice string, targets []int) error {
 		g.players[t].Artifact = art
 		p.addClue(fmt.Sprintf("🏺 %s님의 카드에 유물을 올려 두었습니다", g.players[t].Name))
 		g.addLog(fmt.Sprintf("🏺 %s님의 카드 위에 유물이 놓였습니다.", g.players[t].Name))
-		g.record(fmt.Sprintf("🏺 %s(유물 관리자): %s님에게 %s 줌", name, g.players[t].Name, artifactNames[art]))
+		g.record(a.seat, []int{t}, fmt.Sprintf("🏺 %s(유물 관리자): %s님에게 %s 줌", name, g.players[t].Name, artifactNames[art]))
 		a.done = true
 	case RoleSentinel:
 		g.shields[t] = true
 		p.addClue(fmt.Sprintf("🛡️ %s님의 카드에 방패를 놓았습니다", g.players[t].Name))
 		g.addLog(fmt.Sprintf("🛡️ %s님의 카드에 방패가 놓였습니다.", g.players[t].Name))
-		g.record(fmt.Sprintf("🛡️ %s(경비병): %s님에게 방패를 줌", name, g.players[t].Name))
+		g.record(a.seat, []int{t}, fmt.Sprintf("🛡️ %s(경비병): %s님에게 방패를 줌", name, g.players[t].Name))
 		a.done = true
 	case "vampire":
 		g.vampPicks[a.seat] = t
@@ -839,29 +859,29 @@ func (g *Game) act(a *actState, choice string, targets []int) error {
 	case RoleCount:
 		g.players[t].Mark = MarkFear
 		p.addClue(fmt.Sprintf("🦇 %s님에게 공포 표식을 주었습니다", g.players[t].Name))
-		g.record(fmt.Sprintf("🦇 %s(백작): %s님에게 공포 표식을 줌", name, g.players[t].Name))
+		g.record(a.seat, []int{t}, fmt.Sprintf("🦇 %s(백작): %s님에게 공포 표식을 줌", name, g.players[t].Name))
 		a.done = true
 	case RoleCupid:
 		u := targets[1]
 		g.players[t].Mark = MarkLove
 		g.players[u].Mark = MarkLove
 		p.addClue(fmt.Sprintf("💘 %s님과 %s님에게 사랑 표식을 주었습니다", g.players[t].Name, g.players[u].Name))
-		g.record(fmt.Sprintf("💘 %s(큐피드): %s님과 %s님에게 사랑 표식을 줌", name, g.players[t].Name, g.players[u].Name))
+		g.record(a.seat, []int{t, u}, fmt.Sprintf("💘 %s(큐피드): %s님과 %s님에게 사랑 표식을 줌", name, g.players[t].Name, g.players[u].Name))
 		a.done = true
 	case RoleInstigator:
 		g.players[t].Mark = MarkTraitor
 		p.addClue(fmt.Sprintf("📣 %s님에게 배신 표식을 주었습니다", g.players[t].Name))
-		g.record(fmt.Sprintf("📣 %s(선동가): %s님에게 배신 표식을 줌", name, g.players[t].Name))
+		g.record(a.seat, []int{t}, fmt.Sprintf("📣 %s(선동가): %s님에게 배신 표식을 줌", name, g.players[t].Name))
 		a.done = true
 	case RolePriest:
 		g.players[t].Mark = MarkClarity
 		p.addClue(fmt.Sprintf("✝️ %s님의 표식도 결백 표식으로 바꿨습니다", g.players[t].Name))
-		g.record(fmt.Sprintf("✝️ %s(성직자): %s님의 표식을 결백으로 바꿈", name, g.players[t].Name))
+		g.record(a.seat, []int{t}, fmt.Sprintf("✝️ %s(성직자): %s님의 표식을 결백으로 바꿈", name, g.players[t].Name))
 		a.done = true
 	case RoleAssassin, RoleApprenticeAssassin:
 		g.players[t].Mark = MarkAssassin
 		p.addClue(fmt.Sprintf("🗡️ %s님에게 암살 표식을 주었습니다", g.players[t].Name))
-		g.record(fmt.Sprintf("🗡️ %s(%s): %s님에게 암살 표식을 줌", name, roleMeta(a.role).Name, g.players[t].Name))
+		g.record(a.seat, []int{t}, fmt.Sprintf("🗡️ %s(%s): %s님에게 암살 표식을 줌", name, roleMeta(a.role).Name, g.players[t].Name))
 		a.done = true
 	default:
 		return errors.New("지금 할 행동이 없습니다")
@@ -885,7 +905,7 @@ func (g *Game) applyChoice(a *actState, choice string) error {
 		}
 		g.players[t].addClue(fmt.Sprintf("👉 %s에 앉은 %s님이 어깨를 두드렸습니다 — 툭툭이가 옆에 있습니다", side, p.Name))
 		p.addClue(fmt.Sprintf("👉 %s님의 어깨를 두드렸습니다", g.players[t].Name))
-		g.record(fmt.Sprintf("👉 %s(툭툭이): %s님의 어깨를 두드림", p.Name, g.players[t].Name))
+		g.record(a.seat, []int{t}, fmt.Sprintf("👉 %s(툭툭이): %s님의 어깨를 두드림", p.Name, g.players[t].Name))
 		a.done = true
 	case RoleDiseased:
 		t := g.left(a.seat)
@@ -894,7 +914,7 @@ func (g *Game) applyChoice(a *actState, choice string) error {
 		}
 		g.players[t].Mark = MarkDisease
 		p.addClue(fmt.Sprintf("🤢 %s님에게 질병 표식을 주었습니다", g.players[t].Name))
-		g.record(fmt.Sprintf("🤢 %s(감염자): %s님에게 질병 표식을 줌", p.Name, g.players[t].Name))
+		g.record(a.seat, []int{t}, fmt.Sprintf("🤢 %s(감염자): %s님에게 질병 표식을 줌", p.Name, g.players[t].Name))
 		a.done = true
 	case RoleVillageIdiot:
 		if choice != "none" {
@@ -902,9 +922,10 @@ func (g *Game) applyChoice(a *actState, choice string) error {
 			g.auraSeen[a.seat] = true
 			dir := map[bool]string{true: "왼쪽", false: "오른쪽"}[choice == "left"]
 			p.addClue(fmt.Sprintf("🤪 나를 뺀 모두의 카드를 %s으로 한 칸씩 옮겼습니다", dir))
-			g.record(fmt.Sprintf("🤪 %s(동네 얼간이): 모두의 카드를 %s으로 옮김", p.Name, dir))
+			g.record(a.seat, without(g.everyone(true), a.seat), fmt.Sprintf("🤪 %s(동네 얼간이): 모두의 카드를 %s으로 옮김", p.Name, dir))
 		} else {
 			p.addClue("🤪 카드를 옮기지 않았습니다")
+			g.recordIdle(a, "카드를 옮기지 않음")
 		}
 		a.done = true
 	default:
@@ -923,6 +944,10 @@ func (g *Game) skip(a *actState) {
 		if g.prompt(a) != nil {
 			return
 		}
+	}
+	// Only a turn with nothing done in it: a second look may be passed up.
+	if a.first < 0 && a.role != RolePriest {
+		g.recordIdle(a, "아무것도 하지 않음")
 	}
 	a.done = true
 }

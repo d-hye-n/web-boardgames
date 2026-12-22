@@ -170,11 +170,65 @@ func playRandom(t *testing.T, g *Game, c *clock, rng *mrand.Rand, gi int) {
 	}
 	checkCards(t, g, gi)
 	snap := g.Snapshot("spectator", false).(Snapshot)
-	if len(snap.Results) != g.n || len(snap.History) != len(g.history) {
+	if len(snap.Results) != g.n || len(snap.Replay) != len(g.beats) {
 		t.Fatalf("game %d: results hidden after the end", gi)
 	}
 	if _, err := json.Marshal(snap); err != nil {
 		t.Fatal(err)
+	}
+	checkReplay(t, g, gi)
+}
+
+// checkReplay: the beats start at the deal, end at the final table, and name
+// every position they touch.
+func checkReplay(t *testing.T, g *Game, gi int) {
+	t.Helper()
+	b := g.beats
+	if b[0].Kind != "deal" || b[len(b)-1].Kind != "end" {
+		t.Fatalf("game %d: replay runs from %q to %q", gi, b[0].Kind, b[len(b)-1].Kind)
+	}
+	for i, c := range b[0].Pos {
+		if c != i {
+			t.Fatalf("game %d: cards moved before the night: %v", gi, b[0].Pos)
+		}
+	}
+	for _, p := range g.players {
+		if b[0].Roles[p.Seat] != p.Dealt {
+			t.Fatalf("game %d: seat %d starts as %s, dealt %s", gi, p.Seat, b[0].Roles[p.Seat], p.Dealt)
+		}
+	}
+	last := b[len(b)-1]
+	for _, r := range g.results {
+		if got := last.Roles[last.Pos[r.Seat]]; got != r.Final {
+			t.Fatalf("game %d: seat %d ends the replay as %s, not %s", gi, r.Seat, got, r.Final)
+		}
+	}
+	dead := map[int]bool{}
+	for i, x := range b {
+		if x.Icon == "" || x.Text == "" {
+			t.Fatalf("game %d: beat %d says nothing: %+v", gi, i, x)
+		}
+		for _, p := range append(append([]int(nil), x.At...), x.Seats...) {
+			if p < 0 || p >= len(x.Pos) {
+				t.Fatalf("game %d: beat %d points at %d", gi, i, p)
+			}
+		}
+		if x.Kind == "death" {
+			for _, s := range x.At {
+				dead[s] = true
+			}
+		}
+		// Cards move only where the beat says something was done.
+		for p := range x.Pos {
+			if i > 0 && x.Pos[p] != b[i-1].Pos[p] && !contains(x.At, p) {
+				t.Fatalf("game %d: position %d changed without being named: %+v", gi, p, x)
+			}
+		}
+	}
+	for _, p := range g.players {
+		if dead[p.Seat] != p.Dead {
+			t.Fatalf("game %d: seat %d dead=%v, in the replay %v", gi, p.Seat, p.Dead, dead[p.Seat])
+		}
 	}
 }
 
@@ -194,7 +248,7 @@ func checkPrivacy(t *testing.T, g *Game, gi int) {
 	if spec.MyCard != nil || spec.Prompt != nil || len(spec.Clues) > 0 || spec.MyMark != "" || spec.MyArtifact != "" {
 		t.Fatalf("game %d: spectator sees private data", gi)
 	}
-	if !g.finished && (spec.Results != nil || spec.History != nil || spec.Center != nil) {
+	if !g.finished && (spec.Results != nil || spec.Replay != nil || spec.Center != nil) {
 		t.Fatalf("game %d: results before the end", gi)
 	}
 	for _, p := range g.players {
