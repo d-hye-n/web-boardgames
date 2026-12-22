@@ -2,6 +2,7 @@
 (function () {
   const { $, W, esc, sendAction } = window.WBGUtil;
 
+  const SLOT = 7;
   // Made-up casinos, by number.
   const CASINOS = [
     ["럭키 문", "#8ab4ff"],
@@ -10,19 +11,43 @@
     ["로열 팰리스", "#c79bff"],
     ["골든 휠", "#ffd84d"],
     ["잭팟 타워", "#ff7d9c"],
+    ["슬롯머신", "#ffa3f0"],
   ];
 
+  // Action cards: icon, name, what it does.
+  const CARDS = {
+    tie: ["🥇", "동점 승리", "내 첫 차례에만 쓸 수 있어요. 이번 라운드 정산 때 동점 하나를 이깁니다. 가장 득이 되는 곳에 자동으로 적용돼요."],
+    reroll: ["🔁", "다시 굴리기", "이번 라운드 동안 차례마다 한 번, 굴린 주사위를 전부 다시 굴릴 수 있습니다."],
+    two: ["✌️", "두 곳에 놓기", "내 다음 차례 전까지 다른 사람들은 차례마다 카지노 두 곳에 놓아야 합니다."],
+    back: ["↩️", "되가져오기", "방금 놓은 내 주사위를 원하는 만큼 되가져옵니다."],
+    double: ["👯", "더블 이동", "굴린 결과에서 정확히 2개 나온 숫자를 골라 아무 카지노에나 놓습니다."],
+    early: ["⏰", "조기 정산", "방금 놓은 카지노를 내 다음 차례가 될 때 먼저 정산합니다. 주사위는 그대로 남아요."],
+    pick: ["💵", "지폐 추가", "지폐 3장을 뽑아 가운데 금액을 원하는 카지노에 더합니다. 깔린 무지개 지폐는 모두 공개돼요."],
+    swap: ["🔄", "지폐 교환", "정산 화면에서, 이번 라운드에 번 지폐 하나를 더미 맨 위 지폐와 바꿉니다."],
+    skip: ["⏭️", "건너뛰기", "굴리지 않고 차례를 넘깁니다. 원하면 놓아 둔 내 주사위 하나를 되가져옵니다."],
+    turn: ["🎯", "주사위 돌리기", "남은 주사위 중 숫자 하나를 골라, 방금 놓은 카지노에 더 놓습니다."],
+  };
+
   let lastRoom = null;
-  let seenSeq = -1; // last roll animated
+  let seenRoll = -1; // last roll animated
   let sentSeq = -1; // state my last click was about: ignore a second click
+  let armed = null; // action card being played: { id, seq, face }
 
   // Money comes in units of $10,000.
   const won = (n) => (n ? `${n}만` : "0");
   const colorCls = (seat) => (seat < 0 ? "vg-cn" : `vg-c${seat}`);
   const die = (seat, face, cls = "") => `<span class="vg-die ${colorCls(seat)} ${cls}">${W().renderDiePips(face)}</span>`;
-  const dice = (seat, face, n, cls = "") => Array.from({ length: n }, () => die(seat, face, cls)).join("");
-  const note = (v) => `<span class="vg-note ${v >= 7 ? "high" : ""}">${won(v)}</span>`;
+  const kicker = (seat, face, cls = "") =>
+    `<span class="vg-die kick ${colorCls(seat)} ${cls}" title="킥 주사위">${face ? W().renderDiePips(face) : "<b>K</b>"}</span>`;
+  const times = (n, fn) => Array.from({ length: n }, fn).join("");
+  const dice = (seat, face, n, cls = "") => times(n, () => die(seat, face, cls));
+  // Everything of one kind of roll or hand: big, regular, kickers, neutral.
+  const diceSet = (seat, face, o, cls = "") =>
+    (o.big ? die(seat, face, `${cls} big`) : "") + dice(seat, face, o.reg, cls) + times(o.kick, () => kicker(seat, face, cls)) + dice(-1, face, o.white, cls);
+  // A banknote; 0 is a rainbow, whose worth nobody knows yet.
+  const note = (v) => `<span class="vg-note ${v === 0 ? "rainbow" : v >= 10 ? "rich" : v >= 7 ? "high" : ""}">${v === 0 ? "🌈 ?" : won(v)}</span>`;
   const nameOf = (g, seat) => (seat < 0 ? "중립" : g.players[seat].name);
+  const placeName = (c) => (c === SLOT ? "슬롯머신" : `${c}번 카지노`);
 
   // One send per game state, so a double click cannot act twice.
   function act(type, payload) {
@@ -30,7 +55,25 @@
     if (!g || sentSeq === g.seq) return;
     if (sendAction(type, payload) !== false) sentSeq = g.seq;
   }
-  const place = (casino) => act("place", { casino });
+  const place = (face, casino) => act("place", { face, casino });
+  const playCard = (payload) => act("card", { card: armed.id, ...payload });
+  const slotFree = (g, face) => {
+    const slot = g.casinos.find((c) => c.num === SLOT);
+    return !!slot && !(slot.slot || []).some((r) => r.face === face);
+  };
+  const doubles = (g) => g.roll.filter((o) => o.reg + o.white + o.kick + (o.big ? 1 : 0) === 2).map((o) => o.face);
+
+  // Fills el and wires its [data-do="i"] buttons to the handlers in `todo`.
+  function fill(el, html, todo) {
+    el.innerHTML = html;
+    el.querySelectorAll("[data-do]").forEach((b) => b.addEventListener("click", todo[Number(b.dataset.do)]));
+  }
+
+  // Collects handlers for fill(): on(fn) returns the button's attributes.
+  function handlers() {
+    const todo = [];
+    return { todo, on: (fn) => `type="button" data-do="${todo.push(fn) - 1}"` };
+  }
 
   // ==================== RENDER ====================
   function render(room) {
@@ -39,24 +82,20 @@
     if (!g) return;
     const me = g.mySeat;
     sentSeq = -1; // also after a reconnect that lost the click
+    if (armed && (armed.seq !== g.seq || !(g.cards || []).some((c) => c.id === armed.id && c.playable))) armed = null;
 
     $("vg-room-badge").textContent = `방 ${room.code}`;
     $("vg-round-badge").textContent = g.finished ? "게임 종료" : `${g.round} / ${g.rounds} 라운드`;
+    const beggar = !!(g.options && g.options.beggar); // the least money wins
+    $("vg-beggar-badge").classList.toggle("hidden", !beggar);
+    const extras = OPTIONS.filter((o) => o.key !== "beggar" && g.options[o.key]).map((o) => o.short);
+    $("vg-extra").textContent = extras.length ? `켠 룰: ${extras.join(" · ")}` : "";
     $("vg-spectator-badge").classList.toggle("hidden", me >= 0);
     W().updateTimerBadge();
 
-    const actor = g.turn >= 0 ? g.players[g.turn].name : "";
-    let banner;
-    if (g.finished) banner = "게임이 끝났습니다. 모두의 돈이 공개됐어요.";
-    else if (g.phase === "payout") banner = `💵 <b>${g.round}라운드 정산</b> — 개수가 같은 사람은 탈락, 많은 순서대로 큰 지폐를 가져갑니다.`;
-    else if (g.isMyTurn && g.phase === "roll") banner = "🎲 <b>내 차례</b>입니다. 주사위를 굴리세요.";
-    else if (g.isMyTurn) banner = "놓을 숫자를 고르세요. 그 숫자의 주사위를 <b>모두</b> 놓습니다.";
-    else banner = `${esc(actor)}님이 ${g.phase === "roll" ? "주사위를 굴릴 차례입니다…" : "놓을 카지노를 고르는 중…"}`;
     $("vg-banner").className = "turn-banner" + (g.isMyTurn ? " my-turn" : "");
-    $("vg-banner-text").innerHTML = banner;
-
-    renderCasinos(g);
-    renderTray(g);
+    $("vg-banner-text").innerHTML = bannerText(g);
+    renderTable(g);
     renderPlayers(g);
     $("vg-log").innerHTML = (g.log || [])
       .slice()
@@ -68,117 +107,270 @@
       W().renderResultModal(g);
       const top = g.standings[0];
       const tie = g.standings.length > 1 && g.standings[1].rank === 1;
-      $("result-subtitle").textContent = tie ? `${top.scoreLabel} 동점` : `번 돈 ${top.scoreLabel}`;
+      $("result-subtitle").textContent = tie ? `${top.scoreLabel} 동점` : beggar ? `가장 가난한 사람 · ${top.scoreLabel}` : `번 돈 ${top.scoreLabel}`;
     } else $("modal-result").classList.add("hidden");
+  }
+
+  // What changes when a card is picked up or put back.
+  function renderTable(g) {
+    renderCasinos(g);
+    renderTray(g);
+    renderHand(g);
+  }
+
+  function arm(id) {
+    const g = lastRoom.game;
+    armed = !id || (armed && armed.id === id) ? null : { id, seq: g.seq };
+    if (armed && id === "double" && doubles(g).length === 1) armed.face = doubles(g)[0];
+    renderTable(g);
+  }
+
+  function bannerText(g) {
+    if (g.finished) return "게임이 끝났습니다. 모두의 돈이 공개됐어요.";
+    if (g.phase === "payout") return `💵 <b>${g.round}라운드 정산</b> — 개수가 같은 사람은 탈락, 많은 순서대로 큰 지폐를 가져갑니다.`;
+    const p = g.players[g.turn];
+    const two = p.two ? " <b>(이번엔 두 곳에 놓아야 해요)</b>" : "";
+    if (g.isMyTurn)
+      return {
+        roll: `🎲 <b>내 차례</b>입니다. 주사위를 굴리세요.${two}`,
+        place: `놓을 숫자를 고르세요. 그 숫자의 주사위를 <b>모두</b> 놓습니다.${two}`,
+        kick: `🦵 ${g.last ? placeName(g.last.casino) : ""}에서 <b>내보낼 주사위</b>를 고르세요.`,
+        note: "💵 뽑은 지폐를 놓을 <b>카지노</b>를 고르세요.",
+        after: "🃏 카드를 쓰거나 <b>차례를 끝내세요</b>.",
+      }[g.phase];
+    const doing = {
+      roll: "주사위를 굴릴 차례입니다…",
+      place: "놓을 카지노를 고르는 중…",
+      kick: "내보낼 주사위를 고르는 중…",
+      note: "지폐를 놓을 카지노를 고르는 중…",
+      after: "차례를 마무리하는 중…",
+    }[g.phase];
+    return `${esc(p.name)}님이 ${doing}${two}`;
   }
 
   // What the dice of one group are, in words.
   function groupText(o) {
     const own = o.reg + (o.big ? 1 : 0);
     const parts = [];
-    if (own) parts.push(`내 주사위 ${own}개${o.big ? " (큰 것 포함)" : ""}`);
+    if (own) parts.push(`내 주사위 ${own}개${o.big ? " (왕 포함)" : ""}`);
+    if (o.kick) parts.push(`킥 ${o.kick}개`);
     if (o.white) parts.push(`중립 ${o.white}개`);
     return parts.join(" + ");
   }
 
+  // What clicking a casino does now: { run, text }, or null.
+  function casinoMove(g, num) {
+    if (!g.isMyTurn) return null;
+    if (g.phase === "note") return { run: () => act("note", { casino: num }), text: `${won(g.drawn)} 지폐 놓기` };
+    if (armed) {
+      const f = armed.face;
+      if (armed.id !== "double" || !f || (num === SLOT && !slotFree(g, f))) return null;
+      return { run: () => playCard({ face: f, casino: num }), text: `${f} 두 개 놓기` };
+    }
+    if (g.phase !== "place" || num === SLOT) return null; // the slot machine has a button per number
+    const o = g.roll.find((x) => x.face === num && x.to.includes(num));
+    return o ? { run: () => place(num, num), text: `${groupText(o)} 놓기` } : null;
+  }
+
   function renderCasinos(g) {
-    const el = $("vg-casinos");
-    el.innerHTML = g.casinos
+    const { todo, on } = handlers();
+    const html = g.casinos
       .map((c) => {
         const [name, neon] = CASINOS[c.num - 1];
-        const opt = g.isMyTurn && g.roll.find((o) => o.casino === c.num);
-        const pay = c.payout || [];
-        const byPower = c.dice.slice().sort((a, b) => b.power - a.power);
-        const piles = byPower
-          .map((d) => {
-            const p = pay.find((x) => x.seat === d.seat);
-            const result = !p ? "" : p.tied ? `<em>탈락</em>` : p.note ? note(p.note) : "";
-            return `<div class="vg-pile ${p && p.tied ? "tied" : ""}">
-                <b>${d.power}</b>${d.big ? die(d.seat, c.num, "big") : ""}${dice(d.seat, c.num, d.count - (d.big ? 1 : 0))}
-                <span class="vg-who">${esc(nameOf(g, d.seat))}</span>${result}
-              </div>`;
-          })
-          .join("");
-        const tag = opt ? "button" : "div";
-        const cls = `vg-casino ${g.last && g.last.casino === c.num ? "last" : ""}`;
-        return `<${tag} ${opt ? `type="button" data-casino="${c.num}"` : ""} class="${cls}" style="--neon:${neon};--art:url('vegas/${c.num}.svg')">
+        const move = casinoMove(g, c.num);
+        const tag = move ? "button" : "div";
+        const cls = `vg-casino ${c.num === SLOT ? "slot" : ""} ${g.last && g.last.casino === c.num ? "last" : ""}`;
+        const early = g.earlyAt === c.num ? `<div class="vg-early">⏰ ${esc(nameOf(g, g.earlySeat))}님의 다음 차례에 정산</div>` : "";
+        return `<${tag} ${move ? on(move.run) : ""} class="${cls}" style="--neon:${neon};--art:url('vegas/${c.num}.svg')">
             <div class="vg-casino-head"><span class="vg-num">${c.num}</span><span class="vg-sign">${name}</span></div>
             <div class="vg-notes">${c.notes.map(note).join("")}</div>
-            <div class="vg-piles">${piles}</div>
-            ${opt ? `<div class="vg-add">▶ ${groupText(opt)} 놓기</div>` : ""}
+            ${early}
+            ${c.num === SLOT ? slotCells(g, c, !move && !armed ? on : null) : ""}
+            <div class="vg-piles">${pilesOf(g, c)}</div>
+            ${move ? `<div class="vg-add">▶ ${move.text}</div>` : ""}
           </${tag}>`;
       })
       .join("");
-    el.querySelectorAll("[data-casino]").forEach((b) => b.addEventListener("click", () => place(Number(b.dataset.casino))));
+    fill($("vg-casinos"), html, todo);
+  }
+
+  // The slot machine's six numbers; free ones I rolled are buttons.
+  function slotCells(g, c, on) {
+    const cells = [1, 2, 3, 4, 5, 6].map((f) => {
+      const row = (c.slot || []).find((r) => r.face === f);
+      if (row) {
+        const small = row.count - (row.big ? 1 : 0);
+        return `<span class="vg-cell">${row.big ? die(row.seat, f, "big") : ""}${dice(row.seat, f, small)}${dice(-1, f, row.white)}</span>`;
+      }
+      const o = on && g.isMyTurn && g.phase === "place" && g.roll.find((x) => x.face === f && x.to.includes(SLOT));
+      if (o) return `<button ${on(() => place(f, SLOT))} class="vg-cell open" aria-label="슬롯머신에 ${f} 놓기">${f}<small>놓기</small></button>`;
+      return `<span class="vg-cell free">${f}</span>`;
+    });
+    return `<div class="vg-cells">${cells.join("")}</div>`;
+  }
+
+  function pilesOf(g, c) {
+    const pay = c.payout || [];
+    // Slot machine: ties on count go to the higher sum, then the higher die.
+    const sum = (seat) =>
+      (c.slot || []).reduce((n, r) => n + r.face * (seat < 0 ? r.white : r.seat === seat ? r.count + (r.big ? 1 : 0) : 0), 0);
+    const top = (seat) => Math.max(0, ...(c.slot || []).filter((r) => (seat < 0 ? r.white : r.seat === seat && r.count)).map((r) => r.face));
+    const slot = c.num === SLOT;
+    const order = (a, b) => b.power - a.power || (slot ? sum(b.seat) - sum(a.seat) || top(b.seat) - top(a.seat) : 0);
+    return c.dice
+      .slice()
+      .sort(order)
+      .map((d) => {
+        const p = pay.find((x) => x.seat === d.seat);
+        const result = !p ? "" : p.tied ? `<em>탈락</em>` : p.note ? note(p.note) : "";
+        const shown = slot
+          ? `<span class="vg-die ${colorCls(d.seat)}"></span><small>합 ${sum(d.seat)}</small>`
+          : `${d.big ? die(d.seat, c.num, "big") : ""}${dice(d.seat, c.num, d.count - (d.big ? 1 : 0))}`;
+        return `<div class="vg-pile ${p && p.tied ? "tied" : ""}">
+            <b>${d.power}</b>${shown}
+            <span class="vg-who">${esc(nameOf(g, d.seat))}</span>${result}
+          </div>`;
+      })
+      .join("");
   }
 
   function renderTray(g) {
     const el = $("vg-tray");
-    const fresh = g.phase === "place" && g.seq !== seenSeq;
-    seenSeq = g.seq;
+    const { todo, on } = handlers();
+    const fresh = g.phase === "place" && g.seq !== seenRoll && !armed;
+    if (g.phase === "place") seenRoll = g.seq;
     el.classList.remove("rolling");
-    if (g.finished) {
-      el.innerHTML = `<b>🏆 최종 결과가 나왔습니다.</b>`;
-      return;
-    }
-    if (g.phase === "payout") {
-      const mine = g.mySeat >= 0 ? g.players[g.mySeat] : null;
-      const gain = g.casinos.flatMap((c) => c.payout || []).filter((p) => p.seat === g.mySeat && p.note);
-      const label = g.round === g.rounds ? "최종 결과 보기" : "다음 라운드";
-      el.innerHTML = !mine
-        ? `<b>잠시 뒤 넘어갑니다.</b>`
-        : `<div>이번 라운드에 번 돈: ${gain.length ? gain.map((p) => note(p.note)).join(" ") : "<b>없음</b>"}</div>
-          ${
-            mine.ready
-              ? `<span class="muted">다른 사람을 기다리는 중… (잠시 뒤 자동으로 넘어갑니다)</span>`
-              : `<button type="button" class="btn btn-gold" id="vg-next">${label}</button>`
-          }`;
-      const nb = $("vg-next");
-      if (nb) nb.addEventListener("click", () => sendAction("next"));
-      return;
-    }
-    if (g.phase === "roll") {
+    let html;
+    if (g.finished) html = `<b>🏆 최종 결과가 나왔습니다.</b>`;
+    else if (armed) html = cardTray(g, on);
+    else if (g.phase === "payout") html = payoutTray(g, on);
+    else if (g.phase === "roll") {
       const p = g.players[g.turn];
-      const hand = `${p.big ? die(p.seat, 0, "big") : ""}${dice(p.seat, 0, p.reg)}${dice(-1, 0, p.white)}`;
-      el.innerHTML = `<div class="vg-group-dice">${hand}</div>
-        ${g.isMyTurn ? `<button type="button" class="btn btn-gold btn-roll" id="vg-roll">🎲 주사위 굴리기</button>` : ""}`;
-      const rb = $("vg-roll");
-      if (rb) rb.addEventListener("click", () => act("roll"));
-      return;
-    }
-    el.innerHTML = g.roll
-      .map((o) => {
-        const tag = g.isMyTurn ? "button" : "div";
-        const tip = o.expect === undefined ? "" : `<small class="vg-tip">${o.best ? "👍 추천 · " : ""}예상 ${o.expect.toFixed(1)}만</small>`;
-        return `<${tag} ${g.isMyTurn ? `type="button" data-casino="${o.casino}"` : ""} class="vg-group ${o.best ? "best" : ""}">
-            <span class="vg-group-dice">${o.big ? die(g.turn, o.casino, "lg big") : ""}${dice(g.turn, o.casino, o.reg, "lg")}${dice(-1, o.casino, o.white, "lg")}</span>
-            <small>${o.casino}번 카지노</small>${tip}
-          </${tag}>`;
-      })
-      .join("");
+      html = `<div class="vg-group-dice">${diceSet(p.seat, 0, p)}</div>
+        ${g.isMyTurn ? `<button ${on(() => act("roll"))} class="btn btn-gold btn-roll">🎲 주사위 굴리기</button>` : ""}`;
+    } else if (g.phase === "note") html = `<span>뽑은 지폐</span>${note(g.drawn)}${g.isMyTurn ? "<span>위에서 카지노를 누르세요</span>" : ""}`;
+    else if (g.phase === "kick") html = g.kicks.map((x) => targetButton(g, x, g.isMyTurn && on(() => act("kick", { seat: x.seat, big: x.big, face: x.face })))).join("");
+    else html = rollTray(g, on);
+    if (!armed) html += cardChips(g, on);
+    fill(el, html, todo);
     if (fresh) {
       void el.offsetWidth; // restart the animation for a new roll
       el.classList.add("rolling");
     }
-    el.querySelectorAll("[data-casino]").forEach((b) => b.addEventListener("click", () => place(Number(b.dataset.casino))));
+  }
+
+  // Shortcuts to the cards that can be played now; the hand may be off screen.
+  function cardChips(g, on) {
+    const chips = (g.cards || []).filter((c) => c.playable).map((c) => `<button ${on(() => arm(c.id))} class="btn btn-xs btn-secondary">${CARDS[c.id][0]} ${CARDS[c.id][1]}</button>`);
+    return chips.length ? `<div class="vg-chips">🃏 쓸 수 있는 카드 ${chips.join("")}</div>` : "";
+  }
+
+  // One die on the table to pick; attrs is falsy for people only watching.
+  function targetButton(g, x, attrs, label) {
+    const tag = attrs ? "button" : "div";
+    return `<${tag} ${attrs || ""} class="vg-group">${die(x.seat, x.face || x.casino, x.big ? "lg big" : "lg")}<small>${label || esc(nameOf(g, x.seat))}</small></${tag}>`;
+  }
+
+  // The dice rolled, by number, with where each may go.
+  function rollTray(g, on) {
+    const slot = g.casinos.some((c) => c.num === SLOT); // two ways to go: one compact row per number
+    const groups = g.roll.map((o) => {
+      const tip = (i) => (o.expect ? `<small class="vg-tip">${o.best === o.to[i] ? "👍 추천 · " : ""}예상 ${o.expect[i].toFixed(1)}만</small>` : "");
+      const body = `<span class="vg-group-dice">${diceSet(g.turn, o.face, o, "lg")}</span>`;
+      const best = o.best ? "best" : "";
+      if (!g.isMyTurn || !o.to.length) return `<div class="vg-group ${o.to.length ? "" : "off"}">${body}<small>${o.to.map(placeName).join(" / ")}</small></div>`;
+      if (!slot)
+        return `<button ${on(() => place(o.face, o.to[0]))} class="vg-group ${best}">${body}<small>${placeName(o.to[0])}</small>${tip(0)}</button>`;
+      const to = o.to.map((c, i) => {
+        const worth = o.expect ? `<small class="vg-tip">${o.best === c ? "👍 " : ""}${o.expect[i].toFixed(1)}만</small>` : "";
+        return `<button ${on(() => place(o.face, c))} class="vg-to ${o.best === c ? "best" : ""}" aria-label="${o.face}: ${placeName(c)}에 놓기"><small>${c === SLOT ? "🎰 슬롯" : `${c}번`}</small>${worth}</button>`;
+      });
+      return `<div class="vg-group row">${body}<span class="vg-tos">${to.join("")}</span></div>`;
+    });
+    if (slot && g.roll.some((o) => o.expect)) groups.push(`<small class="vg-wide vg-tip">금액은 이번 라운드 예상 수입, 👍는 추천</small>`);
+    if (g.isMyTurn && g.canReroll) groups.push(`<button ${on(() => act("reroll"))} class="btn btn-secondary">🔁 전부 다시 굴리기</button>`);
+    if (g.isMyTurn && g.phase === "after") groups.push(`<button ${on(() => act("end"))} class="btn btn-gold">차례 끝내기</button>`);
+    return groups.join("") || `<span class="muted">남은 주사위가 없습니다</span>`;
+  }
+
+  function payoutTray(g, on) {
+    if (g.mySeat < 0) return `<b>잠시 뒤 넘어갑니다.</b>`;
+    const gain = g.won || [];
+    const ready = g.players[g.mySeat].ready;
+    return `<div>이번 라운드에 번 돈: ${gain.length ? gain.map(note).join(" ") : "<b>없음</b>"}</div>
+      ${
+        ready
+          ? `<span class="muted">다른 사람을 기다리는 중… (잠시 뒤 자동으로 넘어갑니다)</span>`
+          : `<button ${on(() => sendAction("next"))} class="btn btn-gold">${g.round === g.rounds ? "최종 결과 보기" : "다음 라운드"}</button>`
+      }`;
+  }
+
+  // The card in play: what it does and the choices it needs.
+  function cardTray(g, on) {
+    const [icon, name, text] = CARDS[armed.id];
+    const pick = (label, payload) => `<button ${on(() => playCard(payload))} class="btn btn-gold btn-sm">${label}</button>`;
+    let choices;
+    if (armed.id === "back") {
+      const { reg, big } = g.placed;
+      const some = [];
+      for (let b = 0; b <= (big ? 1 : 0); b++)
+        for (let n = b ? 0 : 1; n <= reg; n++) some.push(pick([b ? "왕 주사위" : "", n ? `${n}개` : ""].filter(Boolean).join(" + "), { n, big: !!b }));
+      choices = some.join("");
+    } else if (armed.id === "double") {
+      const faces = doubles(g).map(
+        (f) => `<button ${on(() => ((armed.face = f), renderTable(g)))} class="vg-group ${armed.face === f ? "best" : ""}"><span class="vg-group-dice">${diceSet(g.turn, f, g.roll.find((o) => o.face === f), "lg")}</span></button>`
+      );
+      choices = faces.join("") + `<span>${armed.face ? "이제 위에서 카지노를 누르세요" : "숫자를 고르세요"}</span>`;
+    } else if (armed.id === "turn") {
+      choices = g.roll
+        .map((o) => `<button ${on(() => playCard({ face: o.face }))} class="vg-group"><span class="vg-group-dice">${diceSet(g.turn, o.face, o, "lg")}</span></button>`)
+        .join("");
+    } else if (armed.id === "swap") {
+      choices = g.won.map((v) => `<button ${on(() => playCard({ note: v }))} class="vg-group">${note(v)}<small>바꾸기</small></button>`).join("");
+    } else if (armed.id === "skip") {
+      const back = (g.mine || []).map((x) => targetButton(g, x, on(() => playCard({ casino: x.casino, big: x.big, face: x.face })), placeName(x.casino)));
+      choices = back.join("") + pick("그냥 건너뛰기", {});
+    } else choices = pick("사용하기", {});
+    return `<div class="vg-card-play"><b>${icon} ${name}</b><p>${text}</p>
+        <div class="vg-choices">${choices}<button ${on(() => arm(null))} class="btn btn-ghost btn-sm">취소</button></div></div>`;
+  }
+
+  // My secret cards.
+  function renderHand(g) {
+    const { todo, on } = handlers();
+    const cards = (g.cards || []).map((c) => {
+      const [icon, name, text] = CARDS[c.id];
+      return `<button ${on(() => arm(c.id))} ${c.playable ? "" : "disabled"} class="vg-card ${armed && armed.id === c.id ? "armed" : ""}">
+          <b>${icon} ${name}</b><small>${text}</small></button>`;
+    });
+    if (g.bonus && g.bonus.length) {
+      const got = g.won || [];
+      cards.push(`<div class="vg-card bonus"><b>🎁 보너스 카드</b>
+          <span class="vg-notes">${g.bonus.map((v) => `<span class="${got.includes(v) ? "vg-hit" : ""}">${note(v)}</span>`).join("")}</span>
+          <small>이번 라운드에 이 금액의 지폐를 벌면 보너스가 한 단계 올라요 (단계마다 5만)</small></div>`);
+    }
+    const el = $("vg-hand");
+    el.classList.toggle("hidden", g.finished || !cards.length);
+    fill(el, cards.join(""), todo);
   }
 
   function renderPlayers(g) {
     $("vg-players").innerHTML = g.players
       .map((p) => {
-        const left = p.reg + p.white + (p.big ? 1 : 0);
+        const left = p.reg + p.white + p.kick + (p.big ? 1 : 0);
         const badges = [];
         if (g.phase === "payout" && p.ready && !p.isBot) badges.push(`<span class="badge badge-ready">확인</span>`);
         if (p.seat === g.starter && !g.finished) badges.push(`<span class="badge badge-host">시작</span>`);
-        const money = p.money >= 0 ? `💰 <b>${p.money ? `${p.money}만 달러` : "0달러"}</b> · 지폐 ${p.notes}장` : `💰 지폐 ${p.notes}장 (금액 비공개)`;
+        const money = p.money >= 0 ? `💰 <b>${p.money ? `${p.money}만 달러` : "0달러"}</b> · 지폐 ${p.notes}장${p.level ? " · 보너스 포함" : ""}` : `💰 지폐 ${p.notes}장 (금액 비공개)`;
+        const extra = [];
+        if (p.level) extra.push(`🎁 보너스 ${p.level}단계 (+${p.level * 5}만)`);
+        if (p.cards && !g.finished) extra.push(`🃏 카드 ${p.cards}장`);
+        if (p.two && !g.finished) extra.push("✌️ 다음에 두 곳");
         return `<div class="vg-player ${colorCls(p.seat)} ${p.seat === g.turn ? "acting" : ""}">
             <div class="vg-player-head"><span>${p.isBot ? "🤖 " : ""}${esc(p.name)}${p.seat === g.mySeat ? " (나)" : ""}</span><span>${badges.join("")}</span></div>
-            <div class="vg-player-dice">${
-              left
-                ? `${p.big ? die(p.seat, 0, "big") : ""}${dice(p.seat, 0, p.reg)}${dice(-1, 0, p.white)}`
-                : `<span class="muted small">주사위를 다 썼습니다</span>`
-            }</div>
+            <div class="vg-player-dice">${left ? diceSet(p.seat, 0, p) : `<span class="muted small">주사위를 다 썼습니다</span>`}</div>
             <div class="small">${money}</div>
+            ${extra.length ? `<div class="small">${extra.join(" · ")}</div>` : ""}
           </div>`;
       })
       .join("");
@@ -186,26 +378,52 @@
 
   function reset() {
     lastRoom = null;
-    seenSeq = -1;
+    seenRoll = -1;
     sentSeq = -1;
+    armed = null;
   }
 
-  // Space rolls, 1-6 places.
+  // Space rolls or ends the turn, 1-6 places, Shift+1-6 places on the slot
+  // machine, Escape puts a card back.
   document.addEventListener("keydown", (e) => {
     const room = W() && W().room;
-    if (!room || room.gameId !== "vegas" || room.status !== "playing" || !room.game || !room.game.isMyTurn) return;
+    if (!room || room.gameId !== "vegas" || room.status !== "playing" || !room.game) return;
     if (e.repeat || e.ctrlKey || e.metaKey || e.altKey || /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName)) return;
     if (document.querySelector(".modal:not(.hidden)")) return;
     const g = room.game;
-    if (e.code === "Space" && g.phase === "roll") {
-      e.preventDefault();
-      act("roll");
-    } else if (/^[1-6]$/.test(e.key) && g.phase === "place" && g.roll.some((o) => o.casino === Number(e.key))) {
-      place(Number(e.key));
+    if (armed) {
+      if (e.key === "Escape") arm(null);
+      return;
     }
+    if (!g.isMyTurn) return;
+    if (e.code === "Space" && (g.phase === "roll" || g.phase === "after")) {
+      e.preventDefault();
+      act(g.phase === "roll" ? "roll" : "end");
+      return;
+    }
+    const key = /^(?:Digit|Numpad)([1-6])$/.exec(e.code);
+    if (!key) return;
+    const num = Number(key[1]);
+    if (g.phase === "note") return act("note", { casino: num });
+    const o = g.phase === "place" && g.roll.find((x) => x.face === num);
+    const to = e.shiftKey ? SLOT : num;
+    if (o && o.to.includes(to)) place(num, to);
   });
 
   // ==================== LOBBY ====================
+  const OPTIONS = [
+    { key: "neutral", group: "기본판", title: "중립 주사위", short: "중립", desc: "흰 주사위를 함께 굴려 놓습니다. 가상의 플레이어처럼 돈을 가로채거나 동점을 만들어요" },
+    { key: "biggie", group: "확장", title: "왕 주사위", short: "왕 주사위", desc: "각자 주사위 하나가 왕 주사위로 바뀝니다. 정산할 때 2개로 쳐요" },
+    { key: "kicker", group: "확장", title: "킥 주사위", short: "킥", desc: "주사위 2개(6명부터 1개)가 킥 주사위로 바뀝니다. 놓으면 그 카지노의 주사위 하나를 주인에게 돌려보내요" },
+    { key: "slot", group: "확장", title: "7번째 카지노", short: "7번째 카지노", desc: "아무 숫자나 놓을 수 있는 슬롯머신입니다. 단, 숫자마다 한 번만 놓을 수 있어요" },
+    { key: "rich", group: "확장", title: "10만 달러 지폐", short: "10만 지폐", desc: "10만 달러 지폐 5장을 더미에 섞습니다" },
+    { key: "rainbow", group: "확장", title: "무지개 지폐", short: "무지개", desc: "정산할 때가 되어야 금액이 밝혀지는 지폐 6장을 섞습니다" },
+    { key: "bonus", group: "확장", title: "보너스 카드", short: "보너스", desc: "비밀 카드에 적힌 금액의 지폐를 벌면 단계가 올라, 끝날 때 단계마다 5만 달러를 받습니다" },
+    { key: "action", group: "확장", title: "액션 카드", short: "액션 카드", desc: "라운드마다 비밀 카드 2장(6명부터 1장)을 받아 내 차례에 씁니다. 카드는 10종류예요" },
+    { key: "scaled", group: "확장", title: "인원별 배당금", short: "인원별 배당", desc: "카지노마다 까는 금액이 인원에 따라 달라집니다 (2명 3만, 3명 4만, 4명 5만, 5명 6만 … 8명 9만 이상)" },
+    { key: "beggar", group: "로컬 룰", title: "거지 룰", short: "거지", desc: "반대로 돈이 가장 적은 사람이 이깁니다. 지폐를 피하고 남에게 떠넘기세요" },
+  ];
+
   function renderLobby(room) {
     const wrap = $("lobby-vegas-options");
     if (!wrap) return;
@@ -213,25 +431,36 @@
     wrap.classList.toggle("hidden", !show);
     if (!show) return;
     const isHost = room.hostId === room.myId;
-    const o = room.gameOptions || {};
-    const opts = { neutral: !!o.neutral, biggie: !!o.biggie };
+    const saved = room.gameOptions || {};
+    const opts = Object.fromEntries(OPTIONS.map((o) => [o.key, !!saved[o.key]]));
     const few = room.players.length <= 3 && !opts.neutral;
-    const row = (key, title, desc) => `<label><input type="checkbox" data-vg-opt="${key}" ${opts[key] ? "checked" : ""} ${isHost ? "" : "disabled"} />
-          <span><b>${title}</b> — ${desc}</span></label>`;
+    const dis = isHost ? "" : "disabled";
+    const expansion = OPTIONS.filter((o) => o.group === "확장");
+    const all = expansion.every((o) => opts[o.key]);
+    const rows = (group) =>
+      OPTIONS.filter((o) => o.group === group)
+        .map((o) => `<label><input type="checkbox" data-vg-opt="${o.key}" ${opts[o.key] ? "checked" : ""} ${dis} /><span><b>${o.title}</b> — ${o.desc}</span></label>`)
+        .join("");
     wrap.innerHTML = `
       <div class="tabula-lobby-head"><strong>🎰 더 베가스 설정</strong>
         ${few ? `<span class="tabula-balance">2~3명이면 중립 주사위를 켜는 걸 권해요</span>` : ""}</div>
-      <div class="rb-toggles">
-        ${row("neutral", "중립 주사위", "흰 주사위를 함께 굴려 놓습니다. 가상의 플레이어처럼 돈을 가로채거나 동점을 만들어요")}
-        ${row("biggie", "큰 주사위", "각자 주사위 하나가 큰 주사위로 바뀝니다. 정산할 때 2개로 쳐요")}
-      </div>`;
+      <div class="rb-toggles">${rows("기본판")}</div>
+      <div class="vg-opt-head"><b>확장 룰</b>${isHost ? `<button type="button" class="btn btn-xs btn-secondary" id="vg-opt-all">${all ? "모두 끄기" : "모두 켜기"}</button>` : ""}</div>
+      <div class="rb-toggles vg-opts">${rows("확장")}</div>
+      <div class="vg-opt-head"><b>로컬 룰</b></div>
+      <div class="rb-toggles">${rows("로컬 룰")}</div>`;
     if (!isHost) return;
+    const send = () => W().send({ type: "update_settings", gameOptions: opts });
     wrap.querySelectorAll("[data-vg-opt]").forEach((box) =>
       box.addEventListener("change", () => {
         opts[box.dataset.vgOpt] = box.checked;
-        W().send({ type: "update_settings", gameOptions: opts });
+        send();
       })
     );
+    $("vg-opt-all").addEventListener("click", () => {
+      expansion.forEach((o) => (opts[o.key] = !all));
+      send();
+    });
   }
 
   // ==================== TUTORIAL ====================
@@ -269,13 +498,31 @@
             G.row(dice(2, 4, 1), G.arrow(), note(9), G.chip("1개로 9만!", "good")),
         },
         {
-          h: "방 설정: 중립 주사위와 큰 주사위",
-          d: "**중립 주사위**(흰색)는 내 주사위와 함께 굴려 놓지만, 정산할 때는 가상의 플레이어로 칩니다. 상대를 동점으로 떨어뜨리는 데 써 보세요. 2~3명이면 켜는 걸 권해요. **큰 주사위**는 2개로 칩니다.",
-          v: () => G.row(dice(0, 5, 2, "lg"), die(-1, 5, "lg"), G.chip("함께 놓기")) + G.row(die(0, 5, "lg big"), G.arrow("="), dice(0, 5, 2, "lg")),
+          h: "방 설정: 특별한 주사위",
+          d: "**중립 주사위**(흰색)는 함께 굴려 놓지만 가상의 플레이어로 정산합니다. **왕 주사위**는 2개로 쳐요. 동그란 **킥 주사위**를 놓으면 그 카지노의 주사위 하나를 주인에게 돌려보냅니다.",
+          v: () =>
+            G.row(dice(0, 5, 2, "lg"), die(-1, 5, "lg"), G.chip("함께 놓기")) +
+            G.row(die(0, 5, "lg big"), G.arrow("="), dice(0, 5, 2, "lg")) +
+            G.row(kicker(0, 5, "lg"), G.arrow(), die(1, 5, "lg"), G.chip("돌려보내기", "bad")),
+        },
+        {
+          h: "방 설정: 🎰 7번째 카지노",
+          d: "슬롯머신에는 **아무 숫자나** 놓을 수 있지만 **숫자마다 한 번만** 놓을 수 있어요. 개수가 같으면 탈락하지 않고, 눈의 합이 큰 사람이 이깁니다.",
+          v: () => G.row(dice(0, 6, 2), G.chip("2개, 합 12", "good"), G.arrow(">"), dice(1, 3, 2), G.chip("2개, 합 6")),
+        },
+        {
+          h: "방 설정: 지폐와 카드",
+          d: "**무지개 지폐**는 정산할 때 금액이 밝혀집니다. **보너스 카드**에 적힌 금액을 벌면 보너스가 한 단계 올라요. **액션 카드**는 내 차례에 눌러서 씁니다.",
+          v: () => G.row(note(0), G.arrow(), note(10)) + G.row(G.chip("🎁 보너스 +5만", "good"), G.chip("🃏 되가져오기"), G.chip("🃏 동점 승리")),
+        },
+        {
+          h: "방 설정: 🥣 거지 룰",
+          d: "목표가 뒤집히는 로컬 룰입니다. 진행과 정산은 똑같지만 마지막에 **돈이 가장 적은 사람**이 이겨요. 일부러 동점을 만들어 탈락하거나, 남이 큰 지폐를 받게 해 보세요.",
+          v: () => G.row(dice(0, 4, 3), G.chip("동점 탈락 0만", "good"), dice(1, 4, 3), G.chip("동점 탈락 0만", "good")) + G.row(dice(2, 4, 1), G.arrow(), note(9), G.chip("큰일!", "bad")),
         },
         {
           h: "조작과 팁",
-          d: "**스페이스바**로 굴리고 **숫자키 1~6**으로 놓을 수 있어요. 다른 사람이 번 돈은 끝날 때까지 장수만 보입니다. AI 봇과 할 때 팁을 켜면 숫자마다 예상 수입을 보여 줘요.",
+          d: "**스페이스바**로 굴리고 **숫자키 1~6**으로 놓을 수 있어요(슬롯머신은 Shift+숫자). 다른 사람이 번 돈은 끝날 때까지 장수만 보입니다. AI 봇과 할 때 팁을 켜면 숫자마다 예상 수입을 보여 줘요.",
           v: () => G.row(G.chip("Space 굴리기"), G.chip("1~6 놓기"), G.chip("👍 추천 · 예상 9.4만", "good")),
         },
       ],

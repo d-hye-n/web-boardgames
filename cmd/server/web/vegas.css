@@ -12,6 +12,10 @@
 .vg-c2 { --vc: #f0b429; --vp: #2b1d02; }
 .vg-c3 { --vc: #30a46c; --vp: #fff; }
 .vg-c4 { --vc: #a05cf0; --vp: #fff; }
+.vg-c5 { --vc: #1fc7d4; --vp: #06282c; }
+.vg-c6 { --vc: #ff9bd0; --vp: #4a0f2e; }
+.vg-c7 { --vc: #2b303c; --vp: #fff; }
+.vg-c7.vg-die:not(.big):not(.kick) { border-color: #aab2c2; }
 .vg-cn { --vc: #f8f5ec; --vp: #1f2937; }
 .vg-die {
   width: 20px;
@@ -65,6 +69,27 @@
   color: #4a3200;
   border-color: #b98a18;
 }
+
+.vg-note.rich {
+  background:
+    repeating-linear-gradient(115deg, rgba(255, 255, 255, 0.16) 0 1px, transparent 1px 4px),
+    linear-gradient(160deg, #3b2a63, #17102c);
+  box-shadow: inset 0 0 0 2px #2a1d49, inset 0 0 0 3px #ffd84d, 0 2px 7px rgba(255, 216, 77, 0.45);
+  color: #ffe58a;
+  border-color: #ffd84d;
+}
+.vg-note.rainbow {
+  background: linear-gradient(100deg, #ffb3b3, #ffe0a3, #fbf6a6, #b9efb0, #aee0ff, #d9c2ff);
+  box-shadow: inset 0 0 0 2px rgba(255, 255, 255, 0.6), 0 2px 4px rgba(0, 0, 0, 0.4);
+  color: #2b1d4d;
+  border-color: #fff;
+}
+/* Kickers are round, so they stand out from the dice that count. */
+.vg-die.kick { border-radius: 50%; padding: 4px; border: 2px dashed #fff; }
+.vg-die.kick .pip, .vg-die.kick .pip.one { width: 3px; height: 3px; }
+.vg-die.kick b { grid-area: 1 / 1 / -1 / -1; place-self: center; font-size: 0.62rem; line-height: 1; color: var(--vp); }
+.vg-die.lg.kick { padding: 9px; border-width: 3px; }
+.vg-die.lg.kick .pip, .vg-die.lg.kick .pip.one { width: 6px; height: 6px; }
 
 .vg-casinos { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin: 10px 0; }
 .vg-casino {
@@ -126,7 +151,41 @@ button.vg-casino:hover { transform: translateY(-3px); }
 .vg-pile em { margin-left: auto; font-style: normal; font-weight: 800; color: #ffb4b6; }
 .vg-add { margin-top: auto; font-size: 0.8rem; font-weight: 800; color: #ffe08a; }
 
+.vg-early { font-size: 0.78rem; font-weight: 800; color: #ffe08a; }
+
+/* The slot machine: one cell per number, the full width of the table. */
+.vg-casino.slot { grid-column: 1 / -1; min-height: 0; }
+.vg-casino.slot .vg-casino-head {
+  padding: 7px 8px;
+  background: var(--art) right 4px center / auto 40px no-repeat, linear-gradient(90deg, #0d0a1e, color-mix(in srgb, var(--neon) 34%, #1d1440));
+}
+.vg-cells { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 6px; }
+.vg-cell {
+  min-height: 46px;
+  padding: 4px;
+  border-radius: 9px;
+  background: rgba(255, 255, 255, 0.08);
+  border: 2px solid rgba(255, 255, 255, 0.14);
+  color: inherit;
+  font: inherit;
+  font-weight: 900;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 3px;
+  align-items: center;
+  align-content: center;
+  justify-content: center;
+}
+.vg-cell.free { color: rgba(255, 255, 255, 0.45); border-style: dashed; }
+.vg-cell.open { cursor: pointer; border-color: #ffe08a; color: #ffe08a; box-shadow: 0 0 0 2px rgba(255, 224, 138, 0.3); }
+.vg-cell.open:hover { background: rgba(255, 224, 138, 0.2); }
+.vg-casino.slot .vg-piles { flex-direction: row; flex-wrap: wrap; gap: 4px 16px; }
+
 .vg-tray {
+  /* In reach however tall the casinos are. */
+  position: sticky;
+  bottom: 8px;
+  z-index: 3;
   min-height: 118px;
   padding: 12px;
   border-radius: 16px;
@@ -156,7 +215,59 @@ button.vg-group { cursor: pointer; border-color: rgba(255, 224, 138, 0.6); }
 button.vg-group:hover { background: rgba(255, 224, 138, 0.18); }
 .vg-group.best { border-color: #30d07c; }
 .vg-group-dice { display: flex; flex-wrap: wrap; gap: 5px; align-items: center; justify-content: center; }
+.vg-group.off { opacity: 0.55; }
 .vg-group small { font-weight: 700; }
+.vg-group.row { flex-direction: row; gap: 10px; }
+.vg-tos { display: flex; gap: 5px; flex: none; }
+.vg-wide { flex-basis: 100%; text-align: center; }
+.vg-tray .vg-tip { color: #b7f0d0; font-weight: 700; }
+.vg-to {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-width: 62px;
+  min-height: 40px;
+  padding: 3px 8px;
+  border-radius: 9px;
+  border: 2px solid rgba(255, 224, 138, 0.6);
+  background: rgba(0, 0, 0, 0.18);
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+.vg-to:hover { background: rgba(255, 224, 138, 0.18); }
+.vg-to.best { border-color: #30d07c; }
+.vg-card-play { text-align: center; }
+.vg-card-play p { margin: 4px 0 10px; font-size: 0.88rem; }
+.vg-choices { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: center; }
+
+.vg-chips { flex-basis: 100%; display: flex; flex-wrap: wrap; gap: 6px; align-items: center; justify-content: center; font-size: 0.8rem; }
+
+.vg-hand { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 8px; margin-top: 10px; }
+.vg-card {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  padding: 9px 11px;
+  border-radius: 11px;
+  background: linear-gradient(170deg, #fffaf0, #f1e2c4);
+  border: 2px solid #c79a4b;
+  color: #33240f;
+  font: inherit;
+  text-align: left;
+}
+.vg-card small { line-height: 1.4; }
+button.vg-card { cursor: pointer; }
+button.vg-card:disabled { cursor: default; opacity: 0.6; }
+button.vg-card:not(:disabled):hover, .vg-card.armed { border-color: #30d07c; box-shadow: 0 0 0 3px rgba(48, 208, 124, 0.35); }
+.vg-card.bonus { background: linear-gradient(170deg, #f7efff, #dcc8f7); border-color: #8f68c9; }
+.vg-hit { border-radius: 6px; outline: 3px solid #30d07c; }
+
+.vg-extra { margin: 8px 0 0; }
+.vg-extra:empty { display: none; }
+.vg-opt-head { display: flex; align-items: center; gap: 10px; margin-top: 12px; font-size: 0.88rem; }
+.vg-opts { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 6px 18px; }
 .vg-group .vg-tip { color: #b7f0d0; }
 .vg-tray.rolling .vg-die { animation: diceRoll 0.45s cubic-bezier(0.25, 0.46, 0.45, 0.94); }
 
@@ -185,8 +296,20 @@ button.vg-group:hover { background: rgba(255, 224, 138, 0.18); }
     background-image: var(--art), linear-gradient(180deg, #171033, color-mix(in srgb, var(--neon) 34%, #1d1440) 60px, #0d0a1e 60px);
   }
   .vg-sign { font-size: 0.82rem; }
+  .vg-tray { min-height: 0; padding: 8px; gap: 6px; }
+  .vg-group { padding: 5px 7px; gap: 4px; }
+  .vg-group.row { width: 100%; justify-content: space-between; padding: 2px 4px; }
+  .vg-group.row .vg-group-dice { justify-content: flex-start; }
+  .vg-group.row .vg-die.lg { width: 26px; height: 26px; padding: 3px; border-radius: 7px; }
+  .vg-group.row .vg-die.lg.big { width: 34px; height: 34px; padding: 4px; }
+  .vg-group.row .vg-die.lg.kick { padding: 4px; border-width: 2px; border-radius: 50%; }
+  .vg-group.row .vg-die.lg .pip, .vg-group.row .vg-die.lg .pip.one { width: 4px; height: 4px; }
+  .vg-hand { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .vg-card.bonus { grid-column: 1 / -1; }
   .vg-die.lg { width: 34px; height: 34px; padding: 5px; }
   .vg-die.lg .pip, .vg-die.lg .pip.one { width: 6px; height: 6px; }
+  .vg-die.lg.kick { padding: 6px; }
+  .vg-die.lg.kick .pip, .vg-die.lg.kick .pip.one { width: 5px; height: 5px; }
   .vg-die.lg.big { width: 44px; height: 44px; padding: 6px; }
   .vg-die.lg.big .pip, .vg-die.lg.big .pip.one { width: 8px; height: 8px; }
 }
