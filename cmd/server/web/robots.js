@@ -1,9 +1,6 @@
 // 미끄럼 로봇 (Sliding Robots) lobby options & board UI.
 (function () {
-  const $ = (id) => document.getElementById(id);
-  const W = () => window.WBG;
-  const esc = (s) => W().escapeHTML(s);
-  const sendAction = (type, payload) => W().send({ type: "game_action", action: { type, payload: payload || {} } });
+  const { $, W, esc, sendAction } = window.WBGUtil;
 
   const SIZE = 16;
   const COLORS = ["#e5484d", "#30a46c", "#3e63dd", "#f5c518", "#f2f2ee"];

@@ -6,10 +6,8 @@
 //   d is plain text; **bold** is the only markup.
 // The small helpers below draw the pieces games use in their pictures.
 (function () {
-  const $ = (id) => document.getElementById(id);
-  const escText = (s) =>
-    String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
-  const rich = (s) => escText(s).replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>");
+  const { $, esc } = window.WBGUtil;
+  const rich = (s) => esc(s).replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>");
 
   let cur = null;
   let idx = 0;
@@ -73,15 +71,15 @@
   };
   const row = (...parts) => `<div class="gd-row">${parts.join("")}</div>`;
   const cap = (text) => `<p class="gd-cap">${rich(text)}</p>`;
-  const arrow = (sym = "→") => `<span class="gd-arrow">${escText(sym)}</span>`;
+  const arrow = (sym = "→") => `<span class="gd-arrow">${esc(sym)}</span>`;
   const chip = (text, cls = "") => `<span class="gd-chip ${cls}">${rich(text)}</span>`;
   // A role card: face up with icon, name and a team stripe.
   const card = (icon, name, team = "village", note = "") => {
     const [label, cls] = TEAM[team] || TEAM.village;
-    return `<div class="gd-card ${cls}"><span class="gd-card-icon">${icon}</span><b>${escText(name)}</b><small>${note ? escText(note) : label}</small></div>`;
+    return `<div class="gd-card ${cls}"><span class="gd-card-icon">${icon}</span><b>${esc(name)}</b><small>${note ? esc(note) : label}</small></div>`;
   };
-  const back = (label = "") => `<div class="gd-card back"><span class="gd-card-icon">🂠</span>${label ? `<small>${escText(label)}</small>` : ""}</div>`;
-  const player = (name, extra = "") => `<span class="gd-player">👤 ${escText(name)}${extra}</span>`;
+  const back = (label = "") => `<div class="gd-card back"><span class="gd-card-icon">🂠</span>${label ? `<small>${esc(label)}</small>` : ""}</div>`;
+  const player = (name, extra = "") => `<span class="gd-player">👤 ${esc(name)}${extra}</span>`;
 
   // Rules modal role list: [{ title, roles: [{ icon, name, team, desc, note? }] }].
   const roleGrid = (groups) =>
@@ -89,10 +87,10 @@
       .filter((grp) => grp.roles.length)
       .map(
         (grp) =>
-          `<h4 class="rule-section-title">${escText(grp.title)}</h4><div class="rule-roles">${grp.roles
+          `<h4 class="rule-section-title">${esc(grp.title)}</h4><div class="rule-roles">${grp.roles
             .map((r) => {
               const cls = (TEAM[r.team] || TEAM.village)[1];
-              return `<div class="rule-role ${cls}"><span class="ri">${r.icon}</span><span class="rn">${escText(r.name)}${r.note ? `<small>${escText(r.note)}</small>` : ""}</span><span class="rd">${escText(r.desc)}</span></div>`;
+              return `<div class="rule-role ${cls}"><span class="ri">${r.icon}</span><span class="rn">${esc(r.name)}${r.note ? `<small>${esc(r.note)}</small>` : ""}</span><span class="rd">${esc(r.desc)}</span></div>`;
             })
             .join("")}</div>`
       )

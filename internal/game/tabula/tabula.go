@@ -1,11 +1,9 @@
 package tabula
 
 import (
-	"crypto/rand"
 	"encoding/json"
 	"errors"
 	"fmt"
-	"math/big"
 	mrand "math/rand"
 	"sort"
 	"strings"
@@ -150,11 +148,7 @@ func init() {
 
 // New creates a new Tabula match using crypto-seeded randomness.
 func New(players []game.PlayerInfo, cfg game.Config) (*Game, error) {
-	seed := int64(time.Now().UnixNano())
-	if n, err := rand.Int(rand.Reader, big.NewInt(1<<62)); err == nil {
-		seed = n.Int64()
-	}
-	return newWithRng(players, cfg, mrand.New(mrand.NewSource(seed)))
+	return newWithRng(players, cfg, mrand.New(mrand.NewSource(game.NewSeed())))
 }
 
 func newWithRng(players []game.PlayerInfo, cfg game.Config, rng *mrand.Rand) (*Game, error) {

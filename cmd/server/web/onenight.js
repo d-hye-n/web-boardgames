@@ -1,9 +1,6 @@
 // 하룻밤 늑대인간 (One Night) lobby card picker & table UI.
 (function () {
-  const $ = (id) => document.getElementById(id);
-  const W = () => window.WBG;
-  const esc = (s) => W().escapeHTML(s);
-  const sendAction = (type, payload) => W().send({ type: "game_action", action: { type, payload: payload || {} } });
+  const { $, W, esc, sendAction } = window.WBGUtil;
 
   // Role catalog for the lobby, kept equal to internal/game/onenight/roles.go
   // AllRoles by cmd/server/onenight_catalog_test.go.

@@ -26,7 +26,7 @@
   let lastTickSecond = -1;
 
   // ==================== DOM HELPERS ====================
-  const $ = (id) => document.getElementById(id);
+  const { $, escapeHTML } = window.WBGUtil;
 
   // Per-game hooks registered by each game's UI file (see registry.js).
   const Games = window.GameRegistry;
@@ -34,15 +34,6 @@
 
   // Folder of the current page ("/" or e.g. "/boardgame/"), so the app also works under a sub-path.
   const basePath = () => location.pathname.replace(/[^/]*$/, "");
-
-  function escapeHTML(str) {
-    return String(str ?? "")
-      .replaceAll("&", "&amp;")
-      .replaceAll("<", "&lt;")
-      .replaceAll(">", "&gt;")
-      .replaceAll('"', "&quot;")
-      .replaceAll("'", "&#39;");
-  }
 
   function showToast(msg, kind = "") {
     const root = $("toast-root");

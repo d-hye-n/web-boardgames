@@ -1,9 +1,6 @@
 // 늑대인간 마을 (Tabula) lobby role toggles & table UI.
 (function () {
-  const $ = (id) => document.getElementById(id);
-  const W = () => window.WBG;
-  const esc = (s) => W().escapeHTML(s);
-  const sendAction = (type, payload) => W().send({ type: "game_action", action: { type, payload: payload || {} } });
+  const { $, W, esc, sendAction } = window.WBGUtil;
 
   const PHASE_LABEL = {
     night: "🌙 밤",

@@ -1,9 +1,6 @@
 // 개척의 섬 table UI. Rendered by app.js when room.gameId === "island".
 (function () {
-  const $ = (id) => document.getElementById(id);
-  const W = () => window.WBG;
-  const esc = (s) => W().escapeHTML(s);
-  const sendAction = (type, payload) => W().send({ type: "game_action", action: { type, payload: payload || {} } });
+  const { $, W, esc, sendAction } = window.WBGUtil;
 
   const RES = ["wood", "brick", "sheep", "wheat", "ore"];
   const RES_LABEL = { wood: "나무", brick: "흙", sheep: "양털", wheat: "밀", ore: "철", desert: "사막", any: "아무 자원" };
