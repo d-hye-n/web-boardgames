@@ -1,0 +1,146 @@
+/* 더 베가스 (The Vegas) */
+#view-vegas .game-layout { grid-template-columns: minmax(0, 1.7fr) minmax(280px, 0.8fr); }
+.vg-felt .muted { color: #c9dcd3; }
+
+/* Dice: --vc is the owner's colour, --vp its pips. */
+.vg-c0 { --vc: #e5484d; --vp: #fff; }
+.vg-c1 { --vc: #3e8bff; --vp: #fff; }
+.vg-c2 { --vc: #f0b429; --vp: #2b1d02; }
+.vg-c3 { --vc: #30a46c; --vp: #fff; }
+.vg-c4 { --vc: #a05cf0; --vp: #fff; }
+.vg-cn { --vc: #f8f5ec; --vp: #1f2937; }
+.vg-die {
+  width: 20px;
+  height: 20px;
+  padding: 2px;
+  border-radius: 5px;
+  background: var(--vc);
+  border: 1px solid rgba(0, 0, 0, 0.35);
+  box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.4);
+  display: inline-grid;
+  grid-template-columns: repeat(3, 1fr);
+  grid-template-rows: repeat(3, 1fr);
+  flex: none;
+  vertical-align: middle;
+}
+.vg-die .pip, .vg-die .pip.one { width: 4px; height: 4px; background: var(--vp); box-shadow: none; }
+.vg-die.big { width: 28px; height: 28px; padding: 3px; border-radius: 7px; border: 2px solid #ffe08a; }
+.vg-die.big .pip, .vg-die.big .pip.one { width: 5px; height: 5px; }
+.vg-die.lg { width: 42px; height: 42px; padding: 6px; border-radius: 10px; }
+.vg-die.lg .pip, .vg-die.lg .pip.one { width: 8px; height: 8px; }
+.vg-die.lg.big { width: 56px; height: 56px; padding: 8px; border-radius: 13px; border-width: 3px; }
+.vg-die.lg.big .pip, .vg-die.lg.big .pip.one { width: 11px; height: 11px; }
+
+.vg-note {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 50px;
+  padding: 3px 7px;
+  border-radius: 5px;
+  background: linear-gradient(160deg, #d9f2d0, #9ccf94);
+  color: #12361b;
+  border: 1px solid #5f9a5c;
+  font-weight: 900;
+  font-size: 0.86rem;
+  white-space: nowrap;
+}
+.vg-note.high { background: linear-gradient(160deg, #ffeeb0, #eebf45); color: #4a3200; border-color: #b98a18; }
+
+.vg-casinos { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin: 10px 0; }
+.vg-casino {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  min-height: 176px;
+  padding: 9px 10px;
+  border-radius: 14px;
+  background: linear-gradient(180deg, color-mix(in srgb, var(--neon) 26%, #10141f), #10141f 60%);
+  border: 2px solid color-mix(in srgb, var(--neon) 45%, transparent);
+  color: #eef2f7;
+  font: inherit;
+  text-align: left;
+}
+button.vg-casino { cursor: pointer; border-color: #ffe08a; box-shadow: 0 0 0 3px rgba(255, 224, 138, 0.35); }
+button.vg-casino:hover { transform: translateY(-3px); }
+.vg-casino.last { box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.55); }
+.vg-casino-head { display: flex; align-items: center; gap: 7px; font-weight: 800; font-size: 0.92rem; }
+.vg-num {
+  width: 26px;
+  height: 26px;
+  flex: none;
+  border-radius: 7px;
+  background: var(--neon);
+  color: #10141f;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 900;
+}
+.vg-notes { display: flex; flex-wrap: wrap; gap: 4px; }
+.vg-piles { display: flex; flex-direction: column; gap: 4px; }
+.vg-pile { display: flex; align-items: center; flex-wrap: wrap; gap: 3px; font-size: 0.8rem; }
+.vg-pile b { min-width: 16px; text-align: center; }
+.vg-pile .vg-who { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 78px; }
+.vg-pile.tied { opacity: 0.55; }
+.vg-pile.tied .vg-who { text-decoration: line-through; }
+.vg-pile .vg-note { margin-left: auto; }
+.vg-pile em { margin-left: auto; font-style: normal; font-weight: 800; color: #ffb4b6; }
+.vg-add { margin-top: auto; font-size: 0.8rem; font-weight: 800; color: #ffe08a; }
+
+.vg-tray {
+  min-height: 118px;
+  padding: 12px;
+  border-radius: 16px;
+  background: rgba(0, 0, 0, 0.18);
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: center;
+  justify-content: center;
+  color: #e2eee8;
+}
+.vg-group {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 10px;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.07);
+  border: 2px solid transparent;
+  color: inherit;
+  font: inherit;
+}
+button.vg-group { cursor: pointer; border-color: rgba(255, 224, 138, 0.6); }
+button.vg-group:hover { background: rgba(255, 224, 138, 0.18); }
+.vg-group.best { border-color: #30d07c; }
+.vg-group-dice { display: flex; flex-wrap: wrap; gap: 5px; align-items: center; justify-content: center; }
+.vg-group small { font-weight: 700; }
+.vg-group .vg-tip { color: #b7f0d0; }
+.vg-tray.rolling .vg-die { animation: diceRoll 0.45s cubic-bezier(0.25, 0.46, 0.45, 0.94); }
+
+.vg-players { display: flex; flex-direction: column; gap: 7px; }
+.vg-player {
+  padding: 8px 10px;
+  border-radius: 11px;
+  border: 1px solid rgba(0, 0, 0, 0.1);
+  border-left: 6px solid var(--vc);
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+.vg-player.acting { box-shadow: 0 0 0 2px #f0b429; }
+.vg-player-head { display: flex; align-items: center; justify-content: space-between; gap: 6px; font-weight: 800; }
+.vg-player-dice { display: flex; flex-wrap: wrap; gap: 3px; align-items: center; min-height: 20px; }
+
+@media (max-width: 960px) { #view-vegas .game-layout { grid-template-columns: 1fr; } }
+@media (max-width: 620px) {
+  .vg-casinos { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 7px; }
+  .vg-casino { padding: 7px; min-height: 150px; }
+  .vg-die.lg { width: 34px; height: 34px; padding: 5px; }
+  .vg-die.lg .pip, .vg-die.lg .pip.one { width: 6px; height: 6px; }
+  .vg-die.lg.big { width: 44px; height: 44px; padding: 6px; }
+  .vg-die.lg.big .pip, .vg-die.lg.big .pip.one { width: 8px; height: 8px; }
+}
+@media (prefers-reduced-motion: reduce) { .vg-tray.rolling .vg-die { animation: none; } }

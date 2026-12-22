@@ -13,6 +13,7 @@
   <link rel="stylesheet" href="robots.css" />
   <link rel="stylesheet" href="numcode.css" />
   <link rel="stylesheet" href="bwduel.css" />
+  <link rel="stylesheet" href="vegas.css" />
 </head>
 <body>
   <div id="toast-root" class="toast-root" aria-live="polite"></div>
@@ -242,6 +243,7 @@
           <div id="lobby-onenight-options" class="tabula-lobby-panel hidden"></div>
           <div id="lobby-robots-options" class="tabula-lobby-panel hidden"></div>
           <div id="lobby-numcode-options" class="tabula-lobby-panel hidden"></div>
+          <div id="lobby-vegas-options" class="tabula-lobby-panel hidden"></div>
         </div>
 
         <aside class="card chat-card">
@@ -884,6 +886,57 @@
         </div>
       </div>
     </section>
+
+    <section id="view-vegas" class="view hidden">
+      <div class="game-layout">
+        <div class="table-column">
+          <div class="table-felt vg-felt">
+            <div class="table-status-bar">
+              <div class="status-pills">
+                <span id="vg-room-badge" class="pill pill-dark">방 ----</span>
+                <span id="vg-round-badge" class="pill pill-gold">1 / 4 라운드</span>
+                <span id="vg-timer-badge" class="pill pill-warn hidden">--초</span>
+                <span id="vg-spectator-badge" class="pill pill-info hidden">관전 중</span>
+              </div>
+              <div class="status-right">
+                <button id="btn-copy-invite-vg" class="btn btn-xs btn-ghost" type="button">🔗 초대</button>
+              </div>
+            </div>
+            <div id="vg-banner" class="turn-banner"><span id="vg-banner-text">게임을 불러오는 중...</span></div>
+            <div id="vg-casinos" class="vg-casinos"></div>
+            <div id="vg-tray" class="vg-tray"></div>
+            <div id="vg-event-bar" class="last-event-bar"></div>
+          </div>
+        </div>
+        <div class="scoreboard-column">
+          <div class="card">
+            <h3>플레이어</h3>
+            <div id="vg-players" class="vg-players"></div>
+          </div>
+          <div class="card">
+            <h3>진행 기록</h3>
+            <div id="vg-log" class="tb-log-list"></div>
+          </div>
+          <div class="card compact-social">
+            <div class="reaction-bar">
+              <span class="muted small">리액션</span>
+              <div class="reaction-btns">
+                <button class="react-btn" data-emoji="🤔" type="button">🤔</button>
+                <button class="react-btn" data-emoji="😱" type="button">😱</button>
+                <button class="react-btn" data-emoji="😏" type="button">😏</button>
+                <button class="react-btn" data-emoji="😂" type="button">😂</button>
+                <button class="react-btn" data-emoji="👏" type="button">👏</button>
+              </div>
+            </div>
+            <div id="vg-chat-log" class="chat-log chat-log-compact"></div>
+            <form id="vg-chat-form" class="chat-form">
+              <input id="vg-chat-input" type="text" maxlength="200" placeholder="메시지를 입력하세요..." />
+              <button class="btn btn-primary btn-sm" type="submit">전송</button>
+            </form>
+          </div>
+        </div>
+      </div>
+    </section>
   </main>
 
   <!-- ==================== RESULT MODAL ==================== -->
@@ -1440,6 +1493,52 @@
     </div>
   </div>
 
+  <div id="modal-rules-vegas" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="vg-rules-title">
+    <div class="modal-backdrop" data-close-modal="modal-rules-vegas"></div>
+    <div class="modal-panel modal-wide">
+      <div class="modal-header">
+        <div>
+          <h2 id="vg-rules-title">📖 더 베가스 게임 설명</h2>
+          <p class="muted small">라스베가스에서 영감을 받은 비영리 팬메이드 게임 (공식 제품 아님)</p>
+        </div>
+        <button class="modal-close" type="button" data-close-modal="modal-rules-vegas" aria-label="닫기">✕</button>
+      </div>
+      <div class="tabs" role="tablist">
+        <button class="tab-btn active" data-tab="vg-basic" type="button">진행</button>
+        <button class="tab-btn" data-tab="vg-pay" type="button">정산</button>
+        <button class="tab-btn" data-tab="vg-extra" type="button">추가 룰 &amp; 조작</button>
+      </div>
+      <div class="tab-body">
+        <div id="tab-vg-basic" class="tab-pane active">
+          <ol class="rule-steps">
+            <li><strong>준비</strong> — 1~6번 카지노마다 합계가 5만 달러 이상이 될 때까지 지폐를 깝니다. 각자 주사위 8개를 받습니다.</li>
+            <li><strong>굴리기</strong> — 내 차례가 되면 남은 주사위를 모두 굴립니다.</li>
+            <li><strong>놓기</strong> — 나온 숫자 중 하나를 골라, 그 숫자의 주사위를 <strong>전부</strong> 같은 번호의 카지노에 놓습니다. 일부만 놓거나 차례를 넘길 수는 없습니다.</li>
+            <li><strong>반복</strong> — 모두의 주사위가 떨어질 때까지 돌아가며 합니다. 주사위를 다 쓴 사람은 건너뜁니다.</li>
+            <li><strong>정산</strong> — 카지노마다 주사위가 많은 사람부터 큰 지폐를 가져갑니다. 개수가 같으면 서로 탈락합니다.</li>
+            <li><strong>다음 라운드</strong> — 새 지폐를 깔고, 시작 플레이어가 다음 사람으로 넘어갑니다. 4라운드가 끝나면 돈이 가장 많은 사람이 이깁니다. 같으면 지폐가 많은 쪽이 이기고, 그것도 같으면 공동 우승입니다.</li>
+          </ol>
+        </div>
+        <div id="tab-vg-pay" class="tab-pane">
+          <div class="tips-grid">
+            <div class="tip-mini"><h4>💥 같으면 탈락</h4><p>한 카지노에 놓인 개수가 같은 사람들은 모두 빠집니다. 5개와 5개가 부딪히면 1개를 놓은 사람이 가장 큰 지폐를 가져갑니다.</p></div>
+            <div class="tip-mini"><h4>💵 한 사람당 한 장</h4><p>탈락하지 않은 사람 중 1등이 가장 큰 지폐, 2등이 다음 지폐를 가져갑니다. 지폐가 모자라면 뒤 순위는 받지 못합니다.</p></div>
+            <div class="tip-mini"><h4>♻️ 남은 지폐</h4><p>아무도 가져가지 못한 지폐는 더미 맨 아래로 돌아갑니다.</p></div>
+            <div class="tip-mini"><h4>🙈 번 돈은 비밀</h4><p>다른 사람이 가진 돈은 게임이 끝날 때까지 지폐 장수만 보입니다. 정산 화면에서 누가 얼마를 가져갔는지 기억해 두세요.</p></div>
+          </div>
+        </div>
+        <div id="tab-vg-extra" class="tab-pane">
+          <div class="tips-grid">
+            <div class="tip-mini"><h4>⚪ 중립 주사위 (방 설정)</h4><p>흰 주사위를 2명이면 4개씩, 3명 이상이면 2개씩 더 받아 함께 굴리고, 같은 숫자끼리 함께 놓습니다. 3명일 때는 2개를 라운드 시작 때 미리 굴려 놓습니다. 흰 주사위는 가상의 플레이어로 정산하고, 딴 돈은 더미로 돌아갑니다. 2~3명이면 켜는 것을 권합니다.</p></div>
+            <div class="tip-mini"><h4>🎲 큰 주사위 (방 설정)</h4><p>각자 주사위 하나가 큰 주사위로 바뀝니다. 굴리고 놓는 방법은 같지만 정산할 때 2개로 칩니다.</p></div>
+            <div class="tip-mini"><h4>⌨️ 조작</h4><p>스페이스바로 굴리고 숫자키 1~6으로 놓습니다. 빛나는 카지노나 주사위 묶음을 눌러도 됩니다.</p></div>
+            <div class="tip-mini"><h4>💡 팁 켜기</h4><p>AI 봇과 할 때 팁을 켜면, 숫자마다 이번 라운드에 벌 것으로 예상되는 금액과 추천을 보여 줍니다.</p></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <div id="modal-rules-robots" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="rb-rules-title">
     <div class="modal-backdrop" data-close-modal="modal-rules-robots"></div>
     <div class="modal-panel modal-wide">
@@ -1500,6 +1599,7 @@
   <script src="robots.js"></script>
   <script src="numcode.js"></script>
   <script src="bwduel.js"></script>
+  <script src="vegas.js"></script>
   <script src="app.js"></script>
 </body>
 </html>
