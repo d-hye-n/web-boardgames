@@ -124,9 +124,11 @@ cmd/server/web/        바닐라 JS/CSS 프런트엔드 (바이너리에 임베�
   registry.js          GameRegistry: 게임별 렌더러 등록
   qr.js                초대 링크 QR 생성
   stats.js             끝난 판의 통계 그래프와 표 (모든 게임 공용)
+  usage.html / .js     운영자용 사이트 통계 (열쇠 필요)
   <game>.js / .css     게임별 화면
 internal/game/         엔진 인터페이스(engine.go), 공용 난수(rand.go), 게임별 패키지
 internal/room/         방 관리, 턴/단계 타이머, 봇 스케줄링, 채팅 정책 적용
+internal/usage/        접속자·판 수·서버 상태 세기와 저장
 deploy/                deploy.sh, Caddyfile, systemd 유닛
 ```
 
@@ -166,6 +168,7 @@ Remove-Item Env:GOOS, Env:GOARCH, Env:CGO_ENABLED
 # deploy/.env
 DEPLOY_HOST=ubuntu@<서버 IP>
 DEPLOY_KEY=~/.ssh/<키 파일>
+STATS_KEY=<긴 임의 문자열>   # 사이트 통계 열쇠 (선택, openssl rand -hex 24)
 ```
 
 ```bash
@@ -179,6 +182,10 @@ bash deploy/deploy.sh status  # 서비스 상태와 /healthz
 - 서버는 `-web-dir`로 지정한 폴더에서 UI를 서빙합니다. 그래서 `web` 배포는 파일만 바꾸고, 다음 새로고침부터 적용됩니다. `-web-dir`을 주지 않으면 바이너리에 임베드된 UI를 씁니다.
 - `full` 배포 후 `/healthz` 확인에 실패하면 직전 릴리스로 자동 롤백합니다. 릴리스와 UI는 최근 5개씩 보관합니다.
 - `/healthz`의 `version`으로 지금 떠 있는 커밋을 확인할 수 있습니다.
+- 사이트 통계는 `https://<도메인>/usage.html#<STATS_KEY>`로 엽니다.
+  - 접속자, 판 수, 게임별·시간대별 이용, 서버 상태를 보여 줍니다. 열쇠는 처음 한 번만 넣으면 그 브라우저가 기억합니다. HTTPS로만 열리고, `STATS_KEY`가 없으면 닫혀 있습니다.
+  - 숫자는 서버의 `/var/lib/webboardgames/usage.json`에 30초마다 저장되어 재시작해도 남습니다.
+  - 접속자는 브라우저마다 만든 임의 번호의 해시로 셉니다. IP, 닉네임, 채팅은 저장하지 않습니다. 같은 사람이 PC와 휴대폰으로 오면 2명으로 셉니다.
 - 게임 서버는 `127.0.0.1:8080`에서 돌고, 앞단의 Caddy(`deploy/Caddyfile`)가 80/443을 받아 넘깁니다.
 - 도메인의 A 레코드가 서버 IP를 가리키면 Caddy가 인증서를 자동으로 발급하고 갱신합니다. Let's Encrypt 발급이 막히면 ZeroSSL로 넘어갑니다.
 - 서버 IP로 접속하면 `/boardgame/` 아래에서 서빙합니다. 프런트엔드는 상대 경로만 쓰므로 하위 경로에서도 그대로 동작합니다.

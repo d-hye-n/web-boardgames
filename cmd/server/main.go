@@ -1,6 +1,7 @@
 package main
 
 import (
+	"crypto/subtle"
 	"embed"
 	"encoding/json"
 	"flag"
@@ -28,6 +29,7 @@ import (
 	_ "webboardgames/internal/game/vegas"
 	_ "webboardgames/internal/game/yacht"
 	"webboardgames/internal/room"
+	"webboardgames/internal/usage"
 )
 
 //go:embed all:web
@@ -64,6 +66,36 @@ func (w *wsConn) Close() error {
 	return w.conn.Close()
 }
 
+// usageHandler shows the counts to whoever has the key, and only over HTTPS:
+// Caddy says in X-Forwarded-Proto how the visitor came. Without a key set
+// there is nothing to see.
+func usageHandler(u *usage.Store, mgr *room.Manager, key string) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Cache-Control", "no-store")
+		if key == "" {
+			http.NotFound(w, r)
+			return
+		}
+		if r.Header.Get("X-Forwarded-Proto") == "http" {
+			http.Error(w, "https only", http.StatusForbidden)
+			return
+		}
+		given := strings.TrimPrefix(r.Header.Get("Authorization"), "Bearer ")
+		if subtle.ConstantTimeCompare([]byte(given), []byte(key)) != 1 {
+			http.Error(w, "wrong key", http.StatusUnauthorized)
+			return
+		}
+		names := map[string]string{}
+		for _, def := range game.List() {
+			names[def.ID] = def.Subtitle
+		}
+		w.Header().Set("Content-Type", "application/json; charset=utf-8")
+		_ = json.NewEncoder(w).Encode(map[string]any{
+			"usage": u.Report(), "rooms": mgr.ListRooms(), "names": names, "version": version,
+		})
+	}
+}
+
 func main() {
 	defaultAddr := os.Getenv("ADDR")
 	if defaultAddr == "" {
@@ -73,7 +105,9 @@ func main() {
 	webDir := flag.String("web-dir", os.Getenv("WEB_DIR"), "serve the web UI from this folder instead of the embedded copy, so UI files can be replaced without a restart")
 	flag.Parse()
 
+	counts := usage.Open(os.Getenv("USAGE_FILE"))
 	mgr := room.NewManager()
+	mgr.Count(counts)
 	defer mgr.Close()
 
 	mux := http.NewServeMux()
@@ -99,6 +133,8 @@ func main() {
 		})
 	})
 
+	mux.HandleFunc("/api/usage", usageHandler(counts, mgr, os.Getenv("STATS_KEY")))
+
 	mux.HandleFunc("/ws", func(w http.ResponseWriter, r *http.Request) {
 		conn, err := upgrader.Upgrade(w, r, nil)
 		if err != nil {
@@ -115,6 +151,9 @@ func main() {
 		token := r.URL.Query().Get("token")
 		client := mgr.NewClient(&wsConn{conn: conn}, token)
 		defer mgr.Disconnect(client)
+		client.Browser = r.URL.Query().Get("browser")
+		counts.Connect(client.Browser)
+		defer counts.Disconnect()
 
 		done := make(chan struct{})
 		defer close(done)
@@ -146,7 +185,11 @@ func main() {
 				})
 				continue
 			}
+			began := time.Now()
 			mgr.HandleMessage(client, msg)
+			if msg.Type != "ping" {
+				counts.Request(time.Since(began))
+			}
 		}
 	})
 
@@ -190,6 +233,7 @@ func main() {
 	<-stop
 	log.Println("shutting down...")
 	_ = srv.Close()
+	counts.Close()
 }
 
 func formatLocalAddr(addr string) string {

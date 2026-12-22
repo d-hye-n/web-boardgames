@@ -27,6 +27,7 @@ type Client struct {
 	Token    string
 	Nickname string
 	RoomCode string
+	Browser  string // made up by the browser, the same in all its tabs; for counting only
 	Conn     ClientConn
 	mu       sync.Mutex
 }

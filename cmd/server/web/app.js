@@ -2,6 +2,20 @@
 (function () {
   const NICK_KEY = "wbg_nickname";
   const TOKEN_KEY = "wbg_session_token";
+  // A random number for counting visitors; it says nothing about the person.
+  const BROWSER_KEY = "wbg_browser";
+  function browserNumber() {
+    try {
+      let n = localStorage.getItem(BROWSER_KEY);
+      if (!n) {
+        n = Array.from(crypto.getRandomValues(new Uint8Array(12)), (b) => b.toString(16).padStart(2, "0")).join("");
+        localStorage.setItem(BROWSER_KEY, n);
+      }
+      return n;
+    } catch {
+      return ""; // storage is off: this visit is not counted
+    }
+  }
 
   const PIP_MAP = {
     1: [4],
@@ -123,7 +137,7 @@
     }
     updateConnBadge("connecting");
     const proto = location.protocol === "https:" ? "wss" : "ws";
-    const qs = myToken ? `?token=${encodeURIComponent(myToken)}` : "";
+    const qs = `?browser=${browserNumber()}${myToken ? `&token=${encodeURIComponent(myToken)}` : ""}`;
     ws = new WebSocket(`${proto}://${location.host}${basePath()}ws${qs}`);
 
     ws.addEventListener("open", () => {

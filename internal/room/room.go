@@ -10,6 +10,7 @@ import (
 	"time"
 
 	"webboardgames/internal/game"
+	"webboardgames/internal/usage"
 )
 
 type Room struct {
@@ -44,6 +45,10 @@ type Room struct {
 	timedPhase string
 	record     map[string]*RecordEntry // by recordKey (record.go)
 	matches    int
+
+	usage     *usage.Store
+	startedAt time.Time // the running match
+	people    int       // seated in it when it began
 }
 
 func (r *Room) updateSettingsLocked(me *Member, msg IncomingMessage) error {
@@ -333,9 +338,19 @@ func (r *Room) launchNewMatchLocked() error {
 	}
 	r.engine = eng
 	r.status = "playing"
+	r.startedAt, r.people = time.Now(), 0
+	var browsers []string
 	for _, mem := range r.members {
 		mem.Waiting = false
+		if mem.IsBot || mem.Spectator {
+			continue
+		}
+		r.people++
+		if mem.client != nil {
+			browsers = append(browsers, mem.client.Browser)
+		}
 	}
+	r.usage.MatchStarted(r.gameDef.ID, browsers)
 	r.generation++
 	r.timedActive = nil
 	r.timedPhase = ""
@@ -356,6 +371,7 @@ func (r *Room) afterActionLocked(res game.ActionResult) {
 	if res.Finished {
 		r.status = "finished"
 		r.recordMatchLocked()
+		r.usage.MatchFinished(r.gameDef.ID, r.people, time.Since(r.startedAt))
 		r.turnDeadline = 0
 		r.timedPhase = ""
 		r.stopTimerLocked()
@@ -414,11 +430,14 @@ func (r *Room) scheduleTurnAutomationLocked() {
 			if !current() {
 				return
 			}
+			began := time.Now()
 			act, ok := r.botMoveLocked(botID, current)
 			if !ok {
 				return
 			}
+			thought := time.Since(began)
 			res, err := r.engine.ApplyAction(botID, act)
+			r.usage.BotMove(thought, err == nil)
 			if err != nil {
 				// Nothing else would move this turn on: bots have no turn timer.
 				// Fall back to the safe timeout move so the match does not freeze.
