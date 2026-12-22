@@ -12,7 +12,7 @@
 .se-t { display: inline-flex; align-items: center; gap: 1px; white-space: nowrap; vertical-align: baseline; }
 .se-t b { font-variant-numeric: tabular-nums; }
 .se-i { font-style: normal; }
-.se-vp { color: #d49a00; }
+.se-ic-vp { color: #d49a00; }
 .se-dot.red, .se-space.red { --t: #e5679a; }
 .se-dot.yellow, .se-space.yellow { --t: #d9a514; }
 .se-dot.blue, .se-space.blue { --t: #3f8ff0; }

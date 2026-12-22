@@ -22,9 +22,9 @@
   // Tokens of the server's texts: [pub]2 becomes an icon and a number.
   const ICON = {
     vp: ["★", "점수"], cr: ["💰", "크레딧"], en: ["⚡", "에너지"], pub: ["📣", "명성"], data: ["🔷", "데이터"], card: ["🎴", "무작위 카드"],
-    pick: ["🃏", "카드 고르기"], tok: ["📶", "신호 토큰"], exo: ["🦴", "외계 화석"], move: ["➤", "이동"], acard: ["👽", "외계종 카드"],
+    pick: ["🃏", "카드 고르기"], tok: ["📶", "신호 토큰"], exo: ["🦴", "외계 화석"], move: ["👣", "이동"], acard: ["👽", "외계종 카드"],
     income: ["📥", "수입 증가"], launch: ["🚀", "발사"], orbit: ["🛰️", "궤도선"], land: ["🛬", "착륙"], scan: ["🔭", "스캔"], sig: ["📡", "신호"],
-    tech: ["🔬", "기술"], rot: ["🔄", "태양계 공전"], "trace-any": ["◍", "아무 흔적"],
+    tech: ["🔬", "기술"], rot: ["🔄", "태양계 공전"], "trace-any": ["🔘", "아무 흔적"],
   };
   function icon(key) {
     const g = /^gl-(.+)$/.exec(key);
@@ -35,7 +35,7 @@
     const t = /^(trace|org)-(red|yellow|blue)$/.exec(key);
     if (t) return `<i class="se-i se-dot ${t[2]}" title="${TRACE_NAME[TRACE.indexOf(t[2])]}">${t[1] === "org" ? "◎" : "●"}</i>`;
     const x = ICON[key];
-    return x ? `<i class="se-i se-${key}" title="${x[1]}">${x[0]}</i>` : `[${key}]`;
+    return x ? `<i class="se-i se-ic-${key}" title="${x[1]}">${x[0]}</i>` : `[${key}]`;
   }
   const rich = (s) => esc(s || "").replace(/\[([a-z-]+)\](\d*)/g, (_, k, n) => `<span class="se-t">${icon(k)}${n ? `<b>${n}</b>` : ""}</span>`);
   const plain = (s) => String(s || "").replace(/\[([a-z-]+)\](\d*)/g, (_, k, n) => `${(ICON[k] || ["", k.startsWith("trace") ? "흔적" : "토큰"])[1]}${n ? " " + n : ""}`);
