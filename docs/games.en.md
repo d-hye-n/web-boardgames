@@ -1,0 +1,87 @@
+# Notes on each game
+
+[한국어](games.md) | **English** | [日本語](games.ja.md)
+
+[← Back to the README](../README.en.md)
+
+For each game: differences from the original, rules of our own where the rulebook is silent, how the bots work and how they measured up.
+
+## Werewolf Village / One Night Werewolf
+
+- In the lobby you can pick more roles than there are players. The roles are then drawn at random from your picks.
+- In Werewolf Village the number of wolves is fixed.
+- Recommended role sets are based on the room's maximum number of players.
+- One Night Werewolf replays the night when the game ends, from the card swaps through to the vote and the deaths. You can pause or jump to any scene.
+
+## Sliding Robots
+
+- Every board is generated from scratch. Boards where a robot would slide forever are discarded, and targets reachable in two moves or fewer are never used.
+- Easy mode: everyone tries moves on their own board and submits a route.
+- Classic mode: players only declare a number of moves, and the lowest bid demonstrates first on the shared board. A failed demonstration voids the bid.
+- The shortest solution is found by an IDA* solver (used to grade solo play and to replay the best route on the result screen).
+
+## Gem Guild
+
+- The hard bot narrows down the plausible moves and compares them by simulating each one 10 times, up to six rounds ahead. The deck order and opponents' reserved cards are reshuffled every time, so it never uses information it could not see.
+
+## Number Code
+
+- Jokers are shuffled in from the start. If you are dealt one, you choose its place before the game begins. Nobody can see who is placing a joker, and the game always waits 3-5 seconds even if nobody has one.
+- A joker drawn during the game is hidden where you choose when you stop after a correct guess. If a wrong guess reveals it, you choose its place then.
+- The hard bot and the tips compute the probability of each tile with dynamic programming, row by row. They take into account the sort order, wrong guesses, numbers opponents have called and where a joker is likely to be.
+
+## Black & White Duel
+
+- The hard bot looks at the remaining tiles and plays the one with the best chance of winning the match. It infers the opponent's tiles by counting possibilities weighted by how plausible they are.
+- To regenerate the comparison table: `BWDUEL_COMPARE=1 go test -run CompareBots -v ./internal/game/bwduel`
+
+## The Vegas
+
+- 2-8 players, four rounds. With no settings switched on, it follows the 2012 base game. The base game does not cover six or more players, so for those only extra dice colors were added.
+- Extra rules are switched on one by one in the room settings (the expansion rules also have a "turn all on" button).
+
+  | Rule | Type | Description |
+  |---|---|---|
+  | Neutral dice | Base game | White dice are rolled along with yours and scored for an imaginary player. Recommended for 2-3 players |
+  | King die | Expansion | One each. Counts as two dice when scoring |
+  | Kick dice | Expansion | Two each (one with 6+ players). Placing one sends a die at that casino back to its owner |
+  | 7th casino | Expansion | A slot machine that takes any number, each number only once. Ties are broken by the sum of the dice, then by the highest die |
+  | $100,000 bills | Expansion | Adds five bills |
+  | Rainbow bills | Expansion | Adds six bills. The amount is revealed when scoring |
+  | Bonus cards | Expansion | Two secret cards (one with 6+ players). Earning the amount on a card moves you up a level, worth $50,000 per level at the end |
+  | Action cards | Expansion | Two of ten kinds each round (one with 6+ players) |
+  | Payouts by player count | Expansion | Each casino pays at least (players + 1) × $10,000. When off, always $50,000 |
+  | Beggar rule | House rule | Whoever has the least money at the end wins |
+
+- Decisions made where the rulebook is unclear
+  - A neutral die removed by a kick is out for the rest of the round.
+  - The king die also counts double in the slot machine's sum.
+  - The "win ties" card is applied automatically where it helps most at the end of the round.
+  - The "skip" and "turn a die" cards follow players' descriptions.
+  - If the bills run out because there are many players, a new set is shuffled in.
+- Card names and texts are original.
+- Until the end you only see how many bills other players have won, not the amount.
+- The scoring screen moves on once everyone has confirmed, or automatically after 25 seconds.
+- The hard bot compares placements and cards by simulating to the end of the round. It drops the worst candidates first and spends the remaining simulations on the rest (about 80 per candidate, about 320 with the beggar rule, and at most 2,400 or about 0.6 seconds per move). In the last round it goes by the chance of winning. The tips work the same way with fewer simulations.
+- The beggar rule involves a lot of luck, so bot skill matters less. One hard bot among easy bots wins 58% of games with 2 players, 40% with 3, 27% with 5 and 21% with 8 (600-1,000 games). With the base rules it wins 31% with 8 players.
+- To generate the bot comparison table: `VEGAS_COMPARE=400 go test -timeout 0 -run HardBeats -v ./internal/game/vegas`
+
+## Island Pioneers
+
+- The hard bot narrows down the possible moves, simulates each up to 96 times and two turns around the table ahead, reshuffling unknown cards every time, and picks the move most likely to win. It thinks for up to 0.7 seconds per move.
+- The weights that turn a position into a chance of winning (`weights.go`) were fitted to 30,000 games between bots.
+- To generate the bot comparison table: `ISLAND_COMPARE=400 go test -run HardBeats -v ./internal/game/island`. Add `ISLAND_CAP=60ms` to estimate its strength on a slow server.
+
+## Kamchatka
+
+- With no settings switched on, you get the introductory game: the base set with only the A cards. Scoring cards can be random A-D, random A-G, hand-picked, or one of two simple shared cards.
+- Expansions: extra tiles and animals (automatic with landmarks or 5+ players), landmarks, extra landmark cards and the quick game (20 turns → 15 turns) are switched on in the room settings. Choosing a scenario sets the cards and components for you.
+- You plan your turn on screen first and send it all at once with the confirm button. The expected score is computed in the browser (`kamchatka-core.js`), and `go test` checks it against the server (`score.go`) on 1,500 random boards (when node is available).
+- Cleared scenarios and achievements are stored only in the browser's expedition journal.
+- Differences from the rulebook and decisions of our own
+  - The tile mix, card names, texts and artwork are original. The number of tiles (85+45), the number of nest tiles (25+15; keystone tiles in the original) and the tiles used per game (players × 20 + 3, 43 when solo, one more per person with landmarks) match the rulebook.
+  - With 5-6 players, the longest-terrain bonus uses the 3-4 player rule as is.
+  - The fox F card uses the 4 points printed on the card, not the 3 points in the rulebook text.
+  - Some of the animals counted by landmark cards A-D were filled in from the pattern across the cards. Of the extra landmark cards, one per terrain, those for volcano, tundra and river are original.
+- The hard bot picks about 10 plausible moves and compares them by simulating each to the end 60 times (up to 0.35 seconds). Playing solo it averages around 100 points, against 72-85 for the easy bot. Head to head, the hard bot won all 88 two-player games and all 41 four-player games (one hard against three easy).
+- To generate the bot score table: `KAMCHATKA_GAMES=30 go test -run Strength -v ./internal/game/kamchatka`
