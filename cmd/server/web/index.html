@@ -65,7 +65,7 @@
           <h2>내 닉네임 &amp; 방 만들기</h2>
           <label class="field">
             <span>닉네임</span>
-            <input id="input-nickname" type="text" maxlength="16" placeholder="예: 민수, 지영" autocomplete="nickname" />
+            <input id="input-nickname" type="text" autocomplete="off" maxlength="16" placeholder="예: 민수, 지영" />
           </label>
 
           <div class="game-picker">
@@ -135,7 +135,7 @@
           <p class="muted small">게임 중인 방은 빈자리가 있을 때만 관전으로 들어가고, 다음 판에 그 자리로 자동 합류합니다. 자리가 꽉 찬 방은 들어갈 수 없어요. 코드나 초대 링크로도 들어올 수 있어요.</p>
           <label class="field">
             <span>방 코드</span>
-            <input id="input-room-code" type="text" maxlength="4" placeholder="예: AB7K" class="code-input" />
+            <input id="input-room-code" type="text" autocomplete="off" maxlength="4" placeholder="예: AB7K" class="code-input" />
           </label>
           <button id="btn-join-room" class="btn btn-secondary btn-block btn-lg" type="button">
             코드로 입장하기
@@ -250,7 +250,7 @@
           <h3>채팅</h3>
           <div id="lobby-chat-log" class="chat-log"></div>
           <form id="lobby-chat-form" class="chat-form">
-            <input id="lobby-chat-input" type="text" maxlength="200" placeholder="메시지를 입력하세요..." />
+            <input id="lobby-chat-input" type="text" autocomplete="off" maxlength="200" placeholder="메시지를 입력하세요..." />
             <button class="btn btn-primary btn-sm" type="submit">전송</button>
           </form>
         </aside>
@@ -325,7 +325,7 @@
             </div>
             <div id="game-chat-log" class="chat-log chat-log-compact"></div>
             <form id="game-chat-form" class="chat-form">
-              <input id="game-chat-input" type="text" maxlength="200" placeholder="친구에게 한마디..." />
+              <input id="game-chat-input" type="text" autocomplete="off" maxlength="200" placeholder="친구에게 한마디..." />
               <button class="btn btn-primary btn-sm" type="submit">전송</button>
             </form>
           </div>
@@ -413,7 +413,7 @@
             </div>
             <div id="blind-chat-log" class="chat-log chat-log-compact"></div>
             <form id="blind-chat-form" class="chat-form">
-              <input id="blind-chat-input" type="text" maxlength="200" placeholder="상대에게 한마디..." />
+              <input id="blind-chat-input" type="text" autocomplete="off" maxlength="200" placeholder="상대에게 한마디..." />
               <button class="btn btn-primary btn-sm" type="submit">전송</button>
             </form>
           </div>
@@ -509,7 +509,7 @@
             </div>
             <div id="sp-chat-log" class="chat-log chat-log-compact"></div>
             <form id="sp-chat-form" class="chat-form">
-              <input id="sp-chat-input" type="text" maxlength="200" placeholder="친구에게 한마디..." />
+              <input id="sp-chat-input" type="text" autocomplete="off" maxlength="200" placeholder="친구에게 한마디..." />
               <button class="btn btn-primary btn-sm" type="submit">전송</button>
             </form>
           </div>
@@ -594,7 +594,7 @@
             </div>
             <div id="is-chat-log" class="chat-log chat-log-compact"></div>
             <form id="is-chat-form" class="chat-form">
-              <input id="is-chat-input" type="text" maxlength="200" placeholder="거래하실 분?" />
+              <input id="is-chat-input" type="text" autocomplete="off" maxlength="200" placeholder="거래하실 분?" />
               <button class="btn btn-primary btn-sm" type="submit">전송</button>
             </form>
           </div>
@@ -632,7 +632,7 @@
           <div id="tb-will-card" class="card hidden">
             <h3>📜 내 유언장</h3>
             <p class="muted small">공증인이 죽으면 그때까지 죽은 사람들의 유언장이 공개됩니다. 죽는 순간의 내용이 봉인됩니다.</p>
-            <textarea id="tb-will-text" class="tb-will-text" maxlength="200" rows="3" placeholder="남기고 싶은 말 (200자)"></textarea>
+            <textarea id="tb-will-text" autocomplete="off" class="tb-will-text" maxlength="200" rows="3" placeholder="남기고 싶은 말 (200자)"></textarea>
             <div class="tb-will-row">
               <span id="tb-will-status" class="muted small"></span>
               <button id="tb-will-save" class="btn btn-xs btn-primary" type="button">저장</button>
@@ -661,7 +661,7 @@
             <p id="tb-chat-locked" class="tb-chat-locked hidden">🌙 밤에는 대화와 리액션이 잠깁니다.</p>
             <div id="tb-chat-log" class="chat-log chat-log-compact"></div>
             <form id="tb-chat-form" class="chat-form">
-              <input id="tb-chat-input" type="text" maxlength="200" placeholder="메시지를 입력하세요..." />
+              <input id="tb-chat-input" type="text" autocomplete="off" maxlength="200" placeholder="메시지를 입력하세요..." />
               <button class="btn btn-primary btn-sm" type="submit">전송</button>
             </form>
           </div>
@@ -723,7 +723,7 @@
             <p id="on-chat-locked" class="tb-chat-locked hidden">🌙 밤에는 말할 수 없습니다.</p>
             <div id="on-chat-log" class="chat-log chat-log-compact"></div>
             <form id="on-chat-form" class="chat-form">
-              <input id="on-chat-input" type="text" maxlength="200" placeholder="메시지를 입력하세요..." />
+              <input id="on-chat-input" type="text" autocomplete="off" maxlength="200" placeholder="메시지를 입력하세요..." />
               <button class="btn btn-primary btn-sm" type="submit">전송</button>
             </form>
           </div>
@@ -776,7 +776,7 @@
             </div>
             <div id="rb-chat-log" class="chat-log chat-log-compact"></div>
             <form id="rb-chat-form" class="chat-form">
-              <input id="rb-chat-input" type="text" maxlength="200" placeholder="메시지를 입력하세요..." />
+              <input id="rb-chat-input" type="text" autocomplete="off" maxlength="200" placeholder="메시지를 입력하세요..." />
               <button class="btn btn-primary btn-sm" type="submit">전송</button>
             </form>
           </div>
@@ -826,7 +826,7 @@
             </div>
             <div id="nc-chat-log" class="chat-log chat-log-compact"></div>
             <form id="nc-chat-form" class="chat-form">
-              <input id="nc-chat-input" type="text" maxlength="200" placeholder="메시지를 입력하세요..." />
+              <input id="nc-chat-input" type="text" autocomplete="off" maxlength="200" placeholder="메시지를 입력하세요..." />
               <button class="btn btn-primary btn-sm" type="submit">전송</button>
             </form>
           </div>
@@ -879,7 +879,7 @@
             </div>
             <div id="bw-chat-log" class="chat-log chat-log-compact"></div>
             <form id="bw-chat-form" class="chat-form">
-              <input id="bw-chat-input" type="text" maxlength="200" placeholder="메시지를 입력하세요..." />
+              <input id="bw-chat-input" type="text" autocomplete="off" maxlength="200" placeholder="메시지를 입력하세요..." />
               <button class="btn btn-primary btn-sm" type="submit">전송</button>
             </form>
           </div>
@@ -930,7 +930,7 @@
             </div>
             <div id="vg-chat-log" class="chat-log chat-log-compact"></div>
             <form id="vg-chat-form" class="chat-form">
-              <input id="vg-chat-input" type="text" maxlength="200" placeholder="메시지를 입력하세요..." />
+              <input id="vg-chat-input" type="text" autocomplete="off" maxlength="200" placeholder="메시지를 입력하세요..." />
               <button class="btn btn-primary btn-sm" type="submit">전송</button>
             </form>
           </div>
