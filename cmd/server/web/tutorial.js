@@ -43,7 +43,7 @@
     {
       badge: "STEP 1 / 5",
       heading: "주사위 5개를 굴려보세요",
-      desc: "요트 다이스는 내 차례에 주사위 5개를 최대 3번 굴려 가장 높은 점수를 만드는 게임입니다. 아래 [주사위 굴리기] 버튼을 눌러보세요!",
+      desc: "요트 다이스는 내 차례에 주사위 5개를 최대 3번 굴리고, 점수표 12칸 중 한 칸에 점수를 적습니다. 12칸을 모두 채웠을 때 합계가 가장 높은 사람이 이겨요. 아래 [주사위 굴리기] 버튼을 눌러보세요!",
       init() {
         return { dice: [0, 0, 0, 0, 0], held: [false, false, false, false, false], rollsLeft: 3, done: false, feedback: "" };
       },
@@ -58,7 +58,7 @@
     },
     {
       badge: "STEP 2 / 5",
-      heading: "마음에 드는 눈을 고정(Hold)하고 다시 굴리기",
+      heading: "마음에 드는 눈을 고정하고 다시 굴리기",
       desc: "6이 벌써 3개 나왔네요! 노란 테두리가 표시된 6 주사위 3개를 모두 클릭해 고정한 뒤 [주사위 굴리기]를 눌러보세요.",
       init() {
         return {
@@ -89,8 +89,8 @@
     },
     {
       badge: "STEP 3 / 5",
-      heading: "족보 비교하고 최고 점수 칸 고르기",
-      desc: "주사위가 2, 3, 4, 5, 6으로 연속된 5개입니다. 어떤 칸을 고르면 가장 높은 점수를 받을 수 있을까요?",
+      heading: "점수를 적을 칸 고르기",
+      desc: "다 굴렸으면 반드시 한 칸을 골라 점수를 적습니다. 한 번 적은 칸은 다시 쓸 수 없어요. 2, 3, 4, 5, 6이 나왔다면 어떤 칸이 가장 좋을까요?",
       init() {
         return {
           dice: [2, 3, 4, 5, 6],
@@ -115,7 +115,7 @@
           st.feedback = "정답! 연속 숫자 5개는 L. Straight로 30점 고정입니다. Choice(20)보다 10점 이득이에요!";
         } else {
           st.feedbackType = "warn";
-          st.feedback = "조금 아쉬워요! 연속된 눈 5개는 L. Straight(30점)에 넣는 게 가장 효율적이에요.";
+          st.feedback = "그 칸도 고를 수는 있지만 점수가 더 높은 칸이 있어요. 칸마다 적힌 점수를 비교해 보세요.";
         }
         return st;
       },
@@ -123,7 +123,7 @@
     {
       badge: "STEP 4 / 5",
       heading: "상단 보너스(+35점) 노리기",
-      desc: "현재 상단(1~6) 점수 합이 48점입니다. Fives(5)에 5 세 개(+15점)를 넣으면 63점이 되어 보너스 +35점이 터집니다!",
+      desc: "점수표 위쪽 여섯 칸(1-6)은 그 눈의 합을 적습니다. 여섯 칸의 합이 63점 이상이면 보너스 35점을 받아요. 지금 합이 48점이라면 어떤 칸이 좋을까요?",
       init() {
         return {
           dice: [5, 5, 5, 2, 1],
@@ -148,15 +148,15 @@
           st.feedback = "완벽해요! Choice(18)보다 3점 적어 보여도, 48 + 15 = 63점이 되어 보너스 +35점(실제 +50점 효과!)을 획득했습니다!";
         } else {
           st.feedbackType = "warn";
-          st.feedback = "Choice는 당장 18점이지만, 상단 보너스(+35점)를 놓치게 돼요! Fives (5)를 눌러보세요.";
+          st.feedback = "Choice는 당장 18점이지만, 상단 합계가 48점에 머물러 보너스 +35점이 멀어져요.";
         }
         return st;
       },
     },
     {
       badge: "STEP 5 / 5",
-      heading: "망한 주사위는 0점 방어로 최소화하기",
-      desc: "굴릴 기회가 끝났는데 원하는 족보가 안 나왔습니다. 소중한 고득점 칸을 지키려면 어떤 칸을 0점으로 버리는 게 좋을까요?",
+      heading: "맞는 칸이 없으면 0점을 적어요",
+      desc: "차례마다 반드시 한 칸을 채워야 해서, 맞는 칸이 없어도 건너뛸 수 없습니다. 이럴 땐 한 칸에 0점을 적어야 해요. 남은 칸이 아래 넷뿐이라면 어디를 버리는 게 가장 덜 아까울까요?",
       init() {
         return {
           dice: [2, 2, 3, 4, 6],
@@ -181,7 +181,7 @@
           st.feedback = "정확해요! Aces는 최대 5점짜리라 피해가 가장 작습니다. L. Straight(30)·Full House·4K는 아껴두세요! 이제 실전으로 가볼까요?";
         } else {
           st.feedbackType = "warn";
-          st.feedback = "그 칸은 나중에 20~30점을 노릴 수 있는 소중한 칸이에요! 최대 점수가 가장 낮은 Aces (1)를 버리는 게 안전합니다.";
+          st.feedback = "그 칸은 나중에 20-30점을 노릴 수 있는 소중한 칸이에요! 최대 점수가 가장 낮은 Aces (1)를 버리는 게 안전합니다.";
         }
         return st;
       },
@@ -235,7 +235,6 @@
             const picked = state.picked === s.id;
             const cls = ["tut-slot"];
             if (picked && s.best) cls.push("picked");
-            else if (s.best) cls.push("highlight");
             return `<button type="button" class="${cls.join(" ")}" data-tut-slot="${s.id}">
               <span><strong>${s.label}</strong></span>
               <strong>${s.pts}점</strong>

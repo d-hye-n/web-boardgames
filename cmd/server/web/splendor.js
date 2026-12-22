@@ -434,49 +434,156 @@
     $("sp-tip-detail").textContent = g.tip.detail || "";
   }
 
-  // ==================== TUTORIAL ====================
   // ==================== TUTORIAL (shared guide) ====================
   // Pictures reuse the table's own card, token and noble markup.
   const tok = (c, n = "") => `<div class="sp-token sp-${c}" title="${GEM_LABEL[c]}"><span class="sp-token-count">${n}</span></div>`;
-  const pcard = (bonus, pts, cost) =>
-    `<div class="sp-card sp-bonus-${bonus} gd-sp-card"><div class="sp-card-top"><span class="sp-card-pts">${pts || ""}</span><span class="sp-card-bonus sp-${bonus}"></span></div><div class="sp-card-cost">${costPips(cost)}</div></div>`;
+  const pcard = (bonus, pts, cost, more = "", cls = "") =>
+    `<div class="sp-card sp-bonus-${bonus} gd-sp-card ${cls}" ${more}><div class="sp-card-top"><span class="sp-card-pts">${pts || ""}</span><span class="sp-card-bonus sp-${bonus}"></span></div><div class="sp-card-cost">${costPips(cost)}</div></div>`;
   const noble = (req) =>
     `<div class="sp-noble"><div class="sp-noble-pts">3</div><div class="sp-noble-req">${req.map((r) => `<span class="sp-cost sp-${r.color}">${r.count}</span>`).join("")}</div></div>`;
+  const cost = (o) => Object.entries(o).map(([color, count]) => ({ color, count }));
+
   function openTutorial() {
     const G = window.Guide;
+    const { yes, no, say, btn, spot } = G;
+    // The bank as piles to press.
+    const bank = (piles, picked, off) =>
+      G.row(
+        ...GEMS.map((c) => {
+          const taken = picked.filter((x) => x === c).length;
+          return `<button type="button" class="sp-token sp-${c} clickable ${taken ? "gd-on" : ""}" data-gd="take" data-arg="${c}" aria-label="${GEM_LABEL[c]} ${piles[c] - taken}개 남음" ${off ? "disabled" : ""}><span class="sp-token-count">${piles[c] - taken}</span></button>`;
+        })
+      );
+    const mine = (tokens, bonuses) =>
+      `<div class="gd-sp-mine"><span>내 토큰</span>${GEMS.concat("gold").filter((c) => tokens[c]).map((c) => `<i class="sp-chip sp-${c}">${tokens[c]}</i>`).join("") || "<em>없음</em>"}</div>` +
+      (bonuses ? `<div class="gd-sp-mine"><span>내 보너스</span>${GEMS.filter((c) => bonuses[c]).map((c) => `<i class="sp-bonus-chip sp-${c}">${bonuses[c]}</i>`).join("") || "<em>없음</em>"}</div>` : "");
+    const names = (list) => list.map((c) => GEM_LABEL[c]).join("·");
+
     G.open({
       title: "🎓 보석 길드 튜토리얼",
       sub: "Splendor에서 영감을 받은 팬메이드 게임 (공식 아님)",
       steps: [
         {
           h: "목표: 명성 15점",
-          d: "보석 토큰을 모아 **개발 카드**를 사고, 카드의 점수와 귀족 점수를 쌓습니다. 누군가 15점에 도달하면 그 라운드까지 진행하고, 점수가 가장 높은 사람이 이겨요.",
+          d: "보석 토큰으로 **카드**를 사서 점수를 모읍니다. 차례마다 행동은 **딱 하나**, 토큰을 가져오거나 카드를 예약하거나 카드를 사요. 하나씩 해 보겠습니다.",
           v: () =>
-            G.row(pcard("green", 0, [{ color: "red", count: 3 }]), pcard("blue", 2, [{ color: "white", count: 5 }]), pcard("red", 4, [{ color: "black", count: 7 }]), noble([{ color: "white", count: 4 }, { color: "blue", count: 4 }])) +
-            G.cap("왼쪽 위 숫자가 점수, 오른쪽 위 보석이 보너스"),
+            G.row(pcard("green", 0, cost({ red: 3 })), pcard("blue", 2, cost({ white: 5 })), pcard("red", 4, cost({ black: 7 }))) +
+            G.cap("**왼쪽 위** 숫자 = 점수 · **오른쪽 위** 보석 = 카드가 주는 보너스 · **아래** = 가격"),
         },
         {
-          h: "내 차례엔 행동 하나",
-          d: "① **서로 다른 색 3개**를 가져오거나, ② 4개 이상 남은 **한 색 2개**를 가져오거나, ③ 카드를 **예약**하거나, ④ 카드를 **구매**합니다. 토큰은 10개까지만 가질 수 있어요.",
-          v: () => G.row(tok("white", 1), tok("blue", 1), tok("red", 1)) + G.cap("서로 다른 3개") + G.row(tok("green", 2)) + G.cap("또는 같은 색 2개 (그 색이 4개 이상 남았을 때)"),
+          h: "토큰 가져오기: 서로 다른 색 3개",
+          d: "가장 흔한 행동은 **서로 다른 색 토큰을 1개씩 3개** 가져오는 거예요. 아래 카드를 사는 데 필요한 **세 가지 색**을 눌러 보세요.",
+          play: {
+            init: () => ({ got: [] }),
+            view: (s, done) => G.row(pcard("white", 0, cost({ blue: 1, green: 1, black: 1 }), "", done ? "sp-affordable" : "")) + bank({ white: 4, blue: 4, green: 3, red: 4, black: 2 }, s.got, done) + mine(Object.fromEntries(s.got.map((c) => [c, 1]))),
+            act(s, what, c) {
+              if (s.got.includes(c)) {
+                s.got = s.got.filter((x) => x !== c);
+                return say("내려놓았어요. 서로 다른 색으로 3개를 고르세요.");
+              }
+              if (!["blue", "green", "black"].includes(c)) return no(`이 카드에는 ${GEM_LABEL[c]}가 필요 없어요. 카드 아래쪽 가격을 보세요.`);
+              s.got.push(c);
+              if (s.got.length < 3) return say(`${names(s.got)}. ${3 - s.got.length}개 더!`);
+              return yes("딱 맞게 모았어요! 이번 차례는 여기까지이고, **다음 차례**에 이 카드를 살 수 있습니다. 토큰은 10개까지만 가질 수 있어요.");
+            },
+            solve: [["take", "blue"], ["take", "green"], ["take", "black"]],
+          },
         },
         {
-          h: "카드 = 영구 할인",
-          d: "카드를 사면 그 카드의 **보너스 보석**이 생깁니다. 보너스는 다음 구매부터 그 색 비용을 영구히 1씩 깎아 줘요. 보너스가 쌓이면 비싼 카드도 토큰 없이 살 수 있습니다.",
+          h: "토큰 가져오기: 같은 색 2개",
+          d: "더미에 **4개 이상 남은 색**이면 그 색만 **2개** 가져올 수도 있습니다. 두 카드 중 **지금 바로 2개를 가져와서 살 수 있게 되는** 색을 두 번 눌러 보세요.",
+          play: {
+            init: () => ({ got: [] }),
+            view: (s, done) => G.row(pcard("black", 0, cost({ red: 2 })), pcard("blue", 0, cost({ green: 2 }), "", done ? "sp-affordable" : "")) + bank({ white: 4, blue: 2, green: 4, red: 3, black: 4 }, s.got, done) + mine(Object.fromEntries(s.got.map((c) => [c, s.got.length]))),
+            act(s, what, c) {
+              if (c === "red") return no("루비는 **3개만** 남아서 2개를 한꺼번에 가져올 수 없어요. 숫자가 4 이상인 색이어야 합니다.");
+              if (c !== "green") return no("그 색으로는 두 카드 중 어느 것도 살 수 없어요.");
+              s.got.push(c);
+              if (s.got.length < 2) return say("에메랄드 더미에는 4개가 있었으니 가능해요. 한 번 더!");
+              return yes("에메랄드 2개! 다음 차례에 오른쪽 카드를 살 수 있어요.");
+            },
+            solve: [["take", "green"], ["take", "green"]],
+          },
+        },
+        {
+          h: "카드를 사면 계속 할인",
+          d: "산 카드의 보석은 **보너스**가 되어, 그 뒤로 같은 색 가격을 **계속 1씩** 깎아 줍니다. 쓴 토큰은 돌려주지만 보너스는 줄지 않아요. **지금 살 수 있는 카드**를 눌러 보세요.",
+          play: (() => {
+            const cards = [
+              { gem: "green", pts: 1, cost: { red: 3, white: 1 } },
+              { gem: "blue", pts: 0, cost: { white: 3 } },
+              { gem: "black", pts: 2, cost: { red: 5 } },
+            ];
+            return {
+              init: () => ({ tokens: { white: 2, red: 1 }, bonuses: { red: 2 }, sold: false }),
+              view: (s, done) => G.row(...cards.map((c, i) => pcard(c.gem, c.pts, cost(c.cost), done ? "" : spot("buy", i, "카드 사기"), done && i === 0 ? "sp-affordable" : ""))) + mine(s.tokens, s.bonuses),
+              act(s, what, i) {
+                const c = cards[i];
+                const short = Object.keys(c.cost).filter((g) => (s.tokens[g] || 0) + (s.bonuses[g] || 0) < c.cost[g]);
+                if (short.length) {
+                  const g = short[0];
+                  return no(`${GEM_LABEL[g]} 가격은 ${c.cost[g]}인데, 토큰 ${s.tokens[g] || 0}개${s.bonuses[g] ? ` + 보너스 ${s.bonuses[g]}` : ""}이라 모자라요.`);
+                }
+                s.tokens = { white: 1 };
+                s.bonuses = { green: 1, red: 2 };
+                return yes("루비 3짜리인데 보너스 2 덕분에 **토큰은 1개만** 냈어요. +1점에 에메랄드 보너스도 생겼습니다. 쌓일수록 비싼 카드도 싸져요.");
+              },
+              solve: [["buy", 0]],
+            };
+          })(),
+        },
+        {
+          h: "예약하고 황금 받기",
+          d: "당장 못 사는 좋은 카드는 **예약**해 두세요. 나만 살 수 있게 되고 **황금** 1개를 받습니다. 황금은 어떤 색 대신으로도 쓸 수 있어요. 예약한 다음 사 보세요.",
+          play: {
+            init: () => ({ tokens: { blue: 3 }, part: 0 }),
+            view: (s, done) =>
+              G.row(pcard("white", 3, cost({ blue: 4 }), "", s.part ? "sp-affordable" : ""), G.chip(["판에 놓인 카드", "📌 내가 예약한 카드", "🏆 내가 산 카드"][s.part], s.part ? "gold" : "")) +
+              mine(s.tokens) +
+              G.row(btn("reserve", "", "📌 예약", "", done || s.part > 0), btn("buy", "", "💎 구매", "gold", done)),
+            act(s, what) {
+              if (what === "buy" && !s.part) return no("사파이어 4개가 필요한데 3개뿐이에요. 다른 사람이 먼저 사 가기 전에 **예약**해 보세요.");
+              if (what === "reserve") {
+                s.part = 1;
+                s.tokens = { blue: 3, gold: 1 };
+                return say("카드를 찜하고 황금 1개를 받았어요. 예약도 한 차례를 씁니다. 다음 차례가 왔다고 치고 **구매**를 눌러 보세요.");
+              }
+              s.part = 2;
+              s.tokens = {};
+              return yes("사파이어 3개 + 황금 1개로 구매! +3점. 예약은 **3장까지** 할 수 있고, 상대가 노리는 카드를 가로챌 때도 좋아요.");
+            },
+            solve: [["reserve"], ["buy"]],
+          },
+        },
+        {
+          h: "귀족 부르기",
+          d: "내 **보너스**가 귀족의 조건을 채우면 차례가 끝날 때 저절로 찾아와 **3점**을 줍니다. 토큰은 세지 않아요. 셋 다 살 수 있다면, **귀족이 오게 하는 카드**는 무엇일까요?",
+          play: (() => {
+            const cards = [
+              { gem: "white", pts: 1, cost: { black: 4 } },
+              { gem: "blue", pts: 0, cost: { green: 2, black: 1 } },
+              { gem: "red", pts: 2, cost: { black: 5 } },
+            ];
+            return {
+              init: () => ({ bonuses: { white: 4, blue: 3 } }),
+              view: (s, done) => G.row(noble(cost({ white: 4, blue: 4 })), G.chip(done ? "🎩 귀족 방문 +3점!" : "귀족의 조건", done ? "good" : "")) + G.row(...cards.map((c, i) => pcard(c.gem, c.pts, cost(c.cost), done ? "" : spot("buy", i, "카드 고르기"), done && i === 1 ? "sp-affordable" : ""))) + mine({ green: 2, black: 5 }, s.bonuses),
+              act(s, what, i) {
+                if (i === "0") return no("다이아 보너스는 **이미 4개**라 더 필요 없어요. 모자란 색을 보세요.");
+                if (i === "2") return no("카드 점수 2점은 좋지만, 귀족은 루비를 원하지 않아요. 귀족은 **3점**입니다.");
+                s.bonuses = { white: 4, blue: 4 };
+                return yes("사파이어 보너스가 4가 되어 귀족이 왔어요. **0점짜리 카드로 3점**을 번 셈입니다!");
+              },
+              solve: [["buy", 1]],
+            };
+          })(),
+        },
+        {
+          h: "누가 15점이 되면",
+          d: "그 라운드를 끝까지 돌아 모두 같은 횟수로 차례를 마친 뒤, **점수가 가장 높은 사람**이 이깁니다. 점수가 같으면 카드를 **적게 산** 사람이 이겨요. 이제 준비 끝!",
           v: () =>
-            G.row(pcard("green", 0, [{ color: "red", count: 3 }]), G.arrow("−"), G.chip("내 빨강 보너스 ×2", "gold"), G.arrow("="), tok("red", 1)) +
-            G.cap("빨강 3개짜리 카드를 빨강 토큰 **1개**로 구매"),
-        },
-        {
-          h: "예약과 황금",
-          d: "카드를 **예약**하면 비공개로 손에 넣고 **황금(조커)** 1개를 받습니다. 황금은 어떤 색 대신으로도 쓸 수 있어요. 예약은 최대 3장이고, 상대가 노리는 카드를 가로챌 때도 씁니다.",
-          v: () => G.row(G.back("예약"), G.arrow("+"), tok("gold", 1)) + G.cap("예약한 카드는 나만 보고, 나중에 구매할 수 있습니다"),
-        },
-        {
-          h: "귀족의 방문",
-          d: "보너스가 귀족의 조건을 채우면 턴이 끝날 때 귀족이 찾아와 **3점**을 줍니다. 토큰이 아니라 **보너스 카드 수**로 판정해요.",
-          v: () =>
-            G.row(noble([{ color: "white", count: 4 }, { color: "blue", count: 4 }]), G.arrow("←"), G.chip("다이아 보너스 4"), G.chip("사파이어 보너스 4")) + G.cap("조건 충족 → 자동 방문, **+3점**"),
+            G.row(G.chip("초반: 싼 카드로 보너스 모으기"), G.arrow(), G.chip("중반: 귀족 조건 맞추기"), G.arrow(), G.chip("후반: 비싼 고득점 카드", "gold")) +
+            G.row(tok("white"), tok("blue"), tok("green"), tok("red"), tok("black"), tok("gold")) +
+            G.cap("토큰이 10개를 넘으면 10개가 되도록 돌려줘야 하니, 모으는 대로 카드로 바꾸세요"),
         },
       ],
     });

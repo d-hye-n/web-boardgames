@@ -193,3 +193,11 @@
   .nc-slot { height: 72px; }
   .nc-felt .nc-pile .nc-tile { width: 44px; height: 60px; }
 }
+
+/* Tutorial */
+.nc-gd-row { gap: 6px; flex-wrap: nowrap; }
+.nc-gd-label { min-width: 34px; font-weight: 800; font-size: 0.86rem; }
+.nc-gd-slot { width: 26px; padding: 0; flex: none; }
+.nc-gd-pad { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; max-width: 320px; }
+.nc-gd-pad .nc-num { width: 44px; height: 42px; }
+.nc-gd-tools { display: grid; place-items: center; min-height: 92px; }

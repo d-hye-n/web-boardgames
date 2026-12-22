@@ -793,10 +793,11 @@
     $("modal-rules-robots").classList.remove("hidden");
   }
 
-  // A small n×n board for the tutorial pictures. Cells are y*n+x; e/s list
-  // cells with a wall on their east/south side; robots are [cell, color];
-  // target is [cell, color] (color -1 = rainbow); path cells are shaded.
-  function miniBoard({ n = 6, e = [], s = [], robots = [], target = null, path = [] }) {
+  // A small n×n board for the tutorial. Cells are y*n+x; e/s list cells with a
+  // wall on their east/south side; robots are [cell, color]; target is
+  // [cell, color] (color -1 = rainbow); path cells are shaded. With press, the
+  // robots and cells can be clicked.
+  function miniBoard({ n = 6, e = [], s = [], robots = [], target = null, path = [], press = false, sel = -1 }) {
     let cells = "";
     for (let c = 0; c < n * n; c++) {
       const cls = [e.includes(c) ? "e" : "", s.includes(c) ? "s" : "", path.includes(c) ? "p" : ""].join(" ");
@@ -804,12 +805,78 @@
       if (target && target[0] === c) {
         inner += target[1] < 0 ? `<b class="t"><i class="rb-wild"></i></b>` : `<b class="t" style="color:${COLORS[target[1]]}">${SHAPES[3]}</b>`;
       }
-      robots.forEach(([rc, col]) => {
-        if (rc === c) inner += `<span class="r" style="--rc:${COLORS[col]}">${bot(col)}</span>`;
+      robots.forEach(([rc, col], r) => {
+        if (rc === c) inner += `<span class="r ${sel === r ? "on" : ""}" style="--rc:${COLORS[col]}" ${press ? `data-gd="pick" data-arg="${r}"` : ""}>${bot(col)}</span>`;
       });
-      cells += `<i class="${cls}">${inner}</i>`;
+      cells += `<i class="${cls}" ${press ? `data-gd="cell" data-arg="${c}"` : ""}>${inner}</i>`;
     }
     return `<div class="rb-mini" style="--n:${n}">${cells}</div>`;
+  }
+
+  // The tutorial's own sliding, on a 6×6 board without reflectors.
+  const MINI = 6;
+  function slide(b, pos, r, d) {
+    const passed = [];
+    for (let c = pos[r]; ; ) {
+      const x = c % MINI;
+      const y = Math.floor(c / MINI);
+      const n = c + [-MINI, 1, MINI, -1][d];
+      if ((d === 0 && y === 0) || (d === 1 && x === MINI - 1) || (d === 2 && y === MINI - 1) || (d === 3 && x === 0)) return passed;
+      if ((d === 0 && b.s.includes(n)) || (d === 1 && b.e.includes(c)) || (d === 2 && b.s.includes(c)) || (d === 3 && b.e.includes(n))) return passed;
+      if (pos.includes(n)) return passed;
+      passed.push(n);
+      c = n;
+    }
+  }
+
+  // A puzzle to play: b is { e, s, start: [cells], colors, target, best: moves }.
+  // Any way there passes unless the step asks for the shortest one.
+  function puzzle(b, { good, strict = false }) {
+    const { yes, no, say, btn } = window.Guide;
+    const reset = (s) => Object.assign(s, { pos: b.start.slice(), n: 0, path: [], from: -1 });
+    return {
+      init: () => reset({ sel: 0 }),
+      view: (s, done) =>
+        `<div class="rb-gd">${miniBoard({ e: b.e, s: b.s, robots: s.pos.map((c, r) => [c, b.colors[r]]), target: [b.target, 0], path: s.path, press: !done, sel: done ? -1 : s.sel })}
+          <div class="rb-gd-side"><div class="rb-gd-pad">${ARROWS.map((a, d) => btn("move", d, a, `d${d}`, done)).join("")}</div>
+          <span class="gd-chip gold">${s.n}수</span>${btn("reset", "", "처음부터", "", done || !s.n)}</div></div>`,
+      key: (e) => {
+        if (e.key in DIR_KEYS) return ["move", DIR_KEYS[e.key]];
+        const r = Number(e.key) - 1;
+        const i = b.colors.indexOf(r);
+        return i >= 0 ? ["pick", i] : null;
+      },
+      act(s, what, arg) {
+        if (what === "reset") {
+          reset(s);
+          return null;
+        }
+        if (what === "pick") {
+          s.sel = Number(arg);
+          return say(`**${COLOR_NAMES[b.colors[s.sel]]} 로봇**을 골랐어요. 화살표나 방향키로 미세요.`);
+        }
+        let d = Number(arg);
+        if (what === "cell") {
+          const [c, at] = [Number(arg), s.pos[s.sel]];
+          const [dx, dy] = [(c % MINI) - (at % MINI), Math.floor(c / MINI) - Math.floor(at / MINI)];
+          if ((dx && dy) || (!dx && !dy)) return say("로봇과 **같은 줄**의 칸을 누르면 그쪽으로 미끄러집니다.");
+          d = dy < 0 ? 0 : dx > 0 ? 1 : dy > 0 ? 2 : 3;
+        }
+        const passed = slide(b, s.pos, s.sel, d);
+        const who = COLOR_NAMES[b.colors[s.sel]];
+        if (!passed.length) return no(`${who} 로봇은 그쪽이 바로 막혀 있어요.`);
+        const over = s.sel === 0 && passed.includes(b.target) && passed[passed.length - 1] !== b.target;
+        s.pos[s.sel] = passed[passed.length - 1];
+        s.path = passed;
+        s.n++;
+        if (s.pos[0] === b.target) {
+          if (strict && s.n > b.best) return no(`${s.n}수로 도착! 그런데 **${b.best}수**짜리 길도 있어요. ‘처음부터’를 누르고 더 짧은 길을 찾아보세요.`);
+          return yes(good(s.n));
+        }
+        return over ? no("★을 **그냥 지나쳤어요!** 멈춰 줄 벽이나 로봇이 있어야 합니다.") : say(`${who} 로봇이 막힐 때까지 미끄러졌어요. ${s.n}수째.`);
+      },
+      solve: () => b.moves.flatMap(([r, d]) => [["pick", r], ["move", d]]),
+    };
   }
 
   function openTutorial() {
@@ -820,46 +887,53 @@
       sub: "리코셰 로봇에서 영감을 받은 팬메이드 게임 (공식 아님)",
       steps: [
         {
-          h: "목표: 같은 색 로봇을 목표 칸에",
-          d: "가운데에 목표가 나옵니다. **빨강 ★**이면 빨강 로봇을 그 칸에 멈춰 세우면 돼요. 가장 적은 수로 보내는 사람이 목표 칩을 가져갑니다.",
-          v: () => miniBoard({ s: [4], e: [], robots: [[34, 0], [11, 2]], target: [10, 0] }) + G.cap("빨강 ★ 칸에 **빨강 로봇(1)**"),
-        },
-        {
-          h: "벽까지 미끄러져요",
-          d: "로봇은 한 방향으로 밀면 **벽이나 다른 로봇에 막힐 때까지** 미끄러집니다. 중간에 멈출 수 없고, 한 번 미는 게 1수예요. 목표 칸 위에 벽이 있으니 위로 밀면 딱 멈춥니다.",
-          v: () => miniBoard({ s: [4], robots: [[10, 0], [11, 2]], target: [10, 0], path: [28, 22, 16, 10] }) + G.row(step(0, 0)) + G.cap("빨강 ↑ 한 번 = **1수**"),
+          h: "빨강 로봇을 ★에 멈춰 세우기",
+          d: "로봇은 한 번 밀면 **벽이나 다른 로봇에 막힐 때까지** 미끄러집니다. 중간에 멈출 수 없어요. 화살표를 누르거나 방향키로 밀어서 **빨강 ★**에 멈춰 보세요. 하얀 줄이 벽입니다.",
+          play: puzzle(
+            { e: [34], s: [4], start: [30], colors: [0], target: 10, best: 2, moves: [[0, 1], [0, 0]] },
+            { good: (n) => `도착! 벽 두 개를 이용했네요. 한 번 미는 것이 1수라서 **${n}수**입니다. 목표와 같은 색 로봇이 멈춰야 해요.` }
+          ),
         },
         {
           h: "다른 로봇을 받침으로",
-          d: "벽이 없는 곳은 그냥 지나쳐 버립니다. 이럴 땐 **다른 색 로봇**을 먼저 움직여 받침으로 세우세요. 어떤 로봇을 움직여도 1수로 셉니다.",
-          v: () =>
-            miniBoard({ e: [6], robots: [[7, 2], [31, 0]], target: [13, 0], path: [10, 9, 8, 25, 19, 13] }) +
-            G.row(step(2, 3), step(0, 0)) +
-            G.cap("① 파랑을 ←로 보내 받침 → ② 빨강 ↑ 하면 ★에서 멈춤 = **2수**"),
+          d: "이번에는 ★ 위쪽에 벽이 없습니다. 빨강만 밀면 지나쳐 버려요. **파랑 로봇을 눌러** 먼저 움직여서, 빨강이 부딪혀 멈출 **받침**으로 만들어 보세요.",
+          play: puzzle(
+            { e: [6], s: [], start: [31, 11], colors: [0, 2], target: 13, best: 2, moves: [[1, 3], [0, 0]] },
+            { good: (n) => `${n}수로 도착! 어떤 로봇을 밀어도 똑같이 1수로 셉니다. 받침 만들기가 이 게임의 핵심이에요.` }
+          ),
+        },
+        {
+          h: "더 짧은 길 찾기",
+          d: "실제 게임은 **가장 적은 수**로 푸는 사람이 목표 칩을 가져갑니다. 이 판은 빨강만 움직이면 5수가 걸려요. **3수**로 가는 길을 찾아보세요.",
+          play: puzzle(
+            { e: [9, 31], s: [12, 18], start: [32, 33], colors: [0, 2], target: 4, best: 3, moves: [[1, 1], [0, 1], [0, 0]] },
+            { strict: true, good: () => "3수! 파랑을 구석으로 보내 빨강이 멈출 자리를 만들었어요. 실제 판은 16×16이고 로봇이 다섯 대라 길이 훨씬 다양합니다." }
+          ),
         },
         {
           h: "라운드 진행 (이지 모드)",
-          d: "목표 공개 전 **짧은 카운트다운**이 있어 모두 동시에 시작합니다. 각자 자기 판에서 움직여 보고 도착하면 제출하세요. 첫 제출이 나오면 카운트다운이 돌고, 그 안에 더 적은 수로 다시 낼 수 있어요.",
+          d: "목표가 공개되면 각자 **자기 판에서** 움직여 보고, 도착하면 제출합니다. 누군가 처음 제출하면 카운트다운이 시작되고, 그 안에 더 적은 수로 다시 낼 수 있어요.",
           v: () =>
-            G.row(G.chip("⏱️ 5·4·3·2·1"), G.arrow(), G.chip("🎯 목표 공개"), G.arrow(), G.chip("✋ 7수 제출")) +
-            G.row(G.chip("⏳ 60초"), G.arrow(), G.chip("✋ 5수 제출"), G.arrow(), G.chip("🏆 5수 승리", "gold")),
+            G.row(G.chip("🎯 목표 공개"), G.arrow(), G.chip("✋ 친구 7수 제출"), G.arrow(), G.chip("⏳ 60초")) +
+            G.row(G.chip("✋ 나 5수 제출"), G.arrow(), G.chip("🏆 5수 승리", "gold")) +
+            G.cap("수가 같으면 먼저 낸 사람이 이깁니다. 길은 끝날 때까지 비밀이에요"),
         },
         {
           h: "클래식 모드: 선언하고 시연",
-          d: "원작처럼 로봇을 **움직여 보지 않고** 머릿속으로만 풉니다. 수만 선언하고, 시간이 끝나면 적게 선언한 사람부터 공개 판에서 시연해요. 되돌리기는 없고, 실패하면 무효라 다음 사람에게 넘어갑니다.",
+          d: "로봇을 **움직여 보지 않고** 머릿속으로만 풉니다. 몇 수인지 선언하고, 시간이 끝나면 적게 선언한 사람부터 공개 판에서 보여 줘요. 실패하면 다음 사람에게 넘어갑니다.",
           v: () =>
             G.row(G.chip("📣 친구1: 7수"), G.chip("📣 친구2: 5수", "gold")) +
             G.row(G.chip("🧪 친구2 시연"), G.arrow(), G.chip("❌ 실패", "bad"), G.arrow(), G.chip("🧪 친구1 시연"), G.arrow(), G.chip("✅ 성공", "good")),
         },
         {
-          h: "무지개 목표와 흰 로봇",
-          d: "**무지개 목표**는 아무 로봇이나 들어가면 됩니다. **흰 로봇**은 목표가 없는 받침용 로봇이에요. 반사판을 켜면 다른 색 로봇이 90°로 꺾여 계속 미끄러집니다.",
-          v: () => miniBoard({ e: [19], robots: [[23, 4], [3, 1]], target: [20, -1], path: [22, 21, 20] }) + G.row(step(4, 3)) + G.cap("흰 로봇(5)도 무지개 칸이면 OK"),
+          h: "무지개 목표, 흰 로봇, 반사판",
+          d: "**무지개 목표**는 아무 로봇이나 멈추면 됩니다. **흰 로봇**은 자기 색 목표가 없는 받침용이에요. 방 설정에서 **반사판**을 켜면, 판과 색이 다른 로봇은 90°로 꺾여 계속 미끄러집니다.",
+          v: () => miniBoard({ e: [19], robots: [[23, 4], [3, 1]], target: [20, -1], path: [22, 21, 20] }) + G.row(step(4, 3)) + G.cap("흰 로봇(5)이 무지개 칸에 멈춰도 성공"),
         },
         {
           h: "끝나면 최단 풀이 공개",
-          d: "라운드가 끝나면 이긴 풀이를 판에서 재생하고, 컴퓨터가 찾은 **최단 풀이**도 수순으로 보여 줍니다. 혼자 하면 최단 수와 비교해 점수를 받아요. 로봇은 이긴 풀이가 끝난 자리에서 다음 라운드를 시작합니다.",
-          v: () => `<div class="rb-par"><span class="gd-cap">최단 4수</span>${step(3, 0)}${step(4, 3)}${step(3, 1)}${step(3, 0)}</div>` + G.cap("▶ 최단 풀이 보기 버튼으로 판에서 재생"),
+          d: "라운드가 끝나면 컴퓨터가 찾은 **최단 풀이**를 볼 수 있습니다. 정한 라운드를 마치면 칩이 가장 많은 사람이 이겨요. 혼자서도 할 수 있으니 먼저 연습해 보세요!",
+          v: () => `<div class="rb-par"><span class="gd-cap">최단 4수</span>${step(3, 0)}${step(4, 3)}${step(3, 1)}${step(3, 0)}</div>` + G.cap("▶ 최단 풀이 보기 버튼으로 판에서 재생 · 로봇은 이긴 풀이가 끝난 자리에서 다음 라운드를 시작합니다"),
         },
       ],
     });
