@@ -6,6 +6,8 @@
   let pick = 0;
   let pickKey = "";
   let seenRounds = -1;
+  let resultUntil = 0;
+  let resultTimer = 0;
 
   const colorOf = (n) => (n % 2 === 1 ? 0 : 1); // odd black, even white
   const CNAME = ["흑", "백"];
@@ -34,6 +36,13 @@
       const r = g.history[g.history.length - 1];
       r.winner === me ? window.SoundFX.bonus() : r.winner < 0 ? window.SoundFX.turn() : window.SoundFX.hold(false);
     }
+    const reveal = seenRounds >= 0 && g.history.length > seenRounds;
+    if (reveal) {
+      // Keep the result on stage for a moment, even if the next tile is led at once.
+      resultUntil = Date.now() + 2000;
+      clearTimeout(resultTimer);
+      resultTimer = setTimeout(() => lastRoom && !lastRoom.game.finished && render(lastRoom), 2050);
+    }
     seenRounds = g.history.length;
 
     $("bw-room-badge").textContent = `방 ${room.code}`;
@@ -51,7 +60,7 @@
     $("bw-banner-text").innerHTML = banner;
 
     renderScore(g, view, opp);
-    renderArena(g, me, view, opp);
+    renderArena(g, me, view, opp, reveal);
     renderHand(g, me, view, myTurn);
     renderHistory(g, me, view);
     renderTip(g);
@@ -87,20 +96,27 @@
       card(a, g.mySeat >= 0 ? " (상대)" : "") + `<div class="bw-vs"><b>${a.wins}</b> : <b>${b.wins}</b></div>` + card(b, g.mySeat >= 0 ? " (나)" : "");
   }
 
-  function renderArena(g, me, view, opp) {
+  // The stage always has both seats: the other side on the dark half, mine on
+  // the light half. `reveal` flips the tiles of a round that just ended.
+  function renderArena(g, me, view, opp, reveal) {
+    const lead = `<em class="bw-lead">선</em>`;
+    const seat = (s, body, cls = "", isLead = false) =>
+      `<div class="bw-slot ${s === opp ? "far" : "near"} ${cls}"><small>${esc(g.players[s].name)}${isLead ? lead : ""}</small>${body}</div>`;
+    const ghost = `<span class="bw-tile ghost big"><b>?</b></span>`;
+    const vs = `<div class="bw-versus" aria-hidden="true">VS</div>`;
     let html = "";
-    if (g.phase === "follow") {
-      const leaderMe = g.leader === me;
-      html = `<div class="bw-slot"><small>${leaderMe ? "내가 낸 타일" : `${esc(g.players[g.leader].name)}님이 낸 타일`}</small>${tile(g.leadColor, 0, "big")}</div>
-        <div class="bw-slot empty"><small>받아칠 차례</small><span class="bw-tile ghost big"><b>?</b></span></div>`;
+    if (g.phase === "follow" && Date.now() >= resultUntil) {
+      const at = (s) => (s === g.leader ? seat(s, tile(g.leadColor, 0, "big"), "", true) : seat(s, ghost, "empty"));
+      html = `${at(opp)}${vs}${at(view)}<div class="bw-result">${esc(g.players[g.leader].name)}님이 ${CNAME[g.leadColor]} 타일을 냈습니다</div>`;
     } else if (g.history.length) {
       const r = g.history[g.history.length - 1];
       const res = r.winner < 0 ? "무승부" : r.winner === me ? "내가 이겼어요!" : me < 0 ? `${esc(g.players[r.winner].name)}님 승리` : "상대가 이겼어요";
-      const side = (s) => `<div class="bw-slot ${r.winner === s ? "won" : r.winner < 0 ? "" : "lost"}">
-          <small>${esc(g.players[s].name)}${s === r.leader ? " · 선" : ""}</small>${tile(r.colors[s], r.tiles[s], "big")}</div>`;
-      html = `${side(opp)}${side(view)}<div class="bw-result ${r.winner === me ? "good" : r.winner < 0 ? "" : "bad"}">${r.no}라운드 · ${res}</div>`;
+      const side = (s) =>
+        seat(s, tile(r.colors[s], r.tiles[s], `big ${reveal ? "flip" : ""}`), r.winner === s ? "won" : r.winner < 0 ? "" : "lost", s === r.leader);
+      html = `${side(opp)}${vs}${side(view)}<div class="bw-result ${r.winner === me ? "good" : r.winner < 0 ? "" : "bad"}">${r.no}라운드 · ${res}</div>`;
     } else {
-      html = `<div class="bw-result">첫 라운드 — ${esc(g.players[g.leader].name)}님이 선</div>`;
+      const at = (s) => seat(s, ghost, "empty", s === g.leader);
+      html = `${at(opp)}${vs}${at(view)}<div class="bw-result">첫 라운드 — ${esc(g.players[g.leader].name)}님이 선</div>`;
     }
     $("bw-arena").innerHTML = html;
   }
@@ -171,6 +187,9 @@
     pick = 0;
     pickKey = "";
     seenRounds = -1;
+    lastRoom = null;
+    resultUntil = 0;
+    clearTimeout(resultTimer);
   }
 
   // ==================== TUTORIAL ====================

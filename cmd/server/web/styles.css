@@ -31,9 +31,20 @@ html, body {
   min-height: 100%;
   font-family: "Pretendard", "Apple SD Gothic Neo", "Malgun Gothic", system-ui, -apple-system, sans-serif;
   color: #f4f7f5;
-  background: radial-gradient(circle at 20% 0%, #1d5441 0%, var(--bg-deep) 55%, #07140f 100%);
+  background: radial-gradient(circle at 20% 0%, var(--bg-glow, #1d5441) 0%, var(--bg-deep) 55%, var(--bg-edge, #07140f) 100%) fixed;
   -webkit-font-smoothing: antialiased;
 }
+
+body { background: none; }
+
+/* The page behind each table takes that game's mood. */
+html[data-view="splendor"] { --bg-glow: #2c3a63; --bg-deep: #141a30; --bg-edge: #0b0e1c; }
+html[data-view="island"] { --bg-glow: #2a86a8; --bg-deep: #0f3f5a; --bg-edge: #08273a; }
+html[data-view="tabula"], html[data-view="onenight"] { --bg-glow: #2b2c5c; --bg-deep: #12142b; --bg-edge: #090a17; }
+html[data-view="robots"] { --bg-glow: #33475c; --bg-deep: #17212d; --bg-edge: #0c131b; }
+html[data-view="numcode"] { --bg-glow: #1f4a5a; --bg-deep: #0e2530; --bg-edge: #08161d; }
+html[data-view="bwduel"] { --bg-glow: #3d3a38; --bg-deep: #1b1a1a; --bg-edge: #0d0c0c; }
+html[data-view="vegas"] { --bg-glow: #4a2060; --bg-deep: #1c0f33; --bg-edge: #0d071b; }
 
 button, input, select {
   font: inherit;
@@ -1862,6 +1873,30 @@ button, input, select {
     width: 56px;
     height: 56px;
     padding: 8px;
+  }
+  /* A hand of dice stays on one line: the dice shrink instead of wrapping. */
+  .dice-tray {
+    flex-wrap: nowrap;
+    gap: 8px;
+    width: 100%;
+  }
+  .dice-tray .die-slot {
+    flex: 0 1 56px;
+    min-width: 0;
+  }
+  .dice-tray .die-btn {
+    width: 100%;
+    height: auto;
+    min-height: 0;
+    aspect-ratio: 1;
+    padding: 6px;
+    gap: 0;
+  }
+  .status-right .btn {
+    white-space: nowrap;
+  }
+  .die-tag {
+    white-space: nowrap;
   }
   .pip {
     width: 10px;

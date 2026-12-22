@@ -1,6 +1,10 @@
 /* 더 베가스 (The Vegas) */
 #view-vegas .game-layout { grid-template-columns: minmax(0, 1.7fr) minmax(280px, 0.8fr); }
-.vg-felt .muted { color: #c9dcd3; }
+.vg-felt {
+  background: radial-gradient(circle at 50% 0%, #54246d 0%, #2a1444 48%, #160b29 100%);
+  border-color: rgba(255, 125, 156, 0.35);
+}
+.vg-felt .muted { color: #d9cdea; }
 
 /* Dice: --vc is the owner's colour, --vp its pips. */
 .vg-c0 { --vc: #e5484d; --vp: #fff; }
@@ -35,27 +39,43 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  min-width: 50px;
-  padding: 3px 7px;
-  border-radius: 5px;
-  background: linear-gradient(160deg, #d9f2d0, #9ccf94);
+  min-width: 58px;
+  padding: 5px 9px;
+  border-radius: 4px;
+  /* A banknote: engraved frame, a seal on each side. */
+  background:
+    radial-gradient(circle at 7px 50%, rgba(18, 54, 27, 0.35) 0 2.5px, transparent 3px),
+    radial-gradient(circle at calc(100% - 7px) 50%, rgba(18, 54, 27, 0.35) 0 2.5px, transparent 3px),
+    repeating-linear-gradient(115deg, rgba(255, 255, 255, 0.22) 0 1px, transparent 1px 4px),
+    linear-gradient(160deg, #d9f2d0, #9ccf94);
+  box-shadow: inset 0 0 0 2px #d9f2d0, inset 0 0 0 3px rgba(40, 94, 44, 0.55), 0 2px 4px rgba(0, 0, 0, 0.4);
   color: #12361b;
   border: 1px solid #5f9a5c;
   font-weight: 900;
   font-size: 0.86rem;
   white-space: nowrap;
 }
-.vg-note.high { background: linear-gradient(160deg, #ffeeb0, #eebf45); color: #4a3200; border-color: #b98a18; }
+.vg-note.high {
+  background:
+    radial-gradient(circle at 7px 50%, rgba(74, 50, 0, 0.4) 0 2.5px, transparent 3px),
+    radial-gradient(circle at calc(100% - 7px) 50%, rgba(74, 50, 0, 0.4) 0 2.5px, transparent 3px),
+    repeating-linear-gradient(115deg, rgba(255, 255, 255, 0.28) 0 1px, transparent 1px 4px),
+    linear-gradient(160deg, #ffeeb0, #eebf45);
+  box-shadow: inset 0 0 0 2px #fff0b8, inset 0 0 0 3px rgba(138, 96, 0, 0.6), 0 2px 5px rgba(0, 0, 0, 0.4);
+  color: #4a3200;
+  border-color: #b98a18;
+}
 
 .vg-casinos { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin: 10px 0; }
 .vg-casino {
   display: flex;
   flex-direction: column;
   gap: 7px;
-  min-height: 176px;
-  padding: 9px 10px;
+  min-height: 196px;
+  padding: 0 10px 10px;
+  overflow: hidden;
   border-radius: 14px;
-  background: linear-gradient(180deg, color-mix(in srgb, var(--neon) 26%, #10141f), #10141f 60%);
+  background: linear-gradient(180deg, color-mix(in srgb, var(--neon) 20%, #0d1120), #0d1120);
   border: 2px solid color-mix(in srgb, var(--neon) 45%, transparent);
   color: #eef2f7;
   font: inherit;
@@ -64,7 +84,25 @@
 button.vg-casino { cursor: pointer; border-color: #ffe08a; box-shadow: 0 0 0 3px rgba(255, 224, 138, 0.35); }
 button.vg-casino:hover { transform: translateY(-3px); }
 .vg-casino.last { box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.55); }
-.vg-casino-head { display: flex; align-items: center; gap: 7px; font-weight: 800; font-size: 0.92rem; }
+/* The strip is the building at night; the name is its neon sign. */
+.vg-casino-head {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  margin: 0 -10px;
+  padding: 86px 8px 6px;
+  background: var(--art) center top 4px / auto 76px no-repeat,
+    linear-gradient(180deg, #171033, color-mix(in srgb, var(--neon) 34%, #1d1440) 80px, #0d0a1e 80px);
+  border-bottom: 2px solid var(--neon);
+  box-shadow: 0 0 12px color-mix(in srgb, var(--neon) 55%, transparent);
+}
+.vg-sign {
+  color: #fff;
+  font-weight: 800;
+  font-size: 0.95rem;
+  line-height: 1.25;
+  text-shadow: 0 0 6px var(--neon), 0 0 12px var(--neon);
+}
 .vg-num {
   width: 26px;
   height: 26px;
@@ -92,7 +130,9 @@ button.vg-casino:hover { transform: translateY(-3px); }
   min-height: 118px;
   padding: 12px;
   border-radius: 16px;
-  background: rgba(0, 0, 0, 0.18);
+  background: radial-gradient(ellipse at 50% 0%, #1f7a55, #0f4a35 75%);
+  border: 3px solid #7a4a22;
+  box-shadow: inset 0 3px 14px rgba(0, 0, 0, 0.5);
   display: flex;
   flex-wrap: wrap;
   gap: 10px;
@@ -137,7 +177,14 @@ button.vg-group:hover { background: rgba(255, 224, 138, 0.18); }
 @media (max-width: 960px) { #view-vegas .game-layout { grid-template-columns: 1fr; } }
 @media (max-width: 620px) {
   .vg-casinos { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 7px; }
-  .vg-casino { padding: 7px; min-height: 150px; }
+  .vg-casino { padding: 0 7px 8px; min-height: 168px; }
+  .vg-casino-head {
+    margin: 0 -7px;
+    padding: 64px 6px 5px;
+    background-size: auto 56px, auto;
+    background-image: var(--art), linear-gradient(180deg, #171033, color-mix(in srgb, var(--neon) 34%, #1d1440) 60px, #0d0a1e 60px);
+  }
+  .vg-sign { font-size: 0.82rem; }
   .vg-die.lg { width: 34px; height: 34px; padding: 5px; }
   .vg-die.lg .pip, .vg-die.lg .pip.one { width: 6px; height: 6px; }
   .vg-die.lg.big { width: 44px; height: 44px; padding: 6px; }

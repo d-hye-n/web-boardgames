@@ -7,9 +7,16 @@
 
 .is-board { display: flex; justify-content: center; }
 .is-svg { width: 100%; max-width: 580px; height: auto; display: block; user-select: none; }
-.is-sea { fill: #1f5f86; stroke: rgba(255,255,255,0.12); stroke-width: 2; }
+.is-felt {
+  background: radial-gradient(circle at 50% 25%, #2b83a3 0%, #135673 55%, #0b3a54 100%);
+}
+.art.is-ric { width: 1.35em; height: 1.35em; vertical-align: -0.32em; filter: drop-shadow(0 1px 1px rgba(0, 0, 0, 0.35)); }
+.is-surf polygon { fill: rgba(205, 243, 250, 0.32); stroke: rgba(205, 243, 250, 0.32); stroke-width: 4; stroke-linejoin: round; }
+.is-surf { opacity: 0.55; }
+.is-beach polygon { fill: #ecd9a2; stroke: #ecd9a2; stroke-width: 6; stroke-linejoin: round; }
+.is-wave { fill: none; stroke: rgba(255, 255, 255, 0.2); stroke-width: 1.6; stroke-linecap: round; }
+.is-sea { fill: url(#is-sea-g); stroke: rgba(255,255,255,0.12); stroke-width: 2; }
 .is-hex { stroke: #f3e6c4; stroke-width: 3; stroke-linejoin: round; }
-.is-tile-icon { font-size: 15px; text-anchor: middle; dominant-baseline: middle; pointer-events: none; }
 .is-token { fill: #fbf4df; stroke: #c9b98d; stroke-width: 1.5; }
 .is-num { font-size: 15px; font-weight: 900; text-anchor: middle; dominant-baseline: middle; fill: #2b2b2b; pointer-events: none; }
 .is-num.hot, .is-pips.hot { fill: #c62828; }
@@ -23,7 +30,6 @@
 
 .is-dock { stroke: #d8c39a; stroke-width: 3; stroke-dasharray: 3 3; }
 .is-harbor circle { stroke: #fff; stroke-width: 2; }
-.is-harbor-icon { font-size: 11px; text-anchor: middle; dominant-baseline: middle; }
 .is-harbor-ratio { font-size: 9px; font-weight: 900; text-anchor: middle; dominant-baseline: middle; fill: #1c1c1c; }
 
 .is-road-shadow { stroke: rgba(0,0,0,0.55); stroke-width: 10; stroke-linecap: round; }
@@ -56,7 +62,8 @@
   background: linear-gradient(160deg, rgba(255,255,255,0.22), rgba(0,0,0,0.1)), var(--res); border: 2px solid rgba(255,255,255,0.5); color: #fff;
   text-shadow: 0 1px 2px rgba(0,0,0,0.6); }
 .is-card.zero { opacity: 0.4; }
-.is-card-icon { font-size: 1.2rem; line-height: 1; }
+.is-card-icon { font-size: 1.9rem; line-height: 1.15; }
+.is-card-icon .art { vertical-align: middle; }
 .is-card-count { font-size: 1.35rem; font-weight: 900; line-height: 1.1; }
 .is-card-name { font-size: 0.72rem; font-weight: 700; }
 .is-card-name small { opacity: 0.85; font-weight: 600; }

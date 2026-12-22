@@ -105,13 +105,23 @@
 #view-tabula .game-layout {
   grid-template-columns: minmax(0, 1.55fr) minmax(300px, 0.95fr);
 }
+/* The village stands along the bottom edge, under the moon or the sun. */
 .tb-table-felt {
-  background: radial-gradient(circle at top, #282c4d 0%, #151829 70%, #0e101c 100%);
+  padding-bottom: clamp(96px, 15vw, 165px);
+  background:
+    url("village/night.svg") center bottom / max(100%, 560px) auto no-repeat,
+    url("village/moon.svg") right 4% bottom 40px / 130px no-repeat,
+    radial-gradient(1.5px 1.5px at 12% 18%, #fff, transparent), radial-gradient(1.5px 1.5px at 34% 62%, #fff, transparent),
+    radial-gradient(1px 1px at 58% 12%, #fff, transparent), radial-gradient(1.5px 1.5px at 82% 48%, #fff, transparent),
+    linear-gradient(180deg, #14173a 0%, #262a5c 60%, #4a3f78 100%);
   color: #edf0f7;
   border: 1px solid rgba(155, 140, 240, 0.25);
 }
 .tb-table-felt.is-day {
-  background: radial-gradient(circle at top, #364f6b 0%, #243447 70%, #1a2634 100%);
+  background:
+    url("village/day.svg") center bottom / max(100%, 560px) auto no-repeat,
+    url("village/sun.svg") right 4% bottom 50px / 130px no-repeat,
+    linear-gradient(180deg, #21435f 0%, #356a8c 55%, #8fbfd0 100%);
 }
 .tb-role-card {
   display: flex;
@@ -125,7 +135,24 @@
 }
 .tb-role-card.team-wolf { border-color: rgba(255, 120, 117, 0.6); background: rgba(214, 69, 69, 0.18); }
 .tb-role-card.team-solo { border-color: rgba(246, 211, 101, 0.65); background: rgba(246, 211, 101, 0.14); }
-.tb-role-card .tb-role-icon { font-size: 2rem; line-height: 1; }
+/* The role as a playing card. */
+.tb-role-card .tb-role-icon {
+  flex: none;
+  width: 72px;
+  height: 98px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 9px;
+  border: 2px solid #d9b65a;
+  background: radial-gradient(circle at 50% 45%, #fffbe9 0 38%, #ecdcae 75%);
+  box-shadow: inset 0 0 0 3px #fdf6e0, inset 0 0 0 4px rgba(138, 104, 30, 0.55), 0 5px 12px rgba(0, 0, 0, 0.45);
+  font-size: 2.5rem;
+  line-height: 1;
+  transform: rotate(-3deg);
+}
+.tb-role-card.team-wolf .tb-role-icon { background: radial-gradient(circle at 50% 45%, #ffe9e2 0 38%, #d98a80 78%); border-color: #a52a2a; }
+.tb-role-card.team-solo .tb-role-icon { background: radial-gradient(circle at 50% 45%, #f7edff 0 38%, #b99be0 78%); border-color: #7a4fb8; }
 .tb-role-card .tb-role-title { font-size: 1.05rem; font-weight: 800; }
 .tb-role-card .tb-role-desc { font-size: 0.82rem; color: #d5dcf0; margin-top: 2px; }
 .tb-role-card .tb-role-extra { font-size: 0.8rem; color: #ffe08a; margin-top: 4px; font-weight: 600; }
@@ -146,6 +173,40 @@
   gap: 3px;
   font-size: 0.86rem;
 }
+/* A player's house: a roof, and a lit window while they live. */
+#tb-players { row-gap: 26px; margin-top: 30px; }
+.tb-house { position: relative; border-radius: 3px 3px 9px 9px; background: linear-gradient(180deg, #4b4470, #37325a); border-color: #6d6499; min-height: 52px; }
+.tb-house::before {
+  content: "";
+  position: absolute;
+  left: -6px;
+  right: -6px;
+  bottom: 100%;
+  height: 18px;
+  background: repeating-linear-gradient(90deg, rgba(0, 0, 0, 0.14) 0 2px, transparent 2px 12px), #8e4238;
+  clip-path: polygon(12% 0, 88% 0, 100% 100%, 0 100%);
+}
+.is-day .tb-house { background: linear-gradient(180deg, #7b6a55, #5d4f3f); border-color: #a4907a; }
+.tb-seat.tb-house.me { border-color: #f6d365; }
+.tb-seat.tb-house.me::before { background-color: #c08a1e; }
+.tb-seat.tb-house.candidate { background: linear-gradient(180deg, #a14a2c, #7a3019); border-color: #ff9c6e; }
+.tb-seat.tb-house.winner { background: linear-gradient(180deg, #3f7a34, #2b5a24); border-color: #7ddf5a; }
+.tb-seat.tb-house.dead { text-decoration: none; opacity: 0.72; filter: grayscale(0.75); }
+.tb-seat.tb-house.dead .tb-seat-top span { text-decoration: line-through; }
+.tb-window {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  border-radius: 3px;
+  font-style: normal;
+  font-size: 0.95rem;
+  line-height: 20px;
+  text-align: center;
+  background: linear-gradient(90deg, transparent 9px, #4a3513 9px 11px, transparent 11px), linear-gradient(180deg, transparent 9px, #4a3513 9px 11px, transparent 11px), #ffd86b;
+  box-shadow: 0 0 9px rgba(255, 210, 100, 0.75);
+}
+.is-day .tb-window { background-color: #bfe3ef; box-shadow: none; }
+.tb-seat.tb-house.dead .tb-window { background: none; box-shadow: none; }
 .tb-seat.me { border-color: #f6d365; box-shadow: 0 0 0 1px rgba(246, 211, 101, 0.35); }
 .tb-seat.dead { opacity: 0.48; filter: grayscale(0.7); text-decoration: line-through; }
 .tb-seat.candidate { border-color: #ff9c6e; background: rgba(255, 122, 69, 0.22); }
@@ -244,3 +305,7 @@
   margin-top: 6px;
 }
 .tb-role-card .btn { margin-top: 6px; }
+
+/* The last line of the table sits over the sky: keep it readable on the sun. */
+#tb-event-bar:not(:empty), #on-event-bar:not(:empty) { width: fit-content; max-width: 100%; margin-inline: auto; padding: 5px 14px; border-radius: 12px; background: rgba(12, 20, 44, 0.62); color: #f3f5ff; }
+.tb-role-title .badge { white-space: nowrap; }

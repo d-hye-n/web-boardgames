@@ -1,4 +1,13 @@
 /* 미끄럼 로봇 (Sliding Robots) */
+.rb-felt {
+  background:
+    repeating-linear-gradient(135deg, rgba(255, 255, 255, 0.025) 0 2px, transparent 2px 14px),
+    radial-gradient(circle at 50% 20%, #3d5266 0%, #222f3d 60%, #17212c 100%);
+  color: #edf0f7;
+}
+.rb-felt .muted { color: #c3cedb; }
+.ar-body { fill: var(--rc); stroke: #10151f; stroke-width: 1.6; }
+.rb-robot .art, .rb-pick-btn .art, .rb-step .art, .rb-mini .r .art { display: block; width: 100%; height: 100%; overflow: visible; }
 .rb-board {
   --wall: #e8ecf5;
   --line: rgba(255, 255, 255, 0.07);
@@ -6,10 +15,13 @@
   width: min(100%, 620px);
   aspect-ratio: 1;
   margin: 8px auto;
-  background-color: #222a3b;
-  /* Grid lines are the background: 16 equal cells, nothing can resize them. */
+  background-color: #2a3547;
+  /* Steel plates with a bolt in each corner. Grid lines are the background: 16 equal cells, nothing can resize them. */
   background-image: linear-gradient(to right, var(--line) 1px, transparent 1px),
-    linear-gradient(to bottom, var(--line) 1px, transparent 1px);
+    linear-gradient(to bottom, var(--line) 1px, transparent 1px),
+    radial-gradient(circle at 14% 14%, rgba(255, 255, 255, 0.16) 0 4%, transparent 5%),
+    radial-gradient(circle at 86% 86%, rgba(0, 0, 0, 0.3) 0 4%, transparent 5%),
+    linear-gradient(145deg, rgba(255, 255, 255, 0.07), rgba(0, 0, 0, 0.12));
   background-size: 6.25% 6.25%;
   border: 3px solid var(--wall);
   border-radius: 6px;
@@ -25,9 +37,11 @@
   top: 43.75%;
   width: 12.5%;
   height: 12.5%;
-  background: #10141f;
+  background: repeating-linear-gradient(45deg, #f5c518 0 6px, #10141f 6px 12px);
+  box-shadow: inset 0 0 0 1.1cqw #10141f;
   pointer-events: none;
 }
+.rb-center::after { content: ""; position: absolute; inset: 1.9cqw; border-radius: 3px; background: #10141f; }
 .rb-wall {
   position: absolute;
   background: var(--wall);
@@ -53,8 +67,8 @@
   height: 6.25%;
   padding: 0;
 }
-.rb-diag.slash { background: linear-gradient(to bottom right, transparent 42%, var(--dc) 42%, var(--dc) 58%, transparent 58%); }
-.rb-diag.back { background: linear-gradient(to top right, transparent 42%, var(--dc) 42%, var(--dc) 58%, transparent 58%); }
+.rb-diag svg { display: block; width: 100%; height: 100%; overflow: visible; filter: drop-shadow(0 0 2px var(--dc)); }
+.rb-diag.back svg { transform: scaleX(-1); }
 .rb-target {
   position: absolute;
   width: 6.25%;
@@ -99,36 +113,25 @@
   cursor: pointer;
   z-index: 2;
 }
-.rb-robot span {
-  width: 74%;
-  height: 74%;
-  border-radius: 50% 50% 38% 38%;
-  background: var(--rc);
-  border: 2px solid rgba(0, 0, 0, 0.45);
-  box-shadow: inset 0 -3px 0 rgba(0, 0, 0, 0.25), 0 2px 4px rgba(0, 0, 0, 0.5);
-  color: #111;
-  font-weight: 800;
-  font-size: 2.2cqw;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-.rb-robot.selected span { outline: 3px solid #fff; outline-offset: 1px; }
+.rb-robot .art { width: 104%; height: 104%; flex: none; filter: drop-shadow(0 2px 2px rgba(0, 0, 0, 0.5)); }
+.rb-robot.selected::before { content: ""; position: absolute; inset: 2%; border-radius: 22%; background: rgba(255, 255, 255, 0.22); box-shadow: 0 0 0 2px #fff, 0 0 12px var(--rc); }
+.rb-robot.selected .art { position: relative; }
 .rb-controls { display: flex; flex-direction: column; gap: 8px; align-items: center; margin-top: 6px; }
 .rb-row { display: flex; gap: 8px; align-items: center; justify-content: center; flex-wrap: wrap; }
 .rb-pick { display: flex; gap: 6px; }
 .rb-pick-btn {
-  width: 34px;
-  height: 34px;
-  border-radius: 50%;
-  border: 2px solid rgba(0, 0, 0, 0.4);
-  background: var(--rc);
+  width: 42px;
+  height: 42px;
+  padding: 3px;
+  border-radius: 11px;
+  border: 2px solid transparent;
+  background: rgba(255, 255, 255, 0.1);
   color: #111;
   font-weight: 800;
   cursor: pointer;
   opacity: 0.65;
 }
-.rb-pick-btn.on { opacity: 1; outline: 3px solid #fff; }
+.rb-pick-btn.on { opacity: 1; border-color: #fff; background: rgba(255, 255, 255, 0.25); }
 .rb-pad {
   display: grid;
   grid-template-columns: repeat(3, 38px);
@@ -156,7 +159,11 @@
 .rb-goal { font-weight: 800; padding: 1px 8px; border-radius: 999px; background: rgba(255, 255, 255, 0.12); }
 .rb-par { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; justify-content: center; }
 .rb-step { display: inline-flex; align-items: center; gap: 2px; font-weight: 800; color: #e8ecf5; }
-.rb-step i { font-style: normal; width: 20px; height: 20px; border-radius: 50%; background: var(--rc); color: #111; font-size: 0.75rem; display: inline-flex; align-items: center; justify-content: center; border: 1px solid rgba(0, 0, 0, 0.45); }
+.rb-step i { font-style: normal; width: 26px; height: 26px; display: inline-flex; }
+.rb-sym { width: 1em; height: 1em; fill: currentColor; vertical-align: -0.14em; }
+/* On a cell the shape is the only content: no text line to shift it. */
+.rb-target b, .rb-center-chip > span:not(.rb-count), .rb-mini .t { display: grid; place-items: center; }
+.rb-target .rb-sym, .rb-center-chip .rb-sym, .rb-mini .rb-sym { display: block; }
 /* Wildcard target: a rainbow disc, readable on the dark board and in chips. */
 .rb-wild {
   display: inline-block;
@@ -186,4 +193,4 @@
 .rb-mini i.s { border-bottom: 4px solid #e8ecf5; }
 .rb-mini i.p { background: rgba(245, 197, 24, 0.2); }
 .rb-mini .t { font-size: 20px; line-height: 1; }
-.rb-mini .r { position: absolute; inset: 5px; border-radius: 50%; background: var(--rc); border: 2px solid rgba(0, 0, 0, 0.45); color: #111; font-size: 0.72rem; font-weight: 800; display: flex; align-items: center; justify-content: center; box-shadow: 0 2px 4px rgba(0, 0, 0, 0.5); }
+.rb-mini .r { position: absolute; inset: 1px; }

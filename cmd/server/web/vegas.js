@@ -101,8 +101,8 @@
           .join("");
         const tag = opt ? "button" : "div";
         const cls = `vg-casino ${g.last && g.last.casino === c.num ? "last" : ""}`;
-        return `<${tag} ${opt ? `type="button" data-casino="${c.num}"` : ""} class="${cls}" style="--neon:${neon}">
-            <div class="vg-casino-head"><span class="vg-num">${c.num}</span><span>${name}</span></div>
+        return `<${tag} ${opt ? `type="button" data-casino="${c.num}"` : ""} class="${cls}" style="--neon:${neon};--art:url('vegas/${c.num}.svg')">
+            <div class="vg-casino-head"><span class="vg-num">${c.num}</span><span class="vg-sign">${name}</span></div>
             <div class="vg-notes">${c.notes.map(note).join("")}</div>
             <div class="vg-piles">${piles}</div>
             ${opt ? `<div class="vg-add">▶ ${groupText(opt)} 놓기</div>` : ""}
