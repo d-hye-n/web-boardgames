@@ -718,7 +718,8 @@
               <span title="가장 긴 길">🛤️ ${p.roadLen}</span>
               <span title="남은 말">남은 길 ${p.roadsLeft} · 마을 ${p.settlementsLeft} · 도시 ${p.citiesLeft}</span>
             </div>
-            ${handHTML(p, myId)}
+            ${handHTML(p, g.phase === "finished" ? "" : myId)}
+            ${p.dev ? `<div class="muted small">쓰지 않은 개척 카드: ${esc(p.dev.join(", "))}</div>` : ""}
             ${badges.length ? `<div class="is-badges">${badges.join("")}</div>` : ""}
           </div>`;
       })

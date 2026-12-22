@@ -2086,3 +2086,8 @@ button, input, select {
   padding: 0 4px;
   line-height: 1.4;
 }
+
+/* Bar shown while going over a finished table. */
+.review-bar { position: fixed; left: 50%; bottom: calc(14px + env(safe-area-inset-bottom)); transform: translateX(-50%); z-index: 60; display: flex; align-items: center; gap: 12px; padding: 8px 10px 8px 18px; border-radius: 999px; background: rgba(12, 18, 30, 0.94); color: #f3f5ff; font-weight: 700; white-space: nowrap; box-shadow: 0 8px 28px rgba(0, 0, 0, 0.45); }
+.review-bar.hidden { display: none; }
+html.reviewing body { padding-bottom: 84px; }

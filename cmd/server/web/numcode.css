@@ -126,3 +126,12 @@
   .nc-nums { grid-template-columns: repeat(6, 38px); }
 }
 .nc-felt .muted, .nc-guess .muted { color: #c9dcd3; }
+
+/* Guesses with their true numbers, after the game. */
+.nc-review-table { width: 100%; border-collapse: collapse; font-size: 0.84rem; }
+.nc-review-table th { text-align: left; font-size: 0.74rem; opacity: 0.7; }
+.nc-review-table td { padding: 4px 4px 4px 0; border-top: 1px solid var(--surface-line); word-break: break-all; }
+.nc-review-table tr.hit { background: rgba(48, 164, 108, 0.12); }
+.nc-tile.mini { display: inline-flex; width: 24px; height: 32px; border-radius: 5px; border-width: 1px; vertical-align: middle; box-shadow: none; }
+.nc-tile.mini b { font-size: 0.85rem; }
+.nc-tile.mini.joker::after { content: none; }

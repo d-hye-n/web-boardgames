@@ -119,6 +119,7 @@ type Game struct {
 
 	// History.
 	publicLog []PublicLogEntry
+	review    []ReviewEntry // secret actions and votes, shown once the game is over
 	// pendingLogs holds death-cascade lines until the death headline is logged.
 	pendingLogs []string
 }

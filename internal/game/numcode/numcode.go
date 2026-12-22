@@ -180,6 +180,7 @@ type Game struct {
 	wrong      map[int][]int // tile id → numbers already guessed wrong (public)
 	places     [NumTiles]int // 0 = dealt; else how many gaps its row had when it was placed (public)
 	guesses    []guessRec    // every guess and what the guesser held then (public)
+	review   []GuessReview // shown once the game is over
 	outOrder   []int         // seats in the order they went out
 	last       *Guess
 	seq        int
@@ -633,6 +634,7 @@ func (g *Game) guess(target, index, num int) (game.ActionResult, error) {
 	g.guesses = append(g.guesses, rec)
 	g.seq++
 	g.last = &Guess{Seat: g.turn, Target: target, Index: index, Num: num, Seq: g.seq}
+	g.review = append(g.review, GuessReview{Seat: g.turn, Target: target, Color: colorOf(id), Num: num, Real: numOf(id)})
 	if numOf(id) == num {
 		g.last.Correct = true
 		g.revealed[id] = true

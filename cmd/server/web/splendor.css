@@ -111,3 +111,7 @@ button.sp-noble-choose:hover { box-shadow: 0 0 0 2px var(--gold); }
 }
 .gd-sp-card { width: 86px; min-height: 96px; }
 .gd-visual .sp-token { cursor: default; }
+
+.sp-open-reserved > small { display: block; margin-bottom: 4px; font-weight: 700; }
+.sp-open-reserved { grid-column: 1 / -1; }
+.sp-open-reserved > div { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }

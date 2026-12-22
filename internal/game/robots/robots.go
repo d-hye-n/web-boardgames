@@ -146,6 +146,7 @@ type Game struct {
 	deadline time.Time
 	seq      int
 	reveal   *Reveal
+	reveals  []*Reveal // every round so far, for the review after the game
 	log      []string
 	finished bool
 
@@ -709,6 +710,7 @@ func (g *Game) resolve(gaveUp bool) {
 		}
 	}
 	g.reveal = rv
+	g.reveals = append(g.reveals, rv)
 	g.phase = PhaseReveal
 	g.deadline = time.Time{}
 	if !g.solo {

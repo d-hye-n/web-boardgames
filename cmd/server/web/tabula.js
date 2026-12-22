@@ -506,6 +506,7 @@
         .join("\n");
       $("tb-result-roles").textContent = roleLines;
       $("tb-result-roles").classList.remove("hidden");
+      renderReview(g);
       const byId = {};
       g.players.forEach((p) => (byId[p.id] = p));
       W().renderResultModal({
@@ -524,7 +525,30 @@
         g.winTeam === "wolf" ? "늑대 진영 승리" : g.winTeam === "solo" ? "단독 진영 승리" : g.winTeam === "village" ? "마을 진영 승리" : "";
     } else {
       $("tb-result-roles").classList.add("hidden");
+      $("tb-review").classList.add("hidden");
+      $("tb-review").innerHTML = "";
     }
+  }
+
+  // What everyone did in secret, day by day. Filled once per game so folded
+  // days stay folded.
+  function renderReview(g) {
+    const el = $("tb-review");
+    const list = g.review || [];
+    el.classList.toggle("hidden", !list.length);
+    if (el.innerHTML || !list.length) return;
+    const parts = [];
+    list.forEach((e) => {
+      const last = parts[parts.length - 1];
+      if (last && last.day === e.day && last.kind === e.kind) last.items.push(e.text);
+      else parts.push({ day: e.day, kind: e.kind, items: [e.text] });
+    });
+    el.innerHTML = `<h3>🔍 복기</h3>${parts
+      .map(
+        (p) => `<details open><summary>${p.kind === "night" ? "🌙" : "☀️"} ${p.day}일차 ${p.kind === "night" ? "밤" : "낮 투표"}</summary>
+          <div class="tb-log-list">${p.items.map((t) => `<div class="tb-log-item">${esc(t)}</div>`).join("")}</div></details>`
+      )
+      .join("")}`;
   }
 
   // The will box keeps what the player is typing: it is only refilled from

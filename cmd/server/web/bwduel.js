@@ -8,6 +8,7 @@
   let seenRounds = -1;
   let resultUntil = 0;
   let resultTimer = 0;
+  let revRound = -1; // round shown while going over a finished match
 
   const colorOf = (n) => (n % 2 === 1 ? 0 : 1); // odd black, even white
   const CNAME = ["흑", "백"];
@@ -60,8 +61,11 @@
     $("bw-banner-text").innerHTML = banner;
 
     renderScore(g, view, opp);
+    if (!g.finished) revRound = -1;
+    else if (revRound < 0 || revRound >= g.history.length) revRound = g.history.length - 1;
     renderArena(g, me, view, opp, reveal);
-    renderHand(g, me, view, myTurn);
+    if (g.finished) renderReview(g, me, view, opp);
+    else renderHand(g, me, view, myTurn);
     renderHistory(g, me, view);
     renderTip(g);
     $("bw-log").innerHTML = (g.log || [])
@@ -109,7 +113,7 @@
       const at = (s) => (s === g.leader ? seat(s, tile(g.leadColor, 0, "big"), "", true) : seat(s, ghost, "empty"));
       html = `${at(opp)}${vs}${at(view)}<div class="bw-result">${esc(g.players[g.leader].name)}님이 ${CNAME[g.leadColor]} 타일을 냈습니다</div>`;
     } else if (g.history.length) {
-      const r = g.history[g.history.length - 1];
+      const r = g.history[g.finished ? revRound : g.history.length - 1];
       const res = r.winner < 0 ? "무승부" : r.winner === me ? "내가 이겼어요!" : me < 0 ? `${esc(g.players[r.winner].name)}님 승리` : "상대가 이겼어요";
       const side = (s) =>
         seat(s, tile(r.colors[s], r.tiles[s], `big ${reveal ? "flip" : ""}`), r.winner === s ? "won" : r.winner < 0 ? "" : "lost", s === r.leader);
@@ -153,6 +157,36 @@
       });
   }
 
+  // Going over the match: both hands as they stood in the chosen round.
+  function renderReview(g, me, view, opp) {
+    const now = g.history[revRound];
+    const score = (s) => g.history.slice(0, revRound + 1).filter((r) => r.winner === s).length;
+    const row = (s) => {
+      const usedAt = {};
+      g.history.forEach((r, i) => (usedAt[r.tiles[s]] = i));
+      const tiles = Array.from({ length: 9 }, (_, i) => i + 1)
+        .map((n) => tile(colorOf(n), n, `rev ${usedAt[n] === revRound ? "now" : usedAt[n] < revRound ? "used" : ""}`))
+        .join("");
+      return `<div class="bw-rev-row"><small>${esc(g.players[s].name)}${s === me ? " (나)" : ""} · ${score(s)}승</small><div>${tiles}</div></div>`;
+    };
+    const el = $("bw-hand");
+    el.innerHTML = `<div class="bw-rev">
+        <div class="bw-rev-nav">
+          <button type="button" class="btn btn-sm btn-secondary" data-rev="${revRound - 1}" ${revRound ? "" : "disabled"}>◀ 이전</button>
+          <b>${now.no} / ${g.history.length} 라운드</b>
+          <button type="button" class="btn btn-sm btn-secondary" data-rev="${revRound + 1}" ${revRound < g.history.length - 1 ? "" : "disabled"}>다음 ▶</button>
+        </div>
+        ${row(opp)}${row(view)}
+        <p class="muted small">노란 테두리는 이 라운드에 낸 타일, 흐린 타일은 이미 쓴 타일입니다.</p>
+      </div>`;
+    el.querySelectorAll("[data-rev]").forEach((b) =>
+      b.addEventListener("click", () => {
+        revRound = Number(b.dataset.rev);
+        render(lastRoom);
+      })
+    );
+  }
+
   function renderHistory(g, me, view) {
     const opp = 1 - view;
     const rows = g.history
@@ -187,6 +221,7 @@
     pick = 0;
     pickKey = "";
     seenRounds = -1;
+    revRound = -1;
     lastRoom = null;
     resultUntil = 0;
     clearTimeout(resultTimer);

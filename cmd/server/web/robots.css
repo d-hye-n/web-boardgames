@@ -194,3 +194,9 @@
 .rb-mini i.p { background: rgba(245, 197, 24, 0.2); }
 .rb-mini .t { font-size: 20px; line-height: 1; }
 .rb-mini .r { position: absolute; inset: 1px; }
+
+/* Going over a finished game. */
+.rb-rev-rounds { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; }
+.rb-rev-btn { display: flex; flex-direction: column; align-items: center; gap: 2px; min-width: 38px; padding: 4px 6px; border: 2px solid transparent; border-radius: 9px; background: rgba(255, 255, 255, 0.1); color: #e8ecf5; font: inherit; cursor: pointer; }
+.rb-rev-btn.on { border-color: #f5c518; }
+.rb-rev-text { margin: 0; text-align: center; font-weight: 700; word-break: keep-all; }

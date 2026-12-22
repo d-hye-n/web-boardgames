@@ -309,3 +309,10 @@
 /* The last line of the table sits over the sky: keep it readable on the sun. */
 #tb-event-bar:not(:empty), #on-event-bar:not(:empty) { width: fit-content; max-width: 100%; margin-inline: auto; padding: 5px 14px; border-radius: 12px; background: rgba(12, 20, 44, 0.62); color: #f3f5ff; }
 .tb-role-title .badge { white-space: nowrap; }
+
+/* Secret actions, opened after the game. */
+.tb-review { margin-top: 12px; }
+.tb-review h3 { margin: 0 0 6px; }
+.tb-review summary { cursor: pointer; font-weight: 700; padding: 4px 0; text-shadow: 0 1px 3px rgba(0, 0, 0, 0.6); }
+.tb-review .tb-log-list { max-height: none; margin-bottom: 8px; }
+.tb-review .tb-log-item { background: rgba(12, 20, 44, 0.6); color: #f3f5ff; }
