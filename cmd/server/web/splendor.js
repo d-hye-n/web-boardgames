@@ -380,6 +380,16 @@
     const me = g.players.find((p) => p.id === myId);
     const wrap = $("sp-reserved");
     const section = $("sp-reserved-section");
+    section.querySelector("h3").textContent = g.phase === "finished" ? "모두의 예약 카드" : "내 예약 카드";
+    if (g.phase === "finished") {
+      // The game is over: everyone's reserved cards are open.
+      const open = g.players.filter((p) => (p.reserved || []).length);
+      section.classList.toggle("hidden", !open.length);
+      wrap.innerHTML = open
+        .map((p) => `<div class="sp-open-reserved"><small>${esc(p.name)}</small><div>${p.reserved.map((c) => cardHTML(c, { mine: false, phase: g.phase, canBuy: [], needGold: [] })).join("")}</div></div>`)
+        .join("");
+      return;
+    }
     if (!me || !me.reserved || me.reserved.length === 0) {
       section.classList.add("hidden");
       wrap.innerHTML = "";

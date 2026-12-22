@@ -175,6 +175,8 @@
       <div id="rb-robots" class="rb-robots"></div>`;
   }
 
+  let revRound = -1; // round shown while going over a finished game
+
   function placeRobot(el, cell) {
     const [x, y] = cellXY(cell);
     el.style.transform = `translate(${x * 100}%, ${y * 100}%)`;
@@ -473,9 +475,53 @@
     );
   }
 
+  // Going over a finished game: pick a round, then play what was submitted or
+  // the shortest line from that round's start.
+  function renderReview(g, el) {
+    if (revRound < 0 || revRound >= g.rounds.length) revRound = 0;
+    const rv = g.rounds[revRound];
+    const t = g.board.targets[rv.target];
+    const played = rv.moves && rv.moves.length;
+    const par = rv.parMoves && rv.parMoves.length;
+    const steps = (moves) =>
+      moves.map((m) => `<span class="rb-step"><i style="--rc:${COLORS[m.robot]}">${bot(m.robot)}</i>${ARROWS[m.dir]}</span>`).join("");
+    el.innerHTML = `
+      <div class="rb-rev-rounds">${g.rounds
+        .map((r, i) => {
+          const x = g.board.targets[r.target];
+          return `<button type="button" class="rb-rev-btn ${i === revRound ? "on" : ""}" data-rev="${i}" aria-label="${i + 1}라운드"><small>${i + 1}</small><span style="color:${tColor(x)}">${sym(x)}</span></button>`;
+        })
+        .join("")}</div>
+      <p class="rb-rev-text">${revRound + 1}라운드 · ${targetChip(t)} ${esc(revealText({ ...g, reveal: rv }))}</p>
+      ${played ? `<div class="rb-par"><span class="muted small">제출한 풀이 ${rv.moves.length}수</span>${steps(rv.moves)}<button type="button" class="btn btn-xs btn-secondary" data-play="moves">▶ 보기</button></div>` : ""}
+      ${par ? `<div class="rb-par"><span class="muted small">최단 ${rv.parMoves.length}수</span>${steps(rv.parMoves)}<button type="button" class="btn btn-xs btn-secondary" data-play="par">▶ 보기</button></div>` : ""}`;
+    document.querySelectorAll("#rb-board .rb-target").forEach((x) => x.classList.toggle("current", Number(x.dataset.target) === rv.target));
+    $("rb-center-chip").innerHTML = `<span style="color:${tColor(t)}">${sym(t)}</span>`;
+    stopAnim();
+    shownPos = rv.start.slice();
+    drawRobots(shownPos, false);
+    el.querySelectorAll("[data-rev]").forEach((b) =>
+      b.addEventListener("click", () => {
+        revRound = Number(b.dataset.rev);
+        renderReview(g, el);
+      })
+    );
+    el.querySelectorAll("[data-play]").forEach((b) =>
+      b.addEventListener("click", () => {
+        const own = b.dataset.play === "moves";
+        const paths = (own ? rv.paths : rv.parPaths) || [];
+        animate((own ? rv.moves : rv.parMoves).map((m, i) => [m.robot, paths[i] || []]), rv.start, false, null);
+      })
+    );
+  }
+
   function renderControls(g, solving, amVerifier) {
     const el = $("rb-controls");
     const par = parLine(g);
+    if (g.finished && g.rounds && g.rounds.length) {
+      renderReview(g, el);
+      return;
+    }
     if (g.finished || g.mySeat < 0) {
       el.innerHTML = par;
       const b = $("rb-show-par");
@@ -585,6 +631,7 @@
   function renderResult(g) {
     const board = $("rb-board");
     if (!g.finished) {
+      revRound = -1;
       delete board.dataset.resultShown;
       return;
     }

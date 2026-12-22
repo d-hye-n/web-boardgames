@@ -133,3 +133,14 @@
   opacity: 0.32;
   clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%, 50% 0, 50% 18%, 16% 50%, 50% 82%, 84% 50%, 50% 18%);
 }
+
+/* Going over a finished match. */
+.bw-rev { width: 100%; display: flex; flex-direction: column; align-items: center; gap: 10px; }
+.bw-rev-nav { display: flex; align-items: center; gap: 12px; }
+.bw-rev-row { display: flex; flex-direction: column; align-items: center; gap: 5px; }
+.bw-rev-row > div { display: flex; gap: 5px; }
+.bw-tile.rev { width: 32px; height: 44px; border-radius: 6px; border-width: 1px; }
+.bw-tile.rev b { font-size: 1.05rem; }
+.bw-tile.rev.used { opacity: 0.28; }
+.bw-tile.rev.now { outline: 3px solid #f0b429; outline-offset: 1px; }
+@media (max-width: 560px) { .bw-rev-row > div { gap: 4px; } .bw-tile.rev { width: 28px; height: 40px; } }

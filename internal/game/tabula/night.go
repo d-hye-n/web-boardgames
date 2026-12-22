@@ -402,6 +402,7 @@ func lookResult(role string) string {
 
 func (g *Game) resolveNightDeaths() game.ActionResult {
 	var afterHeadline []string
+	g.reviewNight()
 
 	// 0. Tokens placed or passed tonight land on the table now.
 	if g.portraitPick >= 0 && g.players[g.portraitPick].Alive {
@@ -449,18 +450,21 @@ func (g *Game) resolveNightDeaths() game.ActionResult {
 		vp := g.players[g.wolfVictim]
 		switch {
 		case vp.Role == RoleDevil:
+			g.reviewAttack("악마라서 죽지 않음")
 			// Immune, but the first half of the devil's win is now met.
 			vp.DevilMarked = true
 		case g.guardTarget == g.wolfVictim:
-			// Protected by bodyguard.
+			g.reviewAttack("보디가드가 막음")
 		case g.witchHealed:
-			// Saved by witch.
+			g.reviewAttack("마녀가 회복약으로 구함")
 		case vp.Role == RoleHamster:
-			// Werehamster is immune to wolf attacks.
+			g.reviewAttack("햄스터인간이라 죽지 않음")
 		case vp.ElderShield:
+			g.reviewAttack("장로가 한 번 버팀")
 			vp.ElderShield = false
 			vp.addClue(g.day, "🧓 늑대의 습격을 1회 버텼습니다! 다음 습격엔 사망합니다.")
 		default:
+			g.reviewAttack("습격 성공")
 			died[g.wolfVictim] = "wolf"
 		}
 	}
@@ -472,6 +476,7 @@ func (g *Game) resolveNightDeaths() game.ActionResult {
 			if v := g.wolfVictim; v >= 0 && died[v] == "wolf" && v != ns {
 				delete(died, v)
 				np.PowerUsed = true
+				g.addReview("night", "🧟 %s → %s 되살림", g.reviewName(ns), g.reviewName(v))
 				np.addClue(g.day, fmt.Sprintf("🧟 강령술로 %s님을 되살렸습니다.", g.players[v].Name))
 				afterHeadline = append(afterHeadline, fmt.Sprintf("🧟 %s님이 늑대에게 쓰러졌지만 좀비가 되어 되살아났습니다!", g.players[v].Name))
 			} else {

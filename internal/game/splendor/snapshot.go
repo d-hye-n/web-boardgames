@@ -115,7 +115,7 @@ func (g *Game) Snapshot(viewerID string, showTips bool) any {
 			ReservedCount: len(p.Reserved),
 			IsCurrent:     !g.finished && p.ID == g.CurrentTurnPlayerID(),
 		}
-		if p.ID == viewerID {
+		if p.ID == viewerID || g.finished {
 			for _, c := range p.Reserved {
 				pv.Reserved = append(pv.Reserved, *toCardView(c))
 			}

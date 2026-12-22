@@ -39,6 +39,7 @@ type Snapshot struct {
 	Players   []PlayerView    `json:"players"`
 	Log       []string        `json:"log"`
 	Reveal    *Reveal         `json:"reveal,omitempty"`
+	Rounds    []*Reveal       `json:"rounds,omitempty"` // every round, once the game is over
 	Countdown int             `json:"countdown"`
 	Finished  bool            `json:"finished"`
 	Standings []game.Standing `json:"standings,omitempty"`
@@ -120,6 +121,7 @@ func (g *Game) Snapshot(viewerID string, _ bool) any {
 	}
 	if g.finished {
 		s.Standings = g.Standings()
+		s.Rounds = g.reveals
 	}
 	if seat := g.seatOf(viewerID); seat >= 0 {
 		p := g.players[seat]

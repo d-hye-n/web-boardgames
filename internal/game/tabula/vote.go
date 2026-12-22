@@ -69,6 +69,7 @@ func (g *Game) applyNominate(seat, target int) (game.ActionResult, error) {
 }
 
 func (g *Game) resolveNominations() game.ActionResult {
+	g.reviewVotes("⚖️ 1차 지목", g.nominations)
 	tally := map[int]int{}
 	for _, t := range g.nominations {
 		if g.players[t].Alive {
@@ -195,6 +196,7 @@ func (g *Game) applyVote(seat, target int) (game.ActionResult, error) {
 }
 
 func (g *Game) resolveVotes() game.ActionResult {
+	g.reviewVotes("🗳️ 투표", g.votes)
 	tally := map[int]int{}
 	best := 0
 	for seat, target := range g.votes {

@@ -225,6 +225,51 @@ func (r *Room) rematchLocked(me *Member) error {
 	return r.launchNewMatchLocked(players)
 }
 
+// returnToLobbyLocked takes everyone back to the waiting room after a match, so
+// settings, bots and players can change before the next one. People who left are
+// dropped, and watchers take the free seats.
+func (r *Room) returnToLobbyLocked(me *Member) error {
+	if !me.IsHost {
+		return errors.New("방장만 대기실로 돌아갈 수 있습니다")
+	}
+	if r.status != "finished" {
+		return errors.New("게임이 끝난 후에만 대기실로 돌아갈 수 있습니다")
+	}
+	var seated, watching []*Member
+	for _, mem := range r.members {
+		switch {
+		case !mem.IsBot && !mem.Connected:
+		case mem.Spectator:
+			watching = append(watching, mem)
+		default:
+			seated = append(seated, mem)
+		}
+	}
+	for i, mem := range watching {
+		if len(seated) >= r.maxPlayers {
+			seated = append(seated, watching[i:]...)
+			break
+		}
+		mem.Spectator = false
+		seated = append(seated, mem)
+	}
+	for _, mem := range seated {
+		mem.Ready = mem.IsBot || mem.IsHost
+	}
+	r.members = seated
+	r.reseatLocked()
+	r.ensureHostLocked()
+	r.stopTimerLocked()
+	r.engine = nil
+	r.status = "lobby"
+	r.generation++
+	r.timedActive = nil
+	r.timedPhase = ""
+	r.turnDeadline = 0
+	r.addSystemChatLocked("🚪 대기실로 돌아왔습니다. 설정을 바꾸고 다시 시작할 수 있어요.")
+	return nil
+}
+
 func (r *Room) launchNewMatchLocked(players []game.PlayerInfo) error {
 	eng, err := r.gameDef.Factory(players, game.Config{
 		ShowTips:  r.showTips,

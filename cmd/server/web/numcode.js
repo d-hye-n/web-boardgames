@@ -106,6 +106,7 @@
     renderControls(g, me, myTurn);
     renderSide(g, me);
 
+    renderReview(g);
     if (g.finished) W().renderResultModal(g);
     else $("modal-result").classList.add("hidden");
   }
@@ -302,6 +303,22 @@
       .reverse()
       .map((l) => `<div class="tb-log-item">${esc(l)}</div>`)
       .join("");
+  }
+
+  // Every guess with the true number, once the game is over.
+  function renderReview(g) {
+    const el = $("nc-review");
+    const list = (g.finished && g.review) || [];
+    el.classList.toggle("hidden", !list.length);
+    const t = (color, num) => tileHTML({ color, num }, {}).replace("nc-tile", "nc-tile mini");
+    el.innerHTML = list.length
+      ? `<h3>🔍 추리 복기</h3><table class="nc-review-table"><thead><tr><th></th><th>추리한 사람</th><th>상대</th><th>추리</th><th>실제</th></tr></thead><tbody>${list
+          .map(
+            (r, i) =>
+              `<tr class="${r.num === r.real ? "hit" : ""}"><td>${i + 1}</td><td>${esc(g.players[r.seat].name)}</td><td>${esc(g.players[r.target].name)}</td><td>${t(r.color, r.num)} ${r.num === r.real ? "⭕" : "❌"}</td><td>${t(r.color, r.real)}</td></tr>`
+          )
+          .join("")}</tbody></table>`
+      : "";
   }
 
   function reset() {

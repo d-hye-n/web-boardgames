@@ -14,6 +14,7 @@
 
   let ws = null;
   let reconnectTimer = null;
+  let reviewing = false; // looking over a finished table
   let myToken = sessionStorage.getItem(TOKEN_KEY) || "";
   // A token already in this tab plus ?room= means the page was refreshed while
   // in that room (leaving clears ?room=), so rejoin on the first welcome.
@@ -60,6 +61,15 @@
     setTimeout(() => el.remove(), 2200);
   }
 
+  // After a match the result covers the table; reviewing puts it aside so the
+  // opened hands and records can be read. Games may ask for the result again on
+  // any update, so the choice is remembered here.
+  function setReviewing(on) {
+    reviewing = on;
+    $("review-bar").classList.toggle("hidden", !on);
+    document.documentElement.classList.toggle("reviewing", on);
+  }
+
   function setView(name) {
     document.documentElement.dataset.view = name; // each table has its own backdrop
     ["home", "lobby", ...Games.all().map((g) => g.view)].forEach((v) => {
@@ -67,8 +77,9 @@
     });
     $("btn-leave-room").classList.toggle("hidden", name === "home");
     if (name === "home") setTimeout(loadRoomList, 0); // after `room` is cleared
-    if (name !== "game") {
+    if (name === "home" || name === "lobby") {
       $("modal-result").classList.add("hidden");
+      setReviewing(false);
     }
   }
 
@@ -165,6 +176,13 @@
         resumeRoomCode = null;
         break;
       case "room_state":
+        // Back from a finished table to the waiting room: forget that table.
+        if (room && room.status !== "lobby" && msg.room.status === "lobby") {
+          const old = gameOf(room.gameId);
+          if (old && old.reset) old.reset();
+          const bar = old && $(`${old.prefix}-event-bar`);
+          if (bar) bar.textContent = "";
+        }
         room = msg.room;
         renderRoom();
         break;
@@ -529,6 +547,10 @@
         return;
       }
       setView(g.view);
+      if (room.status !== "finished") {
+        $("modal-result").classList.add("hidden");
+        setReviewing(false);
+      }
       g.render(room);
     }
     renderChat();
@@ -671,8 +693,9 @@
 
     const isHost = room.hostId === room.myId;
     $("btn-rematch").classList.toggle("hidden", !isHost);
+    $("btn-return-lobby").classList.toggle("hidden", !isHost);
     $("result-guest-note").classList.toggle("hidden", isHost);
-    $("modal-result").classList.remove("hidden");
+    $("modal-result").classList.toggle("hidden", reviewing);
   }
 
   function updateTimerBadge() {
@@ -844,6 +867,17 @@
 
     // Result modal actions.
     $("btn-rematch").addEventListener("click", () => send({ type: "rematch" }));
+    $("btn-return-lobby").addEventListener("click", () => send({ type: "return_lobby" }));
+    const openReview = () => {
+      $("modal-result").classList.add("hidden");
+      setReviewing(true);
+      window.scrollTo({ top: 0 });
+    };
+    $("btn-review").addEventListener("click", openReview);
+    $("btn-review-close").addEventListener("click", () => {
+      setReviewing(false);
+      $("modal-result").classList.remove("hidden");
+    });
     $("btn-result-home").addEventListener("click", () => send({ type: "leave_room" }));
 
     // Chat forms.

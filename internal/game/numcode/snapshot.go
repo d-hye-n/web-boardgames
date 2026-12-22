@@ -31,6 +31,15 @@ type StandingView struct {
 	ScoreLabel string `json:"scoreLabel"`
 }
 
+// GuessReview is one guess with the tile's true number.
+type GuessReview struct {
+	Seat   int `json:"seat"`
+	Target int `json:"target"`
+	Color  int `json:"color"`
+	Num    int `json:"num"`
+	Real   int `json:"real"`
+}
+
 // Snapshot is the per-viewer state.
 type Snapshot struct {
 	GameID    string         `json:"gameId"`
@@ -48,6 +57,7 @@ type Snapshot struct {
 	Streak    int            `json:"streak"`
 	Log       []string       `json:"log"`
 	Finished  bool           `json:"finished"`
+	Review    []GuessReview  `json:"review,omitempty"`
 	Standings []StandingView `json:"standings,omitempty"`
 }
 
@@ -102,6 +112,7 @@ func (g *Game) Snapshot(viewerID string, showTips bool) any {
 		s.Drawn = &d
 	}
 	if done {
+		s.Review = g.review
 		for _, st := range g.Standings() {
 			label := "🏆 생존"
 			if st.Rank > 1 {

@@ -182,6 +182,7 @@ type Snapshot struct {
 	RoleCatalog    []RoleMeta       `json:"roleCatalog"`
 	Options        Options          `json:"options"`
 	Standings      []game.Standing  `json:"standings,omitempty"`
+	Review         []ReviewEntry    `json:"review,omitempty"` // only once the game is over
 }
 
 // Snapshot implements game.Game with strict privacy for spectators and players.
@@ -241,6 +242,7 @@ func (g *Game) Snapshot(viewerID string, _ bool) any {
 
 	if g.finished {
 		snap.Standings = g.Standings()
+		snap.Review = g.review
 	}
 	if me != nil {
 		m := roleMeta(me.Role)

@@ -60,6 +60,8 @@ type PlayerView struct {
 	Hand    map[string]int `json:"hand,omitempty"`
 	Known   map[string]int `json:"known,omitempty"`
 	Unknown int            `json:"unknown,omitempty"`
+	// Dev lists the unplayed development cards, only once the game is over.
+	Dev []string `json:"dev,omitempty"`
 }
 
 type devView struct {
@@ -171,6 +173,9 @@ func (g *Game) Snapshot(viewerID string, showTips bool) any {
 		}
 		if g.finished {
 			pv.Points = g.VictoryPoints(i)
+			for _, d := range p.Dev {
+				pv.Dev = append(pv.Dev, devLabel[d.Kind])
+			}
 		}
 		if g.offer != nil && i != g.offer.From && g.offer.Responses[i].Status != RespNone {
 			pv.Responded = g.offer.Responses[i].Status
