@@ -104,6 +104,58 @@ Yacht Duel was inspired by "Secret Dice" from *Bloody Game* (피의 게임), Gem
 - In turn-based games the host can set a turn time limit (none / 30 / 60 / 90 seconds).
 - Games that run in phases, such as the werewolf and robot games, use their own timers.
 
+## Server design
+
+```mermaid
+flowchart LR
+  B["Browser<br/>vanilla JS"] <-->|"HTTPS / WebSocket"| C["Caddy<br/>TLS, gzip"]
+  C <--> S
+  subgraph S["Single Go binary"]
+    M["Room manager<br/>internal/room"] --> R["Room (own lock)<br/>timers, bots, chat"]
+    R --> G["11 game engines<br/>internal/game"]
+    R --> Q["Send queue per connection"]
+  end
+```
+
+- **The server decides everything.** The browser only sends what the player wants to do. Dice, shuffling and rule checks all happen on the server.
+- **Hidden information is never sent.** The room state is built separately for each viewer, so opening the developer tools does not reveal anyone's hand or role. Games with hidden hands or roles have tests that check for leaks.
+- **Rooms and games are separate.** A room knows only the `game.Game` interface. Simultaneous actions, phase timers and private chat are optional interfaces that a game implements only if it needs them.
+- **Each room has one lock.** Rooms never wait for each other. When the room list and a room are locked together, the order is always list → room.
+- **A slow connection cannot stall a room.** Messages are only placed in a queue for each connection. A connection that falls more than 64 messages behind, or blocks for 10 seconds, is closed.
+- **Reconnecting just means receiving the full state again.** A token kept by each tab finds the original seat. The server sends the whole current state rather than changes, so there are no missed messages to reconcile.
+- **Long bot calculations run with the room unlocked.** Only one runs at a time across the whole server, so bots cannot take over the CPU. If the game has moved on in the meantime, the answer is dropped.
+- **There is no database.** Running rooms live only in memory and are lost when the server restarts. In return the design stays simple, and the only thing stored is one site statistics file.
+- **It is sized for a small server.** systemd caps memory at 200 MB and runs the server with reduced privileges. On the live server (E2.Micro), the hard Island Pioneers bot took about 0.05 seconds per move on average and about 0.5 seconds at most.
+
+## Game bots
+
+The bots play by probability and search, not with an LLM. They run inside the game server and call no external API. The table shows how the hard bots work; see [Notes on each game](#notes-on-each-game) for details.
+
+| Game | Method |
+|---|---|
+| Yacht Dice | Picks the option with the highest expected final score from precomputed tables |
+| Yacht Duel | Equilibrium strategies precomputed for each score card |
+| Number Code | Probability of each tile by dynamic programming, row by row |
+| Black & White Duel | Counts every possible opponent hand, then computes the chance of winning the match from the remaining tiles |
+| Gem Guild, The Vegas, Island Pioneers, Kamchatka | Narrows down the candidates and compares them with Monte Carlo simulation |
+
+References consulted for the Number Code bot:
+- [Mastering Da Vinci Code: A Comparative Study of Transformer, LLM, and PPO-based Agents](https://arxiv.org/abs/2506.12801) (Zhang et al., 2025) and the [related repository](https://github.com/zhang-lecheng/Davinci-Code-Agent)
+- [Development and Application of a Monte Carlo Tree Search Algorithm for Simulating Da Vinci Code Game Strategies](https://arxiv.org/abs/2403.10720) (Zhang et al., 2024)
+
+The papers cover trained models and parallel MCTS. This project has to run on a small server, and the probabilities of hidden tiles can be computed directly, so it uses dynamic programming instead of a trained model.
+
+## How AI was used
+
+Most of the code and documentation was made together with AI coding agents (Claude Code and Gemini).
+
+- **Done by a person:** choosing the games, rules and screen layouts, playing the games to find what to fix, and deciding which bot methods to use and when to deploy.
+- **Done by AI:** implementation and tests, research, measuring bots against each other, and translation.
+- **Results were measured.** An AI saying "this is better" was not enough; tests and measurements decided.
+  - **Choosing bots:** For Black & White Duel, three approaches played 1,000 games against each other. This showed that the existing bot was about as good as random play (49% wins), so it became the easy bot and the strongest approach became the hard one.
+  - **Checking the math:** The Number Code probabilities were compared with values from counting every case directly.
+  - **Code review:** An AI review pointed out a deadlock that could freeze the whole server. It was reproduced with a stress test and then fixed by hand, and a regression test keeps it from coming back.
+
 ## Running locally
 
 ```powershell
