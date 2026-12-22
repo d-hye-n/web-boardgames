@@ -376,10 +376,13 @@ func (r *Room) scheduleTurnAutomationLocked() {
 			time.Sleep(delay)
 			r.mu.Lock()
 			defer r.mu.Unlock()
-			if r.generation != gen || r.turnStep != step || r.status != "playing" || r.engine == nil || !isActive(botID) {
+			current := func() bool {
+				return r.generation == gen && r.turnStep == step && r.status == "playing" && r.engine != nil && isActive(botID)
+			}
+			if !current() {
 				return
 			}
-			act, ok := r.engine.BotAction(botID)
+			act, ok := r.botMoveLocked(botID, current)
 			if !ok {
 				return
 			}
@@ -470,6 +473,41 @@ func (r *Room) scheduleTurnAutomationLocked() {
 	} else {
 		r.turnDeadline = 0
 	}
+}
+
+// thinking lets one bot at a time do a long calculation, over all rooms: the
+// server has few cores and the rooms must stay responsive.
+var thinking = make(chan struct{}, 1)
+
+// botMoveLocked asks the engine for the bot's move. A long calculation runs
+// with the room unlocked, so chat, leaving and the room list do not wait for
+// it; if the match moved on meanwhile, its answer is dropped.
+func (r *Room) botMoveLocked(botID string, current func() bool) (game.Action, bool) {
+	bt, ok := r.engine.(game.BotThinker)
+	if !ok {
+		return r.engine.BotAction(botID)
+	}
+	think := bt.PrepareBot(botID)
+	if think == nil {
+		return r.engine.BotAction(botID)
+	}
+	var act game.Action
+	func() {
+		r.mu.Unlock()
+		defer r.mu.Lock()
+		thinking <- struct{}{}
+		defer func() { <-thinking }()
+		// The wait may have been long enough for the match to move on.
+		r.mu.Lock()
+		live := current()
+		r.mu.Unlock()
+		if live {
+			act, ok = think()
+		} else {
+			ok = false
+		}
+	}()
+	return act, ok && current()
 }
 
 // strictSubset reports whether every id in a is in b and b has more ids.

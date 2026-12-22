@@ -172,7 +172,7 @@ func (g *Game) updateLongestRoad() []game.Event {
 // longestRoad is the longest trail of the seat's roads; an opponent's
 // building on a vertex breaks it.
 func (g *Game) longestRoad(seat int) int {
-	used := make([]bool, len(g.road))
+	var used [96]bool // more than the board's 72 edges
 	best := 0
 	var dfs func(v, length int)
 	dfs = func(v, length int) {

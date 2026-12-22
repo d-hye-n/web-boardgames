@@ -93,8 +93,14 @@ func TestTipsStayLockedWhenAPlayerDropsMidGame(t *testing.T) {
 	}
 }
 
+// plainBots registers a game whose bots have no levels.
+func plainBots(id string) {
+	game.Register(game.Definition{ID: id, MinPlayers: 2, MaxPlayers: 4, SupportsBot: true})
+}
+
 // The host picks a level per bot; games without levels ignore it.
 func TestAddBotLevel(t *testing.T) {
+	plainBots("plain-add")
 	mgr := NewManager()
 	defer mgr.Close()
 
@@ -110,10 +116,10 @@ func TestAddBotLevel(t *testing.T) {
 
 	conn2 := &fakeConn{}
 	host2 := mgr.NewClient(conn2, "tok_lvl_host2")
-	mgr.HandleMessage(host2, IncomingMessage{Type: "create_room", Nickname: "방장", GameID: "island"})
+	mgr.HandleMessage(host2, IncomingMessage{Type: "create_room", Nickname: "방장", GameID: "plain-add"})
 	mgr.HandleMessage(host2, IncomingMessage{Type: "add_bot", BotLevel: "hard"})
 	snap2, _ := conn2.lastRoom()
 	if len(snap2.Players) != 2 || snap2.Players[1].BotLevel != "" {
-		t.Fatalf("island has no bot levels: %+v", snap2.Players)
+		t.Fatalf("this game has no bot levels: %+v", snap2.Players)
 	}
 }

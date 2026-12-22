@@ -83,6 +83,9 @@ func (g *Game) produce(sum int) []game.Event {
 			if n > 0 {
 				g.bank[r] -= n
 				g.players[i].Res[r] += n
+				if g.quiet {
+					continue
+				}
 				got[i] = append(got[i], fmt.Sprintf("%s %d", resLabel[r], n))
 			}
 		}
@@ -96,17 +99,23 @@ func (g *Game) produce(sum int) []game.Event {
 }
 
 func (g *Game) doDiscard(seat int, cards map[string]int) (game.ActionResult, error) {
-	if g.phase != PhaseDiscard || g.discard[seat] == 0 {
-		return game.ActionResult{}, errors.New("지금은 버릴 차례가 아닙니다")
-	}
 	var drop [NumRes]int
-	total := 0
 	for k, n := range cards {
 		r, ok := resIndex(k)
 		if !ok || n < 0 {
 			return game.ActionResult{}, errors.New("잘못된 자원입니다")
 		}
 		drop[r] += n
+	}
+	return g.discardCards(seat, drop)
+}
+
+func (g *Game) discardCards(seat int, drop [NumRes]int) (game.ActionResult, error) {
+	if g.phase != PhaseDiscard || g.discard[seat] == 0 {
+		return game.ActionResult{}, errors.New("지금은 버릴 차례가 아닙니다")
+	}
+	total := 0
+	for _, n := range drop {
 		total += n
 	}
 	if total != g.discard[seat] {
@@ -121,7 +130,7 @@ func (g *Game) doDiscard(seat int, cards map[string]int) (game.ActionResult, err
 		g.bank[r] += n
 	}
 	delete(g.discard, seat)
-	ev := g.event("discard", seat, false, "%s님이 자원 %d장을 버렸습니다: %s", p.Name, total, bundleText(drop))
+	ev := g.event("discard", seat, false, "%s님이 자원 %d장을 버렸습니다: %s", p.Name, total, g.bundle(drop))
 	if len(g.discard) == 0 {
 		g.phase = PhaseRobber
 	}
@@ -138,6 +147,7 @@ func (g *Game) doMoveRobber(ti int) (game.ActionResult, error) {
 		return game.ActionResult{}, errors.New("도적은 다른 타일로 옮겨야 합니다")
 	}
 	g.board.Robber = ti
+	g.boardRev++
 	evs := []game.Event{g.event("robber", g.turn, false, "%s님이 도적을 옮겼습니다", g.cur().Name)}
 	g.victims = g.robberVictims(ti)
 	switch len(g.victims) {
@@ -189,7 +199,9 @@ func (g *Game) stealFrom(victim int) game.Event {
 		if n < vp.Res[r] {
 			vp.Res[r]--
 			g.cur().Res[r]++
-			g.hidden = append(g.hidden, hiddenMove{from: victim, to: g.turn, res: r})
+			if !g.quiet {
+				g.hidden = append(g.hidden, hiddenMove{from: victim, to: g.turn, res: r})
+			}
 			break
 		}
 		n -= vp.Res[r]
@@ -238,6 +250,7 @@ func (g *Game) doBuildRoad(ei int) (game.ActionResult, error) {
 		g.pay(costRoad)
 	}
 	g.road[ei] = g.turn
+	g.boardRev++
 	p.Roads--
 	evs := []game.Event{g.event("build", g.turn, false, "%s님이 길을 지었습니다", p.Name)}
 	if free {
@@ -267,6 +280,7 @@ func (g *Game) doBuildSettle(v int) (game.ActionResult, error) {
 	}
 	g.pay(costSettle)
 	g.owner[v] = g.turn
+	g.boardRev++
 	p.Settles--
 	evs := []game.Event{g.event("build", g.turn, false, "%s님이 마을을 지었습니다", p.Name)}
 	evs = append(evs, g.updateLongestRoad()...) // a new settlement can cut a rival's road
@@ -289,6 +303,7 @@ func (g *Game) doBuildCity(v int) (game.ActionResult, error) {
 	}
 	g.pay(costCity)
 	g.city[v] = true
+	g.boardRev++
 	p.Cities--
 	p.Settles++
 	return g.finishIfWon([]game.Event{g.event("build", g.turn, false, "%s님이 마을을 도시로 키웠습니다", p.Name)})

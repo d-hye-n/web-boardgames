@@ -77,14 +77,16 @@ func bundleText(b [NumRes]int) string {
 	return joinStr(parts)
 }
 
+// bundle is the text of some cards, or nothing in a playout where nobody reads.
+func (g *Game) bundle(b [NumRes]int) string {
+	if g.quiet {
+		return ""
+	}
+	return bundleText(b)
+}
+
 // doOffer opens an offer to the seats in to, or to everyone when to is empty.
 func (g *Game) doOffer(giveM, wantM map[string]int, to []int) (game.ActionResult, error) {
-	if err := g.mainOnly(); err != nil {
-		return game.ActionResult{}, err
-	}
-	if g.offersThisTurn >= MaxOffersPerTurn {
-		return game.ActionResult{}, fmt.Errorf("거래 제안은 한 차례에 %d번까지 할 수 있습니다", MaxOffersPerTurn)
-	}
 	give, _, err := parseBundle(giveM)
 	if err != nil {
 		return game.ActionResult{}, err
@@ -92,6 +94,16 @@ func (g *Game) doOffer(giveM, wantM map[string]int, to []int) (game.ActionResult
 	want, _, err := parseBundle(wantM)
 	if err != nil {
 		return game.ActionResult{}, err
+	}
+	return g.offerTrade(give, want, to)
+}
+
+func (g *Game) offerTrade(give, want [NumRes]int, to []int) (game.ActionResult, error) {
+	if err := g.mainOnly(); err != nil {
+		return game.ActionResult{}, err
+	}
+	if g.offersThisTurn >= MaxOffersPerTurn {
+		return game.ActionResult{}, fmt.Errorf("거래 제안은 한 차례에 %d번까지 할 수 있습니다", MaxOffersPerTurn)
 	}
 	if err := validTerms(give, want); err != nil {
 		return game.ActionResult{}, err
@@ -127,7 +139,7 @@ func (g *Game) doOffer(giveM, wantM map[string]int, to []int) (game.ActionResult
 	}
 	g.offer = o
 	whom := ""
-	if len(to) > 0 {
+	if len(to) > 0 && !g.quiet {
 		var names []string
 		for i, r := range o.Responses {
 			if i != g.turn && r.Status != RespNone {
@@ -136,7 +148,7 @@ func (g *Game) doOffer(giveM, wantM map[string]int, to []int) (game.ActionResult
 		}
 		whom = fmt.Sprintf(" (%s님에게)", joinStr(names))
 	}
-	evs := []game.Event{g.event("offer", g.turn, false, "%s님의 거래 제안%s: %s 줄게요 ↔ %s 원해요", g.cur().Name, whom, bundleText(give), bundleText(want))}
+	evs := []game.Event{g.event("offer", g.turn, false, "%s님의 거래 제안%s: %s 줄게요 ↔ %s 원해요", g.cur().Name, whom, g.bundle(give), g.bundle(want))}
 	if g.allRejected() {
 		g.offer = nil
 		g.offersThisTurn-- // nobody could answer: it does not use up a try
@@ -145,7 +157,24 @@ func (g *Game) doOffer(giveM, wantM map[string]int, to []int) (game.ActionResult
 	return g.result(evs...)
 }
 
+// doRespond answers the open offer: yes, no, or new terms (giveM/wantM, from
+// the responder's side).
 func (g *Game) doRespond(seat int, accept *bool, giveM, wantM map[string]int) (game.ActionResult, error) {
+	give, _, err := parseBundle(giveM)
+	if err != nil {
+		return game.ActionResult{}, err
+	}
+	want, _, err := parseBundle(wantM)
+	if err != nil {
+		return game.ActionResult{}, err
+	}
+	if (len(giveM) > 0 || len(wantM) > 0) && give == want { // both empty
+		return game.ActionResult{}, validTerms(give, want)
+	}
+	return g.respond(seat, accept != nil && *accept, give, want)
+}
+
+func (g *Game) respond(seat int, accept bool, rGive, rWant [NumRes]int) (game.ActionResult, error) {
 	o := g.offer
 	if o == nil || g.phase != PhaseMain {
 		return game.ActionResult{}, errors.New("열려 있는 거래 제안이 없습니다")
@@ -162,16 +191,7 @@ func (g *Game) doRespond(seat int, accept *bool, giveM, wantM map[string]int) (g
 	p := g.players[seat]
 	var ev game.Event
 	switch {
-	case len(giveM) > 0 || len(wantM) > 0:
-		// Counter: giveM/wantM are from the responder's side.
-		rGive, _, err := parseBundle(giveM)
-		if err != nil {
-			return game.ActionResult{}, err
-		}
-		rWant, _, err := parseBundle(wantM)
-		if err != nil {
-			return game.ActionResult{}, err
-		}
+	case rGive != rWant: // a counter; both are empty in a plain answer
 		if err := validTerms(rGive, rWant); err != nil {
 			return game.ActionResult{}, err
 		}
@@ -179,8 +199,8 @@ func (g *Game) doRespond(seat int, accept *bool, giveM, wantM map[string]int) (g
 			return game.ActionResult{}, errors.New("가진 자원만 내놓을 수 있습니다")
 		}
 		o.Responses[seat] = Response{Status: RespCounter, Give: rWant, Want: rGive}
-		ev = g.event("offer", seat, false, "%s님의 역제안: %s 줄게요 ↔ %s 원해요", p.Name, bundleText(rGive), bundleText(rWant))
-	case accept != nil && *accept:
+		ev = g.event("offer", seat, false, "%s님의 역제안: %s 줄게요 ↔ %s 원해요", p.Name, g.bundle(rGive), g.bundle(rWant))
+	case accept:
 		if !p.has(o.Want) {
 			return game.ActionResult{}, errors.New("요청한 자원이 부족해 수락할 수 없습니다")
 		}
@@ -239,5 +259,5 @@ func (g *Game) doConfirmTrade(partner int) (game.ActionResult, error) {
 		them.Res[i] += r.Give[i] - r.Want[i]
 	}
 	g.offer = nil
-	return g.result(g.event("trade", o.From, true, "%s님과 %s님이 거래했습니다: %s ↔ %s", me.Name, them.Name, bundleText(r.Give), bundleText(r.Want)))
+	return g.result(g.event("trade", o.From, true, "%s님과 %s님이 거래했습니다: %s ↔ %s", me.Name, them.Name, g.bundle(r.Give), g.bundle(r.Want)))
 }
