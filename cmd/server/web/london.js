@@ -174,7 +174,7 @@
     const press = t.roads.has(r.id);
     const on = draft && draft.act === "road" && draft.links.includes(r.id);
     const kind = open ? (g.rail ? "rail" : "boat") : "later";
-    if (!press) return `<g class="ld-way ${kind}"><path d="${r.d}" class="bed"/><path d="${r.d}" class="mark"/><title>${roadName(r.id)}${open ? "" : g.rail ? "" : " (철도만)"}</title></g>`;
+    if (!press) return `<g class="ld-way ${kind}"><path d="${r.d}" class="bed"/><path d="${r.d}" class="mark"/><title>${roadName(r.id)}${open ? "" : g.rail ? "" : " (철도 시대에만 놓을 수 있음)"}</title></g>`;
     return `<g class="ld-way-spot ${on ? "on" : ""}" ${hit("road", r.id, `${roadName(r.id)} 길`)}><path d="${r.d}" class="ld-way-hit"/><path d="${r.d}" class="ld-way-glow"/></g>`;
   }
 
@@ -444,10 +444,10 @@
       }
       const on = draft && ((draft.act === "build" && draft.kind === i) || gone > 0);
       const need = [sp.coal ? kindIcon(S.COAL).repeat(sp.coal) : "", sp.iron ? kindIcon(S.IRON).repeat(sp.iron) : ""].join("");
-      const era = sp.boat ? "운하만" : sp.rail ? "철도만" : "";
+      const era = sp.boat ? "운하만" : sp.rail ? "철도만" : ""; // as much as fits a tile
       const sub = i <= S.POTTERY ? (sp.beer ? `팔 때 ${kindIcon(S.BREWERY).repeat(sp.beer)}` : "맥주 불필요") : i === S.BREWERY ? `맥주 ${g.rail ? 2 : 1}개` : `${k.goods} ${sp.cubes}개`;
       return `<button type="button" class="ld-tile ${ok ? "ok" : ""} ${on ? "on" : ""} ${sp.boat && g.rail ? "old" : ""}" style="--kc:${k.color}" data-kind="${i}" ${ok ? "" : "disabled"}
-          title="${esc(`${sp.level}단계 ${k.name}: 짓기 £${sp.money}${sp.coal ? ` + 석탄 ${sp.coal}` : ""}${sp.iron ? ` + 철 ${sp.iron}` : ""}. 완성하면 ${sp.vp}점, 수입 +${sp.income}칸, 옆길마다 +${sp.link}점${sp.fixed ? ". 개량할 수 없음" : ""}${m && !ok ? `\n${why}` : ""}`)}">
+          title="${esc(`${sp.level}단계 ${k.name}: 짓기 £${sp.money}${sp.coal ? ` + 석탄 ${sp.coal}` : ""}${sp.iron ? ` + 철 ${sp.iron}` : ""}. 완성하면 ${sp.vp}점, 수입 +${sp.income}칸, 옆길마다 +${sp.link}점${era ? `. ${sp.boat ? "운하" : "철도"} 시대에만 지을 수 있음` : ""}${sp.fixed ? ". 개량할 수 없음" : ""}${m && !ok ? `\n${why}` : ""}`)}">
           <b>${kindIcon(i)}${k.name}<small title="남은 타일">${left}</small></b><span class="ld-tile-lv">${sp.level}단계${era ? ` <em>${era}</em>` : ""}</span>
           <span class="ld-tile-cost">${coin(sp.money)}${need}</span><span class="ld-tile-gain"><b>${sp.vp}점</b> 수입+${sp.income}</span><span class="ld-tile-sub">${sub}<i title="옆길마다 +${sp.link}점">길+${sp.link}</i></span></button>`;
     }).join("");
@@ -923,12 +923,12 @@
       const rows = uniq(MAT[i].map((sp) => sp.level)).map((level) => {
         const sp = S.tileOf(i, level);
         const n = MAT[i].filter((x) => x.level === level).length;
-        const note = sp.boat ? "운하만" : sp.rail ? "철도만" : sp.fixed ? "개량 불가" : "";
+        const note = sp.boat ? "운하 시대만" : sp.rail ? "철도 시대만" : sp.fixed ? "개량 불가" : "";
         const need = [sp.coal && `석탄 ${sp.coal}`, sp.iron && `철 ${sp.iron}`].filter(Boolean).join(" ");
         const last = i <= S.POTTERY ? sp.beer : i === S.BREWERY ? "1 / 2" : sp.cubes;
-        return `<tr><td>${level}단계 ×${n}</td><td>£${sp.money}</td><td>${need || "-"}</td><td>${last}</td><td>${sp.vp}</td><td>+${sp.income}</td><td>${sp.link}</td><td>${note}</td></tr>`;
+        return `<tr><td>${level}단계 ×${n}${note && `<small>${note}</small>`}</td><td>£${sp.money}</td><td>${need || "-"}</td><td>${last}</td><td>${sp.vp}</td><td>+${sp.income}</td><td>${sp.link}</td></tr>`;
       });
-      return `<table><caption>${kindIcon(i)} ${k.name}</caption><thead><tr><th></th><th>값</th><th>자재</th><th>${i <= S.POTTERY ? "팔 때 맥주" : "자원"}</th><th>점수</th><th>수입</th><th>길</th><th></th></tr></thead><tbody>${rows.join("")}</tbody></table>`;
+      return `<table><caption>${kindIcon(i)} ${k.name}</caption><thead><tr><th></th><th>값</th><th>자재</th><th>${i <= S.POTTERY ? `<span title="팔 때 드는 맥주">맥주</span>` : "자원"}</th><th>점수</th><th>수입</th><th>길</th></tr></thead><tbody>${rows.join("")}</tbody></table>`;
     }).join("");
   }
 
