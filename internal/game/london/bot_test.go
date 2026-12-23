@@ -3,6 +3,7 @@ package london
 import (
 	"encoding/json"
 	mrand "math/rand"
+	"sync"
 	"testing"
 
 	"webboardgames/internal/game"
@@ -138,5 +139,47 @@ func TestHardBotThinks(t *testing.T) {
 	}
 	if _, err := g.ApplyAction(id, a); err != nil {
 		t.Fatal(err)
+	}
+}
+
+// TestNormalBotIsBetweenTheOthers has normal bots play easy ones through the
+// interface the room uses.
+func TestNormalBotIsBetweenTheOthers(t *testing.T) {
+	wins := map[string]int{}
+	var mu sync.Mutex
+	const games = 60
+	parallel(games*2, func(i int) {
+		ps := names(2, true)
+		me, other := i/2%2, game.BotEasy
+		if i%2 == 1 {
+			other = "plan" // what the hard bot falls back on
+		}
+		ps[me].BotLevel = game.BotNormal
+		ps[1-me].BotLevel = map[string]string{game.BotEasy: game.BotEasy, "plan": game.BotHard}[other]
+		g, err := newWithRng(ps, game.Config{}, mrand.New(mrand.NewSource(int64(i))))
+		if err != nil {
+			t.Error(err)
+			return
+		}
+		for step := 0; !g.IsFinished(); step++ {
+			id := g.CurrentTurnPlayerID()
+			a, ok := g.BotAction(id)
+			if !ok || step > 1000 {
+				t.Errorf("game %d: stuck after %d steps", i, step)
+				return
+			}
+			if _, err := g.ApplyAction(id, a); err != nil {
+				t.Errorf("game %d: %s refused: %v", i, a.Type, err)
+				return
+			}
+		}
+		if g.Standings()[0].PlayerID == ps[me].ID {
+			mu.Lock()
+			wins[other]++
+			mu.Unlock()
+		}
+	})
+	if e, p := wins[game.BotEasy], wins["plan"]; e <= games/2 || p >= games/2 {
+		t.Errorf("of %d games each, the normal bot won %d against easy and %d against hard", games, e, p)
 	}
 }

@@ -1212,6 +1212,7 @@
       <h2 id="result-title">게임 종료!</h2>
       <p id="result-subtitle" class="muted center"></p>
       <div id="result-standings" class="standings-list"></div>
+      <div id="result-note" class="result-note hidden"></div>
       <div id="result-record" class="result-record hidden"></div>
       <div class="modal-actions result-actions">
         <button id="btn-rematch" class="btn btn-primary btn-lg" type="button">🔄 다시 하기</button>
@@ -2201,6 +2202,7 @@
           </ol>
           <div class="tips-grid">
             <div class="tip-mini"><h4>🧩 브라스를 해 봤다면</h4><p>규칙이 같으니 이름만 바꿔 읽으면 됩니다. 지도는 180도 돌려 런던에 얹었습니다.</p><p class="km-names"><span>Cotton → <b>방직소</b></span><span>Manufacturer → <b>공장</b></span><span>Pottery → <b>가마</b></span><span>Coal Mine → <b>석탄장</b></span><span>Iron Works → <b>제철소</b></span><span>Brewery → <b>양조장</b></span><span>Beer → <b>맥주</b></span><span>Birmingham → <b>시티</b></span></p></div>
+            <div class="tip-mini"><h4>🎯 혼자 할 때</h4><p>봇하고만 하고 팁을 끄면, 별 목표와 내 최고 기록이 나옵니다. 별 1-3개는 두 시대 모두일 때 80·110·140점, 짧은 게임일 때 45·60·75점입니다. 기록은 인원과 길이마다 따로, 이 브라우저에만 남습니다.</p></div>
             <div class="tip-mini"><h4>⏱️ 짧게 하기</h4><p>방 설정에서 ‘짧게’를 고르면 운하 시대만 합니다. 끝날 때 남은 돈 £4마다 1점(최대 15점), 수입 £1마다 1점, 완성된 2단계 이상 건물의 점수를 한 번 더 받습니다.</p></div>
           </div>
         </div>
@@ -2232,6 +2234,7 @@
           <ol class="rule-steps">
             <li><strong>길</strong> — 시대가 끝나면 내 길마다, 양 끝 동네에 있는 <b>완성된 건물의 ‘길’ 숫자</b>를 더한 만큼 점수를 받습니다. 누구의 건물이든 셉니다. 거래소는 언제나 2점입니다.</li>
             <li><strong>건물</strong> — 완성된 내 건물마다 적힌 점수를 받습니다. 완성되지 않은 건물은 0점입니다.</li>
+            <li><strong>예상 점수</strong> — 직접 세지 않아도 됩니다. 위쪽 내 점수 옆의 <b>‘예상’ 칸</b>이 지금 시대가 끝나면 받을 점수입니다. 내 것만 보입니다. 앞으로 완성될 건물은 넣지 않은 값입니다.</li>
             <li><strong>덤</strong> — 토트넘과 배터시의 맥주로 팔면 그 자리에서 4점, 3점을 받습니다.</li>
           </ol>
           <div class="tips-grid">
@@ -2251,7 +2254,7 @@
             <li><strong>버릴 카드</strong> — 쓸모가 가장 적은 카드가 골라져 있습니다. 다른 카드를 누르면 바뀝니다.</li>
             <li><strong>석탄·철·맥주</strong> — 가져올 곳이 둘 이상이면 아래에 나옵니다. 그대로 두면 내 것부터 씁니다.</li>
             <li><strong>되돌리기</strong> — ‘차례 마치기’를 누르기 전까지 이번 차례의 행동을 되돌릴 수 있습니다.</li>
-            <li><strong>다른 사람 보기</strong> — 플레이어를 누르면 그 사람의 타일이 위에 크게 나옵니다. 번호는 순위가 아니라 이번 라운드의 차례 순서이고, ‘결산 +’는 지금 결산하면 얻을 점수입니다.</li>
+            <li><strong>다른 사람 보기</strong> — 플레이어를 누르면 그 사람의 타일이 위에 크게 나옵니다. 번호는 순위가 아니라 이번 라운드의 차례 순서입니다.</li>
             <li><strong>💡 추천</strong> — 봇과 할 때 방 설정에서 팁을 켜면 추천하는 행동이 나오고, 누르면 그대로 골라 줍니다.</li>
           </ul>
         </div>

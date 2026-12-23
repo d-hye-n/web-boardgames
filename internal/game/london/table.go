@@ -470,6 +470,19 @@ func (t *table) worthNow(seat int8) (roads, works int) {
 	return roads, works
 }
 
+// shortBonus is what the one-era game adds for money, income and buildings of
+// level 2 and up.
+func (t *table) shortBonus(seat int8) int16 {
+	s := &t.Seats[seat]
+	v := min(15, s.Money/4) + int16(incomeLevel(int(s.Income)))
+	for _, b := range t.Slots {
+		if b.Seat == seat && b.Flipped && b.spec().Level >= 2 {
+			v += int16(b.spec().VP)
+		}
+	}
+	return v
+}
+
 func (t *table) hand(seat int8) []int8 { return t.Seats[seat].Hand[:t.Seats[seat].NHand] }
 
 // drop takes a card out of a hand; wild cards go back to their supply.

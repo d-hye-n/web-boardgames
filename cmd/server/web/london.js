@@ -399,12 +399,14 @@
       const n = held(g, p.seat, kind);
       return item(`h${kind}`, kindIcon(kind), KINDS[kind].goods || "맥주", n, `${own ? "내" : `${esc(p.name)}님`} 건물에 남은 ${KINDS[kind].goods || "맥주"}`, n ? "" : "none");
     };
+    const now = p.now; // the server sends only my own
     $("ld-stock").style.setProperty("--seat", SEATS[p.seat]);
     $("ld-stock").classList.toggle("other", !own);
     $("ld-stock").innerHTML = `${own ? "" : `<span class="ld-whose"><b>${esc(p.name)}</b>${me ? `<button type="button" class="btn btn-xs btn-secondary" id="ld-mat-back">내 것 보기</button>` : ""}</span>`}
       ${item("sm", icon("coin"), "돈", p.money, "가진 돈", "money")}
       ${item("si", "", "수입", signed(p.income), "라운드마다 들어오는 돈", p.income < 0 ? "minus" : "")}
       ${item("sp", "", "점수", p.points, "지금까지 얻은 점수")}
+      ${own ? item("sf", "", "예상", now ? signed(now.roads + now.works + (now.bonus || 0)) : "-", now ? `지금 시대가 끝나면 받을 점수: 길 ${now.roads} + 건물 ${now.works}${g.short ? ` + 추가 ${now.bonus || 0} (남은 돈, 수입, 2단계 이상 건물)` : ""}` : "이번 시대 점수는 이미 더했습니다", "soon") : ""}
       ${cubes(S.COAL)}${cubes(S.IRON)}${cubes(S.BREWERY)}
       ${item("sr", "", "남은 길", p.roads, "이번 시대에 더 놓을 수 있는 길")}`;
   }
@@ -747,23 +749,75 @@
     render(last);
   }
 
+  // ==================== ALONE WITH BOTS ====================
+  // Goals and one's best score, kept in this browser. Only for games without
+  // tips, which would play the game by themselves.
+  const JOURNAL = "wbg_london_best";
+  const GOALS = { full: [80, 110, 140], short: [45, 60, 75] };
+  const stars = (score, goals) => goals.map((n) => (score >= n ? "★" : "☆")).join("");
+
+  function journal() {
+    try {
+      return { best: {}, ...JSON.parse(localStorage.getItem(JOURNAL) || "{}") };
+    } catch {
+      return { best: {} };
+    }
+  }
+
+  function keep(j) {
+    try {
+      localStorage.setItem(JOURNAL, JSON.stringify(j));
+    } catch {
+      // private window: the record is just not kept
+    }
+  }
+
+  const alone = (players) => players.filter((p) => !p.isBot).length === 1;
+
+  function goalText(short, seats) {
+    const goals = GOALS[short ? "short" : "full"];
+    const best = journal().best[`${short ? "short" : "full"}-${seats}`] || 0;
+    const next = goals.find((n) => n > best);
+    return `<b class="ld-stars">${stars(best, goals)}</b> ${next ? `다음 별 ${next}점` : "별을 다 모았어요"}${best ? ` · 최고 ${best}점` : ""}`;
+  }
+
+  // The first look at a finished game writes it down; later ones only read.
+  function resultNote(room) {
+    const g = room.game;
+    if (room.isSpectator || !g.me || room.showTips || !alone(g.players)) return "";
+    const len = g.short ? "short" : "full";
+    const score = g.players[g.me.seat].points;
+    const key = `${room.code}|${room.matches}|${g.step}|${score}`;
+    const j = journal();
+    if (!j.last || j.last.key !== key) {
+      const id = `${len}-${g.players.length}`;
+      j.last = { key, prev: j.best[id] || 0 };
+      j.best[id] = Math.max(j.last.prev, score);
+      keep(j);
+    }
+    const { prev } = j.last;
+    const next = GOALS[len].find((n) => n > score);
+    const how = !prev ? "첫 기록이에요!" : score > prev ? `🎉 최고 기록! 지난 기록 ${prev}점` : `내 최고 기록 ${prev}점`;
+    return `<b class="ld-stars">${stars(score, GOALS[len])}</b> ${how}${next ? ` · 다음 별까지 ${next - score}점` : ""}`;
+  }
+
   // ==================== PLAYERS ====================
   function renderPlayers(g, myId) {
     const over = g.phase === "finished";
     const best = Math.max(...g.players.map((p) => p.spent));
     const rows = over ? g.order.slice().sort((a, b) => g.players[b].points - g.players[a].points) : g.order;
-    $("ld-order").innerHTML = over ? "<b>최종 순위</b>" : "<b>이번 라운드 차례 순서</b> 지난 라운드에 돈을 적게 쓴 사람부터";
+    $("ld-order").innerHTML = over ? "<span><b>최종 순위</b></span>" : "<span><b>이번 라운드 차례 순서</b> 지난 라운드에 돈을 적게 쓴 사람부터</span>";
+    if (!over && !last.isSpectator && g.me && alone(g.players)) $("ld-order").innerHTML += `<span class="ld-goal">${last.showTips ? "🎯 팁을 끄면 별 목표와 기록이 있어요" : `🎯 ${goalText(g.short, g.players.length)}`}</span>`;
     $("ld-players").classList.toggle("few", rows.length <= 2);
     $("ld-players").style.setProperty("--n", rows.length);
     $("ld-players").innerHTML = rows
       .map((seat, i) => {
         const p = g.players[seat];
-        const now = p.now.roads + p.now.works;
         const score = (era) => (g.scores[era] ? `${g.scores[era][seat].roads}+${g.scores[era][seat].works}${g.short ? `+${g.scores[era][seat].bonus || 0}` : ""}` : "");
         const lines = over
           ? `<span class="ld-p-line" title="길 점수 + 건물 점수${g.short ? " + 짧은 게임 추가 점수" : ""}"><span>운하 시대</span><b>${score(0)}</b></span>${g.scores[1] ? `<span class="ld-p-line" title="길 점수 + 건물 점수"><span>철도 시대</span><b>${score(1)}</b></span>` : ""}`
           : `<span class="ld-p-line"><span ${counts.attr(`m${seat}|${p.money}`, "bump")}>${coin(p.money)}</span><span class="${p.income < 0 ? "minus" : "plus"}" title="라운드마다 들어오는 돈">수입 <span ${counts.attr(`i${seat}|${p.income}`, "bump")}>${signed(p.income)}</span></span><span title="손에 든 카드">🂠 ${p.cards}</span></span>
-          <span class="ld-p-line sub"><span title="이번 라운드에 쓴 돈. 적게 쓴 사람이 다음 라운드에 먼저 합니다" class="${p.spent && p.spent === best ? "most" : ""}">씀 £${p.spent}</span><span title="지금 결산하면 얻을 점수: 길 ${p.now.roads} + 건물 ${p.now.works}">결산 +${now}</span></span>
+          <span class="ld-p-line sub"><span title="이번 라운드에 쓴 돈. 적게 쓴 사람이 다음 라운드에 먼저 합니다" class="${p.spent && p.spent === best ? "most" : ""}">씀 £${p.spent}</span></span>
           <span class="ld-p-line held"><small>자원</small>${[S.COAL, S.IRON, S.BREWERY]
             .map((k) => {
               const n = held(g, seat, k);
@@ -847,7 +901,8 @@
     const length = (room.gameOptions || {}).length || "full";
     const option = (value, title, text) => `<label><input type="radio" name="ld-length" value="${value}" ${length === value ? "checked" : ""} ${dis}/><span><b>${title}</b> — ${text}</span></label>`;
     wrap.innerHTML = `<div class="tabula-lobby-head"><strong>⛵ 런던 상회 설정</strong></div>
-      <div class="rb-toggles">${option("full", "두 시대 모두", "운하 시대와 철도 시대를 이어서 합니다. 40-90분")}${option("short", "짧게", "운하 시대만 하고 끝냅니다. 남은 돈과 수입, 2단계 이상 건물이 점수를 더 줍니다. 첫 판에 좋아요. 20-40분")}</div>`;
+      <div class="rb-toggles">${option("full", "두 시대 모두", "운하 시대와 철도 시대를 이어서 합니다. 40-90분")}${option("short", "짧게", "운하 시대만 하고 끝냅니다. 남은 돈과 수입, 2단계 이상 건물이 점수를 더 줍니다. 첫 판에 좋아요. 20-40분")}</div>
+      ${room.players.length > 1 && alone(room.players) ? `<p class="ld-goal lobby">🎯 ${room.showTips ? "실시간 팁을 끄면 별 목표에 도전하고 최고 기록을 남길 수 있어요" : `${room.players.length}인 ${length === "short" ? "짧은 게임" : "두 시대"}: ${goalText(length === "short", room.players.length)}`}</p>` : ""}`;
     wrap.querySelectorAll("input").forEach((el) => el.addEventListener("change", () => W().send({ type: "update_settings", gameOptions: { length: el.value } })));
   }
 
@@ -898,6 +953,7 @@
     prefix: "ld",
     render,
     renderLobby,
+    resultNote,
     reset,
     rulesModal: "modal-rules-london",
     openTutorial: () => window.LondonTutorial.open(),

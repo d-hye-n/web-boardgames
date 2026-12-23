@@ -38,7 +38,7 @@ Yacht Duel was inspired by "Secret Dice" from *Bloody Game* (피의 게임), Gem
 - Invites: opening a link takes you straight into the room (you are only asked for a nickname if you have none). Copying the link is the default; the browser draws a QR code when you ask for one (the share button appears only on devices that support it).
 - Room record: wins carry over when you change games and disappear with the room. If everyone ties for first it counts as a draw, and solo games are not counted.
 - Practice against AI bots, in the games that support them
-- Bot difficulty (easy / hard): Yacht Dice, Yacht Duel, Number Code, Gem Guild, Black & White Duel, The Vegas, Island Pioneers, Kamchatka, SETI Project, London Merchants
+- Bot difficulty (easy / hard): Yacht Dice, Yacht Duel, Number Code, Gem Guild, Black & White Duel, The Vegas, Island Pioneers, Kamchatka, SETI Project, London Merchants (also normal)
 - Interactive tutorials and live strategy tips, in some games
 - In turn-based games the host can set a turn time limit (none / 30 / 60 / 90 seconds).
 - Games that run in phases, such as the werewolf and robot games, use their own timers.

@@ -44,9 +44,10 @@ func playOut(n int, seed int64, short bool, brains []brain, spy func(*table, mov
 	return t
 }
 
+// parallel uses a quarter of the cores: this once switched a laptop off.
 func parallel(n int, f func(i int)) {
 	var wg sync.WaitGroup
-	sem := make(chan struct{}, max(1, runtime.NumCPU()-2))
+	sem := make(chan struct{}, max(1, runtime.NumCPU()/4))
 	for i := 0; i < n; i++ {
 		wg.Add(1)
 		sem <- struct{}{}

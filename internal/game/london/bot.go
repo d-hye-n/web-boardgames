@@ -119,15 +119,22 @@ func (t *table) choose(w *weights, width int) move {
 	return t.idleMove(t.cur())
 }
 
-// The easy bot looks one action ahead and now and then settles for another
-// good move than the best.
-const (
-	easySlip  = 0.65 // how often
-	easyMoves = 6    // among how many
-	easyLoss  = 11.0 // and how much worse a move may be, in points
+// slip is how a weaker bot plays: it looks one action ahead and now and then
+// settles for another good move than the best.
+type slip struct {
+	often float64
+	among int
+	loss  float64 // how much worse a move may be, in points
+}
+
+var (
+	easySlip   = slip{0.65, 6, 11}
+	normalSlip = slip{0.3, 6, 8}
 )
 
-func (t *table) easy(w *weights, rng *mrand.Rand) move {
+func (t *table) easy(w *weights, rng *mrand.Rand) move { return t.careless(w, rng, easySlip) }
+
+func (t *table) careless(w *weights, rng *mrand.Rand, s slip) move {
 	if t.Phase == phaseEnd || t.Phase == phaseDebt {
 		return t.idleMove(t.cur())
 	}
@@ -135,9 +142,9 @@ func (t *table) easy(w *weights, rng *mrand.Rand) move {
 	if len(l) == 0 {
 		return t.idleMove(t.cur())
 	}
-	if t.Phase == phaseAct && rng.Float64() < easySlip {
+	if t.Phase == phaseAct && rng.Float64() < s.often {
 		n := 1
-		for n < len(l) && n < easyMoves && l[n].v > l[0].v-easyLoss {
+		for n < len(l) && n < s.among && l[n].v > l[0].v-s.loss {
 			n++
 		}
 		return l[rng.Intn(n)].first
@@ -149,7 +156,7 @@ func (t *table) easy(w *weights, rng *mrand.Rand) move {
 // unlocked.
 func (g *Game) PrepareBot(playerID string) func() (game.Action, bool) {
 	seat := g.seat(playerID)
-	if g.IsFinished() || seat < 0 || seat != g.t.cur() || !g.players[seat].Hard || g.t.Phase != phaseAct {
+	if g.IsFinished() || seat < 0 || seat != g.t.cur() || g.players[seat].Level != game.BotHard || g.t.Phase != phaseAct {
 		return nil
 	}
 	t := *g.t
@@ -168,8 +175,11 @@ func (g *Game) BotAction(playerID string) (game.Action, bool) {
 	}
 	t := *g.t
 	t.Log = nil
-	if g.players[seat].Hard {
+	switch g.players[seat].Level {
+	case game.BotHard:
 		return t.choose(&bestWeights, hardWidth).action(), true
+	case game.BotNormal:
+		return t.careless(&bestWeights, g.botRng, normalSlip).action(), true
 	}
 	return t.easy(&bestWeights, g.botRng).action(), true
 }
