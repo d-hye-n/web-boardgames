@@ -484,3 +484,36 @@ func TestUndo(t *testing.T) {
 		t.Fatal("took back another player's turn")
 	}
 }
+
+// The points promised next to one's score are the ones the era then pays, and
+// nobody is told what the others would get.
+func TestForecastIsWhatTheEraPays(t *testing.T) {
+	for _, opts := range []string{`{}`, `{"length":"short"}`} {
+		g := newGame(t, 2, 3, opts)
+		tb := g.t
+		tb.put(0, City, Iron, 0, 1, 0)
+		tb.put(1, Hoxton, Brewery, 0, 0, 0)
+		tb.Links[0], tb.Links[3] = 0, 1
+		tb.Seats[0].Money, tb.Seats[0].Income = 21, 16
+		now := [2]scoreView{}
+		for i := range now {
+			ps := g.Snapshot(g.players[i].ID, false).(Snapshot).Players
+			if ps[i].Now == nil || ps[1-i].Now != nil {
+				t.Fatalf("%s: seat %d sees %+v and %+v", opts, i, ps[0].Now, ps[1].Now)
+			}
+			now[i] = *ps[i].Now
+		}
+		if now[0].Works == 0 || now[1].Roads+now[1].Works == 0 || (now[0].Bonus > 0) != tb.Short {
+			t.Fatalf("%s: forecast %+v", opts, now)
+		}
+		tb.endEra()
+		for i, n := range now {
+			if s := tb.Scores[0][i]; n != (scoreView{int(s.Roads), int(s.Works), int(s.Bonus)}) {
+				t.Fatalf("%s: seat %d was told %+v and got %+v", opts, i, n, s)
+			}
+			if left := g.Snapshot(g.players[i].ID, false).(Snapshot).Players[i].Now; left != nil {
+				t.Fatalf("%s: seat %d is still promised %+v", opts, i, left)
+			}
+		}
+	}
+}

@@ -14,14 +14,15 @@ type PlayerInfo struct {
 	Name  string `json:"name"`
 	IsBot bool   `json:"isBot"`
 	Seat  int    `json:"seat"`
-	// BotLevel is BotEasy or BotHard for bots of games that offer levels.
+	// BotLevel is BotEasy, BotNormal or BotHard for bots of games that offer levels.
 	BotLevel string `json:"botLevel,omitempty"`
 }
 
 // Bot strength levels a game may offer (Definition.BotLevels).
 const (
-	BotEasy = "easy"
-	BotHard = "hard"
+	BotEasy   = "easy"
+	BotNormal = "normal" // only where Definition.BotNormal is set
+	BotHard   = "hard"
 )
 
 // NormalizeBotLevel maps anything unknown (including "") to BotEasy.
@@ -30,6 +31,17 @@ func NormalizeBotLevel(level string) string {
 		return BotHard
 	}
 	return BotEasy
+}
+
+// BotLevel is the level a bot plays this game at when the wanted one is asked for.
+func (d Definition) BotLevel(want string) string {
+	switch {
+	case !d.BotLevels:
+		return ""
+	case want == BotNormal && d.BotNormal:
+		return BotNormal
+	}
+	return NormalizeBotLevel(want)
 }
 
 // Config carries room-level options supplied when a game starts.
@@ -180,7 +192,9 @@ type Definition struct {
 	MaxPlayers  int    `json:"maxPlayers"`
 	SupportsBot bool   `json:"supportsBot"`
 	// BotLevels: the host can pick 쉬움/어려움 when adding a bot.
-	BotLevels        bool                                                 `json:"botLevels,omitempty"`
+	BotLevels bool `json:"botLevels,omitempty"`
+	// BotNormal: there is a 보통 between the two.
+	BotNormal        bool                                                 `json:"botNormal,omitempty"`
 	Duration         string                                               `json:"duration"`
 	Tags             []string                                             `json:"tags"`
 	DefaultOptions   json.RawMessage                                      `json:"defaultOptions,omitempty"`

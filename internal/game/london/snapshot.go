@@ -37,9 +37,9 @@ type PlayerView struct {
 	Debt   int            `json:"debt,omitempty"`
 	Cards  int            `json:"cards"`
 	Wild   int            `json:"wild"`
-	Roads  int            `json:"roads"` // left to lay
-	Next   [numKinds]int8 `json:"next"`  // first tile left in each pile
-	Now    scoreView      `json:"now"`   // what the map is worth to them right now
+	Roads  int            `json:"roads"`         // left to lay
+	Next   [numKinds]int8 `json:"next"`          // first tile left in each pile
+	Now    *scoreView     `json:"now,omitempty"` // what the era would pay right now; only one's own
 }
 
 type scoreView struct {
@@ -172,8 +172,13 @@ func (g *Game) Snapshot(viewerID string, showTips bool) any {
 				v.Wild++
 			}
 		}
-		if t.Phase != phaseOver {
+		// Between the eras and at the end the map is in the points already.
+		if int8(i) == int8(seat) && t.Phase != phaseBreak && t.Phase != phaseOver {
+			v.Now = &scoreView{}
 			v.Now.Roads, v.Now.Works = t.worthNow(int8(i))
+			if t.Short {
+				v.Now.Bonus = int(t.shortBonus(int8(i)))
+			}
 		}
 		snap.Players = append(snap.Players, v)
 	}

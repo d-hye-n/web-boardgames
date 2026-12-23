@@ -702,7 +702,7 @@
         if (!p.connected && !p.isBot) cls.push("offline");
         const badges = [];
         if (p.isHost) badges.push(`<span class="badge badge-host">방장</span>`);
-        if (p.isBot) badges.push(`<span class="badge badge-bot">AI 봇${p.botLevel === "hard" ? " · 어려움" : p.botLevel === "easy" ? " · 쉬움" : ""}</span>`);
+        if (p.isBot) badges.push(`<span class="badge badge-bot">AI 봇${LEVEL_NAME[p.botLevel] ? ` · ${LEVEL_NAME[p.botLevel]}` : ""}</span>`);
         if (!p.connected && !p.isBot) badges.push(`<span class="badge badge-off">연결 끊김</span>`);
         else if (waiting && !p.isBot && !p.waiting) badges.push(`<span class="badge badge-wait">결과 보는 중</span>`);
         else if (p.ready || p.isHost || p.isBot) badges.push(`<span class="badge badge-ready">준비 완료</span>`);
@@ -791,7 +791,11 @@
       $("lobby-tips-note").classList.toggle("hidden", !room.tipsLocked || !opts.showTips);
       $("btn-add-bot").disabled = room.players.length >= room.maxPlayers;
       const levels = !!def?.botLevels;
-      $("lobby-bot-level").classList.toggle("hidden", !levels);
+      const pick = $("lobby-bot-level");
+      pick.classList.toggle("hidden", !levels);
+      const middle = pick.querySelector('[value="normal"]');
+      if (def?.botNormal && !middle) pick.options[0].insertAdjacentHTML("afterend", `<option value="normal">${LEVEL_NAME.normal}</option>`);
+      else if (!def?.botNormal && middle) middle.remove();
       $("btn-start-game").disabled = room.players.length < room.minPlayers;
     } else if (myMem && !owner) {
       const readyBtn = $("btn-toggle-ready");
@@ -820,7 +824,8 @@
     });
   }
 
-  const recordName = (e) => `${escapeHTML(e.name)}${e.botLevel === "hard" ? " · 어려움" : ""}${e.id && e.id === room.myId ? " (나)" : ""}`;
+  const LEVEL_NAME = { easy: "쉬움", normal: "보통", hard: "어려움" };
+  const recordName = (e) => `${escapeHTML(e.name)}${e.botLevel && e.botLevel !== "easy" ? ` · ${LEVEL_NAME[e.botLevel]}` : ""}${e.id && e.id === room.myId ? " (나)" : ""}`;
 
   // Wins in this room so far, over every game played here.
   function renderRecord() {
@@ -851,6 +856,11 @@
           </div>`;
       })
       .join("");
+
+    const def = gameOf(room.gameId);
+    const note = def && def.resultNote ? def.resultNote(room) : "";
+    $("result-note").classList.toggle("hidden", !note);
+    $("result-note").innerHTML = note;
 
     // From the second match on: the first one is the standings above.
     const record = room.matches > 1 ? room.record || [] : [];

@@ -48,7 +48,7 @@ type player struct {
 	ID    string
 	Name  string
 	IsBot bool
-	Hard  bool
+	Level string // of a bot
 }
 
 // saved is the table before an action, for taking it back.
@@ -93,7 +93,7 @@ func newWithRng(players []game.PlayerInfo, cfg game.Config, rng *mrand.Rand) (*G
 	g := &Game{rng: rng, botRng: mrand.New(mrand.NewSource(rng.Int63())), sink: &sink{}, last: lastMove{Seat: -1}}
 	for i, p := range players {
 		g.players = append(g.players, player{ID: p.ID, Name: p.Name, IsBot: p.IsBot,
-			Hard: game.NormalizeBotLevel(p.BotLevel) == game.BotHard})
+			Level: p.BotLevel})
 		g.sink.ids[i], g.sink.names[i] = p.ID, p.Name
 	}
 	g.t = newTable(len(players), parseOptions(cfg.Options).Length == "short", rng)
@@ -113,6 +113,7 @@ func init() {
 		MaxPlayers:       MaxPlayers,
 		SupportsBot:      true,
 		BotLevels:        true,
+		BotNormal:        true,
 		Duration:         "40~90분",
 		Tags:             []string{"전략", "경영", "2-4인"},
 		DefaultOptions:   func() json.RawMessage { b, _ := NormalizeOptions(nil); return b }(),

@@ -12,7 +12,7 @@ const (
 	hardLines = 6                      // turns played out
 	hardMin   = 6                      // playouts of each before a line may be dropped
 	hardMax   = 40                     // playouts of each, at most
-	hardTime  = 900 * time.Millisecond // of thinking for one action
+	hardTime  = 400 * time.Millisecond // of thinking for one action
 )
 
 // guess deals the cards a seat cannot see anew: the deck, the other hands and

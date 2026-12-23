@@ -118,9 +118,12 @@ func (r *Room) addBotLocked(me *Member, level string) error {
 	}
 	joined := fmt.Sprintf("%s이(가) 참가했습니다.", botName)
 	if r.gameDef.BotLevels {
-		bot.BotLevel = game.NormalizeBotLevel(level)
-		if bot.BotLevel == game.BotHard {
+		bot.BotLevel = r.gameDef.BotLevel(level)
+		switch bot.BotLevel {
+		case game.BotHard:
 			joined = fmt.Sprintf("%s(어려움)이(가) 참가했습니다.", botName)
+		case game.BotNormal:
+			joined = fmt.Sprintf("%s(보통)이(가) 참가했습니다.", botName)
 		}
 	}
 	r.members = append(r.members, bot)

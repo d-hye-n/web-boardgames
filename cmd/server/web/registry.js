@@ -9,6 +9,7 @@
 //   render(room),   // draw the in-game view
 //   renderLobby?(room),   // called on every lobby render (for every game: hide yours if not current)
 //   handleEvent?(ev),     // return true to swallow a server event
+//   resultNote?(room),    // a line of html under the standings of the result window, or ""
 //   reset?(),             // leaving a room
 //   chatChannel?(),       // channel for the in-game chat form
 //   rulesModal,           // id of the rules modal, opened by the rules button

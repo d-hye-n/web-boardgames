@@ -118,4 +118,5 @@ For each game: differences from the original, rules of our own where the ruleboo
 - The green number next to a name is what that player would score if the era ended now. It is computed on the server.
 - `go test` checks that the tile and map data used on screen (`london-core.js`) match the server (`data.go`) (when node is available).
 - The map pictures, one for each era (`web/london/*.webp`), are painted by `node internal/game/london/mapart/make.mjs` (needs Chrome). Run it again after moving a road.
-- The hard bot picks 6 plausible moves and compares them by simulating each to the end up to 40 times, reshuffling the cards it cannot see every time (up to 0.9 seconds).
+- The hard bot picks 6 plausible moves and compares them by simulating each to the end up to 40 times, reshuffling the cards it cannot see every time (up to 0.4 seconds). The normal bot looks one action ahead and about three times in ten picks another move that is nearly as good. The easy bot slips more often and further.
+- With one human and tips off, there are star goals and a best score. Best scores are kept in the browser only.

@@ -181,13 +181,7 @@ func (t *table) endEra() {
 	if t.Short {
 		// The one-era game also pays for money, income and better buildings.
 		for i := range t.Seats[:t.N] {
-			s := &t.Seats[i]
-			sc[i].Bonus = min(15, s.Money/4) + int16(incomeLevel(int(s.Income)))
-		}
-		for _, b := range t.Slots {
-			if b.Seat >= 0 && b.Flipped && b.spec().Level >= 2 {
-				sc[b.Seat].Bonus += int16(b.spec().VP)
-			}
+			sc[i].Bonus = t.shortBonus(int8(i))
 		}
 	}
 	name := "운하 시대"
