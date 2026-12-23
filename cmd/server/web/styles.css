@@ -404,6 +404,11 @@ button, input, select {
   display: grid;
   grid-template-columns: 1.25fr 0.9fr;
   gap: 18px;
+  align-items: start;
+}
+/* The game list grows; the way into a room stays in view beside it. */
+@media (min-width: 961px) {
+  .home-grid > :last-child { position: sticky; top: 76px; }
 }
 
 .game-catalog {
@@ -474,22 +479,6 @@ button, input, select {
 .game-tile-meta {
   font-size: 0.78rem;
   color: var(--ink-muted);
-}
-
-.home-tip-box {
-  margin-top: 20px;
-  padding: 14px 16px;
-  background: var(--surface-2);
-  border-radius: 12px;
-  border: 1px solid var(--surface-line);
-}
-
-.home-tip-box ul {
-  margin: 8px 0 0;
-  padding-left: 18px;
-  color: #3f4d46;
-  font-size: 0.87rem;
-  line-height: 1.55;
 }
 
 /* Open-room list on the home screen. */
