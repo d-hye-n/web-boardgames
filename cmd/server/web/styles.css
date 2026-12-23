@@ -46,6 +46,7 @@ html[data-view="numcode"] { --bg-glow: #1f4a5a; --bg-deep: #0e2530; --bg-edge: #
 html[data-view="bwduel"] { --bg-glow: #3d3a38; --bg-deep: #1b1a1a; --bg-edge: #0d0c0c; }
 html[data-view="vegas"] { --bg-glow: #4a2060; --bg-deep: #1c0f33; --bg-edge: #0d071b; }
 html[data-view="kamchatka"] { --bg-glow: #47708f; --bg-deep: #1b3247; --bg-edge: #0e1b29; }
+html[data-view="seti"] { --bg-glow: #24356e; --bg-deep: #0d1530; --bg-edge: #060a18; }
 
 button, input, select {
   font: inherit;

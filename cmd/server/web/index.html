@@ -16,6 +16,7 @@
   <link rel="stylesheet" href="bwduel.css" />
   <link rel="stylesheet" href="vegas.css" />
   <link rel="stylesheet" href="kamchatka.css" />
+  <link rel="stylesheet" href="seti.css" />
 </head>
 <body>
   <div id="toast-root" class="toast-root" aria-live="polite"></div>
@@ -267,6 +268,7 @@
           <div id="lobby-numcode-options" class="tabula-lobby-panel hidden"></div>
           <div id="lobby-vegas-options" class="tabula-lobby-panel hidden"></div>
           <div id="lobby-kamchatka-options" class="tabula-lobby-panel hidden"></div>
+          <div id="lobby-seti-options" class="tabula-lobby-panel hidden"></div>
         </div>
 
         <aside class="card chat-card">
@@ -1051,6 +1053,74 @@
             <div id="km-chat-log" class="chat-log chat-log-compact"></div>
             <form id="km-chat-form" class="chat-form">
               <input id="km-chat-input" type="text" autocomplete="off" maxlength="200" placeholder="메시지를 입력하세요..." />
+              <button class="btn btn-primary btn-sm" type="submit">전송</button>
+            </form>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="view-seti" class="view hidden">
+      <div class="game-layout">
+        <div class="table-felt se-felt">
+          <canvas id="se-deep" class="se-deep" aria-hidden="true"></canvas>
+          <div class="se-top">
+            <div class="status-pills">
+              <span id="se-room-badge" class="pill pill-dark">방 ----</span>
+              <span id="se-round-badge" class="pill pill-gold">1 / 5 라운드</span>
+              <span id="se-timer-badge" class="pill pill-warn hidden">--초</span>
+              <span id="se-spectator-badge" class="pill pill-info hidden">관전 중</span>
+            </div>
+            <div id="se-news" class="turn-banner se-news"><div id="se-event-bar" class="last-event-bar" aria-live="polite"></div></div>
+            <div id="se-tip" class="se-tip"></div>
+            <div class="se-top-btns">
+              <button id="btn-se-look" class="btn btn-xs btn-ghost" type="button">✨<span> 고사양</span></button>
+              <button id="btn-copy-invite-se" class="btn btn-xs btn-ghost" type="button">🔗<span> 초대</span></button>
+            </div>
+          </div>
+          <div class="se-stage">
+            <div class="se-map-box">
+              <div id="se-map" class="se-map"></div>
+              <div id="se-found" class="se-found" aria-live="polite"></div>
+            </div>
+            <div class="se-desk">
+              <div id="se-seats" class="se-seats" role="group" aria-label="누구의 연구소를 볼까요"></div>
+              <div id="se-res" class="se-res" aria-label="내 자원"></div>
+              <div id="se-dock" class="se-dock"></div>
+              <div class="se-boards">
+                <div id="se-tabs" class="se-tabs" role="group" aria-label="보드 고르기"></div>
+                <div id="se-side" class="se-side"></div>
+              </div>
+            </div>
+          </div>
+          <div id="se-shelf" class="se-shelf">
+            <div id="se-row" class="se-row"></div>
+            <div id="se-hand" class="se-hand"></div>
+          </div>
+          <div id="se-banner" class="se-turn"><span id="se-banner-text">게임을 불러오는 중...</span></div>
+          <div id="se-peek" class="se-peek hidden"></div>
+          <div id="se-hint" class="se-hint hidden" role="tooltip"></div>
+        </div>
+        <!-- Least important: below the fold. -->
+        <div class="below-column">
+          <div class="card">
+            <h3>진행 기록</h3>
+            <div id="se-log" class="tb-log-list"></div>
+          </div>
+          <div class="card compact-social">
+            <div class="reaction-bar">
+              <span class="muted small">리액션</span>
+              <div class="reaction-btns">
+                <button class="react-btn" data-emoji="🤔" type="button">🤔</button>
+                <button class="react-btn" data-emoji="😱" type="button">😱</button>
+                <button class="react-btn" data-emoji="👽" type="button">👽</button>
+                <button class="react-btn" data-emoji="😂" type="button">😂</button>
+                <button class="react-btn" data-emoji="👏" type="button">👏</button>
+              </div>
+            </div>
+            <div id="se-chat-log" class="chat-log chat-log-compact"></div>
+            <form id="se-chat-form" class="chat-form">
+              <input id="se-chat-input" type="text" autocomplete="off" maxlength="200" placeholder="메시지를 입력하세요..." />
               <button class="btn btn-primary btn-sm" type="submit">전송</button>
             </form>
           </div>
@@ -1912,6 +1982,119 @@
     </div>
   </div>
 
+  <div id="modal-rules-seti" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="se-rules-title">
+    <div class="modal-backdrop" data-close-modal="modal-rules-seti"></div>
+    <div class="modal-panel modal-wide">
+      <div class="modal-header">
+        <div>
+          <h2 id="se-rules-title">📖 세티 프로젝트 게임 설명</h2>
+          <p class="muted small">‘세티: 외계의 지성체를 찾아서’에서 영감을 받은 비영리 팬메이드 게임 (공식 제품 아님)</p>
+        </div>
+        <button class="modal-close" type="button" data-close-modal="modal-rules-seti" aria-label="닫기">✕</button>
+      </div>
+      <div class="tabs" role="tablist">
+        <button class="tab-btn active" data-tab="se-basic" type="button">진행</button>
+        <button class="tab-btn" data-tab="se-main" type="button">주요 행동</button>
+        <button class="tab-btn" data-tab="se-free" type="button">보조 행동 &amp; 카드</button>
+        <button class="tab-btn" data-tab="se-alien" type="button">외계종</button>
+        <button class="tab-btn" data-tab="se-agency" type="button">우주 기관</button>
+        <button class="tab-btn" data-tab="se-solo" type="button">혼자</button>
+        <button class="tab-btn" data-tab="se-keys" type="button">조작</button>
+      </div>
+      <div class="tab-body">
+        <div id="tab-se-basic" class="tab-pane active">
+          <ol class="rule-steps">
+            <li><strong>차례</strong> — 주요 행동을 하나 하고, 보조 행동은 원하는 만큼 합니다. 보조 행동은 주요 행동의 앞뒤뿐 아니라 도중에도 할 수 있습니다.</li>
+            <li><strong>패스</strong> — 더 할 것이 없으면 패스합니다. 손 카드를 4장까지 줄이고, 라운드에서 가장 먼저 패스한 사람은 태양계를 한 번 공전시킵니다. 그다음 라운드 종료 카드를 한 장 골라 가져갑니다(마지막 라운드 제외).</li>
+            <li><strong>라운드 끝</strong> — 모두 패스하면 수입을 받고, 시작 플레이어가 다음 사람으로 바뀝니다. 다섯 라운드(우주 기관을 쓰면 네 라운드) 뒤에 끝납니다.</li>
+            <li><strong>최종 점수</strong> — 금색 타일, 게임 종료 카드, 외계종의 점수를 더합니다. 점수가 가장 높은 사람이 이기고, 같으면 공동 우승입니다.</li>
+          </ol>
+          <div class="tips-grid">
+            <div class="tip-mini"><h4>🔄 공전</h4><p>기술을 개발할 때와 라운드에서 처음 패스할 때 원판이 한 칸 돕니다. 작은 원판부터 차례로 1, 2, 3번을 돌리며, 큰 원판이 돌면 그 위의 원판도 함께 돕니다. 원판 위의 탐사선은 같이 움직이고, 원판 가장자리에 걸린 탐사선은 밀려납니다. 밀려나서 닿은 곳도 방문한 것입니다.</p></div>
+            <div class="tip-mini"><h4>🏅 금색 타일</h4><p>25점, 50점, 70점을 넘을 때마다 네 타일 중 하나를 고릅니다. 먼저 고를수록 세트마다 받는 점수가 크고, 같은 타일은 한 번만 고를 수 있습니다.</p></div>
+            <div class="tip-mini"><h4>⚪ 중립 마커</h4><p>2-3명이면 누군가 20점과 30점에 닿을 때 중립 마커가 외계종의 빈 발견 칸을 채웁니다.</p></div>
+            <div class="tip-mini"><h4>👽 발견</h4><p>한 외계종에서 세 색의 발견 칸이 다 차면 차례가 끝날 때 공개됩니다. 발견 칸에 마커가 있는 사람은 마커마다 외계종 카드를 한 장 받습니다.</p></div>
+          </div>
+        </div>
+        <div id="tab-se-main" class="tab-pane">
+          <ul class="rule-steps">
+            <li><strong>🚀 탐사선 발사</strong> — 크레딧 2. 지구 칸에 탐사선을 놓습니다. 우주에는 한 대만 둘 수 있습니다(기술로 두 대).</li>
+            <li><strong>🛰️ 궤도 탐사</strong> — 크레딧 1과 에너지 1. 행성 칸의 탐사선을 궤도선으로 바꾸고 보상을 받습니다. 행성마다 첫 궤도선은 3점을 더 받습니다.</li>
+            <li><strong>🛬 착륙</strong> — 에너지 3(그 행성에 누구든 궤도선이 있으면 2). 점수와 노랑 흔적을 얻고, 먼저 착륙한 사람은 데이터도 받습니다. 위성에는 기술이 있어야 착륙하며 위성마다 한 명뿐입니다.</li>
+            <li><strong>🔭 근거리 항성 스캔</strong> — 크레딧 1과 에너지 2. 지구가 있는 구역과, 공개된 카드 한 장을 버린 색의 구역에 신호를 하나씩 놓습니다. 신호 하나에 데이터 1, 별마다 두 번째 칸은 2점입니다.</li>
+            <li><strong>🧬 데이터 분석</strong> — 에너지 1. 컴퓨터 윗줄 여섯 칸이 다 차 있어야 합니다. 컴퓨터를 비우고 파랑 흔적을 얻습니다.</li>
+            <li><strong>🃏 카드 사용</strong> — 비용을 내고 카드의 효과를 씁니다. 임무가 있는 카드는 내 앞에 남습니다.</li>
+            <li><strong>🔬 기술 개발</strong> — 명성 6. 공전한 뒤 아직 없는 기술을 하나 가져옵니다. 타일의 보너스를 받고, 그 기술을 처음 개발하면 2점입니다. 컴퓨터 기술은 컴퓨터의 빈 기술 칸에 답니다.</li>
+          </ul>
+          <div class="tips-grid">
+            <div class="tip-mini"><h4>🌟 구역 완성</h4><p>주요 행동이 끝났을 때 칸이 다 찬 별을 정산합니다. 신호가 가장 많은 사람이 이기고, 같으면 마지막에 놓은 사람이 이깁니다. 신호를 놓은 모두가 명성 1을 받고, 2등의 마커 하나는 첫 칸에 남습니다.</p></div>
+            <div class="tip-mini"><h4>☄️ 방문</h4><p>탐사선이 지구가 아닌 행성이나 혜성에 닿으면 명성 1을 얻습니다. 소행성 칸은 떠날 때 이동력이 하나 더 듭니다.</p></div>
+          </div>
+        </div>
+        <div id="tab-se-free" class="tab-pane">
+          <ul class="rule-steps">
+            <li><strong>👣 이동</strong> — 에너지 1로 탐사선을 이웃 칸으로 옮깁니다. 대각선으로는 못 갑니다.</li>
+            <li><strong>🔷 데이터 놓기</strong> — 저장소의 데이터를 컴퓨터 윗줄에 왼쪽부터 놓습니다. 둘째 칸은 명성 1, 넷째 칸은 수입 증가입니다. 기술을 단 칸은 윗줄에서 2점, 아랫줄에서 자원을 줍니다. 아랫칸은 바로 위가 차 있어야 놓을 수 있습니다.</li>
+            <li><strong>🎴 귀퉁이</strong> — 손 카드를 버리고 왼쪽 위 귀퉁이의 효과를 받습니다.</li>
+            <li><strong>🎯 임무 완료</strong> — 조건을 채운 임무를 완료하고 보상을 받습니다. 차례가 끝날 때까지 잊었으면 자동으로 완료합니다.</li>
+            <li><strong>🔁 교환</strong> — 같은 자원(크레딧, 에너지, 카드) 2개를 다른 자원 1개로 바꿉니다.</li>
+            <li><strong>🗂️ 카드 구매</strong> — 명성 3으로 공개된 카드나 덱 맨 위 카드를 한 장 가져옵니다.</li>
+          </ul>
+          <div class="tips-grid">
+            <div class="tip-mini"><h4>📥 수입 증가</h4><p>손 카드 한 장을 수입으로 묻습니다. 카드 아래쪽의 자원을 바로 받고, 앞으로 라운드마다 하나씩 더 받습니다.</p></div>
+            <div class="tip-mini"><h4>◯ 발동형 임무</h4><p>동그라미에 적힌 일을 하면 하나씩 표시하고 바로 보상을 받습니다. 한 번의 일로는 동그라미 하나만 표시합니다. 이미 한 일은 치지 않습니다.</p></div>
+            <div class="tip-mini"><h4>🎯 조건부 임무</h4><p>조건을 채우고 있으면 언제든 완료할 수 있습니다. 카드를 쓰기 전에 이뤄 둔 것도 칩니다.</p></div>
+            <div class="tip-mini"><h4>📦 한도</h4><p>명성은 10, 저장소의 데이터는 6개까지입니다. 넘치는 만큼은 사라집니다.</p></div>
+          </div>
+        </div>
+        <div id="tab-se-alien" class="tab-pane">
+          <p class="muted small">게임마다 두 종이 숨어 있습니다. 공개된 종은 ‘외계종’ 탭에 칸과 보상이 나옵니다. 흔적은 원하는 칸에 놓을 수 있고, 과잉 칸은 언제든 3점입니다.</p>
+          <div class="se-who">
+            <div><img src="seti/masca.webp" width="960" height="600" loading="lazy" alt=""><h4>레비아탄</h4><p>목성과 토성의 폭풍 속에 알이 세 개씩 숨어 있습니다. 카드로 알을 캡슐에 싣고 지구(또는 화성)로 데려오면 부화해서 보상을 주고, 그 알은 파랑 줄의 새 칸이 됩니다.</p></div>
+            <div><img src="seti/anomaly.webp" width="960" height="600" loading="lazy" alt=""><h4>공허의 눈</h4><p>세 구역에 균열이 벌어집니다. 공전으로 지구가 균열에 닿으면, 그 색 줄에서 가장 높은 칸을 차지한 사람이 균열에 적힌 보상을 받습니다.</p></div>
+            <div><img src="seti/oumu.webp" width="960" height="600" loading="lazy" alt=""><h4>잠든 방주</h4><p>주인을 잃은 도시가 태양계로 흘러들어 와 원판과 함께 돕니다. 착륙하고 궤도를 돌고 신호를 잡아 유물을 모읍니다. 유물은 점수가 큰 칸에 씁니다.</p></div>
+            <div><img src="seti/centa.webp" width="960" height="600" loading="lazy" alt=""><h4>빛의 전령</h4><p>신호를 보내면 빛으로 답합니다. 전언은 지금 점수보다 15점 앞에 표시하고, 내 점수가 거기 닿으면 도착해 보상을 줍니다. 데이터를 내고 놓는 칸도 있습니다.</p></div>
+            <div><img src="seti/exert.webp" width="960" height="600" loading="lazy" alt=""><h4>검은 태양의 군주</h4><p>은밀히 밀약을 맺고, 끝날 때 조건을 채웠으면 큰 점수를 얻습니다. 밀약과 칸마다 치를 대가가 붙고, 대가가 가장 큰 사람은 최종 점수의 10%를 잃습니다.</p></div>
+            <div><img src="seti/glyph.webp" width="960" height="600" loading="lazy" alt=""><h4>별의 서기관 <small>(확장)</small></h4><p>행성, 구역, 외계종 판에 일곱 가지 문양 토큰이 깔립니다. 처음 나온 문양은 해독판에 놓아 보상을 정하고, 그 뒤로 얻은 토큰은 보상으로 바꾸거나 모아서 서로 다른 세트로 점수를 냅니다.</p></div>
+            <div><img src="seti/amoeba.webp" width="960" height="600" loading="lazy" alt=""><h4>살아 있는 성운 <small>(확장)</small></h4><p>빛나는 핵 다섯이 몸속을 떠다닙니다. 흔적을 놓으면 그 색 구역에 있는 핵의 보상을 모두 받고, 받은 핵은 한 칸씩 흘러갑니다.</p></div>
+            <div><img src="seti/arkhos.webp" width="960" height="600" loading="lazy" alt=""><h4>봉인의 거신 <small>(확장)</small></h4><p>과잉 칸에 흔적을 놓으며 크레딧 2를 내면 같은 색 봉인이 풀리고 큰 유산을 받습니다. 푼 수만큼 위쪽 칸을 쓸 수 있습니다.</p></div>
+          </div>
+        </div>
+        <div id="tab-se-agency" class="tab-pane">
+          <ul class="rule-steps">
+            <li><strong>고르기</strong> — 저마다 기관 두 곳 중 하나, 빠른 시작 카드 세 장 중 두 장을 고릅니다. 손 카드는 네 장으로 시작합니다.</li>
+            <li><strong>네 라운드</strong> — 1라운드를 건너뛰고 2라운드부터 합니다. 명성은 0에서 시작해 카드와 기관이 주는 만큼 받습니다.</li>
+            <li><strong>빠른 시작</strong> — 이미 해 둔 일(흔적, 신호, 궤도선)을 놓되 그 보상은 없고, 카드 아래쪽에 적힌 것만 받습니다.</li>
+            <li><strong>기관 능력</strong> — 늘 작동하는 능력과 라운드마다 한 번 쓰는 능력이 있습니다. 라운드 능력은 보조 행동입니다.</li>
+            <li><strong>📶 신호 토큰</strong> — 스캔 행동 중에 한 번에 두 개까지 냅니다. 하나마다 공개된 카드를 한 장 더 버려 신호를 놓습니다.</li>
+            <li><strong>중립 빠른 시작</strong> — 1-2명이 할 때 고를 수 있습니다. 빠른 시작 카드 네 장의 자리를 중립 말이 먼저 차지합니다.</li>
+          </ul>
+        </div>
+        <div id="tab-se-solo" class="tab-pane">
+          <ul class="rule-steps">
+            <li><strong>라이벌 연구소</strong> — 행동 카드 덱에서 한 장씩 뒤집어, 적힌 행동 중 할 수 있는 첫 번째를 합니다. 덱이 떨어지면 패스합니다.</li>
+            <li><strong>진보 트랙</strong> — 라이벌이 얻는 크레딧, 에너지, 카드는 모두 진보가 됩니다. 한 바퀴를 돌면 상급 행동 카드를 얻고, 남은 카드가 없으면 8점을 얻습니다.</li>
+            <li><strong>목표</strong> — 난이도 2부터 목표 세 개가 열려 있습니다. 과제를 모두 채우면 차례가 끝날 때 완료하고 새 목표가 나옵니다.</li>
+            <li><strong>라운드 끝</strong> — 라운드 수만큼 완료한 목표를 냅니다. 하나 모자랄 때마다 라이벌이 진보 3칸을 갑니다.</li>
+            <li><strong>게임 끝</strong> — 남은 목표마다 라이벌이 5점을 얻습니다. 라이벌은 금색 타일로는 점수를 얻지 않습니다. 라이벌보다 점수가 높으면 이깁니다.</li>
+          </ul>
+        </div>
+        <div id="tab-se-keys" class="tab-pane">
+          <ul class="rule-steps">
+            <li><strong>행동판</strong> — 주요 행동과 보조 행동이 늘 같은 자리에 있습니다. 지금 못 하는 행동은 흐려지고 무엇이 모자란지 적힙니다. 고를 것이 생기면 같은 자리에 질문이 나옵니다.</li>
+            <li><strong>카드</strong> — 카드를 누르면 전체 설명과 할 수 있는 일(사용, 버리기, 가져오기)이 나옵니다. 마우스는 올리기만 해도 설명이 보입니다. 테두리가 초록색인 카드는 지금 쓸 수 있는 카드입니다.</li>
+            <li><strong>탐사선 이동</strong> — 내 탐사선이나 ‘이동’을 누르면 갈 수 있는 칸이 빛납니다.</li>
+            <li><strong>태양계</strong> — 행성이나 별을 누르면 그 보상이 옆 보드에 나옵니다.</li>
+            <li><strong>✨ 그래픽</strong> — 위의 ‘고사양’ 버튼으로 기본 화면과 고사양 그래픽을 바꿉니다. 고사양이 버거운 기기에서는 화질을 낮추다가 저절로 기본 화면으로 바뀝니다.</li>
+            <li><strong>보드</strong> — 고를 것이 있는 보드가 저절로 열립니다. 플레이어를 누르면 그 사람의 연구소를 봅니다.</li>
+            <li><strong>차례 끝내기</strong> — 버튼이나 Enter. 열어 둔 카드와 목록은 Esc로 닫습니다.</li>
+            <li><strong>💡 추천</strong> — 방 설정에서 팁을 켜면 추천하는 행동이 위에 나오고, 누르면 그대로 합니다.</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <div id="modal-rules-robots" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="rb-rules-title">
     <div class="modal-backdrop" data-close-modal="modal-rules-robots"></div>
     <div class="modal-panel modal-wide">
@@ -1981,6 +2164,9 @@
   <script src="kamchatka-core.js"></script>
   <script src="kamchatka.js"></script>
   <script src="kamchatka-tutorial.js"></script>
+  <script src="seti-sky.js"></script>
+  <script src="seti-alien.js"></script>
+  <script src="seti.js"></script>
   <script src="app.js"></script>
 </body>
 </html>
