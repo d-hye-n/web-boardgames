@@ -542,23 +542,36 @@ func TestSnapshotKeepsSecrets(t *testing.T) {
 }
 
 func TestCloneIsApart(t *testing.T) {
-	for seed := range int64(4) {
-		g := start(t, 2, seed, `{"cards":true,"species":true}`)
+	for seed := range int64(6) {
+		opts, n := `{"cards":true,"species":true}`, 2
+		if seed%2 == 1 {
+			opts, n = `{"cards":true,"species":true,"agencies":true,"level":4}`, 1
+		}
+		g := start(t, n, seed, opts)
 		rng := mrand.New(mrand.NewSource(seed))
-		for range 60 {
+		// The deck runs out now and then, so that the discards come back.
+		for turn := range 80 {
+			if turn == 30 {
+				g.Discard, g.Deck = append(g.Discard, g.Deck[3:]...), g.Deck[:3]
+			}
 			p := g.seat(g.ActivePlayerIDs()[0])
 			q, acts := g.choices(p)
 			if q != nil {
 				acts = q.Opts
 			}
-			before, _ := json.Marshal(g.Snapshot(g.P[p].ID, false))
-			deck := slices.Clone(g.Deck)
+			before, _ := json.Marshal(g) // every field
 			for _, o := range acts {
 				c := g.trialCopy(p, rng)
 				c.choose(p, o.ID)
+				again, _ := json.Marshal(c)
+				d := c.clone(rng)
+				b := &brain{g: d, p: p, rng: rng, trials: 60, deep: true, wide: 2, turns: 1, w: usual}
+				b.best(0)
+				if now, _ := json.Marshal(c); string(now) != string(again) {
+					t.Fatal("a trial changed the copy it came from")
+				}
 			}
-			after, _ := json.Marshal(g.Snapshot(g.P[p].ID, false))
-			if string(before) != string(after) || !slices.Equal(deck, g.Deck) {
+			if after, _ := json.Marshal(g); string(before) != string(after) {
 				t.Fatal("a trial changed the real game")
 			}
 			if err := send(g, p, acts[rng.Intn(len(acts))].ID); err != nil {
@@ -581,5 +594,47 @@ func TestStrangers(t *testing.T) {
 	}
 	if _, err := g.ApplyAction("nobody", game.Action{Type: "choose", Payload: json.RawMessage(`{"id":"pass"}`)}); err == nil {
 		t.Error("a stranger moved")
+	}
+}
+
+// The table shows every main action all the time: open exactly when one of the
+// options does it, and otherwise with a reason.
+func TestMainActionsSayWhy(t *testing.T) {
+	r := mrand.New(mrand.NewSource(3))
+	open := map[string]int{}
+	for seed := range int64(6) {
+		g := start(t, 2+int(seed%3), seed, `{"cards":true,"species":true,"agencies":`+fmt.Sprint(seed%2 == 0)+`}`)
+		for range 400 {
+			if g.Phase == PhaseDone {
+				break
+			}
+			p := g.seat(g.ActivePlayerIDs()[0])
+			q, acts := g.choices(p)
+			list := g.mains(p, acts)
+			if len(list) != 7 {
+				t.Fatalf("%d main actions", len(list))
+			}
+			for _, m := range list {
+				can := slices.ContainsFunc(acts, func(o opt) bool { k, _, _ := strings.Cut(o.ID, ":"); return k == m.Key })
+				if can != (m.Why == "") && q == nil && !g.T.Main {
+					t.Fatalf("seed %d: %s can %v, reason %q", seed, m.Key, can, m.Why)
+				}
+				if can {
+					open[m.Key]++
+				}
+			}
+			all := acts
+			if q != nil {
+				all = q.Opts
+			}
+			if err := send(g, p, all[r.Intn(len(all))].ID); err != nil {
+				t.Fatal(err)
+			}
+		}
+	}
+	for _, k := range []string{"launch", "orbit", "land", "scan", "analyze", "tech", "play"} {
+		if open[k] == 0 {
+			t.Errorf("%s never came up", k)
+		}
 	}
 }

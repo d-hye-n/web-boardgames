@@ -203,83 +203,83 @@ SA42|저주파 안테나 밭|pub|yellow|2|card|scan||sigall~8 => vp*8|
 
 // speciesCards: ten for each species that has a deck.
 const speciesCards = `
-masca|ET1|첫 접촉|pub*2|blue|1|card|move land sample|deliver:earth>spec data*2||
-masca|ET2|로버 채집|pub*2|black|2|en|land:moon sample|deliver:earth>spec vp*3 data*3||
-masca|ET3|대량 채집|vp data|yellow|1|en|ol sample|deliver:earth>spec vp*3 cr||
-masca|ET4|화성 격리 시설|vp data|red|1|cr|land sample|deliver:mars>spec vp*2 pick||
-masca|ET5|생태계 조사|vp move|blue|1|card|look:probe|||1*thistrace:any
-masca|ET6|여왕 개체|vp move|red|2|cr|land:moon sample|deliver:earth>spec vp*6 pub*2||
-masca|ET7|번식 표본|pub*2|red|1|en|land sample|deliver:earth>spec spec||
-masca|ET8|군체 표본|vp move|blue|3|en|pub tech:probe||thistrace:yellow~2 => look|
-masca|ET9|궤도 감시|vp move|yellow|3|cr|pub tech:scan||thistrace:red~2 => look|
-masca|ET10|생태 모의실험|vp data|yellow|3|card|pub tech:comp||thistrace:blue~2 => look|
-anomaly|ET11|생명의 기미|pub*2|blue|1|card|launch if:earthanom~1=move|||
-anomaly|ET12|가까이서 보기|pub*2|red|1|cr|nopub move*5|||
-anomaly|ET13|불안한 사람들|vp data|yellow|1|cr|pub|tech:any>en;tech:any>pick;tech:any>vp*3||
-anomaly|ET14|귀 기울이기|vp move|red|2|card|scan sig:anomaly|||
-anomaly|ET15|일상이 된 이상 현상|vp move|blue|1|en|card*3 daily|||
-anomaly|ET16|언론 도배|vp data|red|1|cr|rowall|||
-anomaly|ET17|관찰당하는 우리|vp move|yellow|1|card|nextanomaly||thisset~1 => vp*3 pub*2|
-anomaly|ET18|정보 캡슐|vp data|blue|2|cr|tech:any|||
-anomaly|ET19|새로운 물리학|pub*2|black|1|en|trace:any|||
-anomaly|ET20|놀라운 불확실성|pub*2|yellow|1|en|sig:any per:siganom=vp|||
-oumu|ET21|하늘의 방문자|pub*2|blue|2|card|scan oumpay*2||exotrace~1 => data|
-oumu|ET22|달라진 궤도|vp move|red|2|en|scan oumhit=exo||oumland~1 => vp*4|
-oumu|ET23|외계 화석 발견|pub*2|yellow|1|en|sig:planet:oumuamua||exo~3 => useexo*2 vp*11|
-oumu|ET24|지형도 작성|vp move|yellow|3|cr|sig:yellow sig:red sig:blue mayexo=sig:any|||1*thistrace:any
-oumu|ET25|탐사선 개조|vp data|blue|1|cr|exomove land|||
-oumu|ET26|시간과의 싸움|pub*2|red|1|en|launch exo|||
-oumu|ET27|절묘한 순간|vp data|yellow|2|cr|when:visit:oumuamua=exo move*4||oumsig~1 => exo|
-oumu|ET28|외계 화석 표본|vp move|blue|2|card|tech:comp mayexo=data|||
-oumu|ET29|비교 분석|vp move|red|1|en|exo|trace:any>data;trace:any>pub;trace:any>vp*3||
-oumu|ET30|발굴 로버|vp data|black|1|card|land:oumuamua||thisset~1 => exo|
-centa|ET31|함선 설계도|vp data|blue|1|pub|launch||@ => self|
-centa|ET32|외계 연산 장치|vp move|red|1|data|data*2||@ => self|
-centa|ET33|정보 덩어리|pub*2|yellow|1|pub|pub cr||@ => self|
-centa|ET34|멀리서 온 전언|vp move|red|1|en|card||@ => trace:red|
-centa|ET35|합성 설명서|pub*2|yellow|1|card|data||@ => trace:yellow|
-centa|ET36|외계 회로도|vp data|blue|1|cr|pub*2||@ => trace:blue|
-centa|ET37|천구의 음악|vp data|black|2|en|pick||@ => cr trace:any|
-centa|ET38|집단 지성 이론|pub*2|blue|2|data|tech:comp||@ => self|
-centa|ET39|망원경 청사진|vp move|red|2|pub|tech:scan||@ => self|
-centa|ET40|연쇄 폭주 신호|pub*2|yellow|2|data|sig:any*2||@ => self|
-glyph|EG1|상형문 판 하나|gl:orange|black|1|card|either=gl:yellow,gl:green/gl:blue,gl:purple|||3*glyphmost
-glyph|EG2|상형문 판 둘|gl:orange|blue|1|en|either=gl:purple*2,gl:red/gl:blue*2,gl:green|||
-glyph|EG3|상형문 판 셋|gl:green|yellow|0|cr||ol>gl:yellow;ol>gl:gray;ol>gl:blue||
-glyph|EG4|상형문 판 넷|gl:gray|red|0|card||tech:probe>gl:yellow;tech:scan>gl:orange;tech:comp>gl:red||
-glyph|EG5|상형문 판 다섯|gl:gray|yellow|1|en|tok|scan>gl:yellow;scan>gl:purple||
-glyph|EG6|상형문 판 여섯|gl:purple|red|1|cr|pub data|launch>gl:orange;launch>gl:green||
-glyph|EG7|상형문 판 일곱|gl:blue|red|1|card|pick|trace:any>gl:red;trace:any>gl:gray;trace:any>gl:purple||
-glyph|EG8|상형문 판 여덟|gl:yellow|blue|1|en|either=gl:green*2,gl:red/gl:gray*2,gl:orange|||
-glyph|EG9|상형문 판 아홉|gl:green|yellow|1|cr|either=gl:yellow,gl:purple/gl:blue,gl:orange|||1*glyphset
-glyph|EG10|상형문 판 열|gl:red|blue|2|card|launch gl:green||thisset~1 => gl:red gl:blue|
-amoeba|EA11|생체 신호 선별|vp data|red|1|en|pick org:red|||2*thistrace:red
-amoeba|EA12|물성 분석|vp data|yellow|1|card|pick org:yellow|||2*thistrace:yellow
-amoeba|EA13|유전체 분석|vp data|blue|1|cr|pick org:blue|||2*thistrace:blue
-amoeba|EA14|획기적인 이론|vp move|red|1|card|pub*3||thisboardset~1 => per:amempty=vp|
-amoeba|EA15|저중력 연구|pub*2|yellow|2|en|launch org:yellow|trace:blue>data;trace:blue>data||
-amoeba|EA16|자동 분석|pub*2|blue|2|card|data*3 org:blue|trace:red>data;trace:yellow>data||
-amoeba|EA17|안전 수칙|vp move|red|1|cr|pub|tech:probe>org:yellow;tech:scan>org:red;tech:comp>org:blue||
-amoeba|EA18|학술 논문|vp data|blue|1|cr|card*2|trace:this>pub;trace:this>pub||
-amoeba|EA19|극한 환경 실험|pub*2|black|0|en|amremove|||
-amoeba|EA20|기원지 추적|vp move|yellow|1|en|tok pub org:red|||
+masca|ET1|폭풍 속의 그림자|pub*2|blue|1|card|move land sample|deliver:earth>spec data*2||
+masca|ET2|얼음 달의 산란지|pub*2|black|2|en|land:moon sample|deliver:earth>spec vp*3 data*3||
+masca|ET3|산란지 강하|vp data|yellow|1|en|ol sample|deliver:earth>spec vp*3 cr||
+masca|ET4|화성 부화장|vp data|red|1|cr|land sample|deliver:mars>spec vp*2 pick||
+masca|ET5|거수의 노래|vp move|blue|1|card|look:probe|||1*thistrace:any
+masca|ET6|여왕의 알|vp move|red|2|cr|land:moon sample|deliver:earth>spec vp*6 pub*2||
+masca|ET7|쌍둥이 배아|pub*2|red|1|en|land sample|deliver:earth>spec spec||
+masca|ET8|내압 탐사정|vp move|blue|3|en|pub tech:probe||thistrace:yellow~2 => look|
+masca|ET9|폭풍 관측망|vp move|yellow|3|cr|pub tech:scan||thistrace:red~2 => look|
+masca|ET10|부화 모의 계산|vp data|yellow|3|card|pub tech:comp||thistrace:blue~2 => look|
+anomaly|ET11|첫 번째 균열|pub*2|blue|1|card|launch if:earthanom~1=move|||
+anomaly|ET12|균열을 향한 질주|pub*2|red|1|cr|nopub move*5|||
+anomaly|ET13|눈을 본 사람들|vp data|yellow|1|cr|pub|tech:any>en;tech:any>pick;tech:any>vp*3||
+anomaly|ET14|공허에 귀 기울이기|vp move|red|2|card|scan sig:anomaly|||
+anomaly|ET15|균열과 함께 사는 법|vp move|blue|1|en|card*3 daily|||
+anomaly|ET16|전 세계 긴급 속보|vp data|red|1|cr|rowall|||
+anomaly|ET17|응시|vp move|yellow|1|card|nextanomaly||thisset~1 => vp*3 pub*2|
+anomaly|ET18|저편에서 온 장치|vp data|blue|2|cr|tech:any|||
+anomaly|ET19|무너진 물리 법칙|pub*2|black|1|en|trace:any|||
+anomaly|ET20|불확정 구역|pub*2|yellow|1|en|sig:any per:siganom=vp|||
+oumu|ET21|어둠 속의 불빛|pub*2|blue|2|card|scan oumpay*2||exotrace~1 => data|
+oumu|ET22|바뀐 항로|vp move|red|2|en|scan oumhit=exo||oumland~1 => vp*4|
+oumu|ET23|첫 유물 발굴|pub*2|yellow|1|en|sig:planet:oumuamua||exo~3 => useexo*2 vp*11|
+oumu|ET24|방주 전체 지도|vp move|yellow|3|cr|sig:yellow sig:red sig:blue mayexo=sig:any|||1*thistrace:any
+oumu|ET25|고대 엔진 이식|vp data|blue|1|cr|exomove land|||
+oumu|ET26|멀어지는 방주|pub*2|red|1|en|launch exo|||
+oumu|ET27|도킹 성공|vp data|yellow|2|cr|when:visit:oumuamua=exo move*4||oumsig~1 => exo|
+oumu|ET28|유물 속 회로|vp move|blue|2|card|tech:comp mayexo=data|||
+oumu|ET29|유물 감정실|vp move|red|1|en|exo|trace:any>data;trace:any>pub;trace:any>vp*3||
+oumu|ET30|방주 내부 진입|vp data|black|1|card|land:oumuamua||thisset~1 => exo|
+centa|ET31|빛으로 쓴 설계도|vp data|blue|1|pub|launch||@ => self|
+centa|ET32|빛의 연산|vp move|red|1|data|data*2||@ => self|
+centa|ET33|압축된 지식|pub*2|yellow|1|pub|pub cr||@ => self|
+centa|ET34|아득한 목소리|vp move|red|1|en|card||@ => trace:red|
+centa|ET35|생명의 조합식|pub*2|yellow|1|card|data||@ => trace:yellow|
+centa|ET36|빛나는 회로|vp data|blue|1|cr|pub*2||@ => trace:blue|
+centa|ET37|별들의 화음|vp data|black|2|en|pick||@ => cr trace:any|
+centa|ET38|하나의 의식|pub*2|blue|2|data|tech:comp||@ => self|
+centa|ET39|빛을 모으는 고리|vp move|red|2|pub|tech:scan||@ => self|
+centa|ET40|끝없는 메아리|pub*2|yellow|2|data|sig:any*2||@ => self|
+glyph|EG1|첫 번째 문양|gl:orange|black|1|card|either=gl:yellow,gl:green/gl:blue,gl:purple|||3*glyphmost
+glyph|EG2|갈라지는 문장|gl:orange|blue|1|en|either=gl:purple*2,gl:red/gl:blue*2,gl:green|||
+glyph|EG3|착륙지의 비문|gl:green|yellow|0|cr||ol>gl:yellow;ol>gl:gray;ol>gl:blue||
+glyph|EG4|연구실의 석판|gl:gray|red|0|card||tech:probe>gl:yellow;tech:scan>gl:orange;tech:comp>gl:red||
+glyph|EG5|별자리 비문|gl:gray|yellow|1|en|tok|scan>gl:yellow;scan>gl:purple||
+glyph|EG6|하늘로 띄운 석판|gl:purple|red|1|cr|pub data|launch>gl:orange;launch>gl:green||
+glyph|EG7|흔적을 잇는 문장|gl:blue|red|1|card|pick|trace:any>gl:red;trace:any>gl:gray;trace:any>gl:purple||
+glyph|EG8|두 겹의 문장|gl:yellow|blue|1|en|either=gl:green*2,gl:red/gl:gray*2,gl:orange|||
+glyph|EG9|별의 사전|gl:green|yellow|1|cr|either=gl:yellow,gl:purple/gl:blue,gl:orange|||1*glyphset
+glyph|EG10|궤도 위의 비문|gl:red|blue|2|card|launch gl:green||thisset~1 => gl:red gl:blue|
+amoeba|EA11|분홍빛 핵 추적|vp data|red|1|en|pick org:red|||2*thistrace:red
+amoeba|EA12|노란빛 핵 추적|vp data|yellow|1|card|pick org:yellow|||2*thistrace:yellow
+amoeba|EA13|푸른빛 핵 추적|vp data|blue|1|cr|pick org:blue|||2*thistrace:blue
+amoeba|EA14|성운 생명 이론|vp move|red|1|card|pub*3||thisboardset~1 => per:amempty=vp|
+amoeba|EA15|성운 속으로|pub*2|yellow|2|en|launch org:yellow|trace:blue>data;trace:blue>data||
+amoeba|EA16|빛의 맥박 기록|pub*2|blue|2|card|data*3 org:blue|trace:red>data;trace:yellow>data||
+amoeba|EA17|접촉 수칙|vp move|red|1|cr|pub|tech:probe>org:yellow;tech:scan>org:red;tech:comp>org:blue||
+amoeba|EA18|성운 관찰 보고서|vp data|blue|1|cr|card*2|trace:this>pub;trace:this>pub||
+amoeba|EA19|되돌아가는 빛|pub*2|black|0|en|amremove|||
+amoeba|EA20|성운의 기원|vp move|yellow|1|en|tok pub org:red|||
 `
 
 // exertianCards: name, danger, condition and points at the end.
 const exertianCards = `
-칼날 왕복선|6|tech:probe~3|14
-방벽 발생기|7|tech:scan~3|15
-핵 소모기|3|tech:comp~3|9
-꿰뚫린 행성|4|won:red~2|12
-속이 터진 행성|4|won:blue~2|12
-소용돌이 행성|4|won:yellow~2|12
-쪼개진 태양의 행성|5|won:black~2|14
-진동 탐사체|3|orbits~3|11
-자가 증식 기지|7|landall~4|16
-상자 투하|2|samebody~3|10
-추출기|8|income:all~8|18
-무인 실험실|0|thistrace:any~6|7
-신경망 연구실|9|othertrace~6|20
-나노 매듭|1|tracesame~5|8
-성층권 승강기|4|missions~5|12
+세 함대의 밀약|6|tech:probe~3|14
+천 개의 눈|7|tech:scan~3|15
+잠들지 않는 두뇌|3|tech:comp~3|9
+붉은 별의 정복|4|won:red~2|12
+푸른 별의 정복|4|won:blue~2|12
+노란 별의 정복|4|won:yellow~2|12
+검은 별의 정복|5|won:black~2|14
+하늘의 족쇄|3|orbits~3|11
+네 개의 깃발|7|landall~4|16
+한 세계의 점령|2|samebody~3|10
+끝없는 공물|8|income:all~8|18
+군주의 총애|0|thistrace:any~6|7
+두 주인을 섬기다|9|othertrace~6|20
+한 길의 맹세|1|tracesame~5|8
+다섯 번의 임무|4|missions~5|12
 `

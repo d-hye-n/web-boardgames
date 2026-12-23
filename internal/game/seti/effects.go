@@ -322,7 +322,7 @@ func (g *Game) ask(e eff) *question {
 		if me.Exo < 1 {
 			return ask("", "", nil)
 		}
-		return ask("alt", "외계 화석 1개를 낼까요?", []opt{{"yes", "[exo]1 내기 — " + sayAll(subFx(e.Sub))}, skip("내지 않기")})
+		return ask("alt", "유물 1개를 낼까요?", []opt{{"yes", "[exo]1 내기 — " + sayAll(subFx(e.Sub))}, skip("내지 않기")})
 	case "exomove":
 		if me.Exo < 1 {
 			return ask("", "", nil)
@@ -331,7 +331,7 @@ func (g *Game) ask(e eff) *question {
 		for n := 0; n <= me.Exo; n++ {
 			out = append(out, opt{fmt.Sprintf("xm:%d", n), fmt.Sprintf("[exo]%d → [move]%d", n, 2*n)})
 		}
-		return ask("alt", "외계 화석을 얼마나 낼까요?", out)
+		return ask("alt", "유물을 얼마나 낼까요?", out)
 	case "amremove":
 		a := g.found(amoeba)
 		if a < 0 {
@@ -359,7 +359,7 @@ func (g *Game) ask(e eff) *question {
 				out = append(out, opt{fmt.Sprintf("dec:%d", i), sayFx(glyphSlots[i])})
 			}
 		}
-		return ask("decode", glyphNames[e.S]+" 상형문자를 해독할 칸을 고르세요", out)
+		return ask("decode", glyphNames[e.S]+" 문양을 해독할 칸을 고르세요", out)
 	case "setagency":
 		var out []opt
 		for _, a := range me.OfferAgency {
@@ -448,7 +448,7 @@ func (g *Game) ask(e eff) *question {
 		for _, m := range g.Messages {
 			out = append(out, opt{fmt.Sprintf("msg:%d", m), sayFx(messages[m])})
 		}
-		return ask("alt", "센타우리안의 메시지가 도착했습니다. 하나를 고르세요", out)
+		return ask("alt", "빛의 전령이 보낸 전언이 도착했습니다. 하나를 고르세요", out)
 	case "exertplay":
 		if len(me.Exert) == 0 || me.Cr < e.S {
 			return ask("", "", nil)
@@ -457,11 +457,11 @@ func (g *Game) ask(e eff) *question {
 		for _, x := range me.Exert {
 			out = append(out, opt{fmt.Sprintf("exr:%d", x), exertians[x].text()})
 		}
-		title := "내려놓을 엑설티안 카드를 고르세요"
+		title := "맺을 밀약을 고르세요"
 		if e.S > 0 {
 			title += fmt.Sprintf(" ([cr]%d)", e.S)
 		}
-		return ask("exert", title, append(out, skip("내려놓지 않기")))
+		return ask("exert", title, append(out, skip("맺지 않기")))
 	case "task":
 		var out []opt
 		for _, id := range strings.Split(e.Sub, ",") {
@@ -478,7 +478,7 @@ func (g *Game) ask(e eff) *question {
 var cosmosFx = []string{"cr", "pub", "data"}
 
 func (x *exertian) text() string {
-	return fmt.Sprintf("%s — %s면 [vp]%d (위험도 %d)", x.Name, sayCond(x.Cond), x.Points, x.Danger)
+	return fmt.Sprintf("%s — %s면 [vp]%d (대가 %d)", x.Name, sayCond(x.Cond), x.Points, x.Danger)
 }
 
 func (g *Game) askSig(p int, e eff, base string) *question {
@@ -1161,7 +1161,7 @@ func (g *Game) chosen(e eff, id string) {
 		g.push(eff{K: "org", A: traceKeys[n[0]], P: p, N: 1, Card: e.Card})
 	case "decode":
 		g.GlyphSlot[n[0]] = e.S
-		g.note(p, "🔣 %s 상형문자를 해독했습니다", glyphNames[e.S])
+		g.note(p, "[gl-%s] %s 문양을 해독했습니다", glyphKeys[e.S], glyphNames[e.S])
 		g.grant(p, -1, glyphSlots[n[0]])
 	case "setagency":
 		me.Agency = n[0]
@@ -1227,13 +1227,13 @@ func (g *Game) chosen(e eff, id string) {
 		g.grant(p, -1, cosmosFx[n[0]])
 	case "msg":
 		g.Messages = slices.DeleteFunc(slices.Clone(g.Messages), func(m int) bool { return m == n[0] })
-		g.note(p, "📨 메시지: %s", sayFx(messages[n[0]]))
+		g.note(p, "💫 전언: %s", sayFx(messages[n[0]]))
 		g.grant(p, -1, g.withCards(centa, messages[n[0]]))
 	case "exertplay":
 		me.Cr -= e.S
 		me.Exert = slices.DeleteFunc(slices.Clone(me.Exert), func(x int) bool { return x == n[0] })
 		me.ExertDown = append(slices.Clone(me.ExertDown), n[0])
-		g.note(p, "🎴 엑설티안 카드를 뒷면으로 내려놓았습니다")
+		g.note(p, "📜 밀약을 맺었습니다")
 	case "task":
 		g.objective(n[0]).Done[n[1]] = true
 	}

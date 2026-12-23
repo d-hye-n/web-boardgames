@@ -42,7 +42,7 @@ var planets = [planetCount]planet{
 	{"saturn", "토성", "pub*2 sig:planet:saturn income", "vp*3", "vp*8 trace:yellow", []int{2}},
 	{"uranus", "천왕성", "vp*8 card*3 sig:black", "vp*3", "vp*9 trace:yellow", []int{3}},
 	{"neptune", "해왕성", "vp*7 data*4 sig:black", "vp*3", "vp*10 trace:yellow", []int{3}},
-	{"oumuamua", "오무아무아", "vp*10 exo sig:planet:oumuamua", "acard", "vp*9 exo*2", []int{3, 2, 1}},
+	{"oumuamua", "방주", "vp*10 exo sig:planet:oumuamua", "acard", "vp*9 exo*2", []int{3, 2, 1}},
 }
 
 func planetByKey(key string) *planet {
@@ -103,7 +103,7 @@ var stars = [9]star{
 	{"proxima", "프록시마 센타우리", 1, 6, "trace:red", "trace:red"},
 	{"virginis", "처녀자리 61", 0, 6, "trace:red", "trace:red"},
 	{"pictoris", "화가자리 베타", 3, 5, "trace:red vp*3", "trace:red"},
-	{"oumuamua", "오무아무아", -1, 3, "exo", "exo"},
+	{"oumuamua", "방주", -1, 3, "exo", "exo"},
 }
 
 func starIndex(key string) int {
@@ -149,8 +149,15 @@ func (g *Game) top(r, s int) (byte, int) {
 // planetAt returns the planet on a space, or -1.
 func (g *Game) planetAt(r, s int) int {
 	c, _ := g.top(r, s)
-	return strings.IndexByte(planetCells, c)
+	return cellPlanet[c]
 }
+
+var cellPlanet = func() (out [256]int) {
+	for c := range out {
+		out[c] = strings.IndexByte(planetCells, byte(c))
+	}
+	return out
+}()
 
 // whereIs finds a planet; ok is false for Oumuamua before it is found.
 func (g *Game) whereIs(p int) (cell, bool) {

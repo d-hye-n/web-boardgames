@@ -90,13 +90,19 @@ For each game: differences from the original, rules of our own where the ruleboo
 
 - With the default settings, the base game is mixed with the 42 expansion cards and the 3 expansion species. Space agencies (four rounds) and the neutral quick start are switched on in the room settings. Starting alone pits you against a rival institute with five difficulty levels.
 - Free actions can be taken even in the middle of a main action, and card effects are resolved one question at a time. Missions whose condition is met but were not completed are completed automatically at the end of the turn.
-- The server sends a list of everything you can do now; the page only decides where to show each option. Undiscovered species, other hands, face-down Exertian cards and specimens in capsules are never sent.
+- The server sends a list of everything you can do now; the page only decides where to show each option. Undiscovered species, other hands, face-down pacts and eggs in capsules are never sent.
+- The solar system is drawn as four stacked discs (`seti-sky.js`), and a rotation really turns a disc, carrying its planets and probes along. The high-quality look computes spinning planets, sunlight, comet tails and nebulae on a canvas. All of it runs in the browser; the server only sends the disc angles. A device that cannot keep up gets a lower resolution first, then the basic look.
 - Card effects are written in a small notation in one table (`cards.go`). Both the engine and the Korean card texts (`fx.go`) read that table.
 - Differences from the original and decisions of our own
   - Card names, texts and artwork are original. The promo card (Pluto) is not included.
-  - The spaces of the Arkhos board and its exploration rewards could not be found in public sources, so all of them are our own.
-  - The Glyphids' lower spaces (3 points), the placement of glyph tokens, some decoder rewards and the starting places of the Amoeba's organelles are estimates, as sources were incomplete.
-  - Sources disagree on the conditions of three Exertian cards, the planet order of two rival cards and the rival's starting progress; we picked one version of each.
+  - The eight species play like those of the original, but their names, stories, terms and pictures are our own: the Leviathan, the Eye of the Void, the Sleeping Ark, the Herald of Light, the Lord of the Black Sun, the Scribe of the Stars, the Living Nebula and the Sealed Colossus.
+  - The pictures of the species and of all 241 cards are 3D scenes written as shaders (`tools/seti-art`) and rendered once in advance on a graphics card. The game only loads the finished images.
+  - The spaces of the Sealed Colossus's board and its legacies could not be found in public sources, so all of them are our own.
+  - The lower spaces of the Scribe of the Stars (3 points), the placement of its sign tokens, some decoder rewards and the starting places of the Living Nebula's cores are estimates, as sources were incomplete.
+  - Sources disagree on the conditions of three pacts of the Lord of the Black Sun, the planet order of two rival cards and the rival's starting progress; we picked one version of each.
   - One of the rival's special cards has a scan added for when nothing else on it is possible.
   - Where the rules are unclear, using a tech researched by someone else does not give its immediate effect.
-- Bots try each move on a copy of the game with the hidden information reshuffled, and pick the one with the best evaluation of points, resources, income and traces. The hard bot makes up to 1,500 trials per move, the easy bot 300 with noise added to the evaluation. Win rates between bots have not been measured yet.
+- Bots try each move on a copy of the game with the hidden information reshuffled, and pick the one with the best evaluation of points, resources, income, traces and solo objectives. The hard bot takes the best 5, plays two more of its own turns from each and compares the results, reshuffling the hidden cards up to four times and averaging so that luck does not fool it (up to 8,000 trials per move). The easy bot stops at 300 trials and adds noise to the evaluation. Hints use a lighter version of the hard bot.
+- The evaluation weights were fitted over about 26,000 games between bots and against the rival institution.
+- The hard bot beats the easy one in 89-90% of games (154-158 points to 101-114 on average). Playing solo, the hard bot wins 88% at level 1, 52% at level 2, 8% at level 3, 4% at level 4 and 0% at level 5 (48 games each).
+- `SETI_GAMES=48 go test -run Strength -v ./internal/game/seti` prints the bot comparison.

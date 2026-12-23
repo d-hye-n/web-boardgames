@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"strconv"
 	"strings"
+	"sync"
 )
 
 // The language of card effects. Effects are separated by spaces:
@@ -170,7 +171,7 @@ func init() {
 		e.Points, _ = strconv.Atoi(f[3])
 		exertians = append(exertians, e)
 	}
-	rateCards()
+	usual.rateCards()
 	viewCards()
 }
 
@@ -178,7 +179,7 @@ func init() {
 
 var resourceNames = map[string]string{
 	"vp": "점수", "cr": "크레딧", "en": "에너지", "pub": "명성", "data": "데이터",
-	"card": "무작위 카드", "pick": "카드", "tok": "신호 토큰", "exo": "외계 화석", "move": "이동",
+	"card": "무작위 카드", "pick": "카드", "tok": "신호 토큰", "exo": "유물", "move": "이동",
 	"acard": "외계종 카드",
 }
 
@@ -247,7 +248,16 @@ func glyphIndex(s string) int {
 // amount writes a resource as "[pub]2", which the page turns into an icon.
 func amount(kind string, n int) string { return fmt.Sprintf("[%s]%d", kind, n) }
 
-func sayFx(s string) string { return sayAll(parseFx(s)) }
+var said sync.Map // effect texts in words, of which there are few
+
+func sayFx(s string) string {
+	if t, ok := said.Load(s); ok {
+		return t.(string)
+	}
+	t := sayAll(parseFx(s))
+	said.Store(s, t)
+	return t
+}
 
 func sayAll(es []eff) string {
 	var out []string
@@ -300,7 +310,7 @@ func (e eff) say() string {
 		case "reuse":
 			return "[land] 착륙 · 이미 착륙선이 있던 행성이면 이 카드를 손으로"
 		case "oumuamua":
-			return "[land] 착륙 · 오무아무아라면 [vp]3"
+			return "[land] 착륙 · 방주라면 [vp]3"
 		}
 		return "[land] 착륙"
 	case "scan":
@@ -309,7 +319,7 @@ func (e eff) say() string {
 		where := map[string]string{
 			"any": "아무 구역", "probe": "내 탐사선이 있는 구역", "around": "내 탐사선이 있는 구역과 양옆 구역",
 			"row": "카드 열에서 버린 카드의 구역", "hand": "손에서 버린 카드의 구역(선택)", "deck": "덱 맨 위 카드의 구역",
-			"landed": "방금 착륙한 행성의 구역", "strong": "내 신호가 3개 이상인 구역", "anomaly": "다음에 발동할 이상 현상 구역",
+			"landed": "방금 착륙한 행성의 구역", "strong": "내 신호가 3개 이상인 구역", "anomaly": "다음에 닿을 균열 구역",
 		}[base]
 		if c := colorIndex(base); c >= 0 {
 			where = colorNames[c] + " 구역"
@@ -354,7 +364,7 @@ func (e eff) say() string {
 		}
 		return t + times(e.N)
 	case "org":
-		return "[org-" + e.A + "] " + traceNames[traceIndex(e.A)] + " 구역 세포소기관 보상"
+		return "[org-" + e.A + "] " + traceNames[traceIndex(e.A)] + " 구역 핵 보상"
 	case "when":
 		return "이번 차례에 " + sayWhen(e.A) + " " + sayAll(subFx(e.Sub))
 	case "if":
@@ -418,20 +428,20 @@ func (e eff) say() string {
 	case "daily":
 		return "그중 1장은 귀퉁이 효과로, 1장은 수입 자원으로 버리기"
 	case "nextanomaly":
-		return "다음에 발동할 이상 현상의 보상 받기"
+		return "다음에 닿을 균열의 보상 받기"
 	case "sample":
-		return "그 행성의 표본을 모두 보고 하나를 캡슐에 싣기"
+		return "그 행성의 알을 모두 보고 하나를 캡슐에 싣기"
 	case "look":
 		if base == "probe" {
-			return "내 탐사선이 있는 행성의 표본을 보고 하나의 보상 받기"
+			return "내 탐사선이 있는 행성의 알을 보고 하나의 보상 받기"
 		}
-		return "목성이나 토성의 표본을 보고 하나의 보상 받기"
+		return "목성이나 토성의 알을 보고 하나의 보상 받기"
 	case "spec":
-		return "가져온 표본의 보상"
+		return "데려온 알의 보상"
 	case "oumpay":
-		return "오무아무아에 놓은 신호마다 " + amount("vp", e.N)
+		return "방주에 놓은 신호마다 " + amount("vp", e.N)
 	case "oumhit":
-		return "오무아무아에 신호를 놓았다면 " + sayAll(subFx(e.Sub))
+		return "방주에 신호를 놓았다면 " + sayAll(subFx(e.Sub))
 	case "mayexo":
 		return "[exo]1을 내면 " + sayAll(subFx(e.Sub))
 	case "useexo":
@@ -439,11 +449,11 @@ func (e eff) say() string {
 	case "exomove":
 		return "[exo]를 원하는 만큼 내고 1개마다 [move]2"
 	case "amremove":
-		return "이 외계종의 내 마커 하나를 치우고 그 색 구역의 세포소기관 보상 받기"
+		return "이 외계종의 내 마커 하나를 치우고 그 색 구역의 핵 보상 받기"
 	case "minor":
-		return "작은 탐험 보상"
+		return "작은 유산"
 	case "major":
-		return "큰 탐험 보상"
+		return "큰 유산"
 	}
 	return e.K
 }
@@ -586,7 +596,7 @@ func sayCount(spec string) string {
 	case "sigcolors":
 		return "내 신호가 있는 구역 색"
 	case "siganom":
-		return "이상 현상 구역의 내 신호"
+		return "균열 구역의 내 신호"
 	case "hand":
 		return "손 카드"
 	case "handinc":
@@ -619,21 +629,21 @@ func sayCount(spec string) string {
 	case "window":
 		return "지구와 같은 구역에 있는 다른 행성과 혜성"
 	case "earthanom":
-		return "지구 구역의 이상 현상"
+		return "지구 구역의 균열"
 	case "missions":
 		return "완료한 임무"
 	case "oumland":
-		return "오무아무아의 내 착륙선"
+		return "방주의 내 착륙선"
 	case "oumsig":
-		return "오무아무아의 내 신호"
+		return "방주의 내 신호"
 	case "exotrace":
-		return "외계 화석을 내고 놓은 이 외계종의 내 흔적"
+		return "유물을 내고 놓은 이 외계종의 내 흔적"
 	case "glyphmost":
-		return "가장 많이 모은 상형문자 종류의 토큰"
+		return "가장 많이 모은 문양 한 가지의 토큰"
 	case "glyphset":
-		return "가장 큰 서로 다른 상형문자 세트의 토큰"
+		return "가장 큰 서로 다른 문양 세트의 토큰"
 	case "amempty":
-		return "아메바 보드의 빈칸"
+		return "살아 있는 성운 판의 빈칸"
 	}
 	return spec
 }

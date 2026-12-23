@@ -1,7 +1,19 @@
 package seti
 
-// Species. The first five are from the board game, the last three from the
-// space agencies expansion.
+// Species. How they play follows the board game (the first five) and its space
+// agencies expansion (the last three); who they are is our own invention, from
+// the names and stories to the pictures in seti-alien.js:
+//
+//	masca   레비아탄: beasts of the storms, with eggs in Jupiter and Saturn
+//	anomaly 공허의 눈: something that watches through rifts in space
+//	oumu    잠든 방주: a city adrift between the stars, long since asleep
+//	centa   빛의 전령: a voice of light within turning rings
+//	exert   검은 태양의 군주: a conqueror with secret pacts and their price
+//	glyph   별의 서기관: a stone face that writes in seven signs
+//	amoeba  살아 있는 성운: a cloud wider than a star, with cores of light
+//	arkhos  봉인의 거신: a machine that keeps the vault of a lost people
+//
+// The constants keep short working names, which are also the keys the page gets.
 //
 // What the expansion's species boards say is not published as text. The
 // Glyphids and Amoeba spaces below were read from photographs of the boards;
@@ -41,40 +53,40 @@ type species struct {
 func same(list ...space) [3][]space { return [3][]space{list, list, list} }
 
 var speciesList = [speciesCount]species{
-	{"masca", "마스카미트", "목성과 토성에 숨은 표본을 캡슐로 실어 나릅니다. 가져온 표본은 파랑 줄의 새 칸이 됩니다.", [3][]space{
+	{"masca", "레비아탄", "목성과 토성에 숨은 알을 캡슐에 실어 돌아오면, 부화해서 파랑 줄의 새 칸이 됩니다.", [3][]space{
 		{{Fx: "vp*5 acard"}, {Fx: "vp*3 acard"}, {Fx: "vp*5"}, {Fx: "vp*4"}},
 		{{Fx: "vp*5 acard"}, {Fx: "vp*3 acard"}, {Fx: "vp*5"}, {Fx: "vp*4"}},
 		{{Fx: "vp*5 acard"}, {Fx: "vp*3 acard"}, {}, {}, {}, {}, {}, {}, {}},
 	}},
-	{"anomaly", "이상 현상", "공전으로 지구가 이상 현상에 닿으면, 그 색 줄에서 가장 높은 칸을 차지한 사람이 보상을 받습니다.", same(
+	{"anomaly", "공허의 눈", "공전으로 지구가 균열에 닿으면, 그 색 줄에서 가장 높은 칸을 차지한 사람이 보상을 받습니다.", same(
 		space{Fx: "vp*4 acard"}, space{Fx: "vp*2 acard"}, space{Fx: "vp*2 pub"}, space{Fx: "vp*3"}, space{Fx: "vp*2", Repeat: true})},
-	{"oumu", "오무아무아", "태양계에 새 천체가 나타납니다. 착륙하고 신호를 잡아 외계 화석을 모으세요.", same(
+	{"oumu", "잠든 방주", "방주에 착륙하거나 신호를 보내 유물을 모으세요. 유물은 점수가 큰 칸에 씁니다.", same(
 		space{Fx: "vp*25", Exo: 4}, space{Fx: "vp*3 acard exo"}, space{Fx: "vp*3 acard"}, space{Fx: "vp*2 exo"}, space{Fx: "vp*6", Exo: 1, Repeat: true})},
-	{"centa", "센타우리안", "메시지는 지금 점수보다 15점 앞에서 도착합니다. 데이터를 내고 놓는 칸도 있습니다.", same(
+	{"centa", "빛의 전령", "전언은 지금 점수보다 15점 앞에서 도착합니다. 데이터를 내고 놓는 칸도 있습니다.", same(
 		space{Fx: "vp*5 acard"}, space{Fx: "vp*3 acard"}, space{Fx: "vp*5"}, space{Fx: "vp*15", Data: 3}, space{Fx: "vp*6", Data: 1, Repeat: true})},
-	{"exert", "엑설티안", "비밀 카드를 내려놓고 조건을 채우면 큰 점수! 하지만 가장 위험한 사람은 끝에 10%를 잃습니다.", [3][]space{
+	{"exert", "검은 태양의 군주", "밀약의 조건을 채우면 큰 점수를 얻습니다. 끝날 때 대가가 가장 큰 사람은 점수의 10%를 잃습니다.", [3][]space{
 		{{Fx: "vp*9 cr", Danger: 3}, {Fx: "vp*7 cr", Danger: 3}, {Fx: "vp*5 cr", Danger: 2}, {Fx: "vp*4 cr", Danger: 2}, {Fx: "vp*3 pub", Danger: 1}},
 		{{Fx: "vp*6 en card", Danger: 3}, {Fx: "vp*4 en card", Danger: 3}, {Fx: "vp*2 en card", Danger: 2}, {Fx: "vp en card", Danger: 2}, {Fx: "vp*3 pub", Danger: 1}},
 		{{Fx: "vp*6 data pub", Danger: 3}, {Fx: "vp*4 data pub", Danger: 3}, {Fx: "vp*2 data pub", Danger: 2}, {Fx: "vp data pub", Danger: 2}, {Fx: "vp*3 pub", Danger: 1}},
 	}},
-	{"glyph", "글리피즈", "일곱 가지 상형문자 토큰을 모읍니다. 서로 다른 토큰 세트가 클수록 끝에 점수가 큽니다.", same(
+	{"glyph", "별의 서기관", "일곱 가지 문양을 모으세요. 서로 다른 문양이 많을수록 끝에 점수가 큽니다.", same(
 		space{Fx: "vp*3", Token: 1}, space{Fx: "vp*3 acard"}, space{Fx: "vp*2 acard"}, space{Repeat: true, Token: 2})},
-	{"amoeba", "아메바", "흔적을 놓으면 그 색 구역에 떠 있는 세포소기관의 보상을 모두 받고, 받은 것들은 한 칸씩 흘러갑니다.", [3][]space{
+	{"amoeba", "살아 있는 성운", "흔적을 놓으면 그 색 구역에 있는 핵의 보상을 모두 받고, 받은 핵은 한 칸씩 흘러갑니다.", [3][]space{
 		{{Fx: "vp acard org:red"}, {Fx: "acard org:red"}, {Fx: "vp org:red"}, {Fx: "org:red"}},
 		{{Fx: "vp acard org:yellow"}, {Fx: "acard org:yellow"}, {Fx: "vp org:yellow"}, {Fx: "org:yellow"}},
 		{{Fx: "vp acard org:blue"}, {Fx: "acard org:blue"}, {Fx: "vp org:blue"}, {Fx: "org:blue"}},
 	}},
-	{"arkhos", "아르코스", "과잉 칸에 흔적을 놓으며 2크레딧을 내면 같은 색 보안을 뚫습니다. 뚫은 만큼 보드 위쪽 칸이 열립니다.", same(
+	{"arkhos", "봉인의 거신", "과잉 칸에 놓으며 2크레딧을 내면 같은 색 봉인이 풀리고, 푼 만큼 위쪽 칸을 쓸 수 있습니다.", same(
 		space{Fx: "vp*2 minor"}, space{Fx: "vp*3 minor", Level: 1}, space{Fx: "vp*5 minor", Level: 2}, space{Fx: "vp*8 minor", Level: 3})},
 }
 
-// specimens of the Mascamites.
+// specimens are the eggs of the leviathans.
 var specimens = []string{"cr*2", "en*2", "card*2", "pub*3", "data*2", "vp*3 pick", "vp*7"}
 
 // anomalyFaces: each colour's token has two faces.
 var anomalyFaces = [3][2]string{{"cr", "vp*4"}, {"pick", "pub*2"}, {"data", "en"}}
 
-// messages the Centaurians send first, one each.
+// messages are the first songs of the echo flowers, one each.
 var messages = []string{"trace:any", "en acard", "pub*3", "vp*8"}
 
 type exertian struct {

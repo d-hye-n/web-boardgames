@@ -123,6 +123,7 @@ internal/game/         engine interface (engine.go), shared randomness (rand.go)
 internal/room/         room management, turn/phase timers, bot scheduling, chat policy
 internal/usage/        counts and stores visitors, games played and server state
 deploy/                deploy.sh, Caddyfile, systemd unit
+tools/seti-art/        sources of the alien and card pictures in SETI Project (3D scenes written as shaders)
 ```
 
 ## Adding a board game

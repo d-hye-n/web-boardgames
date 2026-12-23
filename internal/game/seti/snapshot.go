@@ -58,7 +58,7 @@ func viewCards() {
 			v.End = sayEnd(c.End)
 		}
 		if c.Alien >= 0 {
-			v.Alien = speciesList[c.Alien].Name
+			v.Alien = speciesList[c.Alien].key
 		}
 		cardViews = append(cardViews, v)
 	}
@@ -66,13 +66,14 @@ func viewCards() {
 
 // BookView is what is printed on the boards and never changes.
 type BookView struct {
-	Planets  []PlanetView `json:"planets"`
-	Moons    []MoonView   `json:"moons"`
-	Stars    []StarView   `json:"stars"`
-	Techs    []techTile   `json:"techs"`
-	Agencies []AgencyView `json:"agencies"`
-	Decoder  []string     `json:"decoder"`
-	Organ    []string     `json:"organ"`
+	Discs    [4][rings]string `json:"discs"` // what is printed on each disc, a blank is a hole
+	Planets  []PlanetView     `json:"planets"`
+	Moons    []MoonView       `json:"moons"`
+	Stars    []StarView       `json:"stars"`
+	Techs    []techTile       `json:"techs"`
+	Agencies []AgencyView     `json:"agencies"`
+	Decoder  []string         `json:"decoder"`
+	Organ    []string         `json:"organ"`
 }
 
 type PlanetView struct {
@@ -110,7 +111,7 @@ type AgencyView struct {
 var book = makeBook()
 
 func makeBook() *BookView {
-	b := &BookView{Techs: techs[:]}
+	b := &BookView{Discs: discs, Techs: techs[:]}
 	for i := range planets {
 		p := &planets[i]
 		b.Planets = append(b.Planets, PlanetView{p.Key, p.Name, sayFx(p.Orbit), sayFx(p.FirstOrbit), sayFx(p.Land), p.FirstData})
@@ -278,6 +279,7 @@ type AnomalyView struct {
 
 type GoldView struct {
 	Name  string `json:"name"`
+	Short string `json:"short"`
 	Text  string `json:"text"`
 	Pts   [3]int `json:"pts"`
 	Taken int    `json:"taken"`
@@ -336,13 +338,16 @@ type Snapshot struct {
 	Main      bool             `json:"main"` // main action taken
 	Ask       *question        `json:"ask,omitempty"`
 	Acts      []opt            `json:"acts,omitempty"`
+	Mains     []MainView       `json:"mains,omitempty"`
 	Offer     []int            `json:"offer,omitempty"` // agencies to choose from
 	Space     [][]SpaceView    `json:"space"`
 	NextDisc  int              `json:"nextDisc"`
+	Angle     [3]int           `json:"angle"` // sectors each disc has turned
 	Sky       []int            `json:"sky"`
 	Tracks    []TrackView      `json:"tracks"`
 	FirstO    []bool           `json:"firstOrbit"`
 	FirstL    []int            `json:"firstLand"`
+	LandCost  []int            `json:"landCost,omitempty"` // for the viewer
 	Moons     []int            `json:"moons"`
 	Tech      []StackView      `json:"tech"`
 	Aliens    []AlienView      `json:"aliens"`
@@ -372,7 +377,7 @@ func (g *Game) Snapshot(viewerID string, showTips bool) any {
 	s := Snapshot{
 		GameID: GameID, Seq: g.Seq, MySeat: me, Finished: g.Phase == PhaseDone, Phase: g.Phase, Options: g.opts,
 		Round: g.Round, Rounds: lastRound, Turn: g.Cur, Start: g.Start, Active: []int{}, Main: g.T.Main,
-		NextDisc: g.Rot, Sky: g.Sky[:], FirstO: slices.Clone(g.FirstO[:]), FirstL: slices.Clone(g.FirstL[:]), Moons: slices.Clone(g.Moons[:]),
+		NextDisc: g.Rot, Angle: g.Angle, Sky: g.Sky[:], FirstO: slices.Clone(g.FirstO[:]), FirstL: slices.Clone(g.FirstL[:]), Moons: slices.Clone(g.Moons[:]),
 		Row: orEmpty(g.Row), Deck: len(g.Deck), Neutral: g.Neutral, Cards: map[int]CardView{}, Book: book, Log: slices.Clone(g.Log),
 	}
 	s.Sky = slices.Clone(s.Sky)
@@ -414,7 +419,7 @@ func (g *Game) Snapshot(viewerID string, showTips bool) any {
 	}
 	for i := range g.GoldSide {
 		t := goldTiles[i][g.GoldSide[i]]
-		s.Gold = append(s.Gold, GoldView{t.Name, t.Text, t.Pts, g.GoldTaken[i]})
+		s.Gold = append(s.Gold, GoldView{t.Name, t.Short, t.Text, t.Pts, g.GoldTaken[i]})
 	}
 	for i := range g.P {
 		s.Players = append(s.Players, g.viewPlayer(i, i == me, show))
@@ -438,15 +443,22 @@ func (g *Game) Snapshot(viewerID string, showTips bool) any {
 			s.Tip = g.suggest(me, s.Ask, s.Acts)
 		}
 	}
+	if me >= 0 && !s.Finished {
+		s.Mains = g.mains(me, s.Acts)
+		for pl := range planets {
+			s.LandCost = append(s.LandCost, g.landCost(me, pl))
+		}
+	}
 	return s
 }
 
-// suggest asks the quick bot, once per position.
+// suggest asks a hard bot in a hurry, once per position: the room waits for it.
 func (g *Game) suggest(p int, q *question, acts []opt) *Tip {
 	if g.tip.tip != nil && g.tip.seq == g.Seq && g.tip.seat == p {
 		return g.tip.tip
 	}
-	act, ok := g.botMove(p, false, 200, 0)
+	b := &brain{g: g, p: p, trials: tipTrials, deep: true, wide: 3, turns: 1}
+	act, ok := b.move(0)
 	if !ok {
 		return nil
 	}
@@ -646,7 +658,7 @@ func sayRival(act string) string {
 		n, _ := strconv.Atoi(f[1])
 		return fmt.Sprintf("외계종 %d이 발견됐으면 특수 카드로 교체", n+1)
 	case "probe":
-		where := "상형문자가 있는 행성"
+		where := "문양이 있는 행성"
 		if f[3] != anyGlyphs {
 			var names []string
 			for _, k := range strings.Split(f[3], ",") {
@@ -654,7 +666,7 @@ func sayRival(act string) string {
 			}
 			where = strings.Join(names, ">")
 		}
-		what := map[string]string{"orbit": "[orbit] 궤도선/착륙", "land": "[land] 착륙/궤도선", "sample": "[land] 표본 채취와 착륙"}[f[2]]
+		what := map[string]string{"orbit": "[orbit] 궤도선/착륙", "land": "[land] 착륙/궤도선", "sample": "[land] 알 찾기와 착륙"}[f[2]]
 		return fmt.Sprintf("%s: %s ([move]%s)", what, where, f[1])
 	case "special":
 		return "외계종 특수 행동"

@@ -123,6 +123,7 @@ internal/game/         エンジンのインターフェース(engine.go)、共�
 internal/room/         部屋の管理、手番 / 段階タイマー、ボットのスケジューリング、チャットポリシーの適用
 internal/usage/        接続者数・対局数・サーバー状態の集計と保存
 deploy/                deploy.sh、Caddyfile、systemd ユニット
+tools/seti-art/        セティ・プロジェクトの異星種とカードの絵の元データ(シェーダーで書いた3Dシーン)
 ```
 
 ## 新しいボードゲームの追加

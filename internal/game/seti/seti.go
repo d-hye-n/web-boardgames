@@ -405,7 +405,7 @@ func (g *Game) take(n int) []int {
 			if len(g.Discard) == 0 {
 				break
 			}
-			g.Deck, g.Discard = g.Discard, nil
+			g.Deck, g.Discard = slices.Clone(g.Discard), nil // copies share the old one
 			g.shuffle(g.Deck)
 		}
 		out = append(out, g.Deck[0])
@@ -587,7 +587,7 @@ func (g *Game) settle() bool {
 			g.T.Ending = 1
 			return true
 		}
-		if g.T.Main && len(g.moves(p)) == 1 {
+		if g.T.Main && !g.quiet && len(g.moves(p)) == 1 {
 			g.T.Ending = 1 // nothing left but to stop
 			return true
 		}
@@ -828,17 +828,27 @@ func (g *Game) choose(p int, id string) bool {
 	ask, free := g.choices(p)
 	switch {
 	case ask != nil && has(ask.Opts):
-		g.pick(g.front(p), id)
+		g.resolve(p, id, true)
 	case has(free):
-		g.act(p, id)
+		g.resolve(p, id, false)
 	default:
 		return false
 	}
-	g.advance()
 	return true
 }
 
-// clone copies everything a bot's trial may change.
+// resolve carries out an option known to be there: an answer or a move.
+func (g *Game) resolve(p int, id string, answer bool) {
+	if answer {
+		g.pick(g.front(p), id)
+	} else {
+		g.act(p, id)
+	}
+	g.advance()
+}
+
+// clone copies everything a bot's trial may change. The decks, the piles and
+// the tech bonuses are shared: nothing ever changes them in place.
 func (g *Game) clone(rng *mrand.Rand) *Game {
 	c := *g
 	c.rng, c.quiet, c.Log, c.events, c.curve = rng, true, nil, nil, nil
@@ -859,12 +869,8 @@ func (g *Game) clone(rng *mrand.Rand) *Game {
 		c.Star[i].Marks = slices.Clone(c.Star[i].Marks)
 		c.Star[i].Wins = slices.Clone(c.Star[i].Wins)
 	}
-	for i := range c.Tech {
-		c.Tech[i].Bonus = slices.Clone(c.Tech[i].Bonus)
-	}
 	for i := range c.Aliens {
 		a := &c.Aliens[i]
-		a.Deck = slices.Clone(a.Deck)
 		for t := range a.Over {
 			a.Over[t] = slices.Clone(a.Over[t])
 			a.Marks[t] = slices.Clone(a.Marks[t])
@@ -873,15 +879,12 @@ func (g *Game) clone(rng *mrand.Rand) *Game {
 			}
 		}
 	}
-	c.Deck, c.Discard, c.Row = slices.Clone(g.Deck), slices.Clone(g.Discard), slices.Clone(g.Row)
-	for i := range c.EndPiles {
-		c.EndPiles[i] = slices.Clone(c.EndPiles[i])
-	}
+	c.Discard, c.Row = slices.Clip(g.Discard), slices.Clone(g.Row)
 	for i := range c.Pool {
 		c.Pool[i] = slices.Clone(c.Pool[i])
 	}
 	c.Shelf, c.Messages = slices.Clone(g.Shelf), slices.Clone(g.Messages)
-	c.ExertDeck, c.ExertAt = slices.Clone(g.ExertDeck), slices.Clone(g.ExertAt)
+	c.ExertAt = slices.Clone(g.ExertAt)
 	c.GlyphBank, c.Explore = slices.Clone(g.GlyphBank), slices.Clone(g.Explore)
 	c.Q = slices.Clone(g.Q)
 	c.T.Visited, c.T.Watch, c.T.Signals = slices.Clone(g.T.Visited), slices.Clone(g.T.Watch), slices.Clone(g.T.Signals)

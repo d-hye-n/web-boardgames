@@ -555,7 +555,7 @@ func (g *Game) rivalGlyph(p, c int) {
 	g.P[p].Glyphs[c]--
 	slot := side(g.right(), top)
 	g.GlyphSlot[slot] = c
-	g.note(p, "🔣 %s 상형문자를 해독했습니다", glyphNames[c])
+	g.note(p, "[gl-%s] %s 문양을 해독했습니다", glyphKeys[c], glyphNames[c])
 	g.grantFrom(p, -1, glyphSlots[slot], srcAlien)
 }
 
@@ -565,7 +565,7 @@ func (g *Game) rivalMessage(p int) {
 	}
 	m := side(g.right(), g.Messages)
 	g.Messages = slices.DeleteFunc(slices.Clone(g.Messages), func(x int) bool { return x == m })
-	g.note(p, "📨 메시지: %s", sayFx(messages[m]))
+	g.note(p, "💫 전언: %s", sayFx(messages[m]))
 	g.grantFrom(p, -1, messages[m], srcAlien)
 }
 
@@ -814,7 +814,7 @@ func (g *Game) rivalProbe(steps int, first, where string) bool {
 			k := g.rng.Intn(len(g.Pool[j]))
 			g.Shelf = append(slices.Clone(g.Shelf), g.Pool[j][k])
 			g.Pool[j] = slices.Delete(slices.Clone(g.Pool[j]), k, k+1)
-			g.note(p, "🧫 표본 하나를 공개했습니다")
+			g.note(p, "🧬 레비아탄의 알 하나를 공개했습니다")
 		}
 		if r.Tech[0] > 0 {
 			var free []int
@@ -866,7 +866,7 @@ func (g *Game) rivalSpecial() bool {
 			return false
 		}
 		me.Messages = append(me.Messages, message{me.Score + 15, -1})
-		g.note(p, "📡 센타우리안의 메시지를 기다립니다")
+		g.note(p, "💫 빛의 전령이 보낼 전언을 기다립니다")
 		g.progress(1)
 	case exert:
 		if len(me.ExertDown)+g.count2(p, a) >= exertLimit || len(g.ExertDeck) == 0 {
@@ -874,7 +874,7 @@ func (g *Game) rivalSpecial() bool {
 		}
 		me.ExertDown = append(slices.Clone(me.ExertDown), g.ExertDeck[0])
 		g.ExertDeck = g.ExertDeck[1:]
-		g.note(p, "🎴 엑설티안 카드를 뒷면으로 내려놓았습니다")
+		g.note(p, "📜 밀약을 맺었습니다")
 	case amoeba:
 		for c := range traceKeys {
 			if g.organellesIn(c) >= 3 {

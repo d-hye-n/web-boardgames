@@ -112,13 +112,13 @@ func (g *Game) traceOpts(p int, color, twist string) []opt {
 					}
 				}
 				if sp.Danger > 0 {
-					text += fmt.Sprintf(" (위험도 %d)", sp.Danger)
+					text += fmt.Sprintf(" (대가 %d)", sp.Danger)
 				}
 				add(strconv.Itoa(s), text)
 			}
 			add("o", "과잉 칸: "+sayFx(overflowFx))
 			if al.Kind == arkhos && !g.P[p].Security[c] && g.P[p].Cr >= arkhosBreach {
-				add("b", fmt.Sprintf("과잉 칸에 놓고 [cr]%d로 보안 돌파: %s, 큰 탐험 보상", arkhosBreach, sayFx(overflowFx)))
+				add("b", fmt.Sprintf("과잉 칸에 놓고 [cr]%d로 봉인 풀기: %s, 큰 유산", arkhosBreach, sayFx(overflowFx)))
 			}
 		}
 	}
@@ -145,7 +145,7 @@ func (g *Game) place(p, a, c int, slot string, e eff) {
 		me.Security[c] = true
 		al.Over[c] = append(slices.Clone(al.Over[c]), p)
 		fx = overflowFx + " major"
-		g.note(p, "🔓 아르코스의 보안을 뚫었습니다")
+		g.note(p, "🔓 거신의 봉인을 풀었습니다")
 	default:
 		s, _ := strconv.Atoi(slot)
 		sp := &speciesList[al.Kind].Spaces[c][s]
@@ -300,7 +300,7 @@ func (g *Game) speciesSteps() bool {
 			p.Sent++
 			switch {
 			case m.Card >= 0:
-				g.note(i, "📨 메시지 도착: %s", cardName(m.Card))
+				g.note(i, "💫 전언 도착: %s", cardName(m.Card))
 				g.grant(i, m.Card, deckCards[m.Card].Reward)
 			case p.Rival:
 				g.rivalMessage(i)
@@ -362,7 +362,7 @@ func (g *Game) anomalies() {
 		}
 		if p := g.holder(a, c); p >= 0 {
 			fx := anomalyFaces[c][g.Anomaly[c].Face]
-			g.note(p, "🌀 이상 현상 발동: %s", sayFx(fx))
+			g.note(p, "👁️ 공허의 눈이 응답했습니다: %s", sayFx(fx))
 			g.grantFrom(p, -1, fx, srcAlien)
 		}
 	}
@@ -419,7 +419,7 @@ func (g *Game) giveGlyph(p, c int) {
 		g.rivalGlyph(p, c)
 		return
 	}
-	g.note(p, "🔣 %s 상형문자를 얻었습니다", glyphNames[c])
+	g.note(p, "[gl-%s] %s 문양을 얻었습니다", glyphKeys[c], glyphNames[c])
 	if slices.Contains(g.GlyphSlot[:], c) {
 		g.P[p].Glyphs[c]++
 		return
@@ -461,16 +461,16 @@ func (g *Game) askSpecimen(p int, e eff, base string) *question {
 	}
 	var out []opt
 	if len(where) > 1 {
-		return ask("specimen", "표본을 볼 행성을 고르세요", []opt{{"at:0", "목성"}, {"at:1", "토성"}})
+		return ask("specimen", "알을 찾아볼 행성을 고르세요", []opt{{"at:0", "목성"}, {"at:1", "토성"}})
 	}
 	for _, j := range where {
 		for _, s := range g.Pool[j] {
 			out = append(out, opt{fmt.Sprintf("sp:%d:%d", j, s), sayFx(specimens[s])})
 		}
 	}
-	title := "보상을 받을 표본을 고르세요"
+	title := "보상을 받을 알을 고르세요"
 	if e.K == "sample" {
-		title = "캡슐에 실을 표본을 고르세요"
+		title = "캡슐에 실을 알을 고르세요"
 	}
 	return ask("specimen", title, out)
 }
@@ -489,7 +489,7 @@ func (g *Game) tookSpecimen(e eff, kind string, n []int) {
 	g.Pool[n[0]] = slices.DeleteFunc(slices.Clone(g.Pool[n[0]]), func(s int) bool { return s == n[1] })
 	at, _ := g.whereIs(g.T.Body)
 	g.P[p].Caps = append(slices.Clone(g.P[p].Caps), capsule{at, n[1], e.Card})
-	g.note(p, "🧫 표본을 캡슐에 실었습니다")
+	g.note(p, "🧬 레비아탄의 알을 캡슐에 실었습니다")
 }
 
 // deliver unloads a capsule that has reached where its mission wants it.
@@ -505,7 +505,7 @@ func (g *Game) deliver(p, card int, place string) {
 	item := me.Caps[i].Item
 	me.Caps = slices.Delete(slices.Clone(me.Caps), i, i+1)
 	g.Shelf = append(slices.Clone(g.Shelf), item)
-	g.note(p, "📦 표본을 배달했습니다: %s", sayFx(specimens[item]))
+	g.note(p, "✨ 알이 부화했습니다: %s", sayFx(specimens[item]))
 	g.event(p, happening{k: "deliver", a: place, card: card})
 	for k := range g.Q {
 		if g.Q[k].K == "spec" && g.Q[k].Card == card {

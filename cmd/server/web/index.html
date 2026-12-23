@@ -1062,34 +1062,44 @@
 
     <section id="view-seti" class="view hidden">
       <div class="game-layout">
-        <div class="table-column">
-          <div class="table-felt se-felt">
-            <div class="table-status-bar">
-              <div class="status-pills">
-                <span id="se-room-badge" class="pill pill-dark">방 ----</span>
-                <span id="se-round-badge" class="pill pill-gold">1 / 5 라운드</span>
-                <span id="se-deck-badge" class="pill pill-dark">덱 --장</span>
-                <span id="se-timer-badge" class="pill pill-warn hidden">--초</span>
-                <span id="se-spectator-badge" class="pill pill-info hidden">관전 중</span>
-              </div>
-              <div class="status-right">
-                <button id="btn-copy-invite-se" class="btn btn-xs btn-ghost" type="button">🔗 초대</button>
+        <div class="table-felt se-felt">
+          <canvas id="se-deep" class="se-deep" aria-hidden="true"></canvas>
+          <div class="se-top">
+            <div class="status-pills">
+              <span id="se-room-badge" class="pill pill-dark">방 ----</span>
+              <span id="se-round-badge" class="pill pill-gold">1 / 5 라운드</span>
+              <span id="se-timer-badge" class="pill pill-warn hidden">--초</span>
+              <span id="se-spectator-badge" class="pill pill-info hidden">관전 중</span>
+            </div>
+            <div id="se-news" class="turn-banner se-news"><div id="se-event-bar" class="last-event-bar" aria-live="polite"></div></div>
+            <div id="se-tip" class="se-tip"></div>
+            <div class="se-top-btns">
+              <button id="btn-se-look" class="btn btn-xs btn-ghost" type="button">✨<span> 고사양</span></button>
+              <button id="btn-copy-invite-se" class="btn btn-xs btn-ghost" type="button">🔗<span> 초대</span></button>
+            </div>
+          </div>
+          <div class="se-stage">
+            <div class="se-map-box">
+              <div id="se-map" class="se-map"></div>
+              <div id="se-found" class="se-found" aria-live="polite"></div>
+            </div>
+            <div class="se-desk">
+              <div id="se-seats" class="se-seats" role="group" aria-label="누구의 연구소를 볼까요"></div>
+              <div id="se-res" class="se-res" aria-label="내 자원"></div>
+              <div id="se-dock" class="se-dock"></div>
+              <div class="se-boards">
+                <div id="se-tabs" class="se-tabs" role="group" aria-label="보드 고르기"></div>
+                <div id="se-side" class="se-side"></div>
               </div>
             </div>
-            <div id="se-banner" class="turn-banner"><span id="se-banner-text">게임을 불러오는 중...</span></div>
-            <div id="se-panel" class="se-panel"></div>
-            <div id="se-map" class="se-map"></div>
-            <div id="se-hand" class="se-hand hidden"></div>
+          </div>
+          <div id="se-shelf" class="se-shelf">
             <div id="se-row" class="se-row"></div>
-            <div id="se-event-bar" class="last-event-bar"></div>
+            <div id="se-hand" class="se-hand"></div>
           </div>
-        </div>
-        <div class="scoreboard-column">
-          <div class="card se-board-card">
-            <div id="se-seats" class="se-seats" role="group" aria-label="누구의 연구소를 볼까요"></div>
-            <div id="se-tabs" class="se-tabs" role="group" aria-label="보드 고르기"></div>
-            <div id="se-side" class="se-side"></div>
-          </div>
+          <div id="se-banner" class="se-turn"><span id="se-banner-text">게임을 불러오는 중...</span></div>
+          <div id="se-peek" class="se-peek hidden"></div>
+          <div id="se-hint" class="se-hint hidden" role="tooltip"></div>
         </div>
         <!-- Least important: below the fold. -->
         <div class="below-column">
@@ -2002,7 +2012,7 @@
           <div class="tips-grid">
             <div class="tip-mini"><h4>🔄 공전</h4><p>기술을 개발할 때와 라운드에서 처음 패스할 때 원판이 한 칸 돕니다. 작은 원판부터 차례로 1, 2, 3번을 돌리며, 큰 원판이 돌면 그 위의 원판도 함께 돕니다. 원판 위의 탐사선은 같이 움직이고, 원판 가장자리에 걸린 탐사선은 밀려납니다. 밀려나서 닿은 곳도 방문한 것입니다.</p></div>
             <div class="tip-mini"><h4>🏅 금색 타일</h4><p>25점, 50점, 70점을 넘을 때마다 네 타일 중 하나를 고릅니다. 먼저 고를수록 세트마다 받는 점수가 크고, 같은 타일은 한 번만 고를 수 있습니다.</p></div>
-            <div class="tip-mini"><h4>⚪ 중립 마커</h4><p>2~3명이면 누군가 20점과 30점에 닿을 때 중립 마커가 외계종의 빈 발견 칸을 채웁니다.</p></div>
+            <div class="tip-mini"><h4>⚪ 중립 마커</h4><p>2-3명이면 누군가 20점과 30점에 닿을 때 중립 마커가 외계종의 빈 발견 칸을 채웁니다.</p></div>
             <div class="tip-mini"><h4>👽 발견</h4><p>한 외계종에서 세 색의 발견 칸이 다 차면 차례가 끝날 때 공개됩니다. 발견 칸에 마커가 있는 사람은 마커마다 외계종 카드를 한 장 받습니다.</p></div>
           </div>
         </div>
@@ -2039,15 +2049,15 @@
         </div>
         <div id="tab-se-alien" class="tab-pane">
           <p class="muted small">게임마다 두 종이 숨어 있습니다. 공개된 종은 ‘외계종’ 탭에 칸과 보상이 나옵니다. 흔적은 원하는 칸에 놓을 수 있고, 과잉 칸은 언제든 3점입니다.</p>
-          <div class="tips-grid">
-            <div class="tip-mini"><h4>마스카미트</h4><p>목성과 토성에 표본이 세 개씩 숨어 있습니다. 카드로 표본을 캡슐에 싣고 지구(또는 화성)로 나르면 표본의 보상을 받고, 그 표본은 파랑 줄의 새 칸이 됩니다.</p></div>
-            <div class="tip-mini"><h4>이상 현상</h4><p>세 구역에 이상 현상이 생깁니다. 공전으로 지구가 닿으면, 그 색 줄에서 가장 높은 칸을 차지한 사람이 보상을 받습니다.</p></div>
-            <div class="tip-mini"><h4>오무아무아</h4><p>태양계에 새 천체가 나타나 원판과 함께 돕니다. 착륙하고 궤도를 돌고 신호를 잡아 외계 화석을 모읍니다. 화석은 점수가 큰 칸에 씁니다.</p></div>
-            <div class="tip-mini"><h4>센타우리안</h4><p>메시지를 받으면 지금 점수보다 15점 앞에 표시하고, 내 점수가 거기 닿으면 보상을 받습니다. 데이터를 내고 놓는 칸도 있습니다.</p></div>
-            <div class="tip-mini"><h4>엑설티안</h4><p>비밀 카드를 내려놓고 끝날 때 조건을 채웠으면 큰 점수를 얻습니다. 카드와 칸에는 위험도가 있고, 합이 가장 큰 사람은 최종 점수의 10%를 잃습니다.</p></div>
-            <div class="tip-mini"><h4>글리피즈 (확장)</h4><p>행성, 구역, 보드에 일곱 색의 상형문자 토큰이 깔립니다. 처음 나온 색은 해독판에 놓아 보상을 정하고, 그 뒤로 얻은 토큰은 보상으로 바꾸거나 모아서 서로 다른 세트로 점수를 냅니다.</p></div>
-            <div class="tip-mini"><h4>아메바 (확장)</h4><p>흔적을 놓으면 그 색 구역에 떠 있는 세포소기관의 보상을 모두 받고, 받은 것은 한 칸씩 흘러갑니다.</p></div>
-            <div class="tip-mini"><h4>아르코스 (확장)</h4><p>과잉 칸에 흔적을 놓으며 크레딧 2를 내면 같은 색 보안을 뚫고 큰 탐험 보상을 받습니다. 뚫은 수만큼 위쪽 칸이 열립니다. 보상 값은 이 프로젝트에서 정한 것입니다.</p></div>
+          <div class="se-who">
+            <div><img src="seti/masca.webp" width="960" height="600" loading="lazy" alt=""><h4>레비아탄</h4><p>목성과 토성의 폭풍 속에 알이 세 개씩 숨어 있습니다. 카드로 알을 캡슐에 싣고 지구(또는 화성)로 데려오면 부화해서 보상을 주고, 그 알은 파랑 줄의 새 칸이 됩니다.</p></div>
+            <div><img src="seti/anomaly.webp" width="960" height="600" loading="lazy" alt=""><h4>공허의 눈</h4><p>세 구역에 균열이 벌어집니다. 공전으로 지구가 균열에 닿으면, 그 색 줄에서 가장 높은 칸을 차지한 사람이 균열에 적힌 보상을 받습니다.</p></div>
+            <div><img src="seti/oumu.webp" width="960" height="600" loading="lazy" alt=""><h4>잠든 방주</h4><p>주인을 잃은 도시가 태양계로 흘러들어 와 원판과 함께 돕니다. 착륙하고 궤도를 돌고 신호를 잡아 유물을 모읍니다. 유물은 점수가 큰 칸에 씁니다.</p></div>
+            <div><img src="seti/centa.webp" width="960" height="600" loading="lazy" alt=""><h4>빛의 전령</h4><p>신호를 보내면 빛으로 답합니다. 전언은 지금 점수보다 15점 앞에 표시하고, 내 점수가 거기 닿으면 도착해 보상을 줍니다. 데이터를 내고 놓는 칸도 있습니다.</p></div>
+            <div><img src="seti/exert.webp" width="960" height="600" loading="lazy" alt=""><h4>검은 태양의 군주</h4><p>은밀히 밀약을 맺고, 끝날 때 조건을 채웠으면 큰 점수를 얻습니다. 밀약과 칸마다 치를 대가가 붙고, 대가가 가장 큰 사람은 최종 점수의 10%를 잃습니다.</p></div>
+            <div><img src="seti/glyph.webp" width="960" height="600" loading="lazy" alt=""><h4>별의 서기관 <small>(확장)</small></h4><p>행성, 구역, 외계종 판에 일곱 가지 문양 토큰이 깔립니다. 처음 나온 문양은 해독판에 놓아 보상을 정하고, 그 뒤로 얻은 토큰은 보상으로 바꾸거나 모아서 서로 다른 세트로 점수를 냅니다.</p></div>
+            <div><img src="seti/amoeba.webp" width="960" height="600" loading="lazy" alt=""><h4>살아 있는 성운 <small>(확장)</small></h4><p>빛나는 핵 다섯이 몸속을 떠다닙니다. 흔적을 놓으면 그 색 구역에 있는 핵의 보상을 모두 받고, 받은 핵은 한 칸씩 흘러갑니다.</p></div>
+            <div><img src="seti/arkhos.webp" width="960" height="600" loading="lazy" alt=""><h4>봉인의 거신 <small>(확장)</small></h4><p>과잉 칸에 흔적을 놓으며 크레딧 2를 내면 같은 색 봉인이 풀리고 큰 유산을 받습니다. 푼 수만큼 위쪽 칸을 쓸 수 있습니다.</p></div>
           </div>
         </div>
         <div id="tab-se-agency" class="tab-pane">
@@ -2057,7 +2067,7 @@
             <li><strong>빠른 시작</strong> — 이미 해 둔 일(흔적, 신호, 궤도선)을 놓되 그 보상은 없고, 카드 아래쪽에 적힌 것만 받습니다.</li>
             <li><strong>기관 능력</strong> — 늘 작동하는 능력과 라운드마다 한 번 쓰는 능력이 있습니다. 라운드 능력은 보조 행동입니다.</li>
             <li><strong>📶 신호 토큰</strong> — 스캔 행동 중에 한 번에 두 개까지 냅니다. 하나마다 공개된 카드를 한 장 더 버려 신호를 놓습니다.</li>
-            <li><strong>중립 빠른 시작</strong> — 1~2명이 할 때 고를 수 있습니다. 빠른 시작 카드 네 장의 자리를 중립 말이 먼저 차지합니다.</li>
+            <li><strong>중립 빠른 시작</strong> — 1-2명이 할 때 고를 수 있습니다. 빠른 시작 카드 네 장의 자리를 중립 말이 먼저 차지합니다.</li>
           </ul>
         </div>
         <div id="tab-se-solo" class="tab-pane">
@@ -2071,12 +2081,14 @@
         </div>
         <div id="tab-se-keys" class="tab-pane">
           <ul class="rule-steps">
-            <li><strong>탐사선</strong> — 내 탐사선이 닿을 수 있는 칸이 빛납니다. 두 대가 있으면 탐사선을 눌러 고른 뒤 칸을 누릅니다.</li>
-            <li><strong>별</strong> — 신호를 놓을 수 있는 별이 밝아집니다. 별 위에 마우스를 올리면 승리 보상이 나옵니다.</li>
-            <li><strong>카드</strong> — 할 수 있는 일이 카드 아래에 버튼으로 나옵니다.</li>
-            <li><strong>오른쪽 보드</strong> — 결정할 것이 있는 보드가 저절로 열립니다. 플레이어를 누르면 그 사람의 연구소를 봅니다.</li>
-            <li><strong>차례 끝내기</strong> — 버튼이나 Enter.</li>
-            <li><strong>💡 추천</strong> — 방 설정에서 팁을 켜면 추천하는 행동을 알려 줍니다.</li>
+            <li><strong>행동판</strong> — 주요 행동과 보조 행동이 늘 같은 자리에 있습니다. 지금 못 하는 행동은 흐려지고 무엇이 모자란지 적힙니다. 고를 것이 생기면 같은 자리에 질문이 나옵니다.</li>
+            <li><strong>카드</strong> — 카드를 누르면 전체 설명과 할 수 있는 일(사용, 버리기, 가져오기)이 나옵니다. 마우스는 올리기만 해도 설명이 보입니다. 테두리가 초록색인 카드는 지금 쓸 수 있는 카드입니다.</li>
+            <li><strong>탐사선 이동</strong> — 내 탐사선이나 ‘이동’을 누르면 갈 수 있는 칸이 빛납니다.</li>
+            <li><strong>태양계</strong> — 행성이나 별을 누르면 그 보상이 옆 보드에 나옵니다.</li>
+            <li><strong>✨ 그래픽</strong> — 위의 ‘고사양’ 버튼으로 기본 화면과 고사양 그래픽을 바꿉니다. 고사양이 버거운 기기에서는 화질을 낮추다가 저절로 기본 화면으로 바뀝니다.</li>
+            <li><strong>보드</strong> — 고를 것이 있는 보드가 저절로 열립니다. 플레이어를 누르면 그 사람의 연구소를 봅니다.</li>
+            <li><strong>차례 끝내기</strong> — 버튼이나 Enter. 열어 둔 카드와 목록은 Esc로 닫습니다.</li>
+            <li><strong>💡 추천</strong> — 방 설정에서 팁을 켜면 추천하는 행동이 위에 나오고, 누르면 그대로 합니다.</li>
           </ul>
         </div>
       </div>
@@ -2152,6 +2164,8 @@
   <script src="kamchatka-core.js"></script>
   <script src="kamchatka.js"></script>
   <script src="kamchatka-tutorial.js"></script>
+  <script src="seti-sky.js"></script>
+  <script src="seti-alien.js"></script>
   <script src="seti.js"></script>
   <script src="app.js"></script>
 </body>

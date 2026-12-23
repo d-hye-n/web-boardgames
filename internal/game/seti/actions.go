@@ -144,7 +144,12 @@ func (g *Game) moves(p int) []opt {
 		return append(out, opt{"end", "차례 끝내기"})
 	}
 	me := &g.P[p]
-	add := func(id, text string, args ...any) { out = append(out, opt{id, fmt.Sprintf(text, args...)}) }
+	add := func(id, text string, args ...any) {
+		if !g.quiet {
+			text = fmt.Sprintf(text, args...)
+		}
+		out = append(out, opt{id, text})
+	}
 	if me.Cr >= 2 && g.canLaunch(p) {
 		add("launch", "[launch] 탐사선 발사 — [cr]2")
 	}
@@ -257,9 +262,12 @@ func (g *Game) steps(p, free, energy int, skip string) []opt {
 			what = "캡슐"
 		}
 		for _, to := range neighbours(at) {
-			t := fmt.Sprintf("%s 이동 → %s", what, g.spaceName(to))
-			if pay > 0 {
-				t += fmt.Sprintf(" — [en]%d", pay)
+			t := ""
+			if !g.quiet {
+				t = fmt.Sprintf("%s 이동 → %s", what, g.spaceName(to))
+				if pay > 0 {
+					t += fmt.Sprintf(" — [en]%d", pay)
+				}
 			}
 			out = append(out, opt{fmt.Sprintf("mv:%d:%d:%d", k, to.R, to.S), t})
 		}
@@ -287,7 +295,12 @@ func (g *Game) move(p, k int, to cell) {
 func (g *Game) freeMoves(p int) []opt {
 	me := &g.P[p]
 	var out []opt
-	add := func(id, text string, args ...any) { out = append(out, opt{id, fmt.Sprintf(text, args...)}) }
+	add := func(id, text string, args ...any) {
+		if !g.quiet {
+			text = fmt.Sprintf(text, args...)
+		}
+		out = append(out, opt{id, text})
+	}
 	out = append(out, g.steps(p, 0, me.En, "")...)
 	if me.Data > 0 {
 		if me.Top < topSpaces {

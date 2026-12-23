@@ -1,0 +1,991 @@
+@1 거대 행성 횡단선
+bg c=SPV;pl(c,u,vec2(-.62,.02),.62,5,vec3(.7,.35,.5));pl(c,u,vec2(.86,.20),.12,6,vec3(-.6,.3,.6));
+map AT(.5,-.1,0.,.75,.5,.2,.1,probe(q))
+fg path(c,u,vec2(-.3,-.45),vec2(.2,-.35),vec2(.80,.12),CY*.8);
+@2 안쪽 행성 순례선
+bg c=SPR;sol(c,u,vec2(-1.02,.05),.42,vec3(1.,.55,.18));pl(c,u,vec2(-.18,.18),.085,1,vec3(-1.,0.,.3));pl(c,u,vec2(.42,-.10),.19,2,vec3(-1.,.1,.35));
+map AT(2.7,.35,0.,.55,-.5,.2,0.,probe(q))
+fg ringo(c,u,vec2(-1.02,.05),vec2(.86,.40),0.,YL*.35);ringo(c,u,vec2(-1.02,.05),vec2(1.48,.70),0.,YL*.35);
+@3 바깥 행성 순례선
+bg c=SPB;pl(c,u,vec2(-.55,.04),.34,7,vec3(.7,.4,.5));pl(c,u,vec2(.62,.10),.27,8,vec3(-.6,.4,.5));sparkle(c,u,vec2(1.08,.42),.10,YL);
+map AT(.1,-.55,1.,.45,.4,.3,.2,probe(q))
+fg path(c,u,vec2(-1.2,-.40),vec2(.0,-.34),vec2(.62,-.20),CY*.7);
+@4 금성 경유 목성행
+bg c=SPR;pl(c,u,vec2(-.80,-.12),.26,2,vec3(-.5,.5,.6));pl(c,u,vec2(.78,.12),.40,5,vec3(-.7,.3,.5));
+fg path(c,u,vec2(-1.2,.42),vec2(-.55,-.75),vec2(.48,.04),YL);core_(c,u,vec2(-.12,-.135),.04,WH*.7);
+@5 금성 대기 탐사선
+bg c=day(u,vec3(.42,.22,.06),vec3(1.,.62,.24),-.3);c*=.8+.5*fbm(vec3(u*vec2(1.6,6.),4.),6);
+map AT(.2,-.1,0.,.8,.4,0.,.05,chute(q-vec3(0,.55,0));capsule((q+vec3(0,1.1,0))*1.))
+def #define KEY vec3(-.3,.9,.4)
+def #define KEYC vec3(1.,.70,.38)*5.
+def #define ENV vec3(.45,.24,.09)
+def #define ZOOM 1.75
+@6 목성 극궤도 탐사선
+bg c=SPV;pl(c,u,vec2(.30,-.42),.78,5,vec3(-.7,.5,.4));
+map AT(-1.6,.55,0.,.8,.6,.5,.2,satl(q))
+fg ringo(c,u,vec2(.30,-.42),vec2(.22,.93),-.25,CY*.6);
+@7 수성 지도 제작선
+bg c=SPK;pl(c,u,vec2(.45,-.30),.70,1,vec3(-.8,.4,.35));
+map AT(-1.7,.45,0.,.75,-.5,.4,.2,satl(q))
+fg {vec2 m=(u-vec2(.45,-.30))/.70;float l=length(m);if(l<1.&&m.x<-.05){vec3 n=vec3(m,sqrt(1.-l*l));vec2 g=vec2(atan(n.x,n.z),asin(n.y))*7.;vec2 f=abs(fract(g)-.5);c+=CY*.5*smoothstep(.46,.5,max(f.x,f.y));}}ray(c,u,vec2(-.52,.10),vec2(.12,-.02),.006,CY*.7);ray(c,u,vec2(-.52,.10),vec2(-.03,-.30),.006,CY*.7);
+@8 토성 고리 탐사선
+bg c=SPB;pl(c,u,vec2(.30,.06),.40,6,vec3(-.7,.4,.5));
+map AT(-2.3,-.45,.5,.75,.5,.2,.1,probe(q))
+def #define KEYC vec3(1.,.86,.62)*4.6
+@9 삼단 중량 로켓
+bg c=day(u,vec3(.03,.06,.22),vec3(.85,.42,.22),-.45);c+=stars(rd,.6)*smoothstep(.0,.4,u.y);
+map AT(0.,.35,0.,1.,0.,0.,.0,rocket(q,2)) AT(0.,-1.15,0.,1.,0.,0.,0.,flame(q,.20,1.2)) AT(-.33,-.98,0.,1.,0.,0.,0.,flame(q,.15,1.)) AT(.33,-.98,0.,1.,0.,0.,0.,flame(q,.15,1.))
+fg glow(c,u,vec2(0.,-.42),.45,vec3(1.,.45,.12)*.9);
+@10 얼음 거인 쌍둥이 계획
+bg c=SPB;pl(c,u,vec2(-.66,.02),.42,7,vec3(.8,.4,.5));pl(c,u,vec2(.70,.02),.40,8,vec3(-.8,.4,.5));
+map AT(-.55,.35,0.,.42,.5,.3,.2,probe(q)) AT(.55,-.45,0.,.42,-.5,.3,-.2,probe(q))
+@11 연구 보조금
+bg c=room(u,vec3(.30,.20,.10));
+map table(p,WOOD);AT(-1.3,-1.,.2,1.15,0.,0.,0.,coins(q,9)) AT(-.55,-1.,.5,1.15,0.,0.,0.,coins(q,6)) AT(.15,-1.,.3,1.15,0.,0.,0.,coins(q,3)) AT(1.6,-.95,.4,1.2,.4,0.,0.,sheetp(q,vec2(.55,.75))) AT(2.1,-.55,-.6,1.,0.,0.,0.,globe(q,CLOTH))
+@12 얼음 바다 착륙 계획
+bg c=SPB;pl(c,u,vec2(.55,.22),.36,5,vec3(-.6,.4,.5));
+map land(p,-1.15,.30,.7,ICE);mounts(p,-6.,1.6,3.,ICE);AT(-1.3,-.32,0.,1.,.4,0.,0.,lander(q))
+fg glow(c,u,vec2(-.42,-.33),.20,CY*.35);
+@13 붉은 행성 로버
+bg c=day(u,vec3(.42,.22,.15),vec3(.90,.52,.34),-.2)*.7;
+map land(p,-1.15,.22,.7,SAND);mounts(p,-7.,2.4,1.,SAND);AT(-.2,-1.08,.6,1.25,-.35,0.,0.,rover(q))
+def #define TINT vec3(.52,.21,.10)
+def #define KEYC vec3(1.,.80,.60)*4.6
+def #define ENV vec3(.16,.08,.05)
+def #define FOG vec4(.52,.28,.18,.045)
+@14 이동식 과학 실험실
+bg c=day(u,vec3(.36,.19,.13),vec3(.85,.48,.30),-.2)*.6;
+map land(p,-1.2,.25,.6,SAND);AT(1.3,-.7,.2,.8,0.,0.,0.,rock(q,3.)) AT(-1.,-1.1,.9,1.4,-.2,0.,0.,rover(q))
+fg ray(c,u,vec2(.0,.13),vec2(.28,-.12),.004,RD*1.6);glow(c,u,vec2(.28,-.12),.06,vec3(1.,.5,.2)*2.);
+def #define TINT vec3(.50,.20,.10)
+def #define KEYC vec3(1.,.78,.58)*4.4
+def #define ENV vec3(.15,.075,.05)
+def #define FOG vec4(.48,.25,.16,.05)
+@15 대기권 돌입
+bg c=SPK;pl(c,u,vec2(.2,-1.35),1.12,3,vec3(-.4,.7,.5));
+map AT(.45,.10,0.,.85,.3,.2,-.75,capsule(q))
+fg {vec2 d=normalize(vec2(-.93,.55));vec2 m=u-vec2(.22,-.04);float x=dot(m,d),y=dot(m,vec2(-d.y,d.x));float n=fbm(vec3(x*3.,y*16.,2.),5);c+=vec3(1.,.42,.10)*smoothstep(-.10,.05,x)*exp(-pow(y/(.17+.10*x),2.))*exp(-x*1.7)*(1.+1.4*n)*1.2;glow(c,u,vec2(.25,-.09),.17,vec3(1.,.75,.45)*1.3);}
+@16 이중 회전익 드론
+bg c=day(u,vec3(.30,.18,.08),vec3(.95,.60,.28),-.25)*.75;
+map land(p,-1.35,.35,.6,SAND);mounts(p,-7.,1.8,5.,SAND);AT(.1,.15,.4,1.15,.5,.15,.1,drone(q))
+def #define TINT vec3(.42,.27,.13)
+def #define KEYC vec3(1.,.82,.55)*4.4
+def #define ENV vec3(.22,.14,.07)
+def #define FOG vec4(.62,.38,.18,.06)
+@17 소행성 표본 수집선
+bg c=SPB;sparkle(c,u,vec2(-.95,.35),.10,YL);
+map AT(.9,-.75,-.4,1.75,0.,0.,0.,rock(q,5.)) AT(-.35,.75,.4,.62,.4,.3,0.,satl(q)) T(sdCap(p,vec3(-.30,.55,.5),vec3(.32,.28,.75),.03),SILVER);T(cyY(p-vec3(.34,.24,.75),.12,.05),DARK);
+fg glow(c,u,vec2(.12,.08),.10,YL*.6);
+@18 모래알 귀환선
+bg c=NT(vec3(.35,.14,.05));ray(c,u,vec2(.7,.5),vec2(.2,.12),.004,vec3(1.,.6,.3)*.8);
+map land(p,-1.2,.20,.5,SAND);AT(-.2,-.72,.4,.8,.3,0.,.25,capsule(q)) AT(1.55,-.95,-.6,.62,.2,1.2,.6,chute(q))
+fg glow(c,u,vec2(-.06,-.18),.30,YL*.20);
+def #define TINT vec3(.50,.30,.17)
+@19 중력 새총
+bg c=SPV;pl(c,u,vec2(.18,-.02),.27,5,vec3(-.7,.4,.5));
+fg ringo(c,u,vec2(.18,-.02),vec2(.42,.16),.2,VI*.4);ringo(c,u,vec2(.18,-.02),vec2(.60,.24),.2,VI*.25);path(c,u,vec2(-1.2,-.30),vec2(.85,-.62),vec2(.62,.0),CY);path(c,u,vec2(.62,.0),vec2(.50,.42),vec2(-.75,.36),CY*1.5);core_(c,u,vec2(-.75,.36),.05,CY);ray(c,u,vec2(-.75,.36),vec2(-.40,.375),.010,CY*.8);
+@20 수성 근접 비행
+bg c=SPR;sol(c,u,vec2(1.05,.45),.34,vec3(1.,.62,.24));pl(c,u,vec2(-.30,-.55),.72,1,vec3(.8,.55,.2));
+map AT(.9,.05,0.,.6,.5,.2,.1,probe(q))
+fg path(c,u,vec2(-1.2,.30),vec2(-.2,.46),vec2(.95,-.45),YL*.8);
+@21 금성 근접 비행
+bg c=SPR;pl(c,u,vec2(.45,-.50),.76,2,vec3(-.6,.6,.45));
+map AT(-1.75,.35,0.,.65,.5,.2,.1,probe(q))
+fg path(c,u,vec2(-1.2,-.1),vec2(.05,.50),vec2(1.2,.30),WH*.8);
+@22 화성 근접 비행
+bg c=SPR;pl(c,u,vec2(-.40,-.42),.72,4,vec3(.6,.6,.45));pl(c,u,vec2(.95,.34),.05,9,vec3(-.6,.5,.5));
+map AT(1.6,.15,0.,.68,-.5,.2,-.1,probe(q))
+fg path(c,u,vec2(1.2,-.35),vec2(.35,.50),vec2(-1.2,.36),OR);
+@23 목성 근접 비행
+bg c=SPB;pl(c,u,vec2(.62,.0),.74,5,vec3(-.75,.35,.45));
+map AT(-1.5,-.15,0.,.8,.5,.2,.1,probe(q))
+fg path(c,u,vec2(-1.2,-.42),vec2(-.10,-.10),vec2(-.20,.50),CY);
+@24 토성 근접 비행
+bg c=SPV;pl(c,u,vec2(-.42,.02),.46,6,vec3(.7,.4,.45));
+map AT(2.4,.2,0.,.62,-.5,.2,-.1,probe(q))
+fg path(c,u,vec2(1.2,-.32),vec2(.10,-.60),vec2(-1.2,-.30),YL);
+@25 태양 돛단배
+bg c=SPR;sol(c,u,vec2(-1.05,-.10),.38,vec3(1.,.58,.18));
+map AT(.9,.05,0.,1.,-.6,.2,.3,sail(q))
+fg for(int i=0;i<5;i++){float f=float(i)-2.;ray(c,u,vec2(-.58,-.1+f*.10),vec2(.02,.02+f*.13),.003,YL*.35);}
+def #define KEY vec3(-.95,.1,.45)
+def #define KEYC vec3(1.,.72,.40)*6.
+@26 소행성대 돌파
+bg c=SPB;
+map AT(-2.7,.6,-.5,.75,0.,0.,0.,rock(q,1.)) AT(-1.5,-.95,.2,.62,1.,0.,0.,rock(q,4.)) AT(1.9,.85,-1.,.85,0.,1.,0.,rock(q,7.)) AT(2.7,-.65,.3,.95,2.,0.,0.,rock(q,2.)) AT(.9,-.95,-2.,.5,0.,2.,0.,rock(q,9.)) AT(.1,.95,-3.,.6,0.,0.,0.,rock(q,6.)) AT(.1,.0,.2,.62,.4,.2,.1,ionship(q))
+fg ray(c,u,vec2(-.40,-.02),vec2(-.09,.005),.012,CY*.9);
+@27 궤도 광학 망원경
+bg c=SPB;galaxy(c,u,vec2(.85,.25),.25,.4,.5,vec3(.5,.6,1.));pl(c,u,vec2(-.2,-1.55),1.22,3,vec3(-.4,.7,.5));
+map AT(-.5,.15,0.,1.1,-.35,.15,-.2,spacescope(q))
+@28 외계 행성 사냥꾼
+bg c=SPV;sol(c,u,vec2(.50,.05),.27,vec3(1.,.60,.26));{float d=length(u-vec2(.40,.0));c*=smoothstep(.040,.046,d);}pl(c,u,vec2(.98,-.22),.07,12,vec3(-.9,.3,.3));
+map AT(-2.1,.25,0.,.72,-.4,.1,-.05,spacescope(q))
+fg trace_(c,u,vec2(-.62,-.36),vec2(.0001,.0001),1.,CY);{float x=(u.x+1.1)/.9;if(x>0.&&x<1.){float y=-.32-.07*smoothstep(.40,.46,x)*smoothstep(.64,.58,x)+.004*noise(vec3(x*60.,1.,1.));float d=abs(u.y-y);c+=CY*(exp(-d*d/.00002)+.2*exp(-d*80.));}}
+@29 적외선 우주 망원경
+bg c=SPR+nebula(rd,vec3(.5,.12,.04),vec3(.35,.05,.14),6.)*1.2;
+map AT(.2,.25,0.,1.15,.35,.05,0.,webb(q))
+def #define ENV vec3(.42,.27,.10)
+@30 합동 관측 계획
+bg c=SPB;pl(c,u,vec2(.0,-.02),.23,4,vec3(-.6,.5,.5));
+map AT(-2.5,.45,0.,.55,.5,.2,.1,probe(q)) AT(2.5,.45,0.,.55,-.6,.2,0.,satl(q)) AT(.0,1.05,-1.,.55,.3,.2,0.,spacescope(q))
+fg ray(c,u,vec2(-.62,.09),vec2(-.20,.0),.005,CY*.8);ray(c,u,vec2(.62,.09),vec2(.20,.0),.005,CY*.8);ray(c,u,vec2(.0,.24),vec2(.0,.19),.005,CY*.8);
+@31 초대형 발사체
+bg c=day(u,vec3(.05,.10,.30),vec3(.95,.60,.35),-.35);
+map T(p.y+1.4,STONE);AT(.1,-.0,0.,1.05,0.,0.,0.,rocket(q,4)) AT(-.75,-1.35,-.3,.85,0.,0.,0.,pad(q))
+fg glow(c,u,vec2(.03,-.45),.30,vec3(1.,.75,.5)*.35);
+def #define FOG vec4(.80,.50,.32,.05)
+def #define ENV vec3(.12,.10,.12)
+@32 수성 탐사 계획
+bg c=SPK;pl(c,u,vec2(.0,.03),.33,1,vec3(-.6,.5,.5));
+fg ringo(c,u,vec2(.0,.03),vec2(.42),0.,CY*.8);ringo(c,u,vec2(.0,.03),vec2(.62,.18),.3,CY*.6);waves(c,u,vec2(-.85,-.10),.15,.45,CY);path(c,u,vec2(1.2,-.4),vec2(.75,.4),vec2(.42,.12),YL);core_(c,u,vec2(.42,.12),.03,YL);
+map AT(-2.8,-.45,0.,.55,.0,-.0,-.9,dishy(q))
+@33 금성 탐사 계획
+bg c=SPR;pl(c,u,vec2(-.10,.03),.35,2,vec3(-.6,.5,.5));
+fg ringo(c,u,vec2(-.10,.03),vec2(.66,.20),-.3,YL*.8);ringo(c,u,vec2(-.10,.03),vec2(.44),0.,YL*.5);ray(c,u,vec2(.42,.22),vec2(.12,.06),.005,CY*.8);
+map AT(1.7,.75,0.,.45,.4,.3,0.,satl(q))
+@34 화성 탐사 계획
+bg c=SPR;pl(c,u,vec2(.15,.02),.36,4,vec3(-.6,.5,.5));
+fg ringo(c,u,vec2(.15,.02),vec2(.45),0.,OR*.8);{vec2 t=vec2(.08,-.06);float d=max(abs(u.x-t.x),abs(u.y-t.y));c+=CY*exp(-pow((d-.055)/.004,2.))*step(.025,min(abs(u.x-t.x),abs(u.y-t.y)))*2.;}ray(c,u,vec2(-.55,.24),vec2(.02,-.03),.004,CY*.6);
+map AT(-2.0,.85,0.,.5,-.4,.3,0.,satl(q))
+@35 목성 탐사 계획
+bg c=SPV;pl(c,u,vec2(.05,.0),.38,5,vec3(-.6,.5,.5));pl(c,u,vec2(-.62,.14),.040,11,vec3(-.6,.5,.5));pl(c,u,vec2(.66,.17),.045,10,vec3(-.6,.5,.5));pl(c,u,vec2(.95,-.20),.055,9,vec3(-.6,.5,.5));
+fg ringo(c,u,vec2(.05,.0),vec2(.70,.20),-.08,YL*.35);ringo(c,u,vec2(.05,.0),vec2(1.02,.32),-.08,YL*.3);
+@36 토성 탐사 계획
+bg c=SPB;pl(c,u,vec2(.05,.04),.30,6,vec3(-.6,.5,.5));
+fg ringo(c,u,vec2(.05,.04),vec2(.98,.42),.38,CY*.5);core_(c,u,vec2(-.70,.36),.035,CY);trace_(c,u,vec2(.85,-.33),vec2(.26,.07),2.,CY);
+@37 가장 가까운 별 관측
+bg c=SPR;sol(c,u,vec2(-.35,.05),.24,vec3(1.,.22,.08));pl(c,u,vec2(.42,-.04),.13,12,vec3(-1.,.1,.3));
+fg ringo(c,u,vec2(-.35,.05),vec2(.80,.18),-.06,RD*.4);
+@38 바너드별 관측
+bg c=SPV;for(int i=0;i<5;i++){float f=float(i);sparkle(c,u,vec2(-.75+.26*f,-.24+.085*f),.05+.02*f,vec3(1.,.42,.16)*(.12+.10*f));}sparkle(c,u,vec2(.58,.17),.24,vec3(1.,.46,.18));
+fg ray(c,u,vec2(-.80,-.26),vec2(.55,.16),.002,OR*.4);
+@39 처녀자리 61번 별 관측
+bg c=SPB;sol(c,u,vec2(-.62,.04),.20,vec3(1.,.80,.35));pl(c,u,vec2(-.12,-.02),.045,11,vec3(-1.,.1,.3));pl(c,u,vec2(.28,.12),.085,8,vec3(-1.,.1,.3));pl(c,u,vec2(.78,-.06),.12,7,vec3(-1.,.1,.3));
+fg ringo(c,u,vec2(-.62,.04),vec2(.50,.11),0.,YL*.4);ringo(c,u,vec2(-.62,.04),vec2(.92,.22),0.,YL*.35);ringo(c,u,vec2(-.62,.04),vec2(1.42,.32),0.,YL*.3);
+@40 케플러 22 관측
+bg c=SPG;sparkle(c,u,vec2(-.88,.28),.22,vec3(1.,.85,.5));pl(c,u,vec2(.32,-.12),.42,12,vec3(-.8,.45,.35));
+@41 시리우스 관측
+bg c=SPB;sparkle(c,u,vec2(-.10,.06),.46,vec3(.55,.75,1.));sparkle(c,u,vec2(.52,-.12),.08,vec3(.9,.95,1.));
+fg ringo(c,u,vec2(.20,-.02),vec2(.44,.16),-.3,BL*.4);
+@42 프로키온 관측
+bg c=SPV;sparkle(c,u,vec2(.15,.08),.34,vec3(1.,.93,.72));sparkle(c,u,vec2(-.42,-.10),.07,vec3(.7,.85,1.));
+map land(p,-1.35,.2,.5,STONE);AT(2.6,-1.3,0.,.9,0.,0.,0.,tele(q,-.7,-.9))
+fg waves(c,u,vec2(.70,.06),2.9,.35,YL*.7);
+@43 화가자리 베타 관측
+bg c=SPB;{vec2 m=rot(-.25)*(u-vec2(.05,.03));float n=fbm(vec3(m*vec2(4.,30.),2.),5);c+=vec3(1.,.62,.36)*exp(-pow(m.y/(.022+.05*abs(m.x)),2.))*exp(-abs(m.x)*1.7)*(1.1+n);}sparkle(c,u,vec2(.05,.03),.22,vec3(.85,.92,1.));pl(c,u,vec2(.40,.115),.035,5,vec3(-1.,0.,.3));
+@44 직녀성 관측
+bg c=SPV;{vec2 m=(u-vec2(-.05,.05));float l=length(m*vec2(1.,2.6));c+=BL*exp(-pow((l-.66)/.07,2.))*.6*(1.+fbm(vec3(m*9.,1.),5));}sol(c,(u-vec2(-.05,.05))*vec2(.86,1.)+vec2(-.05,.05),vec2(-.05,.05),.17,vec3(.55,.75,1.));
+@45 소형 접시 군집
+bg c=NT(vec3(.16,.12,.30));
+map land(p,-1.2,.25,.5,SAND);for(int i=0;i<9;i++){vec3 h=h33(vec3(float(i),4.,2.));AT(-3.2+.82*float(i),-1.15,-1.8+2.4*h.x,.42,0.,0.,0.,tele(q,.7,.4))}
+def #define TINT vec3(.20,.24,.15)
+@46 고원 전파 배열
+bg c=NT(vec3(.10,.16,.34));
+map land(p,-1.2,.20,.5,SAND);mounts(p,-8.,2.6,2.,ICE);for(int i=0;i<5;i++){float f=float(i);AT(-2.9+1.5*f,-1.15,.9-1.0*abs(f-1.6),.62,0.,0.,0.,tele(q,.75,-.5))}
+def #define TINT vec3(.42,.24,.14)
+@47 사막 전파 배열
+bg c=day(u,vec3(.10,.09,.30),vec3(1.,.45,.20),-.2)+stars(rd,.7)*smoothstep(.05,.4,u.y);
+map land(p,-1.2,.22,.4,SAND);for(int i=0;i<6;i++){float f=float(i);AT(-2.6+1.05*f,-1.15,1.4-1.35*f,.78,0.,0.,0.,tele(q,.65,.9))}
+def #define TINT vec3(.62,.34,.17)
+def #define KEYC vec3(1.,.66,.38)*4.4
+def #define FOG vec4(.55,.25,.13,.035)
+@48 초소형 돛 함대
+bg c=SPB;sparkle(c,u,vec2(.95,.28),.20,vec3(1.,.55,.25));
+map for(int i=0;i<7;i++){vec3 h=h33(vec3(float(i),7.,5.));AT(-2.9+.78*float(i),-.75+1.6*h.y,-1.5+2.2*h.x,.30+.10*h.z,-.7,.2,.5*h.x,sail(q))}
+fg for(int i=0;i<4;i++)ray(c,u,vec2(-1.25,-.50+.05*float(i)),vec2(-.70+.42*float(i),-.18+.10*float(i)),.004,RD*.55);
+@49 이웃 별 감시단
+bg c=SPV;sparkle(c,u,vec2(-.70,.18),.14,RD);sparkle(c,u,vec2(-.22,.32),.10,YL);sparkle(c,u,vec2(.22,.10),.17,BL);sparkle(c,u,vec2(.72,.28),.12,OR);sparkle(c,u,vec2(.98,.02),.08,WH);
+map land(p,-1.4,.2,.5,STONE);AT(-1.2,-1.35,.4,.75,0.,0.,0.,dome(q,.6,1.)) AT(.6,-1.35,.2,.75,0.,0.,0.,dome(q,-.2,1.)) AT(2.3,-1.35,.4,.75,0.,0.,0.,dome(q,-.7,1.))
+fg ray(c,u,vec2(-.70,.18),vec2(-.22,.32),.002,CY*.4);ray(c,u,vec2(-.22,.32),vec2(.22,.10),.002,CY*.4);ray(c,u,vec2(.22,.10),vec2(.72,.28),.002,CY*.4);ray(c,u,vec2(.72,.28),vec2(.98,.02),.002,CY*.4);
+@50 천 개의 접시
+bg c=NT(vec3(.30,.12,.10));
+map {float g=p.y+1.35;T(g*.8,SAND);if(g<1.6){vec2 s=vec2(.85,1.0);vec2 i=round(p.xz/s);i.y=min(i.y,2.);vec3 q=vec3(p.x-i.x*s.x,p.y+1.35,p.z-i.y*s.y);K=.42;tele(q/.42,.7,.5);K=1.;}else D=min(D,g-1.3);}
+def #define TINT vec3(.40,.23,.13)
+def #define FROM vec3(0.,1.7,6.)
+def #define TO vec3(0.,.15,0.)
+def #define FOG vec4(.16,.09,.12,.05)
+@51 회전 접시 망원경
+bg c=NT(vec3(.12,.18,.10));
+map land(p,-1.4,.22,.5,LEAF);AT(0.,-1.35,0.,1.25,0.,0.,0.,tele(q,.55,.6)) AT(-2.9,-1.35,-.6,.95,0.,0.,0.,tree(q)) AT(-2.1,-1.35,-1.6,.95,0.,0.,0.,tree(q)) AT(2.8,-1.35,-.8,1.05,0.,0.,0.,tree(q)) AT(2.0,-1.35,-1.9,.9,0.,0.,0.,tree(q))
+fg ringo(c,u,vec2(.0,-.34),vec2(.40,.07),0.,CY*.6);
+@52 남반구 접시 망원경
+bg c=NT(vec3(.10,.10,.16));{vec2 s[5]=vec2[5](vec2(.72,.40),vec2(.72,.02),vec2(.60,.20),vec2(.84,.24),vec2(.80,.12));for(int i=0;i<5;i++)sparkle(c,u,s[i],i<4?.10:.05,vec3(.8,.9,1.));}
+map land(p,-1.4,.25,.4,LEAF);AT(-1.1,-1.35,0.,1.2,0.,0.,0.,tele(q,.6,-.7))
+@53 전파 폭발 추적기
+bg c=SPV;galaxy(c,u,vec2(.62,.18),.34,.5,.45,vec3(.6,.5,1.));
+map land(p,-1.4,.2,.5,STONE);AT(-2.0,-1.35,0.,.95,0.,0.,0.,tele(q,.7,-.9))
+fg core_(c,u,vec2(.62,.18),.07,VI);ray(c,u,vec2(.62,.18),vec2(-.58,.10),.006,VI*1.2);trace_(c,u,vec2(.30,-.34),vec2(.50,.10),4.,PK);
+@54 감마선 망원경 사형제
+bg c=NT(vec3(.12,.10,.24));
+map land(p,-1.4,.2,.5,SAND);for(int i=0;i<4;i++){float f=float(i);vec3 o=vec3(-2.7+1.8*f,-1.35,-.6+.5*abs(f-1.5));AT(o.x,o.y,o.z,.85,.0,0.,0.,vec3 a=q-vec3(0,1.0,0);a.yz=rot(.95)*a.yz;honey(a.xzy*vec3(1,1,1),.33,0.);T(sdCap(q,vec3(0,0,0),vec3(0,.95,-.1),.10),DARK))}
+fg for(int i=0;i<5;i++){vec2 a=vec2(.10+.02*float(i),.52);ray(c,u,a,vec2(-.35+.17*float(i),.12),.003,BL*.6);}
+def #define TINT vec3(.34,.26,.18)
+@55 골짜기 대접시
+bg c=NT(vec3(.10,.20,.16));
+map {float r=length(p.xz);float bowl=.13*r*r-1.75;float d=max(abs(p.y-bowl)-.03,r-3.0);T(d*.7,WHITE);T((p.y+1.5-.10*max(r-2.6,0.)*4.*(.6+.5*noise(p*.6))-.25*hill(p.xz,.6)+max(0.,2.95-r)*1.)*.45,LEAF);for(int i=0;i<3;i++){float a=float(i)*TAU/3.+.6;vec3 e=vec3(cos(a)*3.3,-.2,sin(a)*3.3);T(cyY(p-e,.09,1.1),STONE);T(sdCap(p,e+vec3(0,1.05,0),vec3(0,.55,0),.014),DARK);}T(bx(p-vec3(0,.5,0),vec3(.42,.07,.20),.02),SILVER);T(sdCap(p,vec3(0,.45,0),vec3(.1,.0,0),.06),WHITE);}
+def #define FROM vec3(0.,2.6,6.6)
+def #define TO vec3(0.,-.35,0.)
+def #define ZOOM 1.7
+@56 백만 별 엿듣기
+bg c=SPB+stars(rd.yzx,3.)+stars(rd.zxy,3.)+stars(-rd.yxz,3.);
+map AT(0.,-1.5,.0,1.25,0.,.35,0.,dishy(q))
+fg for(int i=0;i<9;i++){float a=.35+.30*float(i);ray(c,u,vec2(.0,-.14),vec2(.0,-.14)+vec2(cos(a),sin(a))*.62,.0025,CY*.35);core_(c,u,vec2(.0,-.14)+vec2(cos(a),sin(a))*(.42+.18*h11(float(i))),.022,CY*.6);}
+@57 숲속 접시 건설
+bg c=day(u,vec3(.10,.20,.36),vec3(.80,.62,.45),-.2)*.7;
+map land(p,-1.4,.2,.5,LEAF);woods(p,-1.4,-1.6);AT(-.3,-1.35,.2,1.15,0.,0.,0.,tele(q,.6,.6)) AT(-2.6,-1.35,.9,1.,0.,0.,0.,tree(q)) AT(2.7,-1.35,1.,1.1,0.,0.,0.,tree(q)) AT(1.3,-.35,0.,.75,1.57,0.,1.57,truss(q,1.7,.12)) AT(1.3,1.05,.0,.75,0.,0.,0.,truss(q,1.5,.12))
+def #define FOG vec4(.50,.42,.36,.05)
+@58 천왕성 궤도선 계획
+bg c=SPG;pl(c,u,vec2(.30,.0),.38,7,vec3(-.6,.5,.5));
+map AT(-2.0,.3,0.,.7,.6,.3,.2,ionship(q))
+fg ringo(c,u,vec2(.30,.0),vec2(.95,.28),.18,CY*.5);
+@59 이온 추진기
+bg c=SPB;
+map AT(.75,.0,0.,1.3,-.3,.1,0.,ionship(q))
+fg {vec2 m=u-vec2(-.02,.03);float x=-m.x;if(x>0.){float w=.035+.10*x;c+=vec3(.20,.55,1.)*exp(-pow(m.y/w,2.))*exp(-x*1.5)*1.5+vec3(.7,.9,1.)*exp(-pow(m.y/(w*.4),2.))*exp(-x*3.)*1.6;}}
+@60 해왕성 위성 탐사선
+bg c=SPB;pl(c,u,vec2(-.62,.10),.52,8,vec3(.7,.4,.5));pl(c,u,vec2(.55,-.02),.17,10,vec3(-.5,.6,.5));
+map AT(2.9,.7,0.,.42,-.5,.2,0.,probe(q))
+fg path(c,u,vec2(.88,.16),vec2(.80,-.35),vec2(.42,-.20),CY);
+@61 양자 컴퓨터
+bg c=room(u,vec3(.10,.14,.34));
+map AT(0.,.05,.6,1.25,0.,0.,0.,quantum(q)) T(p.y+1.5,DARK);AT(-2.6,-.2,-1.,1.05,.5,0.,0.,rack(q)) AT(2.6,-.2,-1.,1.05,-.5,0.,0.,rack(q))
+fg glow(c,u,vec2(.0,-.33),.22,CY*.5);
+def #define KEYC vec3(1.,.88,.70)*5.
+@62 해안 접시 건설
+bg c=day(u,vec3(.16,.24,.48),vec3(1.,.66,.45),-.15)*.8;
+map if(p.x<.6+.5*sin(p.z)){land(p,-1.25,.2,.5,SAND);}else D=min(D,(p.x-.0));sea(p,-1.32);AT(-1.7,-1.25,.2,1.1,0.,0.,0.,tele(q,.6,-.7)) AT(-.4,-.3,-.4,.7,1.57,0.,1.57,truss(q,1.6,.12)) AT(-.9,.85,-.4,.7,0.,0.,0.,truss(q,1.6,.12))
+def #define TINT vec3(.55,.42,.27)
+def #define KEYC vec3(1.,.80,.60)*4.4
+@63 암석 형광 분석기
+bg c=room(u,vec3(.16,.10,.26));
+map T(p.y+1.1,DARK);AT(.7,-.35,0.,.85,0.,0.,0.,rock(q,3.)) AT(-1.5,.55,.0,.8,0.,0.,.6,T(cyX(q,.30,.6),WHITE);T(cyX(q-vec3(.68,0,0),.18,.12),DARK);T(cyX(q-vec3(.82,0,0),.09,.03),VIOLET))
+fg ray(c,u,vec2(-.30,.05),vec2(.10,-.06),.010,VI*1.6);glow(c,u,vec2(.16,-.07),.16,GR*1.0);for(int i=0;i<5;i++){float a=-.2+.35*float(i);ray(c,u,vec2(.16,-.07),vec2(.16,-.07)+.30*vec2(cos(a),sin(a)),.003,GR*.6);}
+@64 유기물 분광기
+bg c=room(u,vec3(.08,.14,.22));
+map T(p.y+1.1,DARK);AT(-2.2,-.35,.3,1.1,0.,0.,0.,flask(q,GREEN)) AT(-.4,.05,0.,.65,0.,.0,0.,T(max(max(dot(vec2(abs(q.x),q.y),vec2(.866,.5))-.45,-q.y-.45),abs(q.z)-.35),GLASS))
+fg ray(c,u,vec2(-.62,.0),vec2(-.18,.02),.006,WH*1.2);for(int i=0;i<7;i++){float f=float(i)/6.;vec3 h=sat(vec3(1.5-abs(f*4.-0.),1.5-abs(f*4.-2.),1.5-abs(f*4.-4.)));ray(c,u,vec2(-.08,.02),vec2(1.2,.32-.62*f),.016,h*.9);}
+@65 산골 초대형 접시 건설
+bg c=day(u,vec3(.12,.22,.36),vec3(.70,.66,.58),-.1)*.75;
+map mounts(p,-3.,3.2,7.,LEAF);{float r=length(p.xz-vec2(.2,.5));float bowl=.16*r*r-1.0;T(max(abs(p.y-bowl)-.03,r-2.3)*.7,SILVER);float a=atan(p.z-.5,p.x-.2);T(max(max(abs(fract(a/TAU*24.)-.5)*r*.26-.02,abs(p.y-bowl-.05)-.03),r-2.3)*.6,DARK);for(int i=0;i<6;i++){float b=float(i)*TAU/6.;vec3 e=vec3(.2+cos(b)*2.7,-.2,.5+sin(b)*2.7);T(cyY(p-e,.05,1.1),SILVER);T(sdCap(p,e+vec3(0,1.05,0),vec3(.2,.5,.5),.012),DARK);}T(cyY(p-vec3(.2,.45,.5),.22,.07),WHITE);}
+def #define FROM vec3(0.,1.9,6.4)
+def #define TO vec3(0.,-.2,0.)
+def #define FOG vec4(.45,.48,.48,.05)
+@66 미터파 배열 건설
+bg c=NT(vec3(.24,.12,.08));
+map T(p.y+1.35,SAND);{vec2 s=vec2(.8,.9);vec2 i=round(p.xz/s);i.y=min(i.y,1.);vec3 q=vec3(p.x-i.x*s.x,p.y+1.35,p.z-i.y*s.y);if(p.y<.3){T(cyY(q-vec3(0,.45,0),.022,.45),SILVER);for(int k=0;k<2;k++){vec3 a=vec3(abs(q.x),q.y,q.z);if(k==1)a=vec3(abs(q.z),q.y,q.x);T(sdCap(a,vec3(0,.92,0),vec3(.30,.55,0),.018),SILVER);T(sdCap(a,vec3(.30,.55,0),vec3(0,.35,0),.014),SILVER);}}else D=min(D,p.y+.2);}
+def #define TINT vec3(.42,.22,.12)
+def #define TO vec3(0.,-.2,0.)
+def #define FOG vec4(.14,.08,.08,.05)
+@67 흑해 접시 건설
+bg c=NT(vec3(.10,.20,.34));{c+=vec3(1.,.9,.7)*exp(-pow(length(u-vec2(.55,.24))/.055,8.))*1.2;glow(c,u,vec2(.55,.24),.22,vec3(.5,.5,.45)*.4);}
+map sea(p,-1.25);if(p.x<-.2+.4*sin(p.z*1.3)){land(p,-1.15,.2,.5,STONE);}else D=min(D,p.x+.8);AT(-1.8,-1.12,.2,1.15,0.,0.,0.,tele(q,.7,-.8))
+fg glow(c,u,vec2(.55,-.30),.20,vec3(.6,.55,.42)*.5);
+@68 지하 중성미자 실험
+bg c=vec3(.03,.022,.012);
+map {float r=length(p.xz);float a=atan(p.z,p.x);T(max(abs(r-4.2)-.03,p.z-.6),DARK);if(p.z<.8){float y=clamp(round(p.y/.55),-3.,6.)*.55;float t=(fract(a/TAU*44.)-.5)*TAU/44.*4.0;T(length(vec3(r-4.1,t,p.y-y))-.21,GOLD);}T(p.y+1.35,WATER);}AT(.4,-1.33,.8,1.05,.3,0.,0.,T(max(sdEll(q,vec3(.85,.20,.32)),-sdEll(q-vec3(0,.12,0),vec3(.75,.20,.25))),ORANGE);man(q*1.2-vec3(-.25,.05,0),WHITE))
+fg ray(c,u,vec2(.95,.5),vec2(-.42,-.02),.005,BL*1.3);glow(c,u,vec2(-.42,-.02),.17,BL*.9);ringo(c,u,vec2(-.42,-.02),vec2(.17,.21),.3,CY*.8);
+def #define FROM vec3(0.,.55,4.6)
+def #define KEY vec3(-.2,.6,.9)
+def #define ZOOM 1.3
+def #define ENV vec3(.16,.12,.08)
+def #define KEYC vec3(1.,.80,.5)*3.6
+@69 거대 입자 가속기
+bg c=room(u,vec3(.10,.15,.30));
+map T(p.y+1.35,STONE);{vec2 o=vec2(5.5,-3.2);float R=6.6;float r=length(p.xz-o)-R;float a=atan(p.z-o.y,p.x-o.x)*R;vec2 q=vec2(r,p.y+.35);T(length(q)-.46,CLOTH);T(length(q)-.53+max(0.,abs(mod(a,2.4)-1.2)-.12),SILVER);T(length(q-vec2(.0,.72))-.07,ORANGE);T(length(q-vec2(.22,.68))-.05,CYAN);T(bx(vec3(mod(a,2.4)-1.2,q.y+.75,q.x),vec3(.14,.35,.25),.02),DARK);T(max(abs(length(vec2(r,p.y+.35))-2.3)-.07,max(abs(mod(a,2.4)-1.2)-.12,.35-abs(r-1.6)*0.-r*0.-.35)),SILVER);}
+def #define FROM vec3(.8,.75,5.2)
+def #define TO vec3(-.8,-.2,-1.)
+def #define ENV vec3(.12,.12,.15)
+def #define ZOOM 1.45
+@70 만능 입자 검출기
+bg c=vec3(.01,.015,.03);
+map AT(0.,.1,0.,1.15,.18,0.,0.,detect(q)) T(p.y+1.55,DARK);AT(1.9,-1.52,1.6,.62,0.,0.,0.,man(q,ORANGE))
+fg for(int i=0;i<12;i++){float a=float(i)*.55+.2;vec2 d=vec2(cos(a),sin(a));path(c,u,vec2(.0,.03),vec2(.0,.03)+d*.18+vec2(-d.y,d.x)*.05,vec2(.0,.03)+d*.42+vec2(-d.y,d.x)*.16*(h11(float(i))-.5)*3.,(i%3==0?YL:i%3==1?CY:PK)*.7);}core_(c,u,vec2(.0,.03),.05,WH);
+def #define KEYC vec3(1.,.9,.8)*6.
+@71 집중 연구
+bg c=room(u,vec3(.26,.15,.07));
+map table(p,WOOD);AT(-1.6,-.90,.2,1.,.2,0.,0.,book(q,CLOTH)) AT(-1.55,-.70,.2,1.,-.1,0.,0.,book(q,RED)) AT(-1.62,-.50,.2,.95,.35,0.,0.,book(q,LEAF)) AT(.2,-.97,.6,1.1,.2,0.,0.,sheetp(q,vec2(.6,.5))) AT(1.7,-.95,.1,1.,0.,0.,0.,T(cyY(q,.30,.05),DARK);T(sdCap(q,vec3(0,0,0),vec3(.35,1.0,0),.035),SILVER);T(sdCap(q,vec3(.35,1.,0),vec3(-.45,1.45,.1),.035),SILVER);T(max(cone(q-vec3(-.55,1.35,.1),.36,.12,.2),-cone(q-vec3(-.55,1.30,.1),.33,.09,.2)),RED);T(length(q-vec3(-.55,1.25,.1))-.12,WARM))
+fg {vec2 m=u-vec2(.36,.05);c+=YL*.30*smoothstep(.0,-.25,m.y)*smoothstep(.10-m.y*.9,.0-m.y*.5,abs(m.x));}
+@72 과학 협력 협정
+bg c=room(u,vec3(.10,.16,.34));
+map table(p,WOOD);AT(0.,-.97,.4,1.5,0.,.12,0.,sheetp(q,vec2(.75,.5))) AT(.55,-.85,.7,1.,.0,0.,.0,T(sdCap(q,vec3(0,0,0),vec3(.35,.45,-.15),.035),GOLD)) for(int i=0;i<4;i++){float f=float(i);vec3 e=vec3(f<2.?-2.6+.8*f:1.0+.8*f-.8,-1.,-.7);T(cyY(p-e,.22,.05),GOLD);T(cyY(p-e-vec3(0,.95,0),.03,.95),SILVER);vec3 q=p-e-vec3(.40,1.45+.05*sin(p.x*7.+f),.05*sin(p.x*8.+f));T(bx(q,vec3(.38,.27,.015),.01)*.8,i==0?CLOTH:i==1?RED:i==2?LEAF:ORANGE);T(length(q)-.12,WHITE);}
+@73 우주 쓰레기 청소
+bg c=SPB;pl(c,u,vec2(.0,-1.5),1.2,3,vec3(-.4,.7,.5));
+map AT(-1.5,.45,.2,.8,.5,.2,.1,satl(q)) for(int i=0;i<12;i++){vec3 h=h33(vec3(float(i),3.,8.));vec3 o=vec3(.4+2.8*h.x,-.5+1.6*h.y,-1.+2.*h.z);AT(o.x,o.y,o.z,.16+.14*h.z,h.x*6.,h.y*6.,h.z*5.,if(i%3==0)panel(q,vec2(1.1,.5));else if(i%3==1)T(cyY(q,.5,.9),WHITE);else T(bx(q,vec3(.7,.4,.5),.05),FOIL);)}
+fg {vec2 m=u-vec2(-.35,.12);float a=atan(m.y,m.x),l=length(m);c+=CY*.18*smoothstep(.5,.3,abs(a+.05))*exp(-l*1.4);}
+@74 발사 전 점검
+bg c=NT(vec3(.14,.12,.30));
+map T(p.y+1.4,STONE);AT(.9,-.02,0.,1.,0.,0.,0.,rocket(q,2)) AT(1.75,-1.35,-.4,.95,3.14,0.,0.,pad(q)) AT(-2.0,-.05,.5,1.,.25,0.,0.,T(bx(q,vec3(.75,1.0,.04),.03),WOOD);T(bx(q-vec3(0,-.03,.05),vec3(.65,.88,.01),.005),PAPER);T(bx(q-vec3(0,.95,.07),vec3(.25,.09,.05),.02),SILVER);for(int i=0;i<4;i++){float y=.55-.40*float(i);T(bx(q-vec3(.17,y,.065),vec3(.33,.035,.006),.003),DARK);T(sdCap(q,vec3(-.45,y,.07),vec3(-.38,y-.08,.07),.025),GREEN);T(sdCap(q,vec3(-.38,y-.08,.07),vec3(-.24,y+.10,.07),.025),GREEN);})
+@75 극한 생물 연구
+bg c=mix(vec3(.02,.05,.07),vec3(.30,.10,.03),sat(.4-u.y))*1.1;
+map land(p,-1.2,.5,.8,STONE);for(int i=0;i<4;i++){float f=float(i);vec3 o=vec3(-2.9+1.7*f,-.8,-1.2-.4*h11(f));T(cone(p-o,.45,.16,.7+.2*h11(f+3.))+.06*noise(p*6.),STONE);}for(int i=0;i<8;i++){vec3 h=h33(vec3(float(i),2.,6.));vec3 o=vec3(-.3+2.8*h.x,-1.0,.5*h.y);vec3 e=o+vec3(.15*(h.z-.5),.4+.6*h.y,0);T(sdCap(p,o,e,.07),WHITE);T(sdEll(p-e-vec3(0,.10,0),vec3(.10,.16,.10)),RED);}
+fg for(int i=0;i<4;i++){float f=float(i);vec2 o=vec2(-.80+.47*f,.0);float n=fbm(vec3(u*vec2(7.,3.),f),5);float w=.05+.18*max(u.y-o.y,0.);c+=vec3(.35,.40,.45)*exp(-pow((u.x-o.x+.10*n)/w,2.))*smoothstep(-.12,.10,u.y)*(.35+n)*.8;}
+@76 연구 단지
+bg c=day(u,vec3(.10,.24,.55),vec3(.80,.72,.62),-.1)*.8;
+map land(p,-1.4,.08,.5,LEAF);AT(-2.4,-1.35,-.2,.85,0.,0.,0.,dome(q,.5,1.)) AT(.0,-1.35,-.3,1.,0.,0.,0.,T(bx(q-vec3(0,.55,0),vec3(1.1,.55,.5),.03),WHITE);for(int i=0;i<2;i++)T(bx(q-vec3(0,.35+.45*float(i),.5),vec3(.98,.13,.02),.01),GLASS);T(cyX(q-vec3(0,1.1,0),.30,.95),SILVER)) AT(2.5,-1.35,-.1,.85,0.,0.,0.,tele(q,.6,-.6)) AT(-1.4,-1.35,1.1,.55,0.,0.,0.,tree(q)) AT(1.45,-1.35,1.0,.55,0.,0.,0.,tree(q)) AT(3.6,-1.35,-1.,.8,0.,0.,0.,tree(q))
+@77 우주생물학 연구소
+bg c=room(u,vec3(.06,.22,.20));
+map table(p,WHITE);AT(-1.4,-1.,.2,1.2,-.4,0.,0.,scope(q)) AT(.5,-.52,.2,1.05,0.,0.,0.,flask(q,GREEN)) AT(1.5,-.58,.4,.9,0.,0.,0.,flask(q,PINK)) AT(2.5,-.1,-.5,.62,0.,0.,.2,helix(q))
+@78 외계 지성 연구소
+bg c=room(u,vec3(.10,.10,.30));
+map table(p,DARK);AT(-.9,-.05,.2,1.15,.2,0.,0.,monitor(q)) AT(1.0,-.05,.2,1.15,-.2,0.,0.,monitor(q)) AT(2.7,-1.0,-.2,.75,0.,0.,0.,tele(q,.7,-.6))
+fg waves(c,u,vec2(.80,.20),.9,.40,CY);
+@79 국제 우주 기지
+bg c=SPB;pl(c,u,vec2(.1,-1.45),1.2,3,vec3(-.4,.7,.5));
+map AT(.0,-.1,0.,.92,.45,-.35,.10,station(q))
+@80 해안 발사장
+bg c=day(u,vec3(.12,.22,.50),vec3(1.,.68,.48),-.15)*.8;
+map sea(p,-1.42);T(bx(p-vec3(.6,-1.45,-.2),vec3(1.9,.14,1.6),.05),STONE);AT(.7,-.0,0.,.92,0.,0.,0.,rocket(q,2)) AT(.0,-1.30,-.2,.9,0.,0.,0.,pad(q)) AT(-2.7,-1.38,-.8,1.,.5,0.,0.,T(bx(q,vec3(.5,.10,.2),.05),WHITE);T(max(abs(q.z)-.01,max(q.x*1.6+q.y-1.1,max(-q.x-.05,.12-q.y))),WHITE))
+@81 국제 공동 연구
+bg c=SPK;pl(c,u,vec2(.0,.0),.38,3,vec3(-.5,.4,.6));
+fg for(int i=0;i<5;i++){float a=float(i)*TAU/5.+.3;vec2 s=vec2(cos(a),sin(a))*vec2(.28,.25);float b=a+TAU*2./5.;vec2 e=vec2(cos(b),sin(b))*vec2(.28,.25);path(c,u,s,(s+e)*.9,e,YL);core_(c,u,s,.035,YL);}ringo(c,u,vec2(0.),vec2(.62,.16),.25,CY*.6);
+map AT(-2.6,.6,0.,.6,.5,.2,0.,satl(q)) AT(2.6,-.5,0.,.6,-.5,.2,0.,satl(q))
+@82 유인 비행 관제소
+bg c=room(u,vec3(.05,.12,.26));
+map T(p.y+1.4,DARK);AT(.0,.62,-1.6,1.,0.,0.,0.,screen(q,vec2(1.7,.80))) AT(-2.9,.62,-1.3,1.,.35,0.,0.,screen(q,vec2(.8,.70))) AT(2.9,.62,-1.3,1.,-.35,0.,0.,screen(q,vec2(.8,.70))) for(int i=0;i<4;i++){float x=-2.4+1.6*float(i);T(bx(p-vec3(x,-1.0,.7),vec3(.62,.30,.25),.04),BLUE*0.+WHITE);AT(x-.2,-.52,.6,.32,3.14,0.,0.,monitor(q)) AT(x+.05,-1.35,1.45,.95,0.,0.,0.,man(q,i%2==0?WHITE:CLOTH))}
+def #define KEY vec3(-.3,.8,.7)
+@83 와! 신호
+bg c=room(u,vec3(.20,.15,.08));
+map AT(.0,-.1,0.,1.55,0.,-1.15,0.,K=1.;q*=1.55;T(bx(q,vec3(2.95,.01,1.5),.005),PAPER);float z=clamp(round(q.z/.30),-4.,4.)*.30;float x=round(q.x/.20)*.20;float h=h21(vec2(x*17.,z*13.));float col=abs(x-.4)<.05?1.:0.;if(abs(x)<2.8&&(h<.42||col>.5))T(bx(q-vec3(x,.013,z),vec3(.035+.02*h,.003,.075),.002),col>.5&&abs(z)<.95?RED:DARK);T(max(abs(length((q.xz-vec2(.4,0))/vec2(.28,1.12))-1.)*.28-.022,abs(q.y-.016)-.006),RED);)
+def #define FROM vec3(0.,.6,5.4)
+@84 표본 귀환
+bg c=day(u,vec3(.10,.24,.55),vec3(.85,.66,.50),-.2)*.8;
+map land(p,-1.4,.2,.5,SAND);AT(-.4,.35,0.,.82,.3,0.,.06,chute(q-vec3(0,.65,0));capsule(q+vec3(0,1.3,0))) AT(2.1,-1.38,.6,.9,0.,0.,0.,man(q,ORANGE)) AT(2.7,-1.38,.3,.9,0.,0.,0.,man(q,WHITE))
+@85 재사용 거대 우주선
+bg c=day(u,vec3(.05,.08,.26),vec3(1.,.55,.32),-.35);
+map T(p.y+1.45,STONE);AT(.2,.05,0.,.95,.3,0.,0.,ship(q)) AT(-1.6,-1.4,-.7,1.,0.,0.,0.,pad(q))
+def #define FOG vec4(.70,.36,.22,.04)
+def #define ENV vec3(.35,.25,.22)
+@86 거울 일곱 장 망원경
+bg c=NT(vec3(.14,.12,.22));
+map T(p.y+1.5,STONE);AT(.0,-.05,.0,1.,.35,-.25,0.,for(int i=0;i<7;i++){float a=float(i)*TAU/6.;vec2 o=i==6?vec2(0.):vec2(cos(a),sin(a))*.86;vec3 r=q-vec3(o,0.);T(cyZ(r,.41,.05)-.01,SILVER);T(cyZ(r+vec3(0,0,.09),.36,.05),WHITE);}T(cyZ(q-vec3(0,0,1.3),.20,.06),DARK);for(int i=0;i<3;i++){float a=float(i)*TAU/3.+.5;T(sdCap(q,vec3(cos(a)*1.32,sin(a)*1.32,0),vec3(cos(a)*.18,sin(a)*.18,1.3),.03),ORANGE);}) T(bx(p-vec3(0,-1.3,-.6),vec3(.9,.45,.5),.04),DARK);
+def #define ENV vec3(.20,.24,.36)
+@87 항성 간 핵추진선
+bg c=SPV;sparkle(c,u,vec2(1.0,.30),.18,WH);
+map AT(.35,.05,0.,.95,-.35,.15,.12,nuke(q))
+fg {vec2 m=rot(-.12)*(u-vec2(-.41,.0));float x=-m.x;if(x>0.)c+=vec3(1.,.50,.18)*exp(-pow(m.y/(.03+.12*x),2.))*exp(-x*2.)*1.3;core_(c,u,vec2(-.42,.0),.09,OR);}
+@88 엑스선 우주 망원경
+bg c=SPV;core_(c,u,vec2(.80,.22),.10,VI);ringo(c,u,vec2(.80,.22),vec2(.20,.07),.4,VI);
+map AT(-.7,-.05,0.,1.,-.35,.1,.12,T(cyX(q,.34,.75),WHITE);T(cyX(q+vec3(.9,0,0),.42,.2),FOIL);T(abs(cyX(q-vec3(.78,0,0),.32,.06))-.015,GOLD);T(cyX(q-vec3(.78,0,0),.18,.05),GOLD);vec3 r=vec3(q.xy,abs(q.z)-1.3);panel(r.xzy+vec3(.8,0,0),vec2(.25,.75));)
+fg for(int i=0;i<4;i++)ray(c,u,vec2(.72,.20),vec2(.08,.0+.03*float(i)),.003,VI*.8);
+@89 엉뚱한 상상 공모전
+bg c=room(u,vec3(.30,.16,.34));
+map table(p,WOOD);AT(.0,-.12,.2,1.35,0.,0.,-.12,bulb(q)) AT(-1.9,-.35,.1,.5,.4,0.,-.35,rocket(q,0)) AT(1.9,-.85,.3,.85,.2,0.,0.,sheetp(q,vec2(.6,.5))) AT(2.2,-.35,-.4,.45,.3,.2,.4,saturn(q))
+def void saturn(vec3 p){T(length(p)-.8,PINK);T(max(abs(length(p.xz)-1.25)-.22,abs(p.y)-.03),YELLOW);}
+fg for(int i=0;i<9;i++){float a=float(i)*TAU/9.+.2;vec2 d=vec2(cos(a),sin(a));ray(c,u,vec2(.0,.05)+d*.30,vec2(.0,.05)+d*.38,.006,YL);}
+@90 연료 탱크 공장
+bg c=room(u,vec3(.22,.18,.14));
+map T(p.y+1.4,STONE);for(int i=0;i<4;i++){float x=-2.8+1.9*float(i);vec3 q=p-vec3(x,-.25,-.3);T(sdCap(q,vec3(0,-.55,0),vec3(0,.65,0),.62)+0.,i%2==0?ORANGE:WHITE);T(cyY(q-vec3(0,.05,0),.64,.04),DARK);T(cyY(q+vec3(0,.95,0),.50,.20),DARK);}AT(.0,1.45,-.3,1.,0.,0.,0.,truss(q,4.,.14)) AT(-.05,-1.38,1.2,.8,0.,0.,0.,man(q,WHITE))
+fg for(int i=0;i<7;i++){vec3 h=h33(vec3(float(i),1.,2.));ray(c,u,vec2(.20,-.28),vec2(.20,-.28)+vec2(h.x-.5,h.y-.2)*.22,.003,OR*1.4);}core_(c,u,vec2(.20,-.28),.05,YL);
+@91 핵융합로
+bg c=room(u,vec3(.12,.08,.26));
+map T(p.y+1.5,DARK);{vec3 q=p-vec3(0,-.05,0);float a=atan(q.z,q.x);float s=(fract(a/TAU*14.)-.5)*TAU/14.;float r=length(q.xz);vec2 m=vec2(r-1.75,q.y);if(!(a>.9&&a<2.24))T(max(abs(length(m*vec2(1.,.8))-.85)-.09,abs(s)*r-.16),SILVER);T(sdTorus(q,vec2(1.75,.30)),PINK);T(cyY(q,.45,1.2),ORANGE);T(sdTorus(q-vec3(0,1.15,0),vec2(2.2,.10)),CLOTH);T(sdTorus(q+vec3(0,1.15,0),vec2(2.2,.10)),CLOTH);}
+def #define FROM vec3(0.,1.9,5.7)
+@92 오늘의 우주 사진
+bg c=room(u,vec3(.12,.12,.20));{vec2 m=(u-vec2(0.,.02))/vec2(.60,.36);float e=max(abs(m.x),abs(m.y));if(e<1.){c=vec3(.01);c+=nebula(normalize(vec3(u*1.6,1.)),vec3(.10,.30,.60),vec3(.60,.14,.30),5.)*2.4+stars(rd,1.4);galaxy(c,u,vec2(-.05,.03),.32,.5,.55,vec3(.55,.65,1.));}else if(e<1.0+.05/.6)c=vec3(.75,.73,.68)*(.8+.3*u.y);}
+@93 정부 지원금
+bg c=day(u,vec3(.10,.24,.55),vec3(.85,.72,.55),-.1)*.75;
+map T(p.y+1.4,STONE);AT(-.6,-1.38,-.8,1.05,0.,0.,0.,columns(q)) AT(1.9,-1.38,.3,1.05,0.,0.,0.,coins(q,9)) AT(2.6,-1.38,.2,1.05,0.,0.,0.,coins(q,5)) AT(1.35,-1.38,.6,1.05,0.,0.,0.,coins(q,2))
+@94 과학 대중화
+bg c=NT(vec3(.16,.10,.24));sparkle(c,u,vec2(.62,.34),.18,YL);
+map land(p,-1.35,.1,.5,LEAF);AT(.3,-1.3,.2,1.,0.,0.,0.,T(sdCap(q,vec3(0,1.15,0),vec3(.45,0,.3),.03),WOOD);T(sdCap(q,vec3(0,1.15,0),vec3(-.45,0,.3),.03),WOOD);T(sdCap(q,vec3(0,1.15,0),vec3(0,0,-.4),.03),WOOD);vec3 r=q-vec3(0,1.25,0);r.xy=rot(-.6)*r.xy;T(cyX(r,.15,.75),WHITE);T(cyX(r-vec3(.75,0,0),.18,.08),DARK);T(cyX(r+vec3(.8,0,0),.07,.08),DARK);) AT(-.75,-1.3,.5,1.25,0.,0.,0.,man(q,ORANGE)) AT(-1.6,-1.3,.3,.9,0.,0.,0.,man(q,CLOTH)) AT(-2.2,-1.3,.6,.8,0.,0.,0.,man(q,RED)) AT(-2.9,-1.3,.2,1.2,0.,0.,0.,man(q,WHITE))
+@95 지구 근접 천체 조사
+bg c=SPB;pl(c,u,vec2(-.62,-.05),.32,3,vec3(.7,.4,.5));pl(c,u,vec2(-.10,.33),.04,9,vec3(.7,.4,.5));
+map AT(1.7,.25,.3,.9,0.,0.,0.,rock(q,4.))
+fg path(c,u,vec2(1.2,.42),vec2(.1,-.05),vec2(-.35,-.50),RD*1.3);ringo(c,u,vec2(.565,.085),vec2(.36),0.,RD);for(int i=0;i<4;i++){float a=float(i)*TAU/4.;vec2 d=vec2(cos(a),sin(a));ray(c,u,vec2(.565,.085)+d*.32,vec2(.565,.085)+d*.40,.004,RD);}
+@96 물곰 연구
+bg c=vec3(.02,.10,.12)+vec3(.05,.22,.20)*fbm(vec3(u*2.,1.),4)+vec3(.05,.20,.20)*exp(-dot(u,u)*2.);
+map AT(-.1,.05,0.,1.45,.15,-.12,.06,tardi(q))
+fg for(int i=0;i<14;i++){vec3 h=h33(vec3(float(i),5.,1.));ringo(c,u,vec2(h.x*2.4-1.2,h.y-.5),vec2(.012+.03*h.z),0.,CY*.25);}
+def #define ENV vec3(.10,.22,.22)
+@97 달 착륙 계획
+bg c=SPK;pl(c,u,vec2(.62,.26),.17,3,vec3(-.6,.4,.5));
+map crater(p,-1.25);AT(-1.0,-.42,0.,1.05,.4,0.,0.,lander(q)) AT(.9,-1.2,.7,.85,0.,0.,0.,man(q,WHITE)) T(cyY(p-vec3(1.7,-.6,.5),.015,.65),SILVER);T(bx(p-vec3(2.02,-.15,.5+.03*sin(p.x*9.)),vec3(.31,.19,.012),.005)*.8,RED);
+def #define ENV vec3(.02,.025,.035)
+@98 코로나 분광기
+bg c=SPR;{vec2 m=u-vec2(-.25,.0);float l=length(m),a=atan(m.y,m.x);float n=fbm(vec3(cos(a)*3.,sin(a)*3.,l*1.2),6);c+=vec3(1.,.72,.42)*exp(-(l-.24)*6.)*(1.+1.6*n)*step(.24,l)*1.3+vec3(1.,.9,.7)*exp(-pow((l-.245)/.012,2.))*1.5;if(l<.24)c=vec3(.006);}
+fg for(int i=0;i<34;i++){float f=float(i)/33.;vec2 a=vec2(.62+.5*f,.0);vec3 h=sat(vec3(1.5-abs(f*4.-3.6),1.5-abs(f*4.-2.),1.5-abs(f*4.-.4)));if(h11(float(i))>.22&&abs(u.y)<.22)c+=h*exp(-pow((u.x-a.x)/.0065,2.))*.9;}
+@99 전자 현미경
+bg c=room(u,vec3(.10,.12,.22));
+map table(p,WHITE);AT(-1.5,.1,.0,1.,0.,0.,0.,T(cyY(q,.34,1.05),WHITE);for(int i=0;i<4;i++)T(cyY(q-vec3(0,-.75+.5*float(i),0),.40,.07),SILVER);T(cyY(q-vec3(0,1.2,0),.16,.2),DARK);T(bx(q+vec3(0,.98,0),vec3(.6,.12,.5),.04),DARK);T(cyX(q-vec3(.45,-.4,0),.10,.2),SILVER)) AT(1.0,.05,.1,1.25,-.15,0.,0.,T(bx(q,vec3(1.05,.70,.04),.03),BLACK);T(bx(q-vec3(0,0,.04),vec3(.98,.63,.01),.004),DARK);T(cyY(q+vec3(0,.8,0),.1,.12),DARK);vec3 r=q-vec3(0,0,.05);for(int i=0;i<7;i++){vec3 h=h33(vec3(float(i),9.,4.));vec3 e=r-vec3((h.x-.5)*1.5,(h.y-.5)*.85,0);T(max(sdEll(e,vec3(.12+.12*h.z,.09+.08*h.x,.05)),-e.z),i%2==0?CYAN:SILVER);})
+@100 초고속 슈퍼컴퓨터
+bg c=room(u,vec3(.05,.12,.32));
+map T(p.y+1.25,BLACK);if(p.z<.6){vec3 q=p-vec3(0,0,-.6);racks(q);}else D=min(D,p.z-.3);
+fg for(int i=0;i<6;i++){float f=float(i);ray(c,u,vec2(-1.2,-.34-.022*f),vec2(1.2,-.34-.022*f),.002,CY*.35);}
+def #define FROM vec3(-2.2,.4,5.2)
+def #define ENV vec3(.06,.09,.16)
+@101 망원경 시간 배정
+bg c=NT(vec3(.12,.12,.26));
+map land(p,-1.4,.15,.5,STONE);AT(-1.4,-1.38,.1,1.15,0.,0.,0.,dome(q,.5,1.))
+fg {vec2 m=u-vec2(.55,.16);float l=length(m);for(int i=0;i<12;i++){float a=float(i)*TAU/12.;vec2 d=vec2(cos(a),sin(a));ray(c,u,vec2(.55,.16)+d*.29,vec2(.55,.16)+d*(i%3==0?.23:.26),.005,YL);}ringo(c,u,vec2(.55,.16),vec2(.33),0.,YL);ray(c,u,vec2(.55,.16),vec2(.55,.34),.006,WH);ray(c,u,vec2(.55,.16),vec2(.68,.11),.006,WH);float a=atan(m.x,m.y);if(l<.33&&a>0.&&a<1.97)c+=CY*.16;}
+def #define ENV vec3(.03,.035,.05)
+@102 언어 분석
+bg c=room(u,vec3(.08,.10,.26));
+map AT(-2.1,-.05,0.,1.2,.35,0.,0.,stele(q,2,CYAN)) AT(1.8,.0,0.,1.25,-.25,0.,0.,screen(q,vec2(1.0,.75))) T(p.y+1.4,DARK);
+fg for(int i=0;i<5;i++){float y=.22-.11*float(i);path(c,u,vec2(-.36,y),vec2(-.08,y*.3),vec2(.24,y*.8),CY*.8);}
+@103 열네 접시 간섭계
+bg c=NT(vec3(.20,.10,.10));
+map land(p,-1.35,.15,.4,SAND);{float x=clamp(round(p.x/.95),-3.,3.)*.95;float z=clamp(round((p.z+.7)/2.2),-1.,0.)*2.2-.7+.9;vec3 q=vec3(p.x-x-(z<-.5?.35:0.),p.y+1.32,p.z-z);if(abs(p.x)<4.2)AT(0.,0.,0.,1.,0.,0.,0.,q=vec3(p.x-x-(z<-.5?.35:0.),p.y+1.32,p.z-z);K=.55;tele(q/.55,.7,.4))}
+fg for(int i=0;i<6;i++){float x=-.90+.30*float(i);path(c,u,vec2(x,-.06),vec2(x+.15,.08),vec2(x+.30,-.06),CY*.8);}
+def #define TINT vec3(.42,.25,.14)
+@104 혜성 추적선
+bg c=SPB;comet(c,u,vec2(.45,.08),vec2(1.,.35),.55);
+map AT(-1.7,-.55,.4,.75,.4,.2,.25,ionship(q))
+fg ray(c,u,vec2(-.62,-.20),vec2(-1.2,-.36),.010,BL);
+@105 전파 고요 지대
+bg c=SPK+vec3(.05,.07,.14)*exp(-max(u.y+.1,0.)*4.);
+map land(p,-1.35,.25,.5,LEAF);mounts(p,-6.,1.4,5.,LEAF);AT(.0,-1.3,.0,1.1,0.,0.,0.,tele(q,.75,.0)) AT(-2.5,-1.3,.3,.9,0.,0.,0.,tree(q)) AT(2.5,-1.3,.3,.9,0.,0.,0.,tree(q)) AT(3.2,-1.3,-.6,1.,0.,0.,0.,tree(q)) AT(-3.3,-1.3,-.7,1.,0.,0.,0.,tree(q))
+fg ringo(c,u,vec2(.0,-.10),vec2(.85,.50),0.,GR*.5);waves(c,u,vec2(-1.22,.20),.0,.22,RD);waves(c,u,vec2(1.22,.20),3.1415,.22,RD);
+def #define KEYC vec3(.5,.65,1.)*2.2
+@106 전략 기획
+bg c=room(u,vec3(.12,.16,.24));
+map table(p,WOOD);AT(.0,-.96,.4,1.,0.,0.,0.,T(bx(q,vec3(2.2,.02,1.0),.01),CLOTH);vec2 g=abs(fract(q.xz*3.)-.5);T(max(.485-max(g.x,g.y),max(max(abs(q.x)-2.1,abs(q.z)-.95),abs(q.y-.022)-.006))*.3,CYAN)) AT(-1.5,-.42,.3,.34,0.,0.,0.,rocket(q,2)) AT(.0,-.90,.6,.36,0.,0.,0.,rover(q)) AT(1.4,-.92,.2,.55,0.,0.,0.,tele(q,.6,-.5))
+fg path(c,u,vec2(-.42,-.20),vec2(-.20,.12),vec2(.0,-.24),OR);path(c,u,vec2(.06,-.24),vec2(.28,.10),vec2(.42,-.22),OR);
+@107 최초의 블랙홀 사진
+bg c=SPK*.6;hole(c,u,vec2(0.,.0),.30);
+@108 집집마다 신호 분석
+bg c=NT(vec3(.12,.14,.30));
+map T(p.y+1.35,LEAF);for(int i=0;i<4;i++){float f=float(i);AT(-2.85+1.9*f,-1.35,-.3+.5*h11(f+2.),1.,.25*(h11(f)-.5)*2.,0.,0.,house(q,vec3(.55,.42,.5),1.);T(bx(q-vec3(-.22,.45,.51),vec3(.14,.14,.01),.004),WARM);T(bx(q-vec3(.22,.45,.51),vec3(.14,.14,.01),.004),i%2==0?CYAN:WARM);float k=K;K=k*.22;dishy((q-vec3(.35,1.35,.1))/.22);K=k;)}
+fg for(int i=0;i<4;i++)waves(c,u,vec2(-.80+.60*float(i),.06),1.57,.30,CY*.9);
+@109 저전력 연산 장치
+bg c=room(u,vec3(.04,.18,.14));
+map AT(.0,-.20,0.,1.7,.6,-.60,0.,chip(q);T(bx(q+vec3(0,.10,0),vec3(1.5,.03,1.1),.02),LEAF);float z=round(q.z/.16)*.16;if(abs(z)<1.)T(bx(q-vec3(0,-.068,z),vec3(1.42,.004,.014),.002),GOLD);T(bx(q-vec3(0,.075,0),vec3(.10,.01,.10),.004),GREEN))
+def #define ENV vec3(.10,.16,.16)
+@110 기자 회견
+bg c=room(u,vec3(.10,.14,.34));
+map table(p,WOOD);AT(-.8,-.30,.6,1.05,.3,0.,.25,mic(q)) AT(-.25,-.25,.6,1.15,0.,0.,.08,mic(q)) AT(.3,-.25,.6,1.15,0.,0.,-.10,mic(q)) AT(.85,-.30,.6,1.05,-.3,0.,-.28,mic(q)) screen(p-vec3(0,.35,-1.3),vec2(2.6,.95));
+fg for(int i=0;i<4;i++){vec3 h=h33(vec3(float(i),4.,9.));sparkle(c,u,vec2(i%2==0?-1.02+.1*h.x:.95+.1*h.x,-.15+.45*h.y),.16,WH);}
+@111 광시야 우주 망원경
+bg c=SPV;for(int i=0;i<5;i++){vec3 h=h33(vec3(float(i),6.,2.));galaxy(c,u,vec2(.18+.92*h.x,-.22+.55*h.y),.09+.08*h.z,h.x*6.,.35+.5*h.y,mix(vec3(.5,.6,1.),vec3(1.,.7,.5),h.z));}
+map AT(-2.0,-.25,.2,.95,-.3,.15,.12,spacescope(q))
+fg ray(c,u,vec2(-.38,.0),vec2(1.2,.46),.003,CY*.7);ray(c,u,vec2(-.38,-.10),vec2(1.2,-.40),.003,CY*.7);
+@112 행성 지질 지도
+bg c=SPR;pl(c,u,vec2(-.42,.0),.42,4,vec3(-.5,.4,.65));{vec2 m=(u-vec2(-.42,.0))/.42;float l=length(m);if(l<1.){vec3 n=vec3(m,sqrt(1.-l*l));float h=fbm(n*2.2+3.,5);float s=smoothstep(.0,.03,m.x);vec3 k=h<-.12?vec3(.10,.35,.60):h<.0?vec3(.15,.55,.35):h<.12?vec3(.85,.65,.20):vec3(.75,.25,.18);c=mix(c,k*(.35+.7*n.z),s*.9);float e=abs(fract(h*9.)-.5);c+=WH*.25*s*smoothstep(.06,.02,e);}}
+fg for(int i=0;i<4;i++){vec3 k=i==0?vec3(.75,.25,.18):i==1?vec3(.85,.65,.20):i==2?vec3(.15,.55,.35):vec3(.10,.35,.60);vec2 m=abs(u-vec2(.42,.24-.16*float(i)));if(max(m.x,m.y)<.045)c=k;vec2 q=u-vec2(.78,.24-.16*float(i));if(abs(q.y)<.008&&abs(q.x)<.26-.05*float(i%3))c=vec3(.6,.65,.7);}
+@113 거장들의 회의
+bg c=day(u,vec3(.05,.09,.24),vec3(.85,.50,.32),-.2)*.8;
+map T(p.y+1.4,STONE);AT(.0,-1.38,-1.4,1.2,0.,0.,0.,columns(q)) for(int i=0;i<7;i++){float x=-1.65+.55*float(i);AT(x,-1.38,1.,1.05+.1*h11(float(i)),0.,0.,0.,man(q,i%3==0?DARK:i%3==1?CLOTH:WOOD))}
+@114 시민 행성 사냥단
+bg c=NT(vec3(.10,.14,.26));pl(c,u,vec2(.70,.24),.12,12,vec3(-.6,.4,.5));ringo(c,u,vec2(.70,.24),vec2(.17),0.,CY);
+map land(p,-1.35,.2,.5,LEAF);for(int i=0;i<4;i++){float x=-2.7+1.35*float(i);AT(x,-1.28,.2+.4*h11(float(i)),.95,0.,0.,0.,man(q,i==0?RED:i==1?WHITE:i==2?ORANGE:CLOTH);T(sdCap(q,vec3(.5,0,.1),vec3(.42,.6,0),.02),WOOD);T(sdCap(q,vec3(.3,0,.1),vec3(.42,.6,0),.02),WOOD);T(sdCap(q,vec3(.25,.58,0),vec3(.70,.90,0),.07),WHITE))}
+fg for(int i=0;i<4;i++)ray(c,u,vec2(-.62+.42*float(i),-.10),vec2(.56,.18),.0015,CY*.4);
+@115 수소선 전파 망원경
+bg c=SPB;
+map land(p,-1.4,.2,.5,SAND);AT(-1.5,-1.38,.0,1.15,0.,0.,0.,tele(q,.65,.8))
+fg core_(c,u,vec2(.45,.14),.055,RD);ringo(c,u,vec2(.45,.14),vec2(.17),0.,CY*.8);core_(c,u,vec2(.45,.31),.028,CY);path(c,u,vec2(1.18,.02),vec2(.7,.0),vec2(-.10,.10),PK*.0);{float x=u.x;float y=-.27+.05*sin(x*20.);if(x>-.05&&x<1.1){float d=abs(u.y-y);c+=PK*(exp(-d*d/.00004)+.2*exp(-d*60.));}}
+@116 관제 센터
+bg c=room(u,vec3(.05,.10,.24));
+map T(p.y+1.4,DARK);for(int i=0;i<3;i++){float f=float(i)-1.;AT(f*2.35,.75,-1.2+.3*abs(f),1.,-.35*f,0.,0.,screen(q,vec2(1.02,.62)))}T(bx(p-vec3(0,-1.05,.6),vec3(3.2,.35,.35),.05),WHITE);for(int i=0;i<16;i++){float x=-2.8+.375*float(i);T(cyY(p-vec3(x,-.70,.6),.05,.03),i%4==0?RED:i%4==1?GREEN:i%4==2?WARM:CYAN);}
+def #define KEY vec3(-.3,.8,.7)
+@117 달 궤도 정거장
+bg c=SPK;pl(c,u,vec2(.55,-.25),.62,9,vec3(-.7,.5,.4));pl(c,u,vec2(-.95,.32),.08,3,vec3(.6,.4,.5));
+map AT(-1.1,-.15,0.,.80,.5,-.35,.1,station(q))
+@118 별 흔들림 관측선
+bg c=SPV;sol(c,u,vec2(.52,.04),.17,vec3(1.,.78,.36));pl(c,u,vec2(.93,-.12),.05,5,vec3(-1.,.3,.2));
+map AT(-2.2,.1,0.,.8,.3,.15,.1,satl(q))
+fg ringo(c,u,vec2(.52,.04),vec2(.23,.06),-.3,CY);ringo(c,u,vec2(.54,.0),vec2(.46,.17),-.15,YL*.4);{float x=(u.x+.32)/.55;if(x>0.&&x<1.){float y=-.36+.06*sin(x*19.);float d=abs(u.y-y);c+=CY*(exp(-d*d/.00003)+.2*exp(-d*70.));}}
+@119 암석 엑스선 분석기
+bg c=room(u,vec3(.10,.10,.26));
+map T(p.y+1.1,DARK);AT(-1.0,-.45,0.,.80,0.,0.,0.,rock(q,6.)) AT(-1.0,1.0,0.,.7,0.,0.,0.,T(cyY(q,.4,.4),WHITE);T(cyY(q+vec3(0,.5,0),.18,.12),VIOLET)) AT(1.8,.1,-.2,1.2,-.2,0.,0.,screen(q,vec2(.95,.65)))
+fg for(int i=0;i<5;i++)ray(c,u,vec2(-.32,.19),vec2(-.45+.065*float(i),-.02),.004,VI*1.1);
+@120 라그랑주점 관측소
+bg c=SPB;sol(c,u,vec2(-.88,.0),.24,vec3(1.,.75,.35));pl(c,u,vec2(.12,.0),.12,3,vec3(-1.,.1,.3));
+map AT(2.3,.0,0.,.62,-.4,.15,.1,webb(q))
+fg ray(c,u,vec2(-.62,.0),vec2(-.02,.0),.0015,YL*.4);ray(c,u,vec2(.25,.0),vec2(.55,.0),.0015,YL*.4);ringo(c,u,vec2(.75,.0),vec2(.27,.34),0.,CY*.7);ringo(c,u,vec2(-.88,.0),vec2(1.0,.46),0.,CY*.3);
+def #define ENV vec3(.40,.26,.10)
+@121 차세대 원형 가속기
+bg c=NT(vec3(.10,.14,.24));
+map land(p,-1.18,.06,.5,LEAF);AT(.0,-1.02,-.3,1.,0.,0.,0.,ringm(q/1.0,28.,ORANGE)) T(sdTorus(p-vec3(0,-1.02,-.3),vec2(2.7,.09)),CYAN);T(sdTorus(p-vec3(1.3,-1.02,1.2),vec2(.9,.06)),VIOLET);
+fg core_(c,u,vec2(.0,-.52),.03,WH);
+def #define FROM vec3(0.,2.2,5.8)
+def #define TO vec3(0.,-.7,0.)
+@122 아마추어 천문가들
+bg c=NT(vec3(.10,.12,.26));sparkle(c,u,vec2(.2,.36),.10,WH);ray(c,u,vec2(.95,.44),vec2(.70,.30),.004,WH*.9);
+map land(p,-1.35,.25,.5,LEAF);AT(1.9,-1.25,-.2,1.2,-.3,0.,0.,house(q,vec3(.55,.42,.5),1.);T(bx(q-vec3(0,.42,.51),vec3(.16,.16,.01),.004),WARM)) AT(-1.0,-1.28,.4,1.,0.,0.,0.,T(sdCap(q,vec3(0,.75,0),vec3(.4,0,.2),.03),WOOD);T(sdCap(q,vec3(0,.75,0),vec3(-.4,0,.2),.03),WOOD);vec3 r=q-vec3(0,.95,0);r.xy=rot(-.75)*r.xy;T(cyX(r,.19,.70),RED);T(cyX(r-vec3(.7,0,0),.21,.05),WHITE)) AT(-1.75,-1.28,.6,1.15,0.,0.,0.,man(q,CLOTH)) AT(-2.6,-1.28,.4,1.05,0.,0.,0.,man(q,ORANGE)) AT(-.05,-1.28,.6,.8,0.,0.,0.,man(q,WHITE))
+@123 소행성 근접 비행
+bg c=SPB;
+map AT(1.3,-.35,-.3,1.6,.5,.3,0.,rock(q,8.)) AT(-1.7,.65,.6,.62,.4,.2,.1,probe(q))
+fg path(c,u,vec2(-1.2,.42),vec2(-.1,.55),vec2(.95,.30),CY);
+@124 혜성과의 만남
+bg c=SPG;comet(c,u,vec2(.18,-.02),vec2(-.8,.45),.75);
+map AT(-1.7,-.6,.5,.62,.5,.2,.1,satl(q)) AT(.62,-.05,0.,.42,0.,0.,0.,rock(q,2.))
+@125 궤도 수정
+bg c=SPB;pl(c,u,vec2(.0,-.02),.20,3,vec3(-.6,.5,.5));
+map AT(1.75,.72,.2,.48,.4,.2,-.5,ionship(q))
+fg ringo(c,u,vec2(.0,-.02),vec2(.52,.26),.0,WH*.25);ringo(c,u,vec2(.0,-.02),vec2(.88,.40),.12,CY);ray(c,u,vec2(.40,.32),vec2(.27,.39),.010,OR*1.3);
+@126 암흑 우주 망원경 건설
+bg c=NT(vec3(.12,.08,.26));for(int i=0;i<3;i++){float f=float(i);ringo(c,u,vec2(.62,.20),vec2(.10+.08*f,.07+.055*f),.5,VI*.5);}
+map land(p,-1.4,.2,.5,STONE);mounts(p,-7.,1.4,2.,STONE);AT(-.6,-1.38,.0,1.2,0.,0.,0.,dome(q,-.5,1.)) AT(1.25,-.3,-.2,.75,1.57,0.,1.57,truss(q,1.6,.12)) AT(.55,1.15,-.2,.75,0.,0.,0.,truss(q,1.6,.12))
+def #define ENV vec3(.03,.03,.05)
+@127 소행성 착륙 실험선
+bg c=SPB;
+map {float d=length((p-vec3(0,-6.2,0)))-5.2;d+=.35*fbm(p*.7,5)+.12*fbm(p*2.,4);T(d*.55,ROCK);}AT(.3,-.05,.3,.95,.5,0.,.08,lander(q))
+fg for(int i=0;i<2;i++)glow(c,u,vec2(.0+.12*float(i),-.22),.10,OR*.6);
+@128 자동 항법 장치
+bg c=SPV;sparkle(c,u,vec2(.78,.28),.15,YL);
+map AT(-1.7,-.35,.2,.72,.5,.2,.25,probe(q))
+fg for(int i=0;i<4;i++){float f=float(i);vec2 o=mix(vec2(-.25,-.06),vec2(.78,.28),f/3.)+vec2(0.,-.10*sin(f/3.*PI));vec2 m=u-o;float d=abs(abs(m.x)+abs(m.y)-.045);c+=CY*(exp(-d*d/.00002)+.2*exp(-d*60.));}path(c,u,vec2(-.30,-.08),vec2(.30,-.05),vec2(.74,.26),CY);for(int i=0;i<3;i++){vec3 h=h33(vec3(float(i),2.,2.));ray(c,u,vec2(-.55,-.08),vec2(-1.0+.8*h.x,.46),.0012,VI*.7);}
+@129 소행성 연구
+bg c=room(u,vec3(.14,.12,.24));
+map table(p,WHITE);AT(-.4,-.30,.2,.95,.3,0.,0.,rock(q,3.)) T(cyY(p-vec3(-.4,-.96,.2),.8,.05),DARK);AT(1.7,-1.0,.1,1.15,.5,0.,0.,scope(q)) AT(-2.4,-.90,.4,.32,1.,0.,0.,rock(q,5.)) AT(-1.8,-.92,.9,.24,2.,0.,0.,rock(q,8.))
+@130 저가 발사 서비스
+bg c=day(u,vec3(.10,.24,.58),vec3(.75,.75,.78),-.35);
+map T(p.y+1.4,STONE);AT(-1.5,-.35,-.2,.70,0.,0.,0.,rocket(q,0)) AT(.0,-.35,-.2,.70,0.,0.,0.,rocket(q,0)) AT(1.5,-.35,-.2,.70,0.,0.,0.,rocket(q,0)) AT(-.75,-1.38,.3,1.,0.,0.,0.,coins(q,3)) AT(.75,-1.38,.3,1.,0.,0.,0.,coins(q,2)) AT(2.3,-1.38,.3,1.,0.,0.,0.,coins(q,1))
+@131 망원경 현대화
+bg c=NT(vec3(.14,.14,.26));
+map land(p,-1.4,.15,.5,SAND);AT(-1.0,-1.38,.0,1.15,0.,0.,0.,tele(q,.6,.6)) AT(1.0,-1.38,.2,.95,0.,0.,0.,rack(q-vec3(0,1.2,0))) AT(.2,-1.38,1.,.85,0.,0.,0.,man(q,ORANGE)) for(int i=0;i<2;i++)T(sdCap(p,vec3(.6,-1.25,.3+.2*float(i)),vec3(-.7,-1.25,.3+.2*float(i)),.05),i==0?ORANGE:CYAN);
+fg for(int i=0;i<6;i++){vec3 h=h33(vec3(float(i),3.,7.));ray(c,u,vec2(-.30,.05),vec2(-.30,.05)+vec2(h.x-.5,h.y-.5)*.16,.003,YL);}core_(c,u,vec2(-.30,.05),.04,YL);
+@132 우주 왕복선
+bg c=SPB;pl(c,u,vec2(.15,-1.38),1.15,3,vec3(-.4,.7,.5));
+map AT(.1,.25,0.,1.05,.45,.35,.15,shuttle(q))
+@133 최적 발사 시간대
+bg c=SPB;sol(c,u,vec2(.0,.0),.09,vec3(1.,.8,.4));pl(c,u,vec2(-.40,-.10),.06,3,vec3(.8,.2,.4));pl(c,u,vec2(.78,.17),.05,4,vec3(-.8,-.2,.4));
+fg ringo(c,u,vec2(0.),vec2(.45,.20),0.,BL*.6);ringo(c,u,vec2(0.),vec2(.90,.40),0.,OR*.6);path(c,u,vec2(-.40,-.16),vec2(.35,-.62),vec2(.78,.10),GR*1.3);{float a=atan(u.y*2.25,u.x);float l=length(u*vec2(1.,2.25));if(a>-2.95&&a<-2.35&&l>.46&&l<.89)c+=GR*.16;}
+@134 원적외선 망원경
+bg c=SPR+nebula(rd,vec3(.55,.18,.04),vec3(.40,.04,.10),5.)*1.4;
+map AT(-.4,-.05,.0,1.05,-.45,.1,.1,T(cyX(q+vec3(.35,0,0),.45,.55),FOIL);T(abs(cyX(q-vec3(.75,0,0),.62,.35))-.012,FOIL);T(cyX(q-vec3(.25,0,0),.55,.03),GOLD);T(bx(q-vec3(.1,-.85,0),vec3(.9,.02,.9),.01),CELL);T(sdCap(q,vec3(0,-.8,0),vec3(0,-.4,0),.06),DARK))
+@135 시칠리아 접시 망원경
+bg c=day(u,vec3(.12,.24,.55),vec3(1.,.70,.45),-.1)*.75;
+map mounts(p,-7.,3.4,9.,SAND);AT(.7,-1.32,.0,1.2,0.,0.,0.,tele(q,.6,.6)) for(int i=0;i<4;i++){float x=-3.1+.75*float(i);AT(x,-1.32,.4*h11(float(i)+4.),.7,0.,0.,0.,T(sdCap(q,vec3(0,0,0),vec3(.05,.6,0),.06),WOOD);T((length(q-vec3(.05,.85,0))-.42+.12*noise(q*7.))*.7,LEAF))}
+def #define TINT vec3(.55,.42,.24)
+@136 호숫가 청음소
+bg c=NT(vec3(.14,.18,.34));
+map sea(p,-1.12);mounts(p,-7.,1.8,6.,LEAF);T(sdEll(p-vec3(-1.6,-1.28,.2),vec3(2.2,.35,1.6))+.05*noise(p*3.),LEAF);AT(-1.9,-.98,.1,.88,0.,0.,0.,tele(q,.65,.6)) AT(-.6,-1.0,.2,.62,-.2,0.,0.,house(q,vec3(.6,.42,.5),1.);T(bx(q-vec3(0,.42,.51),vec3(.16,.16,.01),.004),WARM))
+fg waves(c,u,vec2(-.42,.18),.55,.55,CY);glow(c,u,vec2(-.18,-.38),.10,YL*.5);
+@137 신호 보관소
+bg c=room(u,vec3(.16,.12,.08));
+map T(p.y+1.35,WOOD);{vec3 q=p-vec3(0,0,-.6);float x=clamp(round(q.x/1.3),-3.,3.)*1.3;for(int k=0;k<3;k++){float y=-.95+.85*float(k);T(bx(q-vec3(0,y,0),vec3(4.6,.04,.4),.01),WOOD);float b=clamp(round(q.x/.30),-15.,15.)*.30;float h=h21(vec2(b*7.,y*3.));T(cyZ(q-vec3(b,y+.36,0),.13+.0*h,.34),h<.4?SILVER:h<.7?CLOTH:DARK);T(cyZ(q-vec3(b,y+.36,.35),.06,.01),h<.4?RED:GOLD);}}
+fg trace_(c,u,vec2(.0,-.36),vec2(.95,.10),6.,CY);
+@138 명문 대학 천문학과
+bg c=NT(vec3(.20,.14,.20));
+map T(p.y+1.4,LEAF);AT(-.6,-1.38,-.5,1.2,0.,0.,0.,columns(q)) AT(2.1,-1.38,-.2,.95,0.,0.,0.,dome(q,-.5,1.)) AT(-2.9,-1.38,.1,1.,0.,0.,0.,tree(q)) AT(1.15,-1.38,1.,.9,0.,0.,0.,man(q,CLOTH))
+def #define ENV vec3(.04,.04,.06)
+@P2 화성으로 가는 관문
+bg c=SPR;pl(c,u,vec2(.0,.0),.24,4,vec3(-.6,.5,.5));
+map {vec3 q=p;q.yz=rot(.12)*q.yz;float r=length(q.xy),a=atan(q.y,q.x);T(length(max(abs(vec2(r-1.32,q.z))-vec2(.10,.16),0.))-.03,WHITE);float s=(fract(a/TAU*16.)-.5)*TAU/16.*1.32;T(bx(vec3(r-1.32,s,q.z),vec3(.15,.10,.21),.02),DARK);T(length(vec3(r-1.17,s,q.z))-.04,ORANGE);vec3 w=vec3(abs(q.x)-2.35,q.y,q.z);panel(w,vec2(.75,.34));T(cyX(w+vec3(.8,0,0),.05,.25),SILVER);}
+@SA1 재사용 착륙선
+bg c=SPK;pl(c,u,vec2(-.80,.26),.14,3,vec3(.6,.4,.5));
+map crater(p,-1.3);AT(.5,.15,.0,.95,.4,0.,-.05,lander(q);flame(q+vec3(0,.62,0),.13,.6))
+fg glow(c,u,vec2(.15,-.22),.16,OR*.8);path(c,u,vec2(-.55,-.42),vec2(-.35,.42),vec2(.10,.18),CY*.8);
+@SA2 중계 위성
+bg c=SPB;pl(c,u,vec2(-.90,-.18),.24,4,vec3(.6,.4,.5));pl(c,u,vec2(.92,-.18),.24,3,vec3(-.6,.4,.5));
+map AT(.0,.55,0.,.95,.3,.2,.0,satl(q))
+fg path(c,u,vec2(-.70,-.05),vec2(-.4,.12),vec2(-.10,.14),CY*1.2);path(c,u,vec2(.10,.14),vec2(.4,.12),vec2(.70,-.05),CY*1.2);
+@SA3 심우주 통신망
+bg c=SPV;
+map {float d=length(p-vec3(0,-7.4,-1.))-6.2;T(d+.03*noise(p*2.),CLOTH);}for(int i=0;i<3;i++){float a=float(i)-1.;AT(a*2.5,-1.25-.45*abs(a),-.4,.95,0.,0.,-a*.38,tele(q,.45,a*1.2))}
+fg for(int i=0;i<3;i++){float a=float(i)-1.;waves(c,u,vec2(a*.85,.12),1.57-a*.8,.42,CY);}
+@SA4 우주로 보내는 편지
+bg c=SPB;galaxy(c,u,vec2(.80,.22),.22,.5,.5,vec3(.5,.6,1.));
+map AT(-.2,.0,.2,1.05,-.3,.25,.15,T(bx(q,vec3(1.05,.68,.05),.03),PAPER);vec3 r=vec3(abs(q.x),q.yz);T(sdCap(r,vec3(1.03,.64,.055),vec3(0,-.05,.055),.022),WOOD);T(sdCap(r,vec3(1.03,-.64,.055),vec3(.30,.12,.055),.014),WOOD);T(cyZ(q-vec3(0,-.05,.07),.17,.03),RED))
+fg for(int i=0;i<4;i++)ray(c,u,vec2(-1.2,-.36+.09*float(i)),vec2(-.50,-.16+.07*float(i)),.003,YL*.6);
+@SA5 궤도 정비 임무
+bg c=SPB;pl(c,u,vec2(.0,-1.42),1.15,3,vec3(-.4,.7,.5));
+map AT(.8,.1,-.2,1.05,-.3,.2,.1,spacescope(q)) AT(-1.2,.25,.6,.62,.6,.1,-.2,astro(q)) T(sdCap(p,vec3(-.9,.25,.6),vec3(-.1,.15,.2),.02),SILVER);
+@SA6 착륙 생중계
+bg c=room(u,vec3(.12,.10,.22));
+map table(p,WOOD);AT(.0,.10,.0,1.,0.,0.,0.,T(bx(q,vec3(1.75,.98,.10),.05),BLACK);T(bx(q-vec3(0,0,.10),vec3(1.62,.86,.01),.005),DARK);T(max(bx(q-vec3(0,-.62,.12),vec3(1.62,.24,.01),.005),q.y+.55-.05*noise(vec3(q.x*4.,1.,1.))),SAND);T(bx(q+vec3(0,1.03,0),vec3(.5,.06,.2),.02),DARK);float k=K;K=k*.42;lander((q-vec3(-.1,-.25,.16))/.42*vec3(1,1,3.));K=k;T(length(q-vec3(1.35,.62,.12))-.07,RED);)
+fg {vec2 m=abs(u-vec2(-.33,.24));if(m.x<.10&&m.y<.035)c=mix(c,vec3(.9,.06,.05),.9);}
+@SA7 쌍둥이 탐사선
+bg c=SPV;pl(c,u,vec2(.0,.50),.30,6,vec3(-.6,-.2,.6));
+map AT(-1.4,-.15,.3,.85,.5,.25,.15,probe(q)) AT(1.6,-.15,.3,.85,.5,.25,.15,probe(q))
+@SA8 양자 저장 장치
+bg c=room(u,vec3(.12,.08,.32));
+map T(p.y+1.4,DARK);AT(.0,.0,.0,1.,.7,.0,0.,vec3 g=q/.42;vec3 i=clamp(round(g),-2.,2.);vec3 f=(g-i)*.42;float h=h31(i+9.);T(length(f)-(h<.35?.10:.06),h<.35?CYAN:h<.6?VIOLET:SILVER);T(bx(q,vec3(1.08),.02)*1.+max(0.,min(min(max(abs(abs(q.x)-1.05),abs(abs(q.y)-1.05)),max(abs(abs(q.y)-1.05),abs(abs(q.z)-1.05))),max(abs(abs(q.x)-1.05),abs(abs(q.z)-1.05)))-.03),GOLD);)
+fg glow(c,u,vec2(0.),.35,VI*.25);
+@SA9 달 분화구 전파 망원경
+bg c=SPK;pl(c,u,vec2(.70,.34),.11,3,vec3(-.6,.4,.5));
+map {float r=length(p.xz);float h=-1.0+.75*exp(-pow((r-2.9)/.55,2.))-1.0*smoothstep(2.6,.2,r);T((p.y-h+.06*noise(p*4.)-.04*hill(p.xz,2.))*.55,STONE);float b=.16*r*r-1.45;T(max(abs(p.y-b)-.03,r-2.1)*.6,SILVER);for(int i=0;i<3;i++){float a=float(i)*TAU/3.+.5;T(sdCap(p,vec3(cos(a)*2.8,-.2,sin(a)*2.8),vec3(0,.2,0),.012),DARK);}T(cyY(p-vec3(0,.15,0),.14,.08),FOIL);}
+def #define FROM vec3(0.,2.6,6.4)
+def #define TO vec3(0.,-.4,0.)
+def #define ENV vec3(.05,.06,.08)
+@SA10 첫 우주인
+bg c=SPB;pl(c,u,vec2(.45,-.95),.95,3,vec3(-.4,.7,.5));
+map AT(-.5,.15,.6,.95,.35,.1,-.25,astro(q))
+fg path(c,u,vec2(-.22,-.08),vec2(.15,-.35),vec2(1.2,.30),WH*.5);
+@SA11 금속 소행성 탐사선
+bg c=SPR;
+map AT(1.1,-.25,-.2,1.5,.4,.2,0.,float a=D;rock(q,7.);if(D<a)id=GOLD;) AT(-1.7,.35,.4,.72,.4,.2,.1,ionship(q))
+def #define ENV vec3(.22,.17,.12)
+@SA12 두 행성 연속 비행
+bg c=SPB;pl(c,u,vec2(-.55,-.08),.25,2,vec3(-.6,.5,.5));pl(c,u,vec2(.60,.08),.25,4,vec3(-.6,.5,.5));
+fg path(c,u,vec2(-1.2,.20),vec2(-.65,.52),vec2(.0,.0),YL);path(c,u,vec2(.0,.0),vec2(.52,-.55),vec2(1.18,.02),YL);core_(c,u,vec2(.0,.0),.06,YL);
+@SA13 서브밀리미터 망원경
+bg c=NT(vec3(.12,.16,.30));
+map land(p,-1.4,.2,.5,ICE);mounts(p,-7.,1.8,8.,ICE);AT(.0,-1.38,.0,1.15,0.,0.,0.,T(cyY(q-vec3(0,.5,0),1.15,.5),WHITE);T(cyY(q-vec3(0,1.0,0),1.2,.05),DARK);float k=K;K=k*.80;vec3 d=(q-vec3(0,1.25,0));d.yz=rot(-.6)*d.yz;dishy(d/.80);K=k;T(bx(q-vec3(0,.35,1.12),vec3(.22,.35,.05),.02),WARM))
+def #define ENV vec3(.03,.035,.05)
+@SA14 재사용 로켓
+bg c=day(u,vec3(.05,.09,.28),vec3(.95,.55,.32),-.35);
+map sea(p,-1.5);T(bx(p-vec3(-.6,-1.40,0),vec3(1.5,.08,.9),.03),DARK);T(max(abs(length(p.xz-vec2(-.6,0))-.55)-.05,abs(p.y+1.31)-.01),YELLOW);AT(-.6,.25,.0,.72,.2,0.,.03,booster(q);flame(q+vec3(0,1.5,0),.16,.9))
+fg glow(c,u,vec2(-.19,-.33),.20,OR*.8);path(c,u,vec2(1.18,.05),vec2(.25,.75),vec2(-.19,.36),WH*.6);
+@SA15 반복 설계
+bg c=room(u,vec3(.10,.16,.32));{vec2 g=abs(fract(u*8.)-.5);c+=CY*.10*smoothstep(.47,.5,max(g.x,g.y));}
+map T(p.y+1.35,CLOTH);AT(-2.6,-.72,.0,.42,0.,0.,0.,rocket(q,0)) AT(-1.0,-.53,.0,.54,0.,0.,0.,rocket(q,2)) AT(.8,-.32,.0,.68,0.,0.,0.,rocket(q,4)) AT(2.6,-.17,.0,.74,.3,0.,0.,ship(q))
+fg for(int i=0;i<3;i++){float x=-.62+.56*float(i);ray(c,u,vec2(x,.05+.06*float(i)),vec2(x+.13,.08+.06*float(i)),.005,YL);}
+@SA16 우주인 훈련 체험
+bg c=room(u,vec3(.12,.14,.30));
+map T(p.y+1.4,STONE);{vec3 q=p-vec3(0,.0,0);for(int i=0;i<3;i++){vec3 r=q;r.xz=rot(.5+1.1*float(i))*r.xz;r.xy=rot(.6*float(i))*r.xy;T(sdTorus(r.xzy,vec2(1.36-.13*float(i),.05)),i==0?ORANGE:i==1?SILVER:CYAN);}T(sdCap(p,vec3(-1.6,-1.4,0),vec3(-1.42,.0,0),.07),DARK);T(sdCap(p,vec3(1.6,-1.4,0),vec3(1.42,.0,0),.07),DARK);}AT(.0,.0,.0,.58,.2,0.,.6,astro(q)) AT(2.5,-1.38,.5,1.1,0.,0.,0.,man(q,CLOTH))
+@SA17 유료 언론 보도
+bg c=room(u,vec3(.24,.18,.10));
+map table(p,WOOD);AT(-.6,-.9,.3,1.,.25,.0,0.,T(bx(q,vec3(1.25,.08,.85),.02),PAPER);T(bx(q-vec3(0,.082,-.62),vec3(1.05,.004,.10),.002),DARK);T(bx(q-vec3(-.55,.082,.10),vec3(.50,.004,.45),.002),CLOTH);T(max(length((q-vec3(-.55,.08,.10)))-.24,abs(q.y-.088)-.006),YELLOW);float z=clamp(round((q.z-.1)/.13),-3.,3.)*.13+.1;T(bx(q-vec3(.6,.082,z),vec3(.45,.004,.022),.002),DARK)) AT(1.6,-1.,.3,1.15,0.,0.,0.,coins(q,6)) AT(2.3,-1.,.5,1.15,0.,0.,0.,coins(q,3))
+def #define FROM vec3(0.,1.7,5.8)
+def #define TO vec3(0.,-.5,0.)
+@SA18 위탁 연구
+bg c=room(u,vec3(.08,.18,.24));
+map table(p,WHITE);AT(-1.6,-.45,.2,1.1,0.,0.,0.,flask(q,CYAN)) AT(-.2,-1.,.2,1.15,.4,0.,0.,scope(q)) AT(1.7,-.60,.3,1.,-.3,0.,0.,T(bx(q,vec3(.60,.40,.45),.02),SAND);T(bx(q,vec3(.61,.41,.09),.01),PAPER);T(bx(q-vec3(.25,.0,.46),vec3(.22,.16,.01),.004),WHITE))
+def #define TINT vec3(.50,.34,.18)
+@SA19 새로운 임무
+bg c=day(u,vec3(.03,.05,.20),vec3(1.,.48,.25),-.35);c+=stars(rd,.7)*smoothstep(.0,.4,u.y);{float x=u.x+.75;float y=u.y+.5;float p2=x*x*.35;c+=WH*.0;}
+map T(p.y+1.45,STONE);AT(1.3,-.05,-.4,.9,0.,0.,0.,rocket(q,2)) AT(2.0,-1.4,-.7,.9,3.14,0.,0.,pad(q)) for(int i=0;i<4;i++)AT(-2.4+.62*float(i),-1.43,1.1,1.15,0.,0.,0.,man(q,ORANGE))
+def #define FOG vec4(.65,.32,.18,.03)
+@SA20 모범 사업
+bg c=room(u,vec3(.26,.18,.08));
+map table(p,WOOD);AT(.0,-.95,.2,1.15,0.,0.,0.,T(cyY(q,.42,.12),WOOD);T(cyY(q-vec3(0,.35,0),.07,.3),GOLD);float y=q.y-1.05;float r=length(q.xz);T(max(abs(r-(.52-.36*pow(sat(-y/.45),2.)))-.03,abs(y)-.45)*.6,GOLD);vec3 e=vec3(abs(q.x)-.60,y-.08,q.z);T(sdTorus(e.xzy,vec2(.20,.045)),GOLD);T(max(cyZ(q-vec3(0,1.05,.52),.16,.03),-9.),CLOTH)) AT(-2.0,-.55,-.1,.28,0.,0.,0.,rocket(q,2)) AT(2.0,-1.,.0,.55,0.,0.,0.,tele(q,.6,-.6))
+fg sparkle(c,u,vec2(-.10,.24),.10,YL);
+def #define ENV vec3(.16,.12,.08)
+@SA21 궤도 연료 보급
+bg c=SPB;pl(c,u,vec2(.0,-1.44),1.15,3,vec3(-.4,.7,.5));
+map AT(-1.7,.2,.0,.85,0.,0.,1.57,ship(q)) AT(1.75,.2,.0,.85,0.,.0,-1.57,ship(q)) T(cyX(p-vec3(.0,.2,0),.12,.45),ORANGE);
+def #define ENV vec3(.22,.24,.32)
+fg glow(c,u,vec2(.0,.02),.14,CY*.5);
+@SA22 전천 탐색 위성
+bg c=SPV;for(int i=0;i<5;i++)ringo(c,u,vec2(.0,.0),vec2(1.05-.22*float(i),.47),.0,VI*.22);for(int i=0;i<4;i++)ringo(c,u,vec2(.0,-.30+.20*float(i)),vec2(1.0,.06),0.,VI*.18);
+map AT(-.1,-.05,.3,1.,.4,.15,.2,satl(q))
+fg {vec2 m=rot(-.55)*(u-vec2(.02,.02));if(m.x>0.)c+=CY*.30*smoothstep(.20,.10,abs(m.y)/max(m.x,.01))*exp(-m.x*.9);}
+@SA23 수중 무중력 훈련
+bg c=mix(vec3(.01,.10,.20),vec3(.08,.45,.62),sat(u.y+.6));
+map T(p.y+1.5,CLOTH);AT(-1.0,.0,.2,.72,.4,.1,-.35,astro(q)) AT(1.5,-.55,-.4,1.15,-.2,0.,0.,module(q,1.05))
+fg {float w=0.;vec2 q=u*3.5;w=ridge(vec3(q*vec2(1.,1.8),1.),4);c+=vec3(.10,.38,.45)*pow(w,4.)*1.0;for(int i=0;i<4;i++){float f=float(i);vec2 d=u-vec2(-.7+.45*f,.5);c+=vec3(.12,.35,.40)*.35*exp(-pow((d.x+.25*d.y*(-1.))/.06,2.));}for(int i=0;i<12;i++){vec3 h=h33(vec3(float(i),8.,3.));ringo(c,u,vec2(-.40+.12*h.x,.0+.5*h.y),vec2(.008+.014*h.z),0.,CY*.45);}c=mix(c,vec3(.02,.22,.34),.22);}
+def #define ENV vec3(.06,.20,.26)
+def #define FOG vec4(.02,.20,.32,.14)
+@SA24 우주 승강기
+bg c=SPB;pl(c,u,vec2(-.55,-.95),.85,3,vec3(-.3,.7,.5));
+map AT(.75,.35,.3,1.,0.,0.,-.55,T(bx(q,vec3(.42,.50,.42),.12),WHITE);T(cyY(q-vec3(0,.05,0),.47,.12),GLASS);T(cyY(q-vec3(0,.62,0),.26,.10),ORANGE);T(cyY(q+vec3(0,.62,0),.26,.10),ORANGE);T(cyY(q,.035,9.),SILVER);)
+fg core_(c,u,vec2(1.02,.44),.035,WH);
+@SA25 중력파 관측소
+bg c=SPV;for(int i=0;i<9;i++){float f=float(i);ringo(c,u,vec2(.0,.20),vec2(.10+.12*f,.045+.052*f),0.,VI*.7*exp(-f*.25));}core_(c,u,vec2(-.045,.22),.035,WH);core_(c,u,vec2(.045,.22),.035,WH);
+map T(p.y+1.3,SAND);for(int i=0;i<2;i++){vec3 q=p-vec3(0,-.95,-2.6);q.xz=rot(i==0?.62:-.62+PI)*q.xz;T(bx(q-vec3(4.5,0,0),vec3(4.5,.14,.13),.05),WHITE);}T(bx(p-vec3(0,-.85,-2.6),vec3(.45,.30,.40),.03),CLOTH);
+def #define FROM vec3(0.,1.7,6.2)
+def #define TO vec3(0.,1.25,0.)
+def #define TINT vec3(.30,.24,.17)
+def #define KEYC vec3(.9,.9,1.)*3.
+@SA26 새 인공지능 모형
+bg c=room(u,vec3(.05,.12,.30));
+fg vec2 n[14];int k=0;for(int i=0;i<4;i++){int m=i==0||i==3?3:4;for(int j=0;j<m;j++){n[k]=vec2(-.75+.50*float(i),(float(j)-float(m-1)*.5)*.23);k++;}}for(int i=0;i<3;i++)for(int j=3;j<7;j++)ray(c,u,n[i],n[j],.0014,BL*.45);for(int i=3;i<7;i++)for(int j=7;j<11;j++)ray(c,u,n[i],n[j],.0014,(i+j)%3==0?CY*.9:BL*.45);for(int i=7;i<11;i++)for(int j=11;j<14;j++)ray(c,u,n[i],n[j],.0014,VI*.6);for(int i=0;i<14;i++)core_(c,u,n[i],.045,i<3?CY:i<11?BL:PK);
+@SA27 고효율 태양 전지
+bg c=SPR;sol(c,u,vec2(.95,.35),.26,vec3(1.,.75,.35));
+map AT(-.7,-.15,.0,1.35,.45,-.35,.1,for(int i=0;i<3;i++){vec3 r=q-vec3(-1.35+1.35*float(i),0,0);panel(r,vec2(.62,.80));T(bx(r+vec3(0,0,.02),vec3(.65,.83,.012),.005),SILVER);})
+fg sparkle(c,u,vec2(-.12,.12),.16,YL);
+def #define KEY vec3(.75,.45,.45)
+def #define KEYC vec3(1.,.82,.55)*5.
+def #define ENV vec3(.12,.12,.18)
+@SA28 구조 조정
+bg c=room(u,vec3(.14,.13,.18));
+map table(p,WOOD);AT(-.7,-.60,.2,1.05,.3,0.,0.,T(max(bx(q,vec3(.75,.40,.5),.02),-bx(q-vec3(0,.10,0),vec3(.70,.40,.45),.01)),SAND);float k=K;K=k*.24;rocket((q-vec3(-.3,.40,0))/.24,2);K=k;T(bx(q-vec3(.25,.40,0),vec3(.10,.38,.28),.01),CLOTH);T(bx(q-vec3(.42,.35,0),vec3(.05,.38,.28),.01),RED);) AT(1.5,-.96,.4,1.1,-.2,0.,0.,sheetp(q,vec2(.55,.45))) AT(2.4,-1.,.2,1.,0.,0.,0.,coins(q,1))
+def #define TINT vec3(.48,.32,.17)
+def #define KEYC vec3(.85,.90,1.)*3.4
+@SA29 중단된 임무
+bg c=SPK;pl(c,u,vec2(-.55,.05),.32,9,vec3(-.6,.4,.5));
+map AT(1.0,.05,.2,.95,.5,.5,.7,satl(q)) for(int i=0;i<6;i++){vec3 h=h33(vec3(float(i),1.,5.));AT(-.4+3.*h.x,-1.+2.*h.y,.4*h.z,.10+.06*h.z,h.x*5.,h.y*5.,0.,T(bx(q,vec3(.8,.1,.5),.02),i%2==0?FOIL:WHITE))}
+fg path(c,u,vec2(-1.2,-.42),vec2(-.4,-.45),vec2(.12,-.10),RD);{vec2 m=abs(rot(.785)*(u-vec2(.16,-.07)));float d=min(max(m.x-.05,m.y-.006),max(m.y-.05,m.x-.006));c+=RD*smoothstep(.004,-.002,d)*1.5;}
+def #define KEYC vec3(.8,.9,1.)*2.6
+@SA30 금성 기후 궤도선
+bg c=SPR;pl(c,u,vec2(.40,-.10),.44,2,vec3(-.6,.5,.5));{vec2 m=(u-vec2(.40,-.10))/.44;float l=length(m);if(l<1.){float z=sqrt(1.-l*l);vec2 q=m/(.5+.5*z);float a=atan(q.y,q.x)+3.*log(length(q-vec2(.0,.0))+.15);float n=fbm(vec3(cos(a)*2.,sin(a)*2.,length(q)*3.),5);c+=vec3(.9,.55,.2)*n*.8*z;c-=vec3(.10,.14,.16)*sat(-n*3.)*z;}}
+map AT(-1.8,.35,.2,.8,.4,.2,.1,satl(q))
+fg waves(c,u,vec2(-.42,.08),-.35,.42,CY);
+@SA31 화성 헬리콥터
+bg c=day(u,vec3(.42,.22,.15),vec3(.90,.52,.34),-.2)*.7;
+map land(p,-1.4,.22,.7,SAND);mounts(p,-7.,1.8,1.,SAND);AT(.1,-.15,.5,1.25,.4,.0,.08,heli(q))
+def #define TINT vec3(.52,.21,.10)
+def #define KEYC vec3(1.,.80,.60)*4.6
+def #define ENV vec3(.24,.13,.08)
+def #define FOG vec4(.52,.28,.18,.045)
+@SA32 아이디어 경진 대회
+bg c=room(u,vec3(.12,.18,.36));
+map T(p.y+1.4,DARK);T(bx(p-vec3(0,-1.0,0),vec3(.65,.62,.5),.03),GOLD);T(bx(p-vec3(-1.4,-1.15,0),vec3(.65,.40,.5),.03),SILVER);T(bx(p-vec3(1.4,-1.25,0),vec3(.65,.28,.5),.03),ORANGE);AT(.0,.18,.0,.95,0.,0.,0.,bulb(q)) AT(-1.4,-.18,.0,.72,0.,0.,.1,bulb(q)) AT(1.4,-.40,.0,.72,0.,0.,-.1,bulb(q))
+def #define ENV vec3(.30,.26,.22)
+@SA33 발사 연기
+bg c=day(u,vec3(.03,.04,.07),vec3(.20,.22,.28),-.4)+vec3(.12,.13,.16)*fbm(vec3(u*vec2(1.5,4.),3.),6);{vec2 a=vec2(-.75,.5);for(int i=0;i<6;i++){float f=float(i);vec2 b=a+vec2((h11(f+3.)-.45)*.22,-.10);ray(c,u,a,b,.004,vec3(.7,.8,1.)*1.5);a=b;}}
+map T(p.y+1.4,STONE);AT(.9,-.05,.0,.95,0.,0.,0.,rocket(q,2)) AT(.15,-1.35,-.3,.9,0.,0.,0.,pad(q))
+fg {vec2 q=rot(-.16)*u;vec2 i=floor(q*vec2(70.,7.));vec2 f=fract(q*vec2(70.,7.));float h=h21(i);if(h<.35)c+=vec3(.35,.40,.5)*.45*smoothstep(.35,.0,abs(f.x-.5))*smoothstep(.5,.2,abs(f.y-.5));}
+def #define KEYC vec3(.65,.78,1.)*2.4
+def #define FOG vec4(.12,.14,.18,.05)
+@SA34 민간 투자 유치
+bg c=room(u,vec3(.10,.20,.16));
+map table(p,DARK);for(int i=0;i<5;i++){float f=float(i);AT(-2.4+.85*f,-1.,.3,1.05,0.,0.,0.,coins(q,2+i*3))}AT(2.4,-.45,.0,.42,0.,0.,-.15,rocket(q,2))
+fg path(c,u,vec2(-.80,-.16),vec2(-.1,.0),vec2(.46,.36),GR*1.2);ray(c,u,vec2(.46,.36),vec2(.38,.355),.006,GR);ray(c,u,vec2(.46,.36),vec2(.45,.28),.006,GR);
+@SA35 외계 행성 자료실
+bg c=room(u,vec3(.05,.12,.26));for(int i=0;i<10;i++){float x=-.96+.48*float(i%5),y=i<5?.23:-.23;vec2 m=abs(u-vec2(x,y));float d=max(m.x-.20,m.y-.19);if(d<0.)c=vec3(.006,.010,.022)+stars(rd,.6);c+=CY*.6*exp(-d*d/.00001);pl(c,u,vec2(x,y),.115+.03*h11(float(i)),i==0?12:i==1?11:i==2?5:i==3?10:i==4?8:i==5?2:i==6?7:i==7?12:i==8?4:6,vec3(-.6,.4,.5));}
+@SA36 큰 귀 망원경
+bg c=NT(vec3(.12,.14,.26));
+map T(p.y+1.4,LEAF);{vec3 q=p-vec3(-2.0,-.2,-1.2);q.xz=rot(-.35)*q.xz;T(bx(vec3(q.x,q.y,q.z-.12*q.y*q.y),vec3(1.4,1.05,.04),.01)*.7,SILVER);for(int i=0;i<5;i++)T(sdCap(q,vec3(-1.2+.6*float(i),1.,-.05),vec3(-1.2+.6*float(i),-1.2,-.9),.03),DARK);}{vec3 q=p-vec3(2.0,-.2,-1.2);q.xz=rot(.35)*q.xz;q.yz=rot(.35)*q.yz;T(bx(q,vec3(1.4,1.0,.04),.01),WHITE);float x=clamp(round(q.x/.35),-3.,3.)*.35;T(bx(q-vec3(x,0,.05),vec3(.012,1.,.02),.004),DARK);}T(bx(p-vec3(0,-1.38,.2),vec3(2.6,.03,1.),.01),STONE);T(cone(p-vec3(.0,-1.1,.9),.12,.28,.25),ORANGE);
+fg waves(c,u,vec2(.0,.42),-1.57,.40,CY);
+@SA37 소형 관측 위성
+bg c=SPB;pl(c,u,vec2(.35,-1.35),1.12,3,vec3(-.4,.7,.5));
+map AT(-.2,.1,.3,1.25,.55,.35,.1,cube(q))
+@SA38 우주 랑데부
+bg c=SPB;pl(c,u,vec2(.0,-1.45),1.15,3,vec3(-.4,.7,.5));
+map AT(-1.55,.15,.2,.95,0.,0.,-1.57,capsule(q);T(cyY(q+vec3(0,.85,0),.55,.35),SILVER)) AT(1.55,.15,.2,.95,0.,.0,1.57,capsule(q);T(cyY(q+vec3(0,.85,0),.55,.35),WHITE);vec3 r=vec3(q.xy,abs(q.z)-1.3);panel(r.xzy+vec3(0,0,.9),vec2(.24,.65)))
+fg ray(c,u,vec2(-.30,.0),vec2(.30,.0),.0015,GR*.9);ringo(c,u,vec2(.0,.0),vec2(.07),0.,GR);
+@SA39 행성 대순회
+bg c=SPB;sol(c,u,vec2(-1.22,.0),.24,vec3(1.,.70,.3));pl(c,u,vec2(-.80,.18),.045,1,vec3(-1.,0.,.4));pl(c,u,vec2(-.58,-.14),.07,2,vec3(-1.,0.,.4));pl(c,u,vec2(-.32,.14),.075,3,vec3(-1.,0.,.4));pl(c,u,vec2(-.08,-.14),.055,4,vec3(-1.,0.,.4));pl(c,u,vec2(.25,.15),.17,5,vec3(-1.,0.,.4));pl(c,u,vec2(.60,-.17),.11,6,vec3(-1.,0.,.4));pl(c,u,vec2(.86,.19),.09,7,vec3(-1.,0.,.4));pl(c,u,vec2(1.06,-.18),.085,8,vec3(-1.,0.,.4));
+fg {float x=u.x;if(x>-.95){float y=.045*cos((x+.80)*13.);float d=abs(u.y-y);c+=CY*smoothstep(.25,.35,abs(fract(x*16.)-.5))*(exp(-d*d/.00002)+.15*exp(-d*70.));}}
+@SA40 홀 효과 추진기
+bg c=SPK;
+map AT(-1.2,.0,.0,1.15,-.75,.0,0.,T(cyX(q+vec3(.45,0,0),.80,.35),DARK);T(max(cyX(q,.72,.22),-max(cyX(q-vec3(.1,0,0),.60,.3),-cyX(q,.30,.4))),WHITE);T(sdTorus(q.yxz-vec3(0,.06,0),vec2(.45,.12)),CYAN);T(cyX(q-vec3(.12,0,0),.24,.14),SILVER);T(cyX(q-vec3(.28,0,0),.07,.06),DARK);)
+fg {vec2 m=u-vec2(-.22,.0);if(m.x>0.){float w=.16+.18*m.x;c+=vec3(.20,.52,1.)*exp(-pow(m.y/w,2.))*exp(-m.x*2.)*1.1*smoothstep(0.,.05,m.x)+vec3(.7,.85,1.)*exp(-pow(m.y/.03,2.))*exp(-m.x*3.)*.9;}}
+@SA41 외계 행성 총조사
+bg c=SPG;for(int i=0;i<26;i++){vec3 h=h33(vec3(float(i),3.,11.));vec2 g=vec2(float(i%9),float(i/9));vec2 o=vec2(-1.06+.265*g.x+.06*(h.x-.5),.31-.31*g.y+.06*(h.y-.5));pl(c,u,o,.045+.06*h.z,h.x<.2?12:h.x<.35?11:h.x<.5?10:h.x<.62?5:h.x<.74?8:h.x<.87?2:7,vec3(-.6,.5,.5));}
+fg ringo(c,u,vec2(-1.06+.265*4.,.0),vec2(.15),0.,GR*1.3);
+@SA42 저주파 안테나 밭
+bg c=NT(vec3(.18,.14,.10));
+map T(p.y+1.35,LEAF);{vec2 s=vec2(.95,.95);vec2 i=round(p.xz/s);i.y=min(i.y,1.);vec3 h=h33(vec3(i,2.));vec3 q=vec3(p.x-i.x*s.x-.2*(h.x-.5),p.y+1.35,p.z-i.y*s.y-.2*(h.y-.5));if(p.y<.2){T(cyY(q-vec3(0,.45,0),.025,.45),WHITE);for(int k=0;k<4;k++){float y=.25+.18*float(k),l=.34-.07*float(k);T(sdCap(q,vec3(-l,y,-l),vec3(l,y,l),.014),SILVER);T(sdCap(q,vec3(-l,y,l),vec3(l,y,-l),.014),SILVER);}}else D=min(D,p.y+.1);}
+def #define TO vec3(0.,-.25,0.)
+def #define FOG vec4(.10,.09,.10,.05)
+@ET1 폭풍 속의 그림자
+use leviathan
+def #define FROM vec3(-2.6,-.55,11.5)
+def #define TO vec3(1.0,1.25,0.)
+def #define ZOOM 1.75
+fg {float g=dot(c,vec3(.3,.5,.2));c=mix(vec3(g)*vec3(.35,.75,1.15),c,.18)*.62;vec2 a=vec2(-.62,.5);for(int i=0;i<7;i++){float f=float(i);vec2 b=a+vec2((h11(f+5.)-.42)*.17,-.095);ray(c,u,a,b,.0035,vec3(.6,.85,1.)*1.8);a=b;}glow(c,u,vec2(-.6,.25),.55,vec3(.16,.30,.42)*.8);}
+@ET2 얼음 달의 산란지
+bg c=SPB;pl(c,u,vec2(.60,.24),.30,5,vec3(-.6,.4,.5));
+map land(p,-1.2,.35,.7,ICE);mounts(p,-6.,1.4,2.,ICE);for(int i=0;i<7;i++){vec3 h=h33(vec3(float(i),2.,7.));AT(-2.9+.82*float(i),-.75-.15*h.y,-.4+1.5*h.x,.62+.28*h.z,h.x*6.,0.,.12*(h.y-.5),egg(q,EGG))}
+fg glow(c,u,vec2(-.1,-.25),.5,OR*.10);
+@ET3 산란지 강하
+bg c=SPB;pl(c,u,vec2(-.75,.22),.24,5,vec3(.6,.4,.5));
+map land(p,-1.35,.3,.7,ICE);AT(.6,.45,.2,.80,.4,0.,.05,lander(q);flame(q+vec3(0,.62,0),.13,.6)) for(int i=0;i<4;i++){float f=float(i);AT(-2.8+1.7*f+(f>1.5?.7:0.),-1.0,.2+.5*h11(f),.55,f,0.,0.,egg(q,EGG))}
+fg glow(c,u,vec2(.19,-.08),.18,OR*.6);
+@ET4 화성 부화장
+bg c=day(u,vec3(.34,.17,.12),vec3(.85,.46,.28),-.2)*.65;
+map land(p,-1.4,.2,.7,SAND);mounts(p,-7.,1.6,1.,SAND);for(int i=0;i<3;i++){float f=float(i);vec3 o=vec3(-2.3+2.3*f,-1.35,-.1);{vec3 w=p-o;float l=length(w),a=atan(w.z,w.x)+f*.3;T(max(max(abs(l-1.05)-.02,-w.y),min(abs(fract(a/TAU*10.)-.5)*TAU/10.*length(w.xz),abs(fract(w.y*1.9)-.5)/1.9)-.018)*.6,SILVER);}T(sdTorus(p-o-vec3(0,.04,0),vec2(1.05,.07)),SILVER);AT(o.x,-.82,-.1,.85,f,0.,0.,egg(q,EGG))}
+def #define TINT vec3(.50,.20,.10)
+def #define ENV vec3(.16,.09,.06)
+def #define FOG vec4(.48,.25,.16,.045)
+@ET5 거수의 노래
+use leviathan
+def #define FROM vec3(-.9,-.35,7.6)
+def #define TO vec3(-.85,1.25,0.)
+def #define ZOOM 1.75
+fg {vec2 o=vec2(.02,-.02);for(int i=0;i<8;i++){float f=float(i);float l=length((u-o)*vec2(1.,1.25));float a=abs(atan(u.y-o.y-.0,-(u.x-o.x)));c+=CY*exp(-pow((l-.20-.125*f)/.0065,2.))*(1.-f/9.)*1.1*smoothstep(.85,.5,a);}trace_(c,u,vec2(-.72,-.36),vec2(.40,.09),2.,CY);}
+@ET6 여왕의 알
+bg c=room(u,vec3(.10,.06,.05))*.8+vec3(.20,.07,.02)*exp(-dot(u,u)*7.);
+map land(p,-1.4,.5,.9,DARK);AT(.0,-.05,.0,1.75,.4,0.,0.,egg(q,EGG)) for(int i=0;i<7;i++){float a=float(i)*TAU/7.+.2;vec3 e=vec3(cos(a)*1.5,-1.4,sin(a)*1.3);T(sdCap(p,e,e*vec3(.55,.0,.55)+vec3(0,-.55,0),.10),HIDE);}
+fg glow(c,u,vec2(.0,.0),.35,OR*.18);for(int i=0;i<10;i++){vec3 h=h33(vec3(float(i),1.,6.));core_(c,u,vec2(h.x*2.2-1.1,h.y-.45),.012,OR);}
+@ET7 쌍둥이 배아
+bg c=vec3(.02,.015,.02)+vec3(.35,.12,.04)*exp(-dot(u,u)*3.5);
+map AT(-1.25,-.1,.0,1.55,.0,0.,.08,egg(q,EGG)) AT(1.25,-.1,.0,1.55,2.,0.,-.08,egg(q,EGG))
+fg for(int k=0;k<2;k++){float s=float(k)*2.-1.;vec2 o=vec2(.395*s,-.01);vec2 m=(u-o)*vec2(-s,1.);glow(c,u,o,.17,vec3(1.,.40,.10)*1.1);float d=1.;for(int i=0;i<30;i++){float t=float(i)/29.;float a=2.0-t*6.6;float r=.095*(1.-.62*t);d=min(d,length(m-r*vec2(cos(a),sin(a)))-mix(.040,.006,pow(t,.6)));}d=min(d,length(m-vec2(-.075,.085))-.022);c=mix(c,vec3(.02,.045,.06),smoothstep(.006,-.004,d)*.95);c+=CY*.8*exp(-pow((d+.002)/.004,2.));core_(c,u,o+vec2(.052*s,.098),.016,CY);}
+@ET8 내압 탐사정
+use leviathan
+def #define FROM vec3(-1.6,-.2,9.0)
+def #define TO vec3(-1.1,1.15,0.)
+def #define ZOOM 1.75
+fg {vec2 o=vec2(-.70,-.04);vec2 b=rot(-.10)*(u-o);if(b.x>.12)c+=vec3(.75,.92,1.)*.42*smoothstep(.30,.08,abs(b.y)/max(b.x,.01))*exp(-b.x*1.5);vec2 m=(u-o)/.145;float l=length(m);vec2 k=abs(m-vec2(.0,-1.02))-vec2(.75,.07);float s=length(max(k,0.))-.09;if(s<0.)c=vec3(.42,.45,.50)*(.5-1.6*(m.y+1.02));if(l<1.){vec3 n=vec3(m,sqrt(1.-l*l));float d=max(dot(n,normalize(vec3(-.35,.6,.65))),0.);c=vec3(1.,.42,.06)*(.10+1.0*d)+vec3(1.)*pow(d,24.)*.4+CY*.35*pow(1.-n.z,3.);float w=length(m-vec2(.40,.08));if(w<.46)c=vec3(.16,.17,.19)*(1.2+m.y);if(w<.36)c=vec3(.02,.14,.20)+vec3(.45,.75,.85)*exp(-dot(m-vec2(.28,.22),m-vec2(.28,.22))*60.)+YL*.35*exp(-w*w*9.);if(abs(m.x+.55)<.03)c*=.45;}vec2 t=abs(m-vec2(-.05,1.05))-vec2(.20,.10);if(max(t.x,t.y)<0.)c=vec3(.13,.14,.16);core_(c,u,o+vec2(.10,.12),.035,WH);core_(c,u,o+vec2(.12,-.11),.030,WH);}
+@ET9 폭풍 관측망
+bg c=SPK;pl(c,u,vec2(.0,-.75),1.0,5,vec3(-.4,.6,.6));
+map for(int i=0;i<4;i++){float f=float(i);AT(-2.7+1.8*f,.75-.22*abs(f-1.5),.0,.42,.5-.3*f,.3,0.,satl(q))}
+fg for(int i=0;i<3;i++){float f=float(i);path(c,u,vec2(-.80+.54*f,.20+.04*(i==1?1.5:i==0?.0:1.5)),vec2(-.55+.54*f,.32),vec2(-.28+.54*f,.24),CY*.8);}for(int i=0;i<4;i++){float x=-.82+.55*float(i);ray(c,u,vec2(x,.14),vec2(x*.8,-.14),.004,CY*.5);}ringo(c,u,vec2(.30,-.20),vec2(.20,.10),0.,RD);
+@ET10 부화 모의 계산
+bg c=room(u,vec3(.05,.14,.24));
+map T(p.y+1.4,DARK);T(cyY(p-vec3(0,-1.3,0),1.0,.12),SILVER);T(sdTorus(p-vec3(0,-1.15,0),vec2(.85,.04)),CYAN);AT(2.7,-.1,-.6,1.,-.3,0.,0.,rack(q)) AT(-2.7,-.1,-.6,1.,.3,0.,0.,rack(q))
+fg {vec2 m=(u-vec2(.0,.02))/vec2(.24,.31);m.x*=1.+.22*m.y;float l=length(m);if(l<1.){float z=sqrt(1.-l*l);float a=atan(m.x,z+.001)+.3,b=asin(clamp(m.y,-1.,1.));vec2 g=abs(fract(vec2(a,b)*3.2)-.5);c+=CY*(.10+.9*smoothstep(.45,.5,max(g.x,g.y))*(.3+.7*z));}c+=CY*exp(-pow((l-1.)/.02,2.))*1.2;c+=CY*.12*smoothstep(.30,.0,abs(u.x))*smoothstep(-.42,-.2,u.y)*step(u.y,.0);core_(c,u,vec2(.0,-.02),.06,OR);}
+@ET11 첫 번째 균열
+bg c=SPV;
+fg {vec2 a=vec2(-.62,.40);for(int i=0;i<12;i++){float f=float(i);vec2 b=a+vec2(.105,-.068+(h11(f+2.)-.5)*.13);ray(c,u,a,b,.007+.006*sin(f/11.*PI),vec3(.85,.40,1.)*1.6);if(i%3==1){vec2 e=b+vec2(.10*(h11(f)-.2),(h11(f+9.)-.5)*.34);ray(c,u,b,e,.003,VI*1.2);}a=b;}glow(c,u,vec2(.0,.0),.35,VI*.35);}
+@ET12 균열을 향한 질주
+bg c=SPV;
+fg for(int i=0;i<40;i++){vec3 h=h33(vec3(float(i),4.,4.));float a=h.x*TAU;vec2 d=vec2(cos(a),sin(a));vec2 o=vec2(.42,.06);ray(c,u,o+d*(.34+.3*h.y),o+d*(.42+.55*h.y+.2*h.z),.0018,mix(VI,CY,h.z)*.7);}rift(c,u,vec2(.42,.06),.27);
+map AT(-1.7,-.35,.6,.72,-.25,.1,.16,ionship(q))
+def #define RIMC vec3(.8,.4,1.)*4.
+@ET13 눈을 본 사람들
+bg c=NT(vec3(.22,.08,.30));rift(c,u,vec2(.0,.17),.44);
+map land(p,-1.4,.15,.5,STONE);for(int i=0;i<9;i++){vec3 h=h33(vec3(float(i),5.,2.));AT(-3.0+.75*float(i),-1.36,.6+.7*h.x,.85+.12*h.y,3.14,0.,0.,man(q,h.z<.3?DARK:h.z<.6?CLOTH:WOOD))}
+def #define KEYC vec3(.8,.5,1.)*2.2
+def #define KEY vec3(.0,.6,-.5)
+@ET14 공허에 귀 기울이기
+bg c=SPK*.8;rift(c,u,vec2(.60,.18),.34);
+map land(p,-1.4,.15,.5,STONE);AT(-1.9,-1.38,.0,1.15,0.,0.,0.,tele(q,.7,-.9))
+fg waves(c,u,vec2(-.38,.06),.2,.45,VI*1.4);
+def #define KEYC vec3(.75,.6,1.)*2.6
+@ET15 균열과 함께 사는 법
+bg c=day(u,vec3(.06,.04,.20),vec3(.75,.35,.50),-.25);rift(c,u,vec2(.30,.24),.36);
+map T(p.y+1.4,LEAF);for(int i=0;i<4;i++){float f=float(i);AT(-2.8+1.85*f,-1.4,-.2+.5*h11(f),.95,.2*(h11(f+1.)-.5),0.,0.,house(q,vec3(.55,.42,.5),1.);T(bx(q-vec3(-.2,.45,.51),vec3(.14,.14,.01),.004),WARM);T(bx(q-vec3(.22,.45,.51),vec3(.14,.14,.01),.004),WARM))}AT(-1.8,-1.4,1.,.8,0.,0.,0.,tree(q)) AT(1.75,-1.4,1.,.85,0.,0.,0.,man(q,RED)) AT(2.05,-1.4,1.,.6,0.,0.,0.,man(q,WHITE))
+@ET16 전 세계 긴급 속보
+bg c=room(u,vec3(.20,.05,.08));
+map T(p.y+1.45,DARK);for(int i=0;i<3;i++){float f=float(i)-1.;AT(f*2.45,.15,-.3+.35*abs(f),1.,-.35*f,0.,0.,T(bx(q,vec3(1.12,.80,.06),.03),BLACK))}
+fg for(int k=0;k<3;k++){float f=float(k)-1.;vec2 o=vec2(f*.80,.05);vec2 m=(u-o)/vec2(.33-.0*abs(f),.23);if(max(abs(m.x),abs(m.y))<1.){vec3 e=vec3(.05,.02,.10)+stars(vec3(u,1.),.6);if(k==1)rift(e,u,o+vec2(0.,.03),.24);else if(k==0)pl(e,u,o+vec2(.0,.03),.15,3,vec3(-.5,.4,.6));else{trace_(e,u,o+vec2(.0,.03),vec2(.28,.14),3.,RD);}if(m.y<-.62)e=vec3(.75,.05,.05)+vec3(.9)*step(abs(m.y+.80),.05)*step(abs(m.x+.1),.7);c=e;}}
+@ET17 응시
+bg c=vec3(.008,.004,.02);rift(c,u,vec2(.0,.0),1.0);
+@ET18 저편에서 온 장치
+bg c=SPV;rift(c,u,vec2(.72,.20),.26);
+map AT(-.4,-.05,.0,1.15,.5,.35,.2,float d=(abs(q.x)+abs(q.y)*.7+abs(q.z)-1.)*.55;T(max(d,-(abs(fract(q.y*3.)-.5)-.40)*.2-.02),BLACK);T(d+.035,VIOLET);T(sdTorus(q,vec2(1.35,.045)),GOLD);vec3 r=q;r.xy=rot(1.1)*r.xy;T(sdTorus(r,vec2(1.55,.03)),SILVER);)
+fg glow(c,u,vec2(-.12,-.01),.30,VI*.22);
+@ET19 무너진 물리 법칙
+bg c=SPV;{vec2 m=u-vec2(.15,.02);float l=length(m);vec2 q=u+m*(-.10/(l*l*4.+.12));q=rot(.55*exp(-l*4.))*(q-vec2(.15,.02));vec2 g=abs(fract(q*5.)-.5);c+=VI*.8*smoothstep(.465,.5,max(g.x,g.y))*(.35+exp(-l*2.));c*=smoothstep(.02,.16,l);}
+map AT(-2.3,.55,.4,.62,.5,.4,.3,T(length(q-vec3(0,.2,0))-.45,RED);T(sdCap(q,vec3(0,.6,0),vec3(.12,.9,0),.05),WOOD);T(sdEll(q-vec3(.28,.85,0),vec3(.20,.05,.10)),LEAF)) AT(2.3,-.45,.4,.7,.6,.5,.8,T(cyY(q,.55,.10),WHITE);T(cyY(q-vec3(0,.02,0),.47,.10),PAPER);T(sdCap(q,vec3(0,.13,0),vec3(.0,.13,-.36),.03),DARK);T(sdCap(q,vec3(0,.13,0),vec3(.25,.13,.08),.03),DARK)) AT(-1.2,-1.0,.0,.5,.4,.7,.3,cube(q))
+@ET20 불확정 구역
+bg c=SPV;
+fg for(int i=0;i<7;i++){float f=float(i)-3.;pl(c,u,vec2(.20*f,.05*sin(f*2.)),.14,1+(i*3)%8,vec3(-.6,.4,.5));}for(int i=0;i<4;i++){float f=float(i);ringo(c,u,vec2(0.),vec2(.85-.13*f,.33-.05*f),.35*f-.5,VI*.6);}{float n=h21(floor(u*vec2(60.,60.)));if(n>.93&&length(u*vec2(.55,1.))<.42)c+=VI*.6;}
+@ET21 어둠 속의 불빛
+bg c=SPK*.55;
+map AT(.2,-.1,-1.6,1.15,.25,.18,.06,city(q))
+def #define KEYC vec3(.5,.7,1.)*.9
+def #define RIMC vec3(.3,.8,.9)*1.6
+@ET22 바뀐 항로
+bg c=SPB;sol(c,u,vec2(-.95,.30),.16,vec3(1.,.75,.35));
+map AT(1.5,.35,-.6,.66,.25,.18,.22,city(q))
+fg path(c,u,vec2(-1.2,-.36),vec2(-.4,-.30),vec2(-.05,-.10),CY);path(c,u,vec2(-.05,-.10),vec2(.45,.18),vec2(1.2,.52),CY*.0);path(c,u,vec2(-.05,-.10),vec2(.5,.02),vec2(1.2,-.40),RD*.9);path(c,u,vec2(-.05,-.10),vec2(.06,-.03),vec2(.20,.04),CY*1.4);core_(c,u,vec2(-.05,-.10),.04,CY);
+@ET23 첫 유물 발굴
+bg c=NT(vec3(.12,.18,.22));
+map {float r=length(p.xz-vec2(.0,.2));T((p.y+1.15-.15*hill(p.xz,.6)+.55*smoothstep(1.7,.6,r))*.7,SAND);}AT(.0,-.62,.2,.95,.5,.0,.35,relic(q)) AT(-2.0,-1.10,.5,1.05,0.,0.,0.,man(q,WHITE)) AT(1.9,-1.10,.4,1.05,0.,0.,0.,man(q,ORANGE)) for(int i=0;i<2;i++){float s=float(i)*2.-1.;T(cyY(p-vec3(2.9*s,-.3,-.6),.03,.9),DARK);T(bx(p-vec3(2.9*s,.6,-.55),vec3(.28,.18,.06),.02),LIGHT);}
+fg glow(c,u,vec2(.0,-.24),.20,CY*.6);
+def void relic(vec3 p){T(sdTorus(p.xzy,vec2(.75,.14)),DARK);float a=atan(p.y,p.x);float s=(fract(a/TAU*8.)-.5)*TAU/8.*.75;T(length(vec3(length(p.xy)-.75,s,abs(p.z)-.13))-.06,CYAN);T(max(abs(length(p.xy)-.45)-.03,abs(p.z)-.05),GOLD);T(length(p)-.18,CYAN);}
+def #define TINT vec3(.36,.26,.18)
+@ET24 방주 전체 지도
+bg c=vec3(.008,.03,.05)+vec3(.02,.10,.14)*exp(-dot(u,u)*2.);{vec2 g=abs(fract(u*10.)-.5);c+=CY*.10*smoothstep(.47,.5,max(g.x,g.y));}
+fg {vec2 m=u/vec2(.86,.27);float l=length(m*vec2(1.,1.+.25*m.x));float d=abs(l-1.)*.27;c+=CY*(exp(-d*d/.00003)+.2*exp(-d*50.));if(l<.96){vec2 i=floor(u*vec2(14.,16.));vec2 f=fract(u*vec2(14.,16.))-.5;vec3 h=h33(vec3(i,3.));float e=max(abs(f.x)-.20-.2*h.x,abs(f.y)-.20-.2*h.y);vec3 k=h.z<.55?CY:h.z<.8?GR:OR;c+=k*(.22*step(e,0.)+.7*exp(-pow(e/.05,2.)));float s=abs(u.y);c+=CY*exp(-s*s/.00003);}}for(int i=0;i<3;i++){float x=-.5+.5*float(i);ringo(c,u,vec2(x,.0),vec2(.075),0.,OR);ray(c,u,vec2(x+.05,.06),vec2(x+.16,.38),.002,OR);ray(c,u,vec2(x+.16,.38),vec2(x+.34,.38),.002,OR);}
+@ET25 고대 엔진 이식
+bg c=SPB;
+map AT(.9,.15,.0,1.0,0.,.0,-1.57,booster2(q)) AT(-1.4,.15,.0,1.1,0.,0.,0.,T(cyX(q,.62,.55),DARK);T(sdTorus(q.yxz-vec3(0,-.55,0),vec2(.62,.10)),GOLD);T(sdTorus(q.yxz-vec3(0,.45,0),vec2(.66,.08)),GOLD);T(cyX(q+vec3(.5,0,0),.45,.10),CYAN);float a=atan(q.z,q.y);float s=(fract(a/TAU*10.)-.5)*TAU/10.*.64;T(bx(vec3(q.x,length(q.yz)-.64,s),vec3(.45,.05,.04),.01),CYAN)) AT(-.45,1.05,.5,.40,.5,.2,.3,astro(q))
+fg {vec2 m=u-vec2(-.63,.05);if(m.x<0.)c+=CY*exp(-pow(m.y/(.11-.05*m.x),2.))*exp(m.x*3.)*1.1;}
+def void booster2(vec3 p){T(sdCap(p,vec3(0,-1.1,0),vec3(0,1.1,0),.42),WHITE);T(cyY(p-vec3(0,.5,0),.43,.10),ORANGE);T(cyY(p+vec3(0,.5,0),.43,.05),DARK);}
+@ET26 멀어지는 방주
+bg c=SPB;sparkle(c,u,vec2(.70,.16),.10,CY);
+map AT(1.9,.35,-3.5,.62,.9,.1,.05,city(q)) {float x=p.x+1.9;AT(-2.2,-.45,.8,.8,.4,.2,.1,probe(q))}
+fg path(c,u,vec2(-.40,-.10),vec2(.0,.02),vec2(.28,.07),CY);
+def #define KEYC vec3(.8,.9,1.)*3.
+@ET27 도킹 성공
+bg c=SPB;
+map AT(1.4,-.55,-.9,1.35,-.25,.2,.0,city(q)) AT(-1.35,.40,.5,.85,0.,0.,-1.30,capsule(q);T(cyY(q+vec3(0,.85,0),.55,.35),SILVER)) T(sdTorus((p-vec3(-.45,.25,.35)).yxz,vec2(.36,.07)),CYAN);
+fg glow(c,u,vec2(-.15,.07),.18,GR*.35);for(int i=0;i<4;i++){float a=float(i)*TAU/4.+.78;vec2 d=vec2(cos(a),sin(a));ray(c,u,vec2(-.15,.07)+d*.17,vec2(-.15,.07)+d*.22,.004,GR);}
+@ET28 유물 속 회로
+bg c=vec3(.006,.02,.03);
+fg {vec2 q=u*9.;for(int k=0;k<2;k++){vec2 i=floor(q),f=fract(q)-.5;vec3 h=h33(vec3(i,float(k)));if(h.x<.5)f.x=-f.x;float d=min(abs(length(f-.5)-.5),abs(length(f+.5)-.5));vec3 K2=k==0?CY:vec3(.1,.5,.9);c+=K2*(exp(-pow(d/.035,2.))+.18*exp(-d*7.))*(.35+.9*exp(-length(u)*2.));if(h.z>.72)c+=OR*exp(-dot(f,f)/.012);q=q*1.9+3.;c*=k==0?.8:1.;}core_(c,u,vec2(0.),.10,CY);ringo(c,u,vec2(0.),vec2(.17),0.,OR);ringo(c,u,vec2(0.),vec2(.30),0.,OR*.7);}
+@ET29 유물 감정실
+bg c=room(u,vec3(.08,.16,.20));
+map table(p,WHITE);AT(.0,-.05,.0,.95,.45,.1,.0,relic(q)) T(cyY(p-vec3(0,-.95,0),.62,.06),DARK);AT(-2.2,-1.,.2,1.15,.4,0.,0.,scope(q)) AT(2.2,-.05,-.2,1.,-.3,0.,0.,monitor(q)) T(cone(p-vec3(0,1.55,.2),.40,.12,.2),SILVER);
+fg {vec2 m=u-vec2(.0,.42);c+=WH*.10*smoothstep(.12-m.y*.32,.05-m.y*.2,abs(m.x))*step(m.y,.0)*step(-.75,m.y);}
+def void relic(vec3 p){T(sdTorus(p.xzy,vec2(.75,.14)),DARK);float a=atan(p.y,p.x);float s=(fract(a/TAU*8.)-.5)*TAU/8.*.75;T(length(vec3(length(p.xy)-.75,s,abs(p.z)-.13))-.06,CYAN);T(max(abs(length(p.xy)-.45)-.03,abs(p.z)-.05),GOLD);T(length(p)-.18,CYAN);}
+@ET30 방주 내부 진입
+bg c=vec3(.01,.04,.05);
+map {float z=mod(p.z+.6,1.6)-.8;float r=length(p.xy-vec2(0,.1));if(p.z<3.5){T(max(abs(r-2.0)-.16,abs(z)-.14),DARK);T(max(abs(r-1.82)-.03,abs(z)-.05),CYAN);}T(p.y+1.35,DARK);float x=abs(p.x);T(bx(vec3(x-.75,p.y+1.33,z),vec3(.04,.03,.6),.01),CYAN);}AT(.35,-1.33,1.8,1.05,0.,0.,0.,man(q,WHITE)) AT(-.45,-1.33,1.2,1.05,0.,0.,0.,man(q,ORANGE))
+fg glow(c,u,vec2(.0,.03),.16,vec3(.5,.95,1.)*.9);
+def #define ENV vec3(.05,.12,.14)
+def #define FOG vec4(.05,.30,.36,.07)
+def #define FROM vec3(0.,.1,6.4)
+def #define KEY vec3(-.2,.5,.9)
+@ET31 빛으로 쓴 설계도
+bg c=vec3(.02,.012,.004)+vec3(.12,.07,.02)*exp(-dot(u,u)*2.);
+fg {ringo(c,u,vec2(0.),vec2(.38),0.,YL);ringo(c,u,vec2(0.),vec2(.27),0.,YL*.8);ringo(c,u,vec2(0.),vec2(.12),0.,YL);for(int i=0;i<12;i++){float a=float(i)*TAU/12.;vec2 d=vec2(cos(a),sin(a));ray(c,u,d*.27,d*.38,.002,YL*.9);ray(c,u,d*.12,vec2(cos(a+1.05),sin(a+1.05))*.27,.0015,OR*.8);}for(int i=0;i<2;i++){float s=float(i)*2.-1.;ringo(c,u,vec2(.74*s,.0),vec2(.18),0.,YL*.7);ringo(c,u,vec2(.74*s,.0),vec2(.18,.06),.5*s,YL*.6);ray(c,u,vec2(.38*s,.0),vec2(.56*s,.0),.002,YL);ray(c,u,vec2(.50*s,-.36),vec2(1.02*s,-.36),.002,YL*.7);ray(c,u,vec2(.50*s,.36),vec2(1.02*s,.36),.002,YL*.7);}core_(c,u,vec2(0.),.05,YL);}
+@ET32 빛의 연산
+bg c=vec3(.02,.012,.004);
+fg for(int j=0;j<5;j++)for(int i=0;i<11;i++){vec2 o=vec2(-1.05+.21*float(i),-.36+.18*float(j));float h=h21(vec2(i,j)*7.+3.);if(h<.55)core_(c,u,o,.034,h<.14?CY:YL);else ringo(c,u,o,vec2(.03),0.,OR*.45);if(h<.40&&i<10){float k=h<.13?1.:h<.27?0.:-1.;if(float(j)+k<0.||float(j)+k>4.)k=0.;ray(c,u,o,o+vec2(.21,.18*k),.002,YL*.8);}}
+@ET33 압축된 지식
+bg c=SPR;
+map AT(.0,.0,.0,1.2,.6,.45,0.,vec3 g=abs(q);float d=bx(q,vec3(.62),.04);vec3 f=abs(fract(q*4.)-.5);float e=min(min(max(f.x,f.y),max(f.y,f.z)),max(f.x,f.z));T(d,GOLD);T(max(d-.012,(.44-e)*.25),LIGHT);)
+fg for(int i=0;i<22;i++){vec3 h=h33(vec3(float(i),6.,1.));float a=float(i)*TAU/22.;vec2 d=vec2(cos(a),sin(a));ray(c,u,d*(.40+.1*h.x),d*(.62+.6*h.y),.0025,YL*.55);}glow(c,u,vec2(0.),.42,YL*.16);
+def #define ENV vec3(.26,.17,.08)
+@ET34 아득한 목소리
+bg c=SPR;
+map AT(1.6,.15,-.8,.95,.3,.3,.2,halo(q)) land(p,-1.45,.15,.5,STONE);AT(-2.3,-1.42,.2,.85,0.,0.,0.,tele(q,.65,-.9))
+fg for(int i=0;i<6;i++){float f=float(i);ringo(c,u,vec2(.47,.05),vec2(.40+.13*f,.26+.09*f),0.,YL*.45*exp(-f*.35));}
+def #define ENV vec3(.14,.09,.04)
+@ET35 생명의 조합식
+bg c=vec3(.02,.012,.004)+vec3(.20,.11,.02)*exp(-dot(u,u)*3.);
+map AT(.0,.0,.0,1.05,.4,0.,1.25,q.y*=.62;helix(q))
+fg ringo(c,u,vec2(0.),vec2(.95,.40),0.,YL*.6);for(int i=0;i<10;i++){float a=float(i)*TAU/10.+.3;vec2 o=vec2(cos(a)*.95,sin(a)*.40);core_(c,u,o,.03,i%3==0?CY:i%3==1?PK:YL);}
+def #define ENV vec3(.12,.08,.04)
+@ET36 빛나는 회로
+bg c=vec3(.015,.010,.004);
+map AT(.0,-.1,.0,1.7,.6,-.62,0.,T(bx(q,vec3(1.45,.05,1.1),.03),BLACK);T(bx(q-vec3(0,.08,0),vec3(.32,.05,.32),.02),GOLD);T(length(q-vec3(0,.17,0))-.14,LIGHT);vec2 m=abs(q.xz);float d=1e5;for(int i=0;i<4;i++){float r=.48+.18*float(i);d=min(d,abs(max(m.x,m.y)-r));}T(max(d-.012,max(abs(q.y-.052)-.006,-(abs(m.x-m.y)-.05)*.7)),YELLOW);T(max(min(m.x,m.y)-.012,max(abs(q.y-.052)-.006,max(m.x-1.4,m.y-1.05))),YELLOW))
+fg glow(c,u,vec2(.0,.0),.35,YL*.22);
+def #define ENV vec3(.12,.09,.05)
+@ET37 별들의 화음
+bg c=SPR;
+fg for(int i=0;i<5;i++){float y0=-.24+.12*float(i);float y=y0+.03*sin(u.x*3.+.4);float d=abs(u.y-y);c+=YL*.55*exp(-d*d/.000008);}for(int i=0;i<9;i++){float x=-1.0+.25*float(i);float k=floor(h11(float(i)+3.)*8.);vec2 o=vec2(x,-.24+.06*k+.03*sin(x*3.+.4));sparkle(c,u,o,.09,i%3==0?CY:i%3==1?YL:OR);core_(c,u,o,.045,i%3==0?CY:i%3==1?YL:OR);ray(c,u,o+vec2(.02,0.),o+vec2(.02,.17),.003,YL*.9);}
+@ET38 하나의 의식
+bg c=vec3(.02,.012,.006);
+fg for(int i=0;i<16;i++){float a=float(i)*TAU/16.+.1;vec3 h=h33(vec3(float(i),7.,7.));vec2 o=vec2(cos(a)*(.70+.35*h.x),sin(a)*(.30+.14*h.y));path(c,u,o,o*.4+vec2(-o.y,o.x)*.35,vec2(0.),YL*.35);core_(c,u,o,.04,i%2==0?YL:OR);ray(c,u,o,o*.12,.0012,YL*.5);}core_(c,u,vec2(0.),.17,YL);ringo(c,u,vec2(0.),vec2(.20),0.,YL);
+@ET39 빛을 모으는 고리
+bg c=SPR;sol(c,u,vec2(-1.05,.22),.20,vec3(1.,.75,.35));
+map AT(.6,.0,.0,1.25,-.9,.2,0.,T(sdTorus(q.xzy,vec2(1.05,.10)),GOLD);T(sdTorus(q.xzy,vec2(.80,.04)),GOLD);float a=atan(q.y,q.x);float s=(fract(a/TAU*18.)-.5)*TAU/18.*.93;T(bx(vec3(length(q.xy)-.93,s,q.z),vec3(.10,.025,.03),.01),CYAN);)
+fg for(int i=0;i<7;i++){float f=float(i)-3.;ray(c,u,vec2(-.85,.18+f*.02),vec2(.14,.0+f*.115),.003,YL*.6);ray(c,u,vec2(.14,.0+f*.115),vec2(.62,.0),.003,YL*.6);}core_(c,u,vec2(.62,.0),.09,WH);
+def #define ENV vec3(.18,.12,.06)
+@ET40 끝없는 메아리
+bg c=vec3(.012,.008,.004);
+fg for(int i=0;i<13;i++){float f=float(i);float r=1.5*pow(.76,f);vec2 o=vec2(.10,.02)*(1.-pow(.76,f));ringo(c,u,o,vec2(r,r*.60),.10*f,mix(YL,OR,f/13.)*(.9-.045*f));}core_(c,u,vec2(.10,.02),.05,WH);
+@EG1 첫 번째 문양
+bg c=SPV;
+map AT(.0,-.05,.2,1.55,.25,0.,.0,stele(q,0,CYAN))
+fg glow(c,u,vec2(.0,.0),.35,CY*.10);
+@EG2 갈라지는 문장
+bg c=SPV;
+map AT(-1.15,-.05,.1,1.35,.35,0.,.14,stele(q,1,CYAN)) AT(1.15,-.05,.1,1.35,-.35,0.,-.14,stele(q,2,CYAN)) for(int i=0;i<8;i++){vec3 h=h33(vec3(float(i),3.,3.));AT(-.25+.5*h.x,-1.2+2.4*h.y,.3*h.z,.07+.09*h.z,h.x*5.,h.y*5.,0.,rock(q,h.x*9.))}
+fg {vec2 a=vec2(.0,.5);for(int i=0;i<8;i++){float f=float(i);vec2 b=a+vec2((h11(f+4.)-.5)*.09,-.13);ray(c,u,a,b,.005,CY*1.1);a=b;}}
+@EG3 착륙지의 비문
+bg c=SPK;pl(c,u,vec2(.75,.28),.15,3,vec3(-.6,.4,.5));
+map crater(p,-1.3);AT(1.4,-.45,-.2,.95,.4,0.,0.,lander(q)) AT(-1.3,-.35,.3,1.05,.3,0.,-.08,stele(q,3,CYAN)) AT(-.15,-1.25,.6,.85,0.,0.,0.,man(q,WHITE))
+@EG4 연구실의 석판
+bg c=room(u,vec3(.10,.12,.24));
+map table(p,WHITE);AT(-.2,-.10,.0,1.05,.2,0.,0.,stele(q,4,CYAN)) AT(-2.2,-1.,.2,1.15,.4,0.,0.,scope(q)) AT(2.0,-.05,-.2,1.05,-.3,0.,0.,monitor(q))
+@EG5 별자리 비문
+bg c=SPB;{vec2 s[7]=vec2[7](vec2(.05,.30),vec2(.28,.12),vec2(.50,.26),vec2(.70,.02),vec2(.52,-.20),vec2(.28,.12),vec2(.98,.18));for(int i=0;i<5;i++)ray(c,u,s[i],s[i+1],.002,CY*.7);ray(c,u,s[3],s[6],.002,CY*.7);for(int i=0;i<7;i++)sparkle(c,u,s[i],.09,CY);}
+map AT(-1.75,-.05,.2,1.3,.35,0.,0.,stele(q,5,CYAN))
+@EG6 하늘로 띄운 석판
+bg c=day(u,vec3(.05,.10,.34),vec3(.95,.60,.45),-.35);
+map land(p,-1.7,.2,.5,LEAF);AT(.0,-.15,.2,.98,.35,.1,.12,stele(q,0,CYAN)) for(int i=0;i<3;i++){float a=float(i)*TAU/3.+.4;vec3 e=vec3(cos(a)*.62,1.62+.12*h11(float(i)),sin(a)*.4);T(sdEll(p-e,vec3(.34,.42,.34)),i==0?ORANGE:i==1?WHITE:RED);T(sdCap(p,e-vec3(0,.5,0),vec3(.0,.85,.2),.012),DARK);}
+def #define FROM vec3(0.,.35,7.2)
+def #define TO vec3(0.,.45,0.)
+@EG7 흔적을 잇는 문장
+bg c=SPV;
+map for(int i=0;i<4;i++){float f=float(i);AT(-2.7+1.8*f,-.05+.22*sin(f*2.2),.0,.82,.3-.2*f,0.,.06*sin(f*3.),stele(q,i,CYAN))}
+fg for(int i=0;i<3;i++){float f=float(i);vec2 a=vec2(-.86+.57*f,.0+.07*sin(f*2.2)),b=vec2(-.86+.57*(f+1.),.0+.07*sin((f+1.)*2.2));path(c,u,a+vec2(.12,.12),(a+b)*.5+vec2(0.,.30),b+vec2(-.12,.12),CY*1.2);}
+@EG8 두 겹의 문장
+bg c=SPV;
+map AT(-.55,.12,-.7,1.35,.2,0.,-.05,stele(q,2,CYAN)) AT(.45,-.15,.4,1.25,.2,0.,.04,stele(q,4,CYAN))
+@EG9 별의 사전
+bg c=SPV;
+map AT(.0,-.45,.0,1.5,.0,-.50,0.,vec3 r=vec3(abs(q.x),q.yz);float y=.10*sin(r.x*2.6)-.02;T((max(abs(r.y-y)-.05,max(r.x-1.15,abs(r.z)-.78)))*.7,PAPER);T((max(abs(r.y-y+.07)-.02,max(r.x-1.2,abs(r.z)-.83)))*.7,CLOTH);float z=clamp(round(q.z/.24),-2.,2.)*.24;float x=clamp(round((r.x-.6)/.24),-1.,1.)*.24+.6;vec3 e=vec3(r.x-x,r.y-y-.055,r.z-abs(z)*0.-z);vec3 h=h33(vec3(x*9.,z*9.,sign(q.x)));T(max(h.x<.4?abs(length(e.xz)-.07)-.014:h.x<.7?max(min(abs(e.x),abs(e.z))-.014,length(e.xz)-.08):abs(abs(e.x)+abs(e.z)-.08)-.014,abs(e.y)-.012)*.7,CYAN);)
+fg for(int i=0;i<12;i++){vec3 h=h33(vec3(float(i),2.,8.));sparkle(c,u,vec2(-.45+.9*h.x,.08+.38*h.y),.035+.05*h.z,CY);}
+def #define FROM vec3(0.,1.1,5.8)
+@EG10 궤도 위의 비문
+bg c=SPB;pl(c,u,vec2(.25,-1.35),1.15,3,vec3(-.4,.7,.5));
+map AT(-.7,.20,.2,.95,.45,.2,.25,stele(q,5,CYAN)) AT(1.8,.55,-.4,.55,-.3,.2,.0,satl(q))
+fg ringo(c,u,vec2(.25,-1.35),vec2(1.42),0.,CY*.4);
+@EA11 분홍빛 핵 추적
+bg c=SPV*.6;jelly(c,u,vec2(-.30,.14),.36,vec3(.55,.15,.45));core_(c,u,vec2(-.30,.16),.11,PK);
+fg for(int i=0;i<4;i++){float a=float(i)*TAU/4.+.78;vec2 d=vec2(cos(a),sin(a));ray(c,u,vec2(-.30,.16)+d*.17,vec2(-.30,.16)+d*.24,.005,PK);}ringo(c,u,vec2(-.30,.16),vec2(.15),0.,PK);path(c,u,vec2(.52,-.18),vec2(.25,.12),vec2(-.10,.16),PK);
+map AT(2.1,-.65,.4,.68,-.4,.2,.1,satl(q))
+@EA12 노란빛 핵 추적
+bg c=SPR*.6;jelly(c,u,vec2(.35,.14),.36,vec3(.55,.40,.10));core_(c,u,vec2(.35,.16),.11,YL);
+fg for(int i=0;i<4;i++){float a=float(i)*TAU/4.+.78;vec2 d=vec2(cos(a),sin(a));ray(c,u,vec2(.35,.16)+d*.17,vec2(.35,.16)+d*.24,.005,YL);}ringo(c,u,vec2(.35,.16),vec2(.15),0.,YL);path(c,u,vec2(-.50,-.12),vec2(-.15,.20),vec2(.14,.16),YL);
+map AT(-2.1,-.55,.4,.68,.4,.2,.1,probe(q))
+@EA13 푸른빛 핵 추적
+bg c=SPB*.6;jelly(c,u,vec2(.05,.14),.38,vec3(.10,.32,.65));core_(c,u,vec2(.05,.16),.11,vec3(.2,.6,1.));
+fg for(int i=0;i<4;i++){float a=float(i)*TAU/4.+.78;vec2 d=vec2(cos(a),sin(a));ray(c,u,vec2(.05,.16)+d*.17,vec2(.05,.16)+d*.24,.005,CY);}ringo(c,u,vec2(.05,.16),vec2(.15),0.,CY);path(c,u,vec2(.70,.24),vec2(.45,.34),vec2(.27,.18),CY);
+map AT(2.8,.80,.2,.62,-.4,.1,.0,spacescope(q))
+@EA14 성운 생명 이론
+bg c=room(u,vec3(.05,.10,.08))*1.2;{vec2 m=abs(u)-vec2(1.02,.42);float d=max(m.x,m.y);if(d<0.)c=vec3(.018,.060,.050)+.02*fbm(vec3(u*4.,1.),4);else if(d<.03)c=vec3(.30,.18,.09);}
+fg {vec3 W=vec3(.75,.85,.80)*.8;ringo(c,u,vec2(-.55,.12),vec2(.22,.16),0.,W);for(int i=0;i<4;i++)path(c,u,vec2(-.67+.08*float(i),-.02),vec2(-.72+.10*float(i),-.18),vec2(-.65+.08*float(i),-.32),W);core_(c,u,vec2(-.55,.12),.05,PK);ray(c,u,vec2(-.22,.08),vec2(.06,.08),.004,W);ray(c,u,vec2(.06,.08),vec2(.0,.13),.004,W);ray(c,u,vec2(.06,.08),vec2(.0,.03),.004,W);vec2 o[3]=vec2[3](vec2(.38,.22),vec2(.24,-.04),vec2(.54,-.04));vec3 k[3]=vec3[3](PK,YL,CY);for(int i=0;i<3;i++){ringo(c,u,o[i],vec2(.085),0.,k[i]);core_(c,u,o[i],.04,k[i]);ray(c,u,mix(o[i],o[(i+1)%3],.33),mix(o[i],o[(i+1)%3],.67),.003,W);}for(int i=0;i<3;i++)ray(c,u,vec2(.72,.26-.13*float(i)),vec2(.94-.05*float(i),.26-.13*float(i)),.004,W);}
+@EA15 성운 속으로
+bg c=SPV*.4;{float n=ridge(vec3(u*1.3,2.),6),m=fbm(vec3(u*2.+3.,4.),6);c+=mix(vec3(.60,.12,.42),vec3(.10,.30,.75),sat(.5+m))*n*n*1.5;c+=vec3(1.,.7,.75)*exp(-length(u-vec2(.25,.04))*3.6)*.8;}core_(c,u,vec2(.25,.04),.07,WH);core_(c,u,vec2(.62,.24),.05,YL);core_(c,u,vec2(-.15,.30),.045,CY);
+map AT(-1.4,-.55,.5,.72,-.5,.1,.12,ionship(q))
+fg ray(c,u,vec2(-.60,-.24),vec2(-1.2,-.36),.009,CY);
+def #define RIMC vec3(1.,.5,.8)*4.
+@EA16 빛의 맥박 기록
+bg c=SPV*.5;jelly(c,u,vec2(-.62,.12),.30,vec3(.45,.20,.55));core_(c,u,vec2(-.70,.15),.05,PK);core_(c,u,vec2(-.54,.17),.05,CY);core_(c,u,vec2(-.62,.06),.05,YL);
+fg for(int j=0;j<3;j++){vec3 k=j==0?PK:j==1?YL:CY;float x=(u.x+.18)/1.3;if(x>0.&&x<1.){float f=fract(x*4.+.27*float(j));float y=.26-.26*float(j)+.10*exp(-pow((f-.4)/.035,2.))-.045*exp(-pow((f-.49)/.035,2.))+.02*exp(-pow((f-.7)/.07,2.));float d=abs(u.y-y);float s=abs((f-.4)/.035);c+=k*(exp(-d*d/(s<2.5?.0004:.00003))+.2*exp(-d*60.));}}
+@EA17 접촉 수칙
+bg c=SPV*.6;jelly(c,u,vec2(.48,.16),.36,vec3(.30,.25,.65));core_(c,u,vec2(.40,.18),.05,PK);core_(c,u,vec2(.57,.20),.05,CY);core_(c,u,vec2(.48,.08),.05,YL);
+map AT(-1.25,-.1,.4,.85,.7,.0,.05,astro(q))
+fg ringo(c,u,vec2(.48,.10),vec2(.46,.42),0.,OR);path(c,u,vec2(-.18,.02),vec2(-.05,.06),vec2(.06,.07),OR);
+@EA18 성운 관찰 보고서
+bg c=room(u,vec3(.16,.10,.24));
+map table(p,WOOD);AT(-.7,-.95,.3,1.5,.12,.0,0.,sheetp(q,vec2(.62,.62))) AT(1.35,-.95,.2,1.4,-.15,0.,0.,T(bx(q,vec3(.85,.01,.60),.005),WHITE);T(bx(q-vec3(0,.012,0),vec3(.77,.006,.52),.002),BLACK);vec2 m=q.xz;T(max(length(m*vec2(1.,1.3))-.32,abs(q.y-.02)-.006),VIOLET);T(max(min(length(m-vec2(.10,.0)),length(m+vec2(.12,.05)))-.06,abs(q.y-.028)-.006),PINK);T(max(length(m-vec2(.0,.12))-.05,abs(q.y-.028)-.006),YELLOW)) T(sdCap(p,vec3(.05,-.88,1.0),vec3(.65,-.80,.55),.035),GOLD);
+def #define FROM vec3(0.,2.3,5.4)
+def #define TO vec3(0.,-.75,.2)
+@EA19 되돌아가는 빛
+bg c=SPV*.6;pl(c,u,vec2(-.88,-.05),.20,3,vec3(.7,.4,.5));jelly(c,u,vec2(.66,.14),.32,vec3(.45,.20,.55));
+fg path(c,u,vec2(-.66,.06),vec2(.0,.42),vec2(.56,.18),CY);path(c,u,vec2(.56,.02),vec2(.0,-.44),vec2(-.68,-.14),PK*1.3);core_(c,u,vec2(.60,.15),.06,PK);core_(c,u,vec2(.74,.17),.05,YL);core_(c,u,vec2(-.05,-.17),.05,PK);
+@EA20 성운의 기원
+bg c=SPV*.3;{vec2 m=u-vec2(0.,.0);float l=length(m*vec2(.8,1.)),a=atan(m.y,m.x);float n=ridge(vec3(cos(a)*1.6,sin(a)*1.6,l*2.2),6);float s=exp(-pow((l-.36-.06*n)/.10,2.));c+=mix(vec3(1.,.35,.50),vec3(.20,.45,1.),sat(l*2.2-.4))*s*(.35+1.4*n)*.9;c+=vec3(1.,.70,.40)*exp(-l*7.)*1.4+vec3(1.)*exp(-l*l*160.)*2.;c+=vec3(.9,.5,.6)*pow(sat(.5+.5*noise(vec3(cos(a)*9.,sin(a)*9.,1.))),6.)*exp(-l*2.6)*1.2;}core_(c,u,vec2(-.38,.18),.045,PK);core_(c,u,vec2(.42,.12),.045,CY);core_(c,u,vec2(.10,-.33),.045,YL);

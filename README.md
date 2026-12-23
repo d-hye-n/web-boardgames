@@ -122,6 +122,7 @@ internal/game/         엔진 인터페이스(engine.go), 공용 난수(rand.go)
 internal/room/         방 관리, 턴/단계 타이머, 봇 스케줄링, 채팅 정책 적용
 internal/usage/        접속자·판 수·서버 상태 세기와 저장
 deploy/                deploy.sh, Caddyfile, systemd 유닛
+tools/seti-art/        세티 프로젝트 외계종·카드 그림의 원본 (셰이더로 쓴 3D 장면)
 ```
 
 ## 새 보드게임 추가
