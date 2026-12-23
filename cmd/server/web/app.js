@@ -1041,6 +1041,8 @@
         const panel = btn.closest(".modal-panel") || document;
         panel.querySelectorAll(".tab-btn").forEach((b) => b.classList.toggle("active", b === btn));
         panel.querySelectorAll(".tab-pane").forEach((p) => p.classList.toggle("active", p.id === `tab-${tab}`));
+        if (panel !== document) panel.scrollTop = 0; // a tab opens at its top, and brings back there when pressed again
+        btn.scrollIntoView({ block: "nearest", inline: "nearest" });
       });
     });
 

@@ -741,12 +741,6 @@ bg c=NT(vec3(.18,.14,.10));
 map T(p.y+1.35,LEAF);{vec2 s=vec2(.95,.95);vec2 i=round(p.xz/s);i.y=min(i.y,1.);vec3 h=h33(vec3(i,2.));vec3 q=vec3(p.x-i.x*s.x-.2*(h.x-.5),p.y+1.35,p.z-i.y*s.y-.2*(h.y-.5));if(p.y<.2){T(cyY(q-vec3(0,.45,0),.025,.45),WHITE);for(int k=0;k<4;k++){float y=.25+.18*float(k),l=.34-.07*float(k);T(sdCap(q,vec3(-l,y,-l),vec3(l,y,l),.014),SILVER);T(sdCap(q,vec3(-l,y,l),vec3(l,y,-l),.014),SILVER);}}else D=min(D,p.y+.1);}
 def #define TO vec3(0.,-.25,0.)
 def #define FOG vec4(.10,.09,.10,.05)
-@ET1 폭풍 속의 그림자
-use leviathan
-def #define FROM vec3(-2.6,-.55,11.5)
-def #define TO vec3(1.0,1.25,0.)
-def #define ZOOM 1.75
-fg {float g=dot(c,vec3(.3,.5,.2));c=mix(vec3(g)*vec3(.35,.75,1.15),c,.18)*.62;vec2 a=vec2(-.62,.5);for(int i=0;i<7;i++){float f=float(i);vec2 b=a+vec2((h11(f+5.)-.42)*.17,-.095);ray(c,u,a,b,.0035,vec3(.6,.85,1.)*1.8);a=b;}glow(c,u,vec2(-.6,.25),.55,vec3(.16,.30,.42)*.8);}
 @ET2 얼음 달의 산란지
 bg c=SPB;pl(c,u,vec2(.60,.24),.30,5,vec3(-.6,.4,.5));
 map land(p,-1.2,.35,.7,ICE);mounts(p,-6.,1.4,2.,ICE);for(int i=0;i<7;i++){vec3 h=h33(vec3(float(i),2.,7.));AT(-2.9+.82*float(i),-.75-.15*h.y,-.4+1.5*h.x,.62+.28*h.z,h.x*6.,0.,.12*(h.y-.5),egg(q,EGG))}
@@ -761,12 +755,6 @@ map land(p,-1.4,.2,.7,SAND);mounts(p,-7.,1.6,1.,SAND);for(int i=0;i<3;i++){float
 def #define TINT vec3(.50,.20,.10)
 def #define ENV vec3(.16,.09,.06)
 def #define FOG vec4(.48,.25,.16,.045)
-@ET5 거수의 노래
-use leviathan
-def #define FROM vec3(-.9,-.35,7.6)
-def #define TO vec3(-.85,1.25,0.)
-def #define ZOOM 1.75
-fg {vec2 o=vec2(.02,-.02);for(int i=0;i<8;i++){float f=float(i);float l=length((u-o)*vec2(1.,1.25));float a=abs(atan(u.y-o.y-.0,-(u.x-o.x)));c+=CY*exp(-pow((l-.20-.125*f)/.0065,2.))*(1.-f/9.)*1.1*smoothstep(.85,.5,a);}trace_(c,u,vec2(-.72,-.36),vec2(.40,.09),2.,CY);}
 @ET6 여왕의 알
 bg c=room(u,vec3(.10,.06,.05))*.8+vec3(.20,.07,.02)*exp(-dot(u,u)*7.);
 map land(p,-1.4,.5,.9,DARK);AT(.0,-.05,.0,1.75,.4,0.,0.,egg(q,EGG)) for(int i=0;i<7;i++){float a=float(i)*TAU/7.+.2;vec3 e=vec3(cos(a)*1.5,-1.4,sin(a)*1.3);T(sdCap(p,e,e*vec3(.55,.0,.55)+vec3(0,-.55,0),.10),HIDE);}
@@ -775,12 +763,6 @@ fg glow(c,u,vec2(.0,.0),.35,OR*.18);for(int i=0;i<10;i++){vec3 h=h33(vec3(float(
 bg c=vec3(.02,.015,.02)+vec3(.35,.12,.04)*exp(-dot(u,u)*3.5);
 map AT(-1.25,-.1,.0,1.55,.0,0.,.08,egg(q,EGG)) AT(1.25,-.1,.0,1.55,2.,0.,-.08,egg(q,EGG))
 fg for(int k=0;k<2;k++){float s=float(k)*2.-1.;vec2 o=vec2(.395*s,-.01);vec2 m=(u-o)*vec2(-s,1.);glow(c,u,o,.17,vec3(1.,.40,.10)*1.1);float d=1.;for(int i=0;i<30;i++){float t=float(i)/29.;float a=2.0-t*6.6;float r=.095*(1.-.62*t);d=min(d,length(m-r*vec2(cos(a),sin(a)))-mix(.040,.006,pow(t,.6)));}d=min(d,length(m-vec2(-.075,.085))-.022);c=mix(c,vec3(.02,.045,.06),smoothstep(.006,-.004,d)*.95);c+=CY*.8*exp(-pow((d+.002)/.004,2.));core_(c,u,o+vec2(.052*s,.098),.016,CY);}
-@ET8 내압 탐사정
-use leviathan
-def #define FROM vec3(-1.6,-.2,9.0)
-def #define TO vec3(-1.1,1.15,0.)
-def #define ZOOM 1.75
-fg {vec2 o=vec2(-.70,-.04);vec2 b=rot(-.10)*(u-o);if(b.x>.12)c+=vec3(.75,.92,1.)*.42*smoothstep(.30,.08,abs(b.y)/max(b.x,.01))*exp(-b.x*1.5);vec2 m=(u-o)/.145;float l=length(m);vec2 k=abs(m-vec2(.0,-1.02))-vec2(.75,.07);float s=length(max(k,0.))-.09;if(s<0.)c=vec3(.42,.45,.50)*(.5-1.6*(m.y+1.02));if(l<1.){vec3 n=vec3(m,sqrt(1.-l*l));float d=max(dot(n,normalize(vec3(-.35,.6,.65))),0.);c=vec3(1.,.42,.06)*(.10+1.0*d)+vec3(1.)*pow(d,24.)*.4+CY*.35*pow(1.-n.z,3.);float w=length(m-vec2(.40,.08));if(w<.46)c=vec3(.16,.17,.19)*(1.2+m.y);if(w<.36)c=vec3(.02,.14,.20)+vec3(.45,.75,.85)*exp(-dot(m-vec2(.28,.22),m-vec2(.28,.22))*60.)+YL*.35*exp(-w*w*9.);if(abs(m.x+.55)<.03)c*=.45;}vec2 t=abs(m-vec2(-.05,1.05))-vec2(.20,.10);if(max(t.x,t.y)<0.)c=vec3(.13,.14,.16);core_(c,u,o+vec2(.10,.12),.035,WH);core_(c,u,o+vec2(.12,-.11),.030,WH);}
 @ET9 폭풍 관측망
 bg c=SPK;pl(c,u,vec2(.0,-.75),1.0,5,vec3(-.4,.6,.6));
 map for(int i=0;i<4;i++){float f=float(i);AT(-2.7+1.8*f,.75-.22*abs(f-1.5),.0,.42,.5-.3*f,.3,0.,satl(q))}
@@ -827,14 +809,19 @@ map AT(-2.3,.55,.4,.62,.5,.4,.3,T(length(q-vec3(0,.2,0))-.45,RED);T(sdCap(q,vec3
 bg c=SPV;
 fg for(int i=0;i<7;i++){float f=float(i)-3.;pl(c,u,vec2(.20*f,.05*sin(f*2.)),.14,1+(i*3)%8,vec3(-.6,.4,.5));}for(int i=0;i<4;i++){float f=float(i);ringo(c,u,vec2(0.),vec2(.85-.13*f,.33-.05*f),.35*f-.5,VI*.6);}{float n=h21(floor(u*vec2(60.,60.)));if(n>.93&&length(u*vec2(.55,1.))<.42)c+=VI*.6;}
 @ET21 어둠 속의 불빛
-bg c=SPK*.55;
-map AT(.2,-.1,-1.6,1.15,.25,.18,.06,city(q))
-def #define KEYC vec3(.5,.7,1.)*.9
-def #define RIMC vec3(.3,.8,.9)*1.6
+use ark
+def #define FROM vec3(-15.5,2.2,14.)
+def #define TO vec3(-.4,.55,0.)
+def #define ZOOM 1.95
+def #define DIM .045
+def #define PROBE vec3(0.,-40.,0.)
 @ET22 바뀐 항로
-bg c=SPB;sol(c,u,vec2(-.95,.30),.16,vec3(1.,.75,.35));
-map AT(1.5,.35,-.6,.66,.25,.18,.22,city(q))
-fg path(c,u,vec2(-1.2,-.36),vec2(-.4,-.30),vec2(-.05,-.10),CY);path(c,u,vec2(-.05,-.10),vec2(.45,.18),vec2(1.2,.52),CY*.0);path(c,u,vec2(-.05,-.10),vec2(.5,.02),vec2(1.2,-.40),RD*.9);path(c,u,vec2(-.05,-.10),vec2(.06,-.03),vec2(.20,.04),CY*1.4);core_(c,u,vec2(-.05,-.10),.04,CY);
+use ark
+def #define FROM vec3(-19.,6.5,18.)
+def #define TO vec3(-7.0,.2,-6.6)
+def #define ZOOM 1.55
+def #define PROBE vec3(0.,-40.,0.)
+fg path(c,u,vec2(-1.2,-.40),vec2(-.5,-.34),vec2(-.12,-.16),CY*1.4);path(c,u,vec2(-.12,-.16),vec2(.02,-.09),vec2(.14,-.05),CY*1.6);path(c,u,vec2(-.12,-.16),vec2(.45,-.18),vec2(1.2,-.46),RD*1.2);core_(c,u,vec2(-.12,-.16),.04,CY);
 @ET23 첫 유물 발굴
 bg c=NT(vec3(.12,.18,.22));
 map {float r=length(p.xz-vec2(.0,.2));T((p.y+1.15-.15*hill(p.xz,.6)+.55*smoothstep(1.7,.6,r))*.7,SAND);}AT(.0,-.62,.2,.95,.5,.0,.35,relic(q)) AT(-2.0,-1.10,.5,1.05,0.,0.,0.,man(q,WHITE)) AT(1.9,-1.10,.4,1.05,0.,0.,0.,man(q,ORANGE)) for(int i=0;i<2;i++){float s=float(i)*2.-1.;T(cyY(p-vec3(2.9*s,-.3,-.6),.03,.9),DARK);T(bx(p-vec3(2.9*s,.6,-.55),vec3(.28,.18,.06),.02),LIGHT);}
@@ -850,14 +837,20 @@ map AT(.9,.15,.0,1.0,0.,.0,-1.57,booster2(q)) AT(-1.4,.15,.0,1.1,0.,0.,0.,T(cyX(
 fg {vec2 m=u-vec2(-.63,.05);if(m.x<0.)c+=CY*exp(-pow(m.y/(.11-.05*m.x),2.))*exp(m.x*3.)*1.1;}
 def void booster2(vec3 p){T(sdCap(p,vec3(0,-1.1,0),vec3(0,1.1,0),.42),WHITE);T(cyY(p-vec3(0,.5,0),.43,.10),ORANGE);T(cyY(p+vec3(0,.5,0),.43,.05),DARK);}
 @ET26 멀어지는 방주
-bg c=SPB;sparkle(c,u,vec2(.70,.16),.10,CY);
-map AT(1.9,.35,-3.5,.62,.9,.1,.05,city(q)) {float x=p.x+1.9;AT(-2.2,-.45,.8,.8,.4,.2,.1,probe(q))}
-fg path(c,u,vec2(-.40,-.10),vec2(.0,.02),vec2(.28,.07),CY);
-def #define KEYC vec3(.8,.9,1.)*3.
+use ark
+def #define FROM vec3(30.,7.,25.)
+def #define TO vec3(-6.,-2.6,7.)
+def #define ZOOM 1.75
+def #define PROBE vec3(24.7,5.15,24.6)
+fg path(c,u,vec2(-.52,-.20),vec2(-.20,-.08),vec2(.22,.02),CY*1.5);
 @ET27 도킹 성공
-bg c=SPB;
-map AT(1.4,-.55,-.9,1.35,-.25,.2,.0,city(q)) AT(-1.35,.40,.5,.85,0.,0.,-1.30,capsule(q);T(cyY(q+vec3(0,.85,0),.55,.35),SILVER)) T(sdTorus((p-vec3(-.45,.25,.35)).yxz,vec2(.36,.07)),CYAN);
-fg glow(c,u,vec2(-.15,.07),.18,GR*.35);for(int i=0;i<4;i++){float a=float(i)*TAU/4.+.78;vec2 d=vec2(cos(a),sin(a));ray(c,u,vec2(-.15,.07)+d*.17,vec2(-.15,.07)+d*.22,.004,GR);}
+use ark
+def #define FROM vec3(-6.1,.55,5.9)
+def #define TO vec3(-2.75,-.15,1.4)
+def #define ZOOM 1.45
+def #define PROBE vec3(-3.35,-.45,2.95)
+def #define PSIZE 1.35
+fg {vec3 f=normalize(TO-FROM),a=normalize(cross(f,vec3(0,1,0))),b=cross(a,f),q=SHIP-FROM;vec2 o=ZOOM*vec2(dot(q,a),dot(q,b))/dot(q,f);for(int i=0;i<4;i++){vec2 s=vec2(i<2?-1.:1.,i%2==0?-1.:1.),k=o+s*vec2(.22,.13);ray(c,u,k,k-vec2(s.x*.05,0.),.004,GR);ray(c,u,k,k-vec2(0.,s.y*.05),.004,GR);}}
 @ET28 유물 속 회로
 bg c=vec3(.006,.02,.03);
 fg {vec2 q=u*9.;for(int k=0;k<2;k++){vec2 i=floor(q),f=fract(q)-.5;vec3 h=h33(vec3(i,float(k)));if(h.x<.5)f.x=-f.x;float d=min(abs(length(f-.5)-.5),abs(length(f+.5)-.5));vec3 K2=k==0?CY:vec3(.1,.5,.9);c+=K2*(exp(-pow(d/.035,2.))+.18*exp(-d*7.))*(.35+.9*exp(-length(u)*2.));if(h.z>.72)c+=OR*exp(-dot(f,f)/.012);q=q*1.9+3.;c*=k==0?.8:1.;}core_(c,u,vec2(0.),.10,CY);ringo(c,u,vec2(0.),vec2(.17),0.,OR);ringo(c,u,vec2(0.),vec2(.30),0.,OR*.7);}
@@ -989,3 +982,164 @@ bg c=SPV*.6;pl(c,u,vec2(-.88,-.05),.20,3,vec3(.7,.4,.5));jelly(c,u,vec2(.66,.14)
 fg path(c,u,vec2(-.66,.06),vec2(.0,.42),vec2(.56,.18),CY);path(c,u,vec2(.56,.02),vec2(.0,-.44),vec2(-.68,-.14),PK*1.3);core_(c,u,vec2(.60,.15),.06,PK);core_(c,u,vec2(.74,.17),.05,YL);core_(c,u,vec2(-.05,-.17),.05,PK);
 @EA20 성운의 기원
 bg c=SPV*.3;{vec2 m=u-vec2(0.,.0);float l=length(m*vec2(.8,1.)),a=atan(m.y,m.x);float n=ridge(vec3(cos(a)*1.6,sin(a)*1.6,l*2.2),6);float s=exp(-pow((l-.36-.06*n)/.10,2.));c+=mix(vec3(1.,.35,.50),vec3(.20,.45,1.),sat(l*2.2-.4))*s*(.35+1.4*n)*.9;c+=vec3(1.,.70,.40)*exp(-l*7.)*1.4+vec3(1.)*exp(-l*l*160.)*2.;c+=vec3(.9,.5,.6)*pow(sat(.5+.5*noise(vec3(cos(a)*9.,sin(a)*9.,1.))),6.)*exp(-l*2.6)*1.2;}core_(c,u,vec2(-.38,.18),.045,PK);core_(c,u,vec2(.42,.12),.045,CY);core_(c,u,vec2(.10,-.33),.045,YL);
+// the pacts of 검은 태양의 군주: X and their place in exertianCards
+@X1 세 함대의 밀약
+over lord-far 672 345 620
+map AT(1.75,-.75,1.0,.80,.32,.14,-.08,warship(q)) AT(-2.0,-.55,.4,.85,.32,.14,-.08,warship(q)) AT(2.75,.75,-1.,.62,.32,.14,-.08,warship(q))
+def void warship(vec3 p){vec3 q=vec3(abs(p.x),p.y,p.z);float w=.95*sat((1.15-q.z)/2.15);T(sdTaper(p,vec3(0.,0.,-1.1),vec3(0.,0.,1.3),.22,.04),BLACK);T(max(max(q.x-w,abs(q.y)-.055),max(-q.z-1.05,q.z-1.15))*.7,DARK);T(sdCap(q,vec3(.08,.06,-.95),vec3(.02,.04,1.0),.022),GOLD);T(sdCap(q,vec3(.75,.02,-.95),vec3(.12,.04,.75),.02),GOLD);T(bx(p-vec3(0.,.18,-.55),vec3(.12,.14,.32),.02),BLACK);T(bx(p-vec3(0.,.22,-.22),vec3(.09,.025,.03),.008),WARM);T(cyZ(q-vec3(.26,-.02,-1.08),.08,.06),FIRE);T(cyZ(p-vec3(0.,-.02,-1.12),.10,.06),FIRE);}
+def #define KEY vec3(-.45,.55,.70)
+def #define KEYC vec3(1.,.58,.26)*2.2
+def #define RIM vec3(.0,.10,-1.)
+def #define RIMC vec3(1.,.40,.10)*4.2
+def #define ENV vec3(.08,.035,.02)
+@X2 천 개의 눈
+over lord-near 682 235 300
+bg c=vec3(0.);for(int j=0;j<5;j++)for(int i=0;i<11;i++){vec2 g=vec2(float(i),float(j));vec3 h=h33(vec3(g,5.));vec2 o=vec2(-1.05+.21*g.x+(h.x-.5)*.08,-.38+.19*g.y+(h.y-.5)*.06);if(abs(o.x)>.40&&length(o-vec2(-.66,.12))>.22&&length(o-vec2(.66,-.10))>.22)eye_(c,u,o,.038+.034*h.z,(h.x-.5)*.28);}eye_(c,u,vec2(-.88,-.24),.095,.12);eye_(c,u,vec2(.86,.22),.095,-.10);eye_(c,u,vec2(-.66,.12),.155,.06);eye_(c,u,vec2(.66,-.10),.155,-.06);
+def void eye_(inout vec3 c,vec2 u,vec2 o,float r,float tilt){if(length(u-o)>r*1.8)return;vec2 m=rot(tilt)*(u-o)/r;float e=abs(m.y)-.44*max(1.-m.x*m.x,0.);if(abs(m.x)>1.)e=length(vec2(abs(m.x)-1.,m.y));if(e<0.){float l=length(m),a=atan(m.y,m.x);float f=.75+.35*noise(vec3(a*12.,l*4.,o.x*9.));vec3 k=mix(vec3(1.,.82,.30),vec3(1.,.24,.04),smoothstep(.15,.72,l))*f*1.8;k*=smoothstep(0.,.04,length(m*vec2(5.2,1.25))-.36)*smoothstep(0.,-.08,e);c=mix(c,k,smoothstep(.02,-.02,e));}c+=vec3(1.,.38,.08)*(exp(-pow(e/.035,2.))*.9+exp(-max(e,0.)*5.)*.22*exp(-dot(m,m)*.8));}
+@X3 잠들지 않는 두뇌
+over lord-near 860 265 400
+map T(cyY(p-vec3(0.,-1.32,0.),.95,.12),DARK);T(sdTorus(p-vec3(0.,-1.18,0.),vec2(.78,.05)),GOLD);T(cyY(p-vec3(0.,-.95,0.),.42,.25),BLACK);T(cyY(p-vec3(0.,-.68,0.),.76,.08),DARK);T(sdTorus(p-vec3(0.,-.60,0.),vec2(.74,.045)),GOLD);T(cyY(p-vec3(0.,.86,0.),.74,.08),DARK);T(sdTorus(p-vec3(0.,.80,0.),vec2(.74,.04)),GOLD);T(cyY(p-vec3(0.,1.02,0.),.32,.12),BLACK);T(sdTorus(p-vec3(0.,1.12,0.),vec2(.28,.03)),GOLD);for(int i=0;i<4;i++){float a=float(i)*TAU/4.+.785;vec2 e=vec2(cos(a),sin(a));T(sdCap(p,vec3(e.x*.76,-.62,e.y*.76),vec3(e.x*.80,.82,e.y*.80),.035),BLACK);T(sdCap(p,vec3(e.x*.18,-.25,e.y*.18),vec3(e.x*.45,-.62,e.y*.45),.022),GOLD);}T(cyY(p-vec3(0.,-.40,0.),.11,.22),GOLD);{vec3 b=p-vec3(0.,.12,0.);float br=smin(sdEll(b-vec3(-.17,0.,0.),vec3(.30,.40,.34)),sdEll(b-vec3(.17,0.,0.),vec3(.30,.40,.34)),.06);float fv=sin(b.x*18.+4.*noise(b*5.))*cos(b.y*16.+4.*noise(b*5.+3.));T((br+.032*fv)*.65,fv>.15?WARM:ORANGE);}
+fg glow(c,u,vec2(.0,.04),.28,OR*.28);{vec2 m=u-vec2(.0,.03);if(abs(m.y)<.22){float gx=abs(abs(m.x)-.245);c+=vec3(.75,.88,1.)*(exp(-gx*gx/.00004)*.55+exp(-pow((m.x+.16)/.025,2.))*.16*smoothstep(.22,.16,abs(m.y)));c+=OR*.08*smoothstep(.25,.0,abs(m.x));}}
+def #define FROM vec3(0.,.20,5.8)
+def #define TO vec3(0.,.05,0.)
+def #define KEYC vec3(1.,.58,.26)*2.6
+def #define RIMC vec3(1.,.38,.10)*3.2
+def #define ENV vec3(.08,.04,.025)
+def #define SHIFT vec2(.52,-.01)
+@X4 붉은 별의 정복
+over lord-near 890 290 480
+bg sol(c,u,vec2(.0,-.01),.26,vec3(.55,.06,.02));
+map T((length(p)-.98-.018*fbm(p*4.,3))*.9,RED);AT(.0,.0,.0,1.,.25,.42,-.28,float r=length(q.xz);float a=atan(q.z,q.x);T(max(abs(r-1.38)-.11,abs(q.y)-.13)-.02,BLACK);T(sdTorus(q-vec3(0.,.13,0.),vec2(1.38,.025)),GOLD);T(sdTorus(q+vec3(0.,.13,0.),vec2(1.38,.025)),GOLD);float s=(fract(a/TAU*16.)-.5)*TAU/16.;vec3 sp=vec3(r*cos(s)-1.38,q.y,r*sin(s));T(sdTaper(sp,vec3(.08,0.,0.),vec3(.52,0.,0.),.09,.01),DARK);T(sdTaper(sp,vec3(-.08,0.,0.),vec3(-.26,0.,0.),.06,.01),DARK);)
+fg glow(c,u,vec2(.0,-.01),.38,RD*.22);
+def #define FROM vec3(0.,.25,6.)
+def #define KEY vec3(-.35,.40,.85)
+def #define KEYC vec3(1.,.22,.10)*4.8
+def #define RIM vec3(.65,.20,-.70)
+def #define RIMC vec3(1.,.35,.12)*3.5
+def #define ENV vec3(.22,.03,.02)
+def #define SHIFT vec2(.50,.0)
+def #define GROW .92
+@X5 푸른 별의 정복
+over lord-near 890 270 420 m
+bg sol(c,u,vec2(.0,-.01),.18,vec3(.05,.16,.42));
+map T(length(p)-.95,BLUE);{vec3 q=p;q.xy=rot(-.62)*q.xy;q.yz=rot(.18)*q.yz;spear(q);}{vec3 q=p-vec3(0.,.18,.22);q.xy=rot(.75)*q.xy;q.yz=rot(-.15)*q.yz;spear(q);}{vec3 q=p-vec3(-.22,-.12,-.18);q.xy=rot(-.18)*q.xy;q.yz=rot(.35)*q.yz;spear(q);}
+fg glow(c,u,vec2(.0,-.01),.30,BL*.10);
+def void spear(vec3 p){vec3 q=vec3(abs(p.x),p.y,p.z);T(cyY(p,.075,2.1),BLACK);T(cone(p-vec3(0.,2.05,0.),.24,.01,.48),DARK);T(cyY(p-vec3(0.,1.52,0.),.13,.07),GOLD);T(sdTaper(q,vec3(.05,1.82,0.),vec3(.26,1.38,0.),.055,.012),BLACK);T(cone(p+vec3(0.,1.9,0.),.04,.16,.28),DARK);T(cyY(p+vec3(0.,1.55,0.),.11,.05),GOLD);}
+def #define FROM vec3(0.,.25,9.2)
+def #define KEY vec3(-.55,.55,.65)
+def #define KEYC vec3(1.,.55,.25)*2.4
+def #define RIM vec3(.20,.10,-.95)
+def #define RIMC vec3(.22,.55,1.)*4.5
+def #define ENV vec3(.04,.07,.16)
+def #define SHIFT vec2(-.52,.0)
+def #define GROW 1.1
+@X6 노란 별의 정복
+over lord-far 930 345 620
+map T(length(p)-.90,YELLOW);{vec3 q=p;q.xz=rot(.32)*q.xz;q.yz=rot(.24)*q.yz;q.xy=rot(-.12)*q.xy;float a=atan(q.z,q.x),r=length(q.xz);float s=(fract(a/TAU*8.+.5)-.5)*TAU/8.;vec3 b=vec3(r*cos(s),q.y,r*sin(s));T(max(abs(length(q)-1.12)-.055,abs(b.z)-.055),BLACK);T(sdTorus(q,vec2(1.14,.065)),BLACK);T(sdTorus(q-vec3(0.,.65,0.),vec2(.94,.055)),BLACK);T(sdTorus(q+vec3(0.,.65,0.),vec2(.94,.055)),BLACK);T(sdTorus(q,vec2(1.19,.022)),GOLD);T(cyY(q-vec3(0.,1.14,0.),.36,.10),DARK);T(cyY(q+vec3(0.,1.14,0.),.36,.10),DARK);T(sdTorus(q-vec3(0.,1.22,0.),vec2(.22,.04)),GOLD);T(sdTorus((q-vec3(0.,1.42,0.)).xzy,vec2(.18,.045)),BLACK);}
+fg glow(c,u,vec2(.0,-.01),.38,YL*.22);
+def #define FROM vec3(0.,.25,6.)
+def #define KEY vec3(-.50,.55,.65)
+def #define KEYC vec3(1.,.78,.28)*3.0
+def #define RIM vec3(.50,.20,-.80)
+def #define RIMC vec3(1.,.65,.15)*4.2
+def #define ENV vec3(.12,.09,.03)
+def #define SHIFT vec2(.50,-.01)
+def #define GROW .92
+@X7 검은 별의 정복
+over lord-near 627 325 330
+map AT(.0,.58,.0,.92,.45,.25,.0,crown(q))
+def void crown(vec3 p){float r=length(p.xz),a=atan(p.z,p.x);T(max(abs(r-.72)-.055,abs(p.y)-.15)-.015,GOLD);T(sdTorus(p-vec3(0.,.15,0.),vec2(.73,.03)),GOLD);T(sdTorus(p+vec3(0.,.15,0.),vec2(.73,.03)),GOLD);float s=(fract(a/TAU*7.)-.5)*TAU/7.;vec3 q=vec3(r*cos(s)-.72,p.y,r*sin(s));T(sdTaper(q,vec3(0.,.14,0.),vec3(.08,.62,0.),.11,.015),GOLD);T(length(q-vec3(.09,.65,0.))-.05,GOLD);T(length(q-vec3(.06,.0,0.))-.045,WARM);}
+def #define FROM vec3(0.,.20,6.2)
+def #define TO vec3(0.,.0,0.)
+def #define ZOOM 1.85
+def #define KEY vec3(-.50,.65,.65)
+def #define KEYC vec3(1.,.88,.62)*3.8
+def #define RIM vec3(.50,.30,-.80)
+def #define RIMC vec3(1.,1.,1.)*2.6
+def #define ENV vec3(.14,.10,.05)
+def #define SHIFT vec2(-.375,-.17)
+def #define GROW .5
+@X8 하늘의 족쇄
+over lord-near 960 330 600 m
+map T((length(p)-1.02-.022*fbm(p*3.5,4))*.9,SAND);{vec3 q=p;q.xy=rot(.58)*q.xy;q.yz=rot(.42)*q.yz;chain(q,1.14);}{vec3 q=p;q.xy=rot(-.62)*q.xy;q.yz=rot(-.35)*q.yz;chain(q,1.18);}{vec3 q=p;q.xy=rot(.08)*q.xy;q.yz=rot(1.18)*q.yz;chain(q,1.22);}AT(.04,.02,1.18,.28,.0,.0,.0,T(cyZ(q,.72,.22),GOLD);T(cyZ(q-vec3(0.,0.,.18),.35,.10),WARM))
+fg glow(c,u,vec2(.02,.0),.10,OR*.25);
+def void chain(vec3 q,float R){float n=20.;float a=atan(q.z,q.x),r=length(q.xz);float s1=(fract(a/TAU*n)-.5)*TAU/n*R;vec3 p1=vec3(r-R,q.y,s1);p1.z-=clamp(p1.z,-.07,.07);T(length(vec2(length(p1.yz)-.085,p1.x))-.032,BLACK);float s2=(fract(a/TAU*n+.5)-.5)*TAU/n*R;vec3 p2=vec3(r-R,q.y,s2);p2.z-=clamp(p2.z,-.07,.07);T(length(vec2(length(p2.xz)-.085,p2.y))-.032,DARK);}
+def #define TINT vec3(.44,.34,.28)
+def #define KEY vec3(-.75,.45,.55)
+def #define KEYC vec3(1.,.58,.28)*3.0
+def #define RIM vec3(.70,-.25,-.60)
+def #define RIMC vec3(.45,.58,.88)*2.4
+def #define ENV vec3(.06,.04,.04)
+def #define SHIFT vec2(-.50,.0)
+def #define GROW .95
+@X9 네 개의 깃발
+over lord-near 682 345 460
+map land(p,-1.35,.18,.6,ROCK);AT(-3.25,-.25,.15,1.0,-.15,0.,0.,flag(q)) AT(-1.95,-.20,-.20,1.08,-.05,0.,0.,flag(q)) AT(1.0,-.22,-.10,1.05,.06,0.,0.,flag(q)) AT(2.35,-.26,.20,.98,.16,0.,0.,flag(q))
+def void flag(vec3 p){T(cyY(p,.032,1.12),DARK);T(cone(p-vec3(0.,1.20,0.),.075,.008,.12),GOLD);T(cyX(p-vec3(.50,.96,0.),.022,.50),DARK);float w=.06*sin(p.x*5.2+p.y*1.8);vec3 f=vec3(p.x-.52,p.y-.56,p.z-w);T(bx(f,vec3(.50,.38,.016),.006),BLACK);T(max(abs(length(f.xy)-.19)-.032,abs(f.z)-.024),FIRE);T(max(abs(length(f.xy)-.155)-.008,abs(f.z)-.022),GOLD);}
+def #define KEYC vec3(1.,.55,.25)*2.5
+def #define RIMC vec3(1.,.35,.08)*3.2
+def #define ENV vec3(.06,.028,.015)
+def #define FOG vec4(.14,.05,.02,.04)
+@X10 한 세계의 점령
+over lord-near 682 330 600
+map {vec3 c0=vec3(0.,-5.1,-1.0);float d=length(p-c0)-4.55+.05*fbm(p*1.6,4);T(d*.8,ROCK);vec3 s=p-vec3(0.,-.62,-1.0);T(cone(s-vec3(0.,.75,0.),.42,.015,.98),BLACK);T(bx(s-vec3(0.,.05,0.),vec3(1.55,.26,.45),.04),DARK);T(bx(s-vec3(0.,.28,0.),vec3(.78,.22,.36),.03),BLACK);for(int i=0;i<6;i++){float f=float(i)-2.5;float x=f*.58;float h=.52+.36*h11(float(i)+2.);T(cone(s-vec3(x,h-.18-.05*x*x,.05*sin(f*2.)),.18,.012,h),i%2==0?BLACK:DARK);T(sdTaper(s,vec3(x,.15,0.),vec3(x*1.28,.65+.35*h,.12),.06,.008),BLACK);}T(bx(s-vec3(0.,.45,.36),vec3(.05,.24,.02),.005),FIRE);for(int i=0;i<34;i++){vec3 h=h33(vec3(float(i),4.,9.));float x=(h.x-.5)*4.6,z=-.6+h.y*2.4;float y=-5.1+sqrt(max(4.55*4.55-x*x-(z+1.0)*(z+1.0),.1));T(bx(p-vec3(x,y+.02,z),vec3(.025+.035*h.z,.03+.05*h.x,.03),.008),FIRE);}}
+fg for(int i=0;i<6;i++){vec3 h=h33(vec3(float(i),8.,2.));glow(c,u,vec2((h.x-.5)*1.5,-.22-.16*h.y),.14+.06*h.z,OR*.38);}glow(c,u,vec2(.0,-.18),.55,OR*.18);
+def #define KEY vec3(.7,.5,.3)
+def #define KEYC vec3(1.,.48,.16)*2.6
+def #define RIMC vec3(1.,.30,.06)*3.4
+def #define ENV vec3(.04,.016,.008)
+def #define SHIFT vec2(.0,-.17)
+@X11 끝없는 공물
+over lord-near 682 300 540
+map T(p.y+1.30,BLACK);{float pz=clamp(round(p.z/2.2),-3.,0.)*2.2;vec3 q=vec3(abs(p.x)-3.15,p.y,p.z-pz);T(bx(q-vec3(0.,.2,0.),vec3(.24,1.65,.24),.02),DARK);T(bx(q-vec3(0.,-1.22,0.),vec3(.32,.10,.32),.02),GOLD);}T((p.y+1.26-.56*exp(-pow(p.x/2.3,2.))*exp(-pow((p.z+.5)/1.45,2.))-.05*fbm(p*7.,4))*.7,GOLD);AT(-1.65,-.82,.15,.85,.30,0.,0.,chest(q)) AT(1.65,-.84,.05,.85,-.35,0.,0.,chest(q)) for(int i=0;i<6;i++){float f=float(i);vec3 h=h33(vec3(f,3.,7.));AT(-2.2+.88*f,-1.18+.22*exp(-pow((f-2.5)/1.5,2.)),.55-.35*h.x,.72,h.y*3.,0.,0.,coins(q,3+i%4))}for(int i=0;i<5;i++){float f=float(i)-2.;AT(f*.52,-.78+.18*exp(-f*f*.4),-.35-.15*abs(f),.70,f*.4,.12,.18*f,T(cone(q,.16,.02,.52),i%2==0?GOLD:WARM))}
+fg glow(c,u,vec2(.0,-.22),.50,OR*.24);
+def void chest(vec3 p){T(bx(p,vec3(.58,.32,.36),.03),DARK);T(cyX(p-vec3(0.,.32,0.),.36,.58),DARK);T(bx(vec3(abs(p.x)-.38,p.y,p.z),vec3(.06,.35,.38),.01),GOLD);T(bx(p-vec3(0.,.18,.37),vec3(.11,.11,.03),.01),GOLD);T(bx(p-vec3(0.,.18,.39),vec3(.04,.06,.02),.005),FIRE);}
+def #define KEY vec3(.0,.55,-.8)
+def #define KEYC vec3(1.,.60,.25)*2.8
+def #define RIMC vec3(1.,.35,.08)*3.4
+def #define ENV vec3(.06,.028,.012)
+def #define SHIFT vec2(.0,-.20)
+@X12 군주의 총애
+over lord-near 832 255 330
+map {T(bx(p-vec3(0.,-1.72,0.),vec3(1.25,.34,.9),.05),BLACK);T(bx(p-vec3(0.,-1.40,0.),vec3(1.05,.05,.75),.02),GOLD);vec3 q=p-vec3(0.,-.42,0.);q.xz=rot(.42)*q.xz;T(sdTorus(q.xzy,vec2(.82,.12)),GOLD);T(sdTorus(q.xzy-vec3(0.,.10,0.),vec2(.82,.035)),SILVER);vec3 g=q-vec3(0.,1.02,0.);T(cyY(g+vec3(0.,.08,0.),.36,.10),GOLD);T(length(g-vec3(0.,.26,0.))-.36,BLACK);T(sdTorus(g-vec3(0.,.12,0.),vec2(.38,.04)),FIRE);for(int i=0;i<6;i++){float a=float(i)*1.0472;vec3 b=vec3(cos(a),0.,sin(a));T(sdTaper(g,b*.36-vec3(0.,.05,0.),b*.34+vec3(0.,.44,0.),.055,.03),GOLD);}}
+fg sparkle(c,u,vec2(.20,.36),.09,YL);
+def #define FROM vec3(0.,.45,6.)
+def #define TO vec3(0.,-.15,0.)
+def #define KEY vec3(.6,.55,.5)
+def #define KEYC vec3(1.,.62,.30)*2.8
+def #define RIMC vec3(1.,.35,.08)*3.2
+def #define ENV vec3(.05,.022,.010)
+def #define SHIFT vec2(.52,-.02)
+@X13 두 주인을 섬기다
+over lord-near 968 355 520
+bg sol(c,u,vec2(.66,.08),.23,vec3(.92,.95,1.));
+map land(p,-1.32,.10,.5,BLACK);T(bx(p-vec3(0.,-1.36,0.),vec3(1.15,.12,.95),.03),DARK);AT(.0,-1.24,.0,1.45,3.14,0.,0.,man(q,BLACK);T(cone(q-vec3(0.,.42,-.04),.24,.09,.42),HIDE))
+fg glow(c,u,vec2(.66,.08),.45,WH*.18);
+def #define KEY vec3(-1.,.15,.25)
+def #define KEYC vec3(1.,.42,.10)*.5
+def #define RIM vec3(1.,.15,.25)
+def #define RIMC vec3(.88,.94,1.)*.5
+def #define ENV vec3(.03,.03,.035)
+@X14 한 길의 맹세
+over lord-far 672 633 1240
+map T((p.y+1.34-.18*smoothstep(.5,1.6,abs(p.x))*hill(p.xz,.5))*.7,BLACK);T(bx(p-vec3(0.,-1.22,-10.),vec3(.62,.05,16.),.01),DARK);T(bx(p-vec3(0.,-1.18,-10.),vec3(.34,.018,16.),.005),WARM);T(bx(vec3(abs(p.x)-.52,p.y+1.16,p.z+10.),vec3(.05,.04,16.),.008),FIRE);AT(.0,-1.16,1.6,.70,3.14,0.,0.,man(q,BLACK);T(cone(q-vec3(0.,.42,-.04),.24,.09,.42),HIDE))
+def #define FROM vec3(0.,-.22,5.6)
+def #define TO vec3(0.,-.15,-10.)
+def #define ZOOM 1.7
+def #define KEY vec3(0.,.3,-1.)
+def #define KEYC vec3(1.,.48,.14)*3.2
+def #define RIMC vec3(1.,.32,.08)*2.6
+def #define ENV vec3(.04,.018,.010)
+def #define FOG vec4(.12,.04,.014,.035)
+@X15 다섯 번의 임무
+over lord-near 682 325 430
+map {T(bx(p,vec3(2.95,1.05,.22),.05),DARK);T(bx(p-vec3(0.,0.,.03),vec3(2.75,.86,.21),.03),BLACK);T(bx(vec3(p.x,abs(p.y)-.95,p.z-.22),vec3(2.78,.028,.025),.008),GOLD);for(int i=0;i<5;i++){float x=-2.0+1.0*float(i);vec3 s=p-vec3(x,0.,.25);T(sdTorus(s.xzy,vec2(.38,.045)),GOLD);T(sdTorus(s.xzy,vec2(.31,.028)),FIRE);T(cyZ(s+vec3(0.,0.,.02),.32,.02),BLACK);if(i==0){T(bx(s,vec3(.20,.028,.025),.005),FIRE);T(bx(s,vec3(.028,.20,.025),.005),FIRE);}else if(i==1){T(sdTorus(s.xzy,vec2(.16,.024)),FIRE);T(bx(s,vec3(.026,.24,.025),.005),FIRE);}else if(i==2){T(sdTorus(s.xzy,vec2(.18,.026)),FIRE);T(length(s)-.075,FIRE);}else if(i==3){vec3 r=s;r.xy=rot(.785)*r.xy;T(bx(r,vec3(.15,.15,.025),.005),FIRE);T(bx(r-vec3(0.,0.,.01),vec3(.09,.09,.03),.005),BLACK);}else{vec3 r=s;r.xy=rot(.785)*r.xy;T(bx(r,vec3(.21,.026,.025),.005),FIRE);T(bx(r,vec3(.026,.21,.025),.005),FIRE);}}}
+fg for(int i=0;i<5;i++){glow(c,u,vec2(-.667+.333*float(i),.0),.17,OR*.36);}
+def #define FROM vec3(0.,.0,5.8)
+def #define TO vec3(0.,.0,0.)
+def #define ZOOM 1.85
+def #define KEYC vec3(1.,.55,.22)*2.4
+def #define RIMC vec3(1.,.32,.06)*3.0
+def #define ENV vec3(.04,.016,.008)
+def #define SHIFT vec2(.0,-.26)
+def #define GROW .72

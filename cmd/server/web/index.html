@@ -2063,6 +2063,7 @@
         <button class="tab-btn active" data-tab="se-basic" type="button">진행</button>
         <button class="tab-btn" data-tab="se-main" type="button">주요 행동</button>
         <button class="tab-btn" data-tab="se-free" type="button">보조 행동 &amp; 카드</button>
+        <button class="tab-btn" data-tab="se-cards" type="button">🃏 카드 도감</button>
         <button class="tab-btn" data-tab="se-alien" type="button">외계종</button>
         <button class="tab-btn" data-tab="se-agency" type="button">우주 기관</button>
         <button class="tab-btn" data-tab="se-solo" type="button">혼자</button>
@@ -2114,6 +2115,17 @@
             <div class="tip-mini"><h4>🎯 조건부 임무</h4><p>조건을 채우고 있으면 언제든 완료할 수 있습니다. 카드를 쓰기 전에 이뤄 둔 것도 칩니다.</p></div>
             <div class="tip-mini"><h4>📦 한도</h4><p>명성은 10, 저장소의 데이터는 6개까지입니다. 넘치는 만큼은 사라집니다.</p></div>
           </div>
+        </div>
+        <div id="tab-se-cards" class="tab-pane">
+          <div id="se-dex" class="se-dex">
+            <input id="se-dex-find" type="search" placeholder="찾기 (예: 화성 착륙)" aria-label="카드 찾기" autocomplete="off" />
+            <select id="se-dex-kind" aria-label="종류"></select>
+            <select id="se-dex-star" aria-label="별 색"></select>
+            <select id="se-dex-cost" aria-label="비용"></select>
+            <select id="se-dex-has" aria-label="효과"></select>
+            <b id="se-dex-count"></b>
+          </div>
+          <div id="se-dex-list" class="se-dex-list"><p class="muted">불러오는 중…</p></div>
         </div>
         <div id="tab-se-alien" class="tab-pane">
           <p class="muted small">게임마다 두 종이 숨어 있습니다. 공개된 종은 ‘외계종’ 탭에 칸과 보상이 나옵니다. 흔적은 원하는 칸에 놓을 수 있고, 과잉 칸은 언제든 3점입니다.</p>

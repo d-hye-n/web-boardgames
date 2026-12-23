@@ -52,7 +52,17 @@ vec3 sky(vec3 rd,bool seen){if(seen){vec3 c=vec3(0);back(c,UV,rd);return c;}retu
 vec3 lights(vec3 p,vec3 n,vec3 v,Mat m){return sun(p,n,v,m,normalize(KEY),.05,KEYC)+sun(p,n,v,m,normalize(RIM),.1,RIMC);}
 vec4 gas(vec3 p,vec3 rd){return vec4(0);}
 #include core
+#ifndef SHIFT
+#define SHIFT vec2(0.)
+#endif
+#ifndef GROW
+#define GROW 1.
+#endif
 vec3 shade(vec2 uv){
+  uv=(uv-SHIFT)/GROW;
   UV=uv;vec3 ro=FROM,rd=look(uv,ro,TO,ZOOM);float t;bool hit=march(ro,rd,FAR,t);
+#ifdef MASK
+  return vec3(hit?1.:0.);
+#endif
   vec3 c=trace(ro,rd,1);vec4 f=FOG;if(hit)c=mix(c,f.rgb,1.-exp(-f.a*max(t-4.,0.)));front(c,uv);return c;
 }

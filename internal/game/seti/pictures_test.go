@@ -1,11 +1,12 @@
 package seti
 
 import (
+	"fmt"
 	"os"
 	"testing"
 )
 
-// Every card has a picture of its own, named by its number.
+// Every card has a picture of its own, named by its number; a pact by its place.
 func TestEveryCardHasAPicture(t *testing.T) {
 	names := map[string]bool{}
 	for _, c := range deckCards {
@@ -17,5 +18,10 @@ func TestEveryCardHasAPicture(t *testing.T) {
 			t.Errorf("%s %s: %v", c.ID, c.Name, err)
 		}
 	}
-	t.Logf("%d cards", len(names))
+	for i, e := range exertians {
+		if _, err := os.Stat(fmt.Sprintf("../../../cmd/server/web/seti/card/X%d.webp", i+1)); err != nil {
+			t.Errorf("%s: %v", e.Name, err)
+		}
+	}
+	t.Logf("%d cards, %d pacts", len(names), len(exertians))
 }

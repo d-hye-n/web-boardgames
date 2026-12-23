@@ -5,10 +5,26 @@
 #define AIR 24
 #define AIRFAR 34.
 // a city adrift between the stars: asleep, with its lamps still burning
-const float DECK=.0,TIER=.21;
+#include light
+#include def
+#ifndef FROM
+#define FROM vec3(-11.6,2.35,10.6)
+#define TO vec3(-1.75,.50,0)
+#define ZOOM 1.50
+#endif
+#ifndef DIM
+#define DIM 1.
+#endif
+#ifndef PSIZE
+#define PSIZE .8
+#endif
+#ifndef PROBE
+#define PROBE vec3(-5.3,-.50,5.3)
+#endif
+const float TIER=.21;
 const vec3 GATE=vec3(-2.6,-.52,1.72);
 const vec3 STAR=normalize(vec3(.605,.085,-.785));
-const vec3 SHIP=vec3(-5.3,-.50,5.3);
+const vec3 SHIP=PROBE;
 float ell2(vec2 p,vec2 r){float a=length(p/r),b=length(p/(r*r));return b<1e-4?-min(r.x,r.y):a*(a-1.)/b;}
 float ringed(vec3 p,float k){ // storey k: below the deck they shrink to a keel, above it to a hill
   float y=(k+.5)*TIER;vec2 r;
@@ -39,12 +55,12 @@ float spire(vec3 p,vec2 at,float H,float r){
 vec4 dome(int i){return i==0?vec4(-4.35,.18,.25,.62):i==1?vec4(3.95,.20,.35,.56):i==2?vec4(-6.35,-.02,.0,.50):vec4(5.95,.0,.1,.42);}
 float glass;
 float probe(vec3 p){
-  p-=SHIP;p.xz=rot(.5)*p.xz;p.xy=rot(-.12)*p.xy;p/=.8;
+  p-=SHIP;p.xz=rot(.5)*p.xz;p.xy=rot(-.12)*p.xy;p/=PSIZE;
   float d=sdBox(p,vec3(.10,.065,.065))-.008;
   d=min(d,sdBox(p-vec3(-.02,0,0),vec3(.045,.004,.36)));
   d=min(d,max(abs(length(p-vec3(.24,.0,0))-.14)-.006,p.x-.17));
   d=min(d,sdCap(p,vec3(-.1,.02,0),vec3(-.34,.12,0),.005));
-  return d*.8;
+  return d*PSIZE;
 }
 float map(vec3 p){
   float k=floor(p.y/TIER),d=9.;
@@ -75,7 +91,7 @@ float map(vec3 p){
     float a=atan(g.y,g.x);w=min(w,max(abs(mod(a,TAU/12.)-TAU/24.)*r-.035,max(abs(r-.74)-.13,abs(g.z-.06)-.08)));
     d=min(d,w);d=min(d,max(r-.6,abs(g.z+.95)-.02));
   }
-  d=min(d,length(p-SHIP)<.7?probe(p):length(p-SHIP)-.4);
+  d=min(d,length(p-SHIP)<.9?probe(p):length(p-SHIP)-.6);
   return d;
 }
 Mat mat(vec3 p,vec3 n){
@@ -104,13 +120,13 @@ vec3 sky(vec3 rd,bool seen){
   float a=max(dot(rd,STAR),0.);
   vec3 c=nebula(rd,vec3(.03,.34,.42),vec3(.10,.07,.36),9.3)*.60+vec3(.001,.004,.007);
   c+=vec3(.62,.90,1.)*(pow(a,7000.)*46.+pow(a,420.)*1.5+pow(a,45.)*.30+pow(a,10.)*.07);
-  return c+(seen?stars(rd,.55):vec3(0));
+  return c*DIM+(seen?stars(rd,.55):vec3(0));
 }
 vec3 lights(vec3 p,vec3 n,vec3 v,Mat m){
   vec3 c=sun(p,n,v,m,vec3(.62,.62,-.42),.04,vec3(1.,.93,.80)*17.)
     +sun(p,n,v,m,vec3(-.75,.42,.62),.30,vec3(.36,.62,.82)*4.6)
     +sun(p,n,v,m,vec3(.1,-.8,.6),.5,vec3(.10,.34,.36)*1.4);
-  if(length(p-GATE)<3.4)c+=lamp(p,n,v,m,GATE+vec3(0,0,.35),.2,vec3(.14,1.,.58)*3.2);
+  c*=DIM;if(length(p-GATE)<3.4)c+=lamp(p,n,v,m,GATE+vec3(0,0,.35),.2,vec3(.14,1.,.58)*3.2);
   return c;
 }
 vec4 gas(vec3 p,vec3 rd){
@@ -128,7 +144,8 @@ vec3 shade(vec2 uv){
   #endif
   return hit?trace(ro,rd,2):vec3(0);
 #else
-  vec3 ro=vec3(-11.6,2.35,10.6),ta=vec3(-1.75,.50,0);vec3 rd=look(uv,ro,ta,1.50);
-  return trace(ro,rd,2);
+  vec3 ro=FROM,rd=look(uv,ro,TO,ZOOM);vec3 c=trace(ro,rd,2);vec2 u=uv;
+#include fg
+  return c;
 #endif
 }
