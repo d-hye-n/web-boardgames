@@ -25,9 +25,10 @@ It is a single Go binary (WebSocket + embedded web UI) and runs comfortably on s
 | **The Vegas** (더 베가스) | 2-8 | ✅ | Place dice on the casino matching their number; the bills go out in order of who placed the most. Ties knock each other out. Eight expansion rules plus neutral dice and the beggar rule (room settings, off by default) |
 | **Kamchatka** (캄차카) | 1-6 | ✅ | A puzzle of joining terrain tiles and drawing in animals in snowy Kamchatka. Can be played solo. 35 scoring cards, landmarks and expansion tiles, a quick game, 35 scenarios and a hands-on tutorial |
 | **SETI Project** (세티 프로젝트) | 1-4 | ✅ | A strategy game of finding traces of alien life with probes, telescopes and computers. 181 cards, eight alien species, space agencies (room setting), a rival institute for solo play and a hands-on tutorial |
+| **London Merchants** (런던 상회) | 2-4 | ✅ | A business game of rival merchant houses in industrial London: build works, coal yards and breweries, and sell your goods at the exchanges. When the canal era ends the map is cleared and the rail era begins. Includes a short game with only the canal era, undo until you end your turn, and a hands-on tutorial |
 
 Games based on an existing title have been renamed. **This is a non-profit fan project, not an official product.**
-Yacht Duel was inspired by "Secret Dice" from *Bloody Game* (피의 게임), Gem Guild by *Splendor*, Island Pioneers by *Catan*, Werewolf Village by *Lupus in Tabula*, One Night Werewolf by *One Night Ultimate Werewolf*, Sliding Robots by *Ricochet Robots*, Number Code by *Da Vinci Code*, Black & White Duel by "Guryongtu" (구룡투) from *The Genius*, The Vegas by *Las Vegas* (Rüdiger Dorn), Kamchatka by *Cascadia* (Randy Flynn) and its *Landmarks* expansion, and SETI Project by *SETI: Search for Extraterrestrial Intelligence* (Tomáš Holek) and its *Space Agencies* expansion.
+Yacht Duel was inspired by "Secret Dice" from *Bloody Game* (피의 게임), Gem Guild by *Splendor*, Island Pioneers by *Catan*, Werewolf Village by *Lupus in Tabula*, One Night Werewolf by *One Night Ultimate Werewolf*, Sliding Robots by *Ricochet Robots*, Number Code by *Da Vinci Code*, Black & White Duel by "Guryongtu" (구룡투) from *The Genius*, The Vegas by *Las Vegas* (Rüdiger Dorn), Kamchatka by *Cascadia* (Randy Flynn) and its *Landmarks* expansion, SETI Project by *SETI: Search for Extraterrestrial Intelligence* (Tomáš Holek) and its *Space Agencies* expansion, and London Merchants by *Brass: Birmingham* (Gavan Brown, Matt Tolman, Martin Wallace).
 
 ### Notes on each game
 - [games.en.md](docs/games.en.md): differences from the originals, rules of our own, how the bots work and how they measured up
@@ -37,7 +38,7 @@ Yacht Duel was inspired by "Secret Dice" from *Bloody Game* (피의 게임), Gem
 - Invites: opening a link takes you straight into the room (you are only asked for a nickname if you have none). Copying the link is the default; the browser draws a QR code when you ask for one (the share button appears only on devices that support it).
 - Room record: wins carry over when you change games and disappear with the room. If everyone ties for first it counts as a draw, and solo games are not counted.
 - Practice against AI bots, in the games that support them
-- Bot difficulty (easy / hard): Yacht Dice, Yacht Duel, Number Code, Gem Guild, Black & White Duel, The Vegas, Island Pioneers, Kamchatka, SETI Project
+- Bot difficulty (easy / hard): Yacht Dice, Yacht Duel, Number Code, Gem Guild, Black & White Duel, The Vegas, Island Pioneers, Kamchatka, SETI Project, London Merchants
 - Interactive tutorials and live strategy tips, in some games
 - In turn-based games the host can set a turn time limit (none / 30 / 60 / 90 seconds).
 - Games that run in phases, such as the werewolf and robot games, use their own timers.
@@ -75,7 +76,7 @@ The bots play by probability and search, not with an LLM. They run inside the ga
 | Yacht Duel | Equilibrium strategies precomputed for each score card |
 | Number Code | Probability of each tile by dynamic programming, row by row |
 | Black & White Duel | Counts every possible opponent hand, then computes the chance of winning the match from the remaining tiles |
-| Gem Guild, The Vegas, Island Pioneers, Kamchatka | Narrows down the candidates and compares them with Monte Carlo simulation |
+| Gem Guild, The Vegas, Island Pioneers, Kamchatka, London Merchants | Narrows down the candidates and compares them with Monte Carlo simulation |
 | SETI Project | Tries every move on a copy of the game and compares the resulting positions by an evaluation score |
 
 References consulted for the Number Code bot:

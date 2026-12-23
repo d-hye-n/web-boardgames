@@ -106,3 +106,16 @@ For each game: differences from the original, rules of our own where the ruleboo
 - The evaluation weights were fitted over about 26,000 games between bots and against the rival institution.
 - The hard bot beats the easy one in 89-90% of games (154-158 points to 101-114 on average). Playing solo, the hard bot wins 88% at level 1, 52% at level 2, 8% at level 3, 4% at level 4 and 0% at level 5 (48 games each).
 - `SETI_GAMES=48 go test -run Strength -v ./internal/game/seti` prints the bot comparison.
+
+## London Merchants
+
+- The rules are those of the rulebook. The map keeps the original connections between towns, turned 180 degrees and laid over London. Names, texts and artwork are original.
+- The short game in the room settings is the rulebook's introductory game: only the canal era is played, with extra points for money, income and buildings of level 2 or higher.
+- Decisions of our own
+  - After two actions you still have to press the button that ends your turn. Until then you can take back this turn's actions (up to 10 times a turn).
+  - When coal, iron or beer can come from several places, you choose. If you do not, your own is used first.
+  - The card with the least use is preselected as the one to discard, and you can change it.
+- The green number next to a name is what that player would score if the era ended now. It is computed on the server.
+- `go test` checks that the tile and map data used on screen (`london-core.js`) match the server (`data.go`) (when node is available).
+- The map pictures, one for each era (`web/london/*.webp`), are painted by `node internal/game/london/mapart/make.mjs` (needs Chrome). Run it again after moving a road.
+- The hard bot picks 6 plausible moves and compares them by simulating each to the end up to 40 times, reshuffling the cards it cannot see every time (up to 0.9 seconds).

@@ -17,6 +17,7 @@
   <link rel="stylesheet" href="vegas.css" />
   <link rel="stylesheet" href="kamchatka.css" />
   <link rel="stylesheet" href="seti.css" />
+  <link rel="stylesheet" href="london.css" />
 </head>
 <body>
   <div id="toast-root" class="toast-root" aria-live="polite"></div>
@@ -269,6 +270,7 @@
           <div id="lobby-vegas-options" class="tabula-lobby-panel hidden"></div>
           <div id="lobby-kamchatka-options" class="tabula-lobby-panel hidden"></div>
           <div id="lobby-seti-options" class="tabula-lobby-panel hidden"></div>
+          <div id="lobby-london-options" class="tabula-lobby-panel hidden"></div>
         </div>
 
         <aside class="card chat-card">
@@ -1121,6 +1123,79 @@
             <div id="se-chat-log" class="chat-log chat-log-compact"></div>
             <form id="se-chat-form" class="chat-form">
               <input id="se-chat-input" type="text" autocomplete="off" maxlength="200" placeholder="메시지를 입력하세요..." />
+              <button class="btn btn-primary btn-sm" type="submit">전송</button>
+            </form>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="view-london" class="view hidden">
+      <div class="game-layout">
+        <div class="table-column">
+          <div id="ld-table" class="table-felt ld-felt">
+            <div class="table-status-bar">
+              <div class="status-pills">
+                <span id="ld-room-badge" class="pill pill-dark">방 ----</span>
+                <span id="ld-era-badge" class="pill pill-gold">⛵ 운하 시대</span>
+                <span id="ld-round-badge" class="pill pill-dark">1 / 8 라운드</span>
+                <span id="ld-timer-badge" class="pill pill-warn hidden">--초</span>
+                <span id="ld-spectator-badge" class="pill pill-info hidden">관전 중</span>
+              </div>
+              <div class="status-right">
+                <button id="btn-copy-invite-ld" class="btn btn-xs btn-ghost" type="button">🔗 초대</button>
+              </div>
+            </div>
+            <div id="ld-banner" class="turn-banner"><span id="ld-banner-text">게임을 불러오는 중...</span></div>
+            <div class="ld-board-wrap">
+              <div id="ld-map" class="ld-map"></div>
+              <div id="ld-show" class="ld-show hidden" aria-live="polite"></div>
+            </div>
+            <div id="ld-event-bar" class="last-event-bar"></div>
+          </div>
+        </div>
+        <div class="scoreboard-column">
+          <div id="ld-panel" class="table-felt ld-felt play-panel">
+            <div id="ld-market" class="ld-market"></div>
+            <div id="ld-stock" class="ld-stock"></div>
+            <div id="ld-hand" class="ld-hand"></div>
+            <div id="ld-mat" class="ld-mat"></div>
+            <div id="ld-acts" class="ld-acts"></div>
+            <div class="ld-draft-room"><div id="ld-draft" class="ld-draft"></div></div>
+          </div>
+          <div id="ld-tip-card" class="tip-card hidden">
+            <div class="tip-card-head">
+              <span class="tip-pill">팁</span>
+              <strong id="ld-tip-title"></strong>
+              <button id="ld-tip-go" class="btn btn-xs btn-secondary" type="button">이대로 골라 보기</button>
+            </div>
+            <p id="ld-tip-detail" class="tip-detail"></p>
+          </div>
+          <div class="card ld-players-card">
+            <p id="ld-order" class="ld-order"></p>
+            <div id="ld-players" class="ld-players"></div>
+          </div>
+        </div>
+        <!-- Least important: below the fold. -->
+        <div class="below-column">
+          <div class="card">
+            <h3>진행 기록</h3>
+            <div id="ld-log" class="tb-log-list"></div>
+          </div>
+          <div class="card compact-social">
+            <div class="reaction-bar">
+              <span class="muted small">리액션</span>
+              <div class="reaction-btns">
+                <button class="react-btn" data-emoji="🤔" type="button">🤔</button>
+                <button class="react-btn" data-emoji="😱" type="button">😱</button>
+                <button class="react-btn" data-emoji="😏" type="button">😏</button>
+                <button class="react-btn" data-emoji="😂" type="button">😂</button>
+                <button class="react-btn" data-emoji="👏" type="button">👏</button>
+              </div>
+            </div>
+            <div id="ld-chat-log" class="chat-log chat-log-compact"></div>
+            <form id="ld-chat-form" class="chat-form">
+              <input id="ld-chat-input" type="text" autocomplete="off" maxlength="200" placeholder="메시지를 입력하세요..." />
               <button class="btn btn-primary btn-sm" type="submit">전송</button>
             </form>
           </div>
@@ -2097,6 +2172,93 @@
     </div>
   </div>
 
+  <div id="modal-rules-london" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="ld-rules-title">
+    <div class="modal-backdrop" data-close-modal="modal-rules-london"></div>
+    <div class="modal-panel modal-wide ld-rules">
+      <div class="modal-header">
+        <div>
+          <h2 id="ld-rules-title">📖 런던 상회 게임 설명</h2>
+          <p class="muted small">브라스: 버밍엄에서 영감을 받은 비영리 팬메이드 게임 (공식 제품 아님)</p>
+        </div>
+        <button class="modal-close" type="button" data-close-modal="modal-rules-london" aria-label="닫기">✕</button>
+      </div>
+      <div class="tabs" role="tablist">
+        <button class="tab-btn active" data-tab="ld-basic" type="button">진행</button>
+        <button class="tab-btn" data-tab="ld-acts" type="button">행동 여섯 가지</button>
+        <button class="tab-btn" data-tab="ld-goods" type="button">석탄·철·맥주</button>
+        <button class="tab-btn" data-tab="ld-score" type="button">점수</button>
+        <button class="tab-btn" data-tab="ld-tiles" type="button">타일 표</button>
+        <button class="tab-btn" data-tab="ld-keys" type="button">조작</button>
+      </div>
+      <div class="tab-body">
+        <div id="tab-ld-basic" class="tab-pane active">
+          <ol class="rule-steps">
+            <li><strong>차례</strong> — 행동을 두 번 합니다. 행동마다 손에서 카드를 한 장 버리고, 차례를 마치면 다시 8장까지 채웁니다. 첫 라운드에는 행동을 한 번만 합니다.</li>
+            <li><strong>라운드 끝</strong> — 이번 라운드에 <b>돈을 적게 쓴 사람</b>이 다음 라운드에 먼저 합니다. 그리고 모두 수입만큼 돈을 받습니다. 수입이 0 아래면 그만큼 냅니다.</li>
+            <li><strong>시대 끝</strong> — 카드 더미와 손이 모두 비면 시대가 끝나고 점수를 셉니다. 2명은 10라운드, 3명은 9라운드, 4명은 8라운드입니다.</li>
+            <li><strong>철도 시대로</strong> — 운하를 모두 걷고 1단계 건물을 치웁니다. <b>2단계부터는 지도에 남아</b> 철도 시대에 한 번 더 점수를 냅니다. 상인의 맥주도 다시 찹니다.</li>
+            <li><strong>승리</strong> — 두 시대 점수를 더해 가장 높은 사람이 이깁니다. 같으면 수입, 그다음 돈이 많은 쪽입니다.</li>
+          </ol>
+          <div class="tips-grid">
+            <div class="tip-mini"><h4>🧩 브라스를 해 봤다면</h4><p>규칙이 같으니 이름만 바꿔 읽으면 됩니다. 지도는 180도 돌려 런던에 얹었습니다.</p><p class="km-names"><span>Cotton → <b>방직소</b></span><span>Manufacturer → <b>공장</b></span><span>Pottery → <b>가마</b></span><span>Coal Mine → <b>석탄장</b></span><span>Iron Works → <b>제철소</b></span><span>Brewery → <b>양조장</b></span><span>Beer → <b>맥주</b></span><span>Birmingham → <b>시티</b></span></p></div>
+            <div class="tip-mini"><h4>⏱️ 짧게 하기</h4><p>방 설정에서 ‘짧게’를 고르면 운하 시대만 합니다. 끝날 때 남은 돈 £4마다 1점(최대 15점), 수입 £1마다 1점, 완성된 2단계 이상 건물의 점수를 한 번 더 받습니다.</p></div>
+          </div>
+        </div>
+        <div id="tab-ld-acts" class="tab-pane">
+          <ol class="rule-steps">
+            <li><strong>짓기</strong> — 내 타일 더미의 맨 위(가장 낮은 단계)를 지도에 놓습니다. <b>동네 카드</b>는 그 동네 어디든, <b>건물 카드</b>는 내 건물이나 길이 닿는 동네에 그 건물만 지을 수 있습니다. 운하 시대에는 한 동네에 내 건물을 하나만 둘 수 있습니다. 그 건물만 지을 수 있는 자리가 비어 있으면 그곳부터 써야 합니다.</li>
+            <li><strong>길 놓기</strong> — 내 건물이나 길에 이어지는 곳에 놓습니다. 운하 시대에는 하나에 £3. 철도 시대에는 하나에 £5와 석탄 1개, 또는 둘을 한 번에 £15와 석탄 2개, 맥주 1개로 놓습니다.</li>
+            <li><strong>팔기</strong> — 면직물·공산품·도자기를, 길로 이어진 거래소에서 그 물건을 사는 상인에게 팝니다. 타일에 적힌 만큼 맥주가 듭니다. 한 번의 행동으로 몇 채든 팔 수 있습니다.</li>
+            <li><strong>개량</strong> — 철 1개에 타일 하나씩, 더미 맨 위 타일을 1-2개 버립니다. 낮은 단계를 치워 점수가 큰 타일을 꺼내는 방법입니다. 가마 1단계와 3단계는 개량으로 치울 수 없고 지어야만 넘어갑니다.</li>
+            <li><strong>빚내기</strong> — £30를 받고 수입이 £3 줄어듭니다. 갚는 일은 없습니다. 수입이 -10 아래로 내려가면 빌릴 수 없습니다.</li>
+            <li><strong>수소문</strong> — 카드를 모두 3장 버리고 ‘어느 동네든’과 ‘어느 건물이든’을 한 장씩 받습니다. 만능 카드를 들고 있으면 할 수 없습니다.</li>
+          </ol>
+          <div class="tips-grid">
+            <div class="tip-mini"><h4>🔁 바꿔 짓기</h4><p>내 건물 위에 같은 종류의 더 높은 단계를 지을 수 있습니다. 남의 건물은 석탄장과 제철소만, 그것도 지도와 시장에 그 자원이 하나도 없을 때만 바꿔 지을 수 있습니다.</p></div>
+            <div class="tip-mini"><h4>🍺 외곽 양조장 두 곳</h4><p>포플러 양조장과 혹스턴 양조장에는 양조장만, 양조장 카드나 ‘어느 건물이든’ 카드로만 지을 수 있습니다.</p></div>
+          </div>
+        </div>
+        <div id="tab-ld-goods" class="tab-pane">
+          <div class="tips-grid">
+            <div class="tip-mini"><h4>⬛ 석탄은 길로 나릅니다</h4><p>쓰는 곳에서 길로 이어진 <b>가장 가까운 석탄장</b>에서 공짜로 가져옵니다. 누구의 석탄장이든 됩니다. 이어진 석탄장이 없으면 시장에서 사는데, 그러려면 거래소까지 길이 이어져 있어야 합니다.</p></div>
+            <div class="tip-mini"><h4>🟧 철은 어디서나</h4><p>길이 없어도 아무 제철소에서나 공짜로 가져옵니다. 제철소에 철이 없으면 시장에서 삽니다.</p></div>
+            <div class="tip-mini"><h4>🍺 맥주</h4><p>내 양조장의 맥주는 어디서나, 남의 양조장 맥주는 길이 이어져 있어야 씁니다. 상인 옆의 맥주는 그 상인에게 팔 때만 쓰고, 쓰면 거래소마다 다른 덤을 받습니다. 맥주는 시장에서 살 수 없습니다.</p></div>
+            <div class="tip-mini"><h4>⚖️ 시장에 넘기기</h4><p>제철소를 지으면 시장의 빈칸을 비싼 쪽부터 바로 채우고 돈을 받습니다. 석탄장은 거래소까지 길이 이어져 있을 때만 그렇습니다.</p></div>
+            <div class="tip-mini"><h4>✅ 완성</h4><p>석탄장·제철소·양조장은 자원이 <b>다 쓰이면</b>, 나머지는 <b>팔리면</b> 완성됩니다. 남이 써도 내 수입이 오릅니다.</p></div>
+            <div class="tip-mini"><h4>📈 수입 칸</h4><p>완성하면 타일에 적힌 만큼 수입 칸을 올라갑니다. 낮을 때는 한두 칸에 £1씩 오르고, 높아질수록 여러 칸이 필요합니다.</p></div>
+          </div>
+        </div>
+        <div id="tab-ld-score" class="tab-pane">
+          <ol class="rule-steps">
+            <li><strong>길</strong> — 시대가 끝나면 내 길마다, 양 끝 동네에 있는 <b>완성된 건물의 ‘길’ 숫자</b>를 더한 만큼 점수를 받습니다. 누구의 건물이든 셉니다. 거래소는 언제나 2점입니다.</li>
+            <li><strong>건물</strong> — 완성된 내 건물마다 적힌 점수를 받습니다. 완성되지 않은 건물은 0점입니다.</li>
+            <li><strong>덤</strong> — 토트넘과 배터시의 맥주로 팔면 그 자리에서 4점, 3점을 받습니다.</li>
+          </ol>
+          <div class="tips-grid">
+            <div class="tip-mini"><h4>💡 2단계 이상이 두 번</h4><p>운하 시대에 완성한 2단계 이상 건물은 점수를 두 번 냅니다. 초반에 개량으로 1단계를 치우는 이유입니다.</p></div>
+            <div class="tip-mini"><h4>💸 빚은 일찍</h4><p>첫 두세 라운드의 빚은 금세 메워집니다. 마지막 시대 후반에는 수입보다 점수가 중요합니다.</p></div>
+            <div class="tip-mini"><h4>⚠️ 돈이 모자라면</h4><p>수입이 0 아래인데 낼 돈이 없으면 내 건물을 지은 값의 절반에 정리해야 합니다. 그래도 모자라면 £1에 1점씩 잃습니다.</p></div>
+          </div>
+        </div>
+        <div id="tab-ld-tiles" class="tab-pane">
+          <p class="muted small">더미는 위에서부터 차례로 짓습니다. ‘길’은 옆에 놓인 길마다 더해 주는 점수입니다.</p>
+          <div id="ld-pile-table" class="ld-piles"></div>
+        </div>
+        <div id="tab-ld-keys" class="tab-pane">
+          <ul class="rule-steps">
+            <li><strong>짓기</strong> — 내 타일이나 카드를 누르면 지을 수 있는 자리가 지도에서 빛납니다. 자리를 고르고 ‘짓기’.</li>
+            <li><strong>다른 행동</strong> — 타일 아래 버튼을 누르고, 지도에서 고른 다음 확정합니다. 고르는 중에는 Esc로 그만둘 수 있습니다.</li>
+            <li><strong>버릴 카드</strong> — 쓸모가 가장 적은 카드가 골라져 있습니다. 다른 카드를 누르면 바뀝니다.</li>
+            <li><strong>석탄·철·맥주</strong> — 가져올 곳이 둘 이상이면 아래에 나옵니다. 그대로 두면 내 것부터 씁니다.</li>
+            <li><strong>되돌리기</strong> — ‘차례 마치기’를 누르기 전까지 이번 차례의 행동을 되돌릴 수 있습니다.</li>
+            <li><strong>다른 사람 보기</strong> — 플레이어를 누르면 그 사람의 타일이 위에 크게 나옵니다. 번호는 순위가 아니라 이번 라운드의 차례 순서이고, ‘결산 +’는 지금 결산하면 얻을 점수입니다.</li>
+            <li><strong>💡 추천</strong> — 봇과 할 때 방 설정에서 팁을 켜면 추천하는 행동이 나오고, 누르면 그대로 골라 줍니다.</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <div id="modal-rules-robots" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="rb-rules-title">
     <div class="modal-backdrop" data-close-modal="modal-rules-robots"></div>
     <div class="modal-panel modal-wide">
@@ -2169,6 +2331,9 @@
   <script src="seti-sky.js"></script>
   <script src="seti-alien.js"></script>
   <script src="seti.js"></script>
+  <script src="london-core.js"></script>
+  <script src="london.js"></script>
+  <script src="london-tutorial.js"></script>
   <script src="app.js"></script>
 </body>
 </html>

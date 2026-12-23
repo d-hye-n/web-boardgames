@@ -47,6 +47,7 @@ html[data-view="bwduel"] { --bg-glow: #3d3a38; --bg-deep: #1b1a1a; --bg-edge: #0
 html[data-view="vegas"] { --bg-glow: #4a2060; --bg-deep: #1c0f33; --bg-edge: #0d071b; }
 html[data-view="kamchatka"] { --bg-glow: #47708f; --bg-deep: #1b3247; --bg-edge: #0e1b29; }
 html[data-view="seti"] { --bg-glow: #24356e; --bg-deep: #0d1530; --bg-edge: #060a18; }
+html[data-view="london"] { --bg-glow: #3f6a70; --bg-deep: #17323b; --bg-edge: #0b1b21; }
 
 button, input, select {
   font: inherit;
@@ -2347,8 +2348,8 @@ html { overflow-y: scroll; } /* a scrollbar that comes and goes changes the page
 @media (min-width: 961px) {
   :is(#view-game, #view-blind, #view-bwduel) .turn-banner { min-height: 66px; margin-bottom: 10px; }
   /* Both columns end on the same line: the tables take up the difference. */
-  :is(#view-game, #view-blind, #view-splendor, #view-island, #view-numcode, #view-bwduel, #view-vegas, #view-kamchatka) .game-layout { align-items: stretch; }
-  :is(#view-game, #view-blind, #view-splendor, #view-island, #view-numcode, #view-bwduel, #view-vegas, #view-kamchatka) .table-column > .table-felt { flex: 1 0 auto; display: flex; flex-direction: column; }
+  :is(#view-game, #view-blind, #view-splendor, #view-island, #view-numcode, #view-bwduel, #view-vegas, #view-kamchatka, #view-london) .game-layout { align-items: stretch; }
+  :is(#view-game, #view-blind, #view-splendor, #view-island, #view-numcode, #view-bwduel, #view-vegas, #view-kamchatka, #view-london) .table-column > .table-felt { flex: 1 0 auto; display: flex; flex-direction: column; }
   :is(#view-game, #view-blind, #view-splendor, #view-island, #view-bwduel, #view-vegas, #view-kamchatka) .scoreboard-column > .card:last-child { flex: 1 0 auto; }
   #view-game .dice-stage { flex: 1 0 auto; justify-content: center; }
   #view-game .tip-detail { min-height: 4.35em; }
