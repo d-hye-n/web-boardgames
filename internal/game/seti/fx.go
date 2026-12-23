@@ -317,7 +317,7 @@ func (e eff) say() string {
 		return "[scan] 스캔 행동"
 	case "sig":
 		where := map[string]string{
-			"any": "아무 구역", "probe": "내 탐사선이 있는 구역", "around": "내 탐사선이 있는 구역과 양옆 구역",
+			"any": "원하는 구역", "probe": "내 탐사선이 있는 구역", "around": "내 탐사선이 있는 구역과 양옆 구역",
 			"row": "카드 열에서 버린 카드의 구역", "hand": "손에서 버린 카드의 구역(선택)", "deck": "덱 맨 위 카드의 구역",
 			"landed": "방금 착륙한 행성의 구역", "strong": "내 신호가 3개 이상인 구역", "anomaly": "다음에 닿을 균열 구역",
 		}[base]
@@ -368,7 +368,10 @@ func (e eff) say() string {
 	case "when":
 		return "이번 차례에 " + sayWhen(e.A) + " " + sayAll(subFx(e.Sub))
 	case "if":
-		return sayCond(e.A) + "면 " + sayAll(subFx(e.Sub))
+		if when, ok := strings.CutSuffix(sayCond(e.A), "있음"); ok {
+			return when + "있으면 " + sayAll(subFx(e.Sub))
+		}
+		return sayCond(e.A) + "이면 " + sayAll(subFx(e.Sub))
 	case "per":
 		return sayCount(e.A) + "마다 " + sayAll(subFx(e.Sub))
 	case "either":
@@ -488,6 +491,15 @@ func placeName(s string) string {
 	return s
 }
 
+// toward puts the particle for "to" after a name: 화성으로, 지구로.
+func toward(name string) string {
+	last := []rune(name)[len([]rune(name))-1]
+	if end := (last - '가') % 28; last >= '가' && last <= '힣' && end != 0 && end != 8 { // 8 is ㄹ
+		return name + "으로"
+	}
+	return name + "로"
+}
+
 func sayTrigger(on string) string {
 	k, a, _ := strings.Cut(on, ":")
 	switch k {
@@ -521,7 +533,7 @@ func sayTrigger(on string) string {
 	case "corner":
 		return "[" + a + "] 귀퉁이로 카드 버리기"
 	case "deliver":
-		return "캡슐을 " + placeName(a) + "로 운반"
+		return "캡슐을 " + toward(placeName(a)) + " 운반"
 	}
 	return on
 }
@@ -558,7 +570,7 @@ func sayCount(spec string) string {
 	case "trace":
 		return "내 " + traceName(a)
 	case "traceeach":
-		return "외계종마다 내 " + traceName(a)
+		return "두 외계종 각각에 내 " + traceName(a)
 	case "traceset":
 		return "한 외계종에 모은 흔적 세 색 세트"
 	case "tracesame":

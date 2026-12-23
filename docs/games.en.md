@@ -96,7 +96,7 @@ For each game: differences from the original, rules of our own where the ruleboo
 - Differences from the original and decisions of our own
   - Card names, texts and artwork are original. The promo card (Pluto) is not included.
   - The eight species play like those of the original, but their names, stories, terms and pictures are our own: the Leviathan, the Eye of the Void, the Sleeping Ark, the Herald of Light, the Lord of the Black Sun, the Scribe of the Stars, the Living Nebula and the Sealed Colossus.
-  - The pictures of six species and of all 241 cards are 3D scenes written as shaders (`tools/seti-art`) and rendered once in advance on a graphics card. The Leviathan and the Lord of the Black Sun were painted with Gemini. The game only loads the finished images.
+  - The pictures of six species and of 253 cards are 3D scenes written as shaders (`tools/seti-art`) and rendered once in advance on a graphics card. The Leviathan, the Lord of the Black Sun and the three cards that show the Leviathan were painted with Gemini; the 15 pacts set their scenes before a Gemini painting of the Lord. The game only loads the finished images.
   - The spaces of the Sealed Colossus's board and its legacies could not be found in public sources, so all of them are our own.
   - The lower spaces of the Scribe of the Stars (3 points), the placement of its sign tokens, some decoder rewards and the starting places of the Living Nebula's cores are estimates, as sources were incomplete.
   - Sources disagree on the conditions of three pacts of the Lord of the Black Sun, the planet order of two rival cards and the rival's starting progress; we picked one version of each.

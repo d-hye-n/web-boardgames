@@ -29,19 +29,24 @@ const PICTURES = {
 // The cards are listed in cards.txt: a line "@<number> <name>", then lines that
 // begin with bg (the sky), map (what stands in it), fg (light over it) and def
 // (camera, lamps). card.glsl puts the four together. A line "use <scene>" takes a
-// scene of a species instead, with another camera and light over it.
+// scene of a species instead, with another camera and light over it. A line
+// "over <painting> <x> <y> <height> [m]" sets it before a painting (m: mirrored):
+// that point in the middle, that much of it in view. It gets a mask for pack.py.
 const listed = (file, prefix, more) => {
   for (const block of fs.readFileSync(new URL(file, import.meta.url), "utf8").replace(/\r/g, "").split(/^@/m).slice(1)) {
     const [head, ...lines] = block.trim().split("\n");
     const part = { bg: "", map: "", fg: "", def: "" };
-    let scene = "card";
+    let scene = "card", over = false;
     for (const l of lines) {
-      const [, k, code] = /^(bg|map|fg|def|use) (.*)$/.exec(l) ?? [];
+      const [, k, code] = /^(bg|map|fg|def|use|over) (.*)$/.exec(l) ?? [];
       if (k === "use") scene = `scenes/${code.trim()}`;
+      else if (k === "over") over = true;
       else if (k) part[k] += code + "\n";
       else if (l.trim() && !l.startsWith("//")) throw new Error(`${file}, ${head}: ${l}`);
     }
-    PICTURES[`${prefix}-${head.split(" ")[0]}`] = { scene, part, ...more };
+    const id = head.split(" ")[0];
+    PICTURES[`${prefix}-${id}`] = { scene, part, ...more };
+    if (over) PICTURES[`${prefix}mask-${id}`] = { scene, part, ...more, define: ["MASK"], post: { bloom: 0, grain: 0, raw: 1 } };
   }
 };
 listed("cards.txt", "card", { size: [480, 200], samples: 56 });
@@ -56,7 +61,7 @@ const BROWSERS = [
 
 let [out, ...names] = process.argv.slice(2);
 const group = { cards: "card-", agencies: "agency-" }[names[0]];
-if (group) names = Object.keys(PICTURES).filter((n) => n.startsWith(group));
+if (group) names = Object.keys(PICTURES).filter((n) => n.startsWith(group) || n.startsWith(group.replace("-", "mask-")));
 const unknown = names.filter((n) => !PICTURES[n]);
 if (!out || unknown.length) {
   console.error(unknown.length ? `no such picture: ${unknown.join(", ")}` : "usage: node render.mjs <folder> [picture ...]");

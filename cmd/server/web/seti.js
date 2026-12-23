@@ -462,9 +462,8 @@
   const alienStyle = (c) => (c.alien ? `;${Alien.css(c.alien)}` : "");
 
   // A card in full, with a word for every sign on it.
-  function card(g, id, foot = "") {
-    const c = g.cards[id];
-    if (!c) return "";
+  const card = (g, id, foot = "") => (g.cards[id] ? face(g.cards[id], foot) : "");
+  function face(c, foot = "") {
     return `<div class="se-card ${c.alien ? "alien" : ""}" style="--s:${STAR[c.sector]}${alienStyle(c)}">
       ${cardArt(c)}
       <div class="se-card-name"><b>${esc(c.name)}</b><span class="se-cost">${icon("cr")}${c.cost}</span></div>
@@ -472,6 +471,54 @@
       <dl class="se-facts"><div><dt>버리면</dt><dd>${rich(c.corner)}</dd></div><div><dt>수입</dt><dd>${icon(c.income)}</dd></div><div><dt>별 색</dt><dd><i class="se-star-dot"></i>${STAR_NAME[c.sector]}</dd></div></dl>
       ${foot}</div>`;
   }
+
+  // ==================== CARD LIST ====================
+  // Every card of the game in the rules window, to look things up. The texts come
+  // from seti/cards.json, which a test keeps the same as the server's.
+  const KINDS = [["base", "기본 카드"], ["expand", "확장 카드"], ["masca", "레비아탄"], ["anomaly", "공허의 눈"], ["oumu", "잠든 방주"], ["centa", "빛의 전령"], ["glyph", "별의 서기관"], ["amoeba", "살아 있는 성운"], ["pact", "검은 태양의 군주 · 밀약"]];
+  const HAS = [["circles", "◯ 발동형 임무"], ["cond", "🎯 조건부 임무"], ["end", "🏁 게임 종료 점수"], ["message", "📨 전언"]];
+  let dex = null; // [{ kind, c, html, text }]
+  const pact = (c, i) => `<div class="se-card alien" style="${Alien.css("exert")}"><img class="se-card-art" src="seti/card/X${i + 1}.webp" alt="" decoding="sync">
+      <div class="se-card-name"><b>${esc(c.name)}</b><span class="se-cost">${icon("vp")}${c.points}</span></div>
+      <div class="se-card-body"><p>🎯 ${rich(c.cond)}</p></div><dl class="se-facts"><div><dt>채우면</dt><dd>${icon("vp")}${c.points}</dd></div><div><dt>대가</dt><dd>${c.danger}</dd></div></dl></div>`;
+  const squash = (s) => s.toLowerCase().replace(/\s+/g, "");
+  const asText = (html) => new DOMParser().parseFromString(html.replace(/<i class="se-i[^>]*title="([^"]*)"[^>]*>.*?<\/i>/g, " $1 "), "text/html").body.textContent;
+  async function openDex() {
+    if (dex) return;
+    const list = $("se-dex-list");
+    try {
+      const res = await fetch("seti/cards.json");
+      if (!res.ok) throw new Error(res.status);
+      const { cards, pacts } = await res.json();
+      dex = [
+        ...cards.map((c) => ({ kind: c.alien || (c.expand ? "expand" : "base"), c, html: face(c) })),
+        ...pacts.map((c, i) => ({ kind: "pact", c, html: pact(c, i) })),
+      ].map((x) => ({ ...x, html: x.html.replace('decoding="sync"', 'loading="lazy" decoding="async"'), text: squash(KINDS.find(([k]) => k === x.kind)[1] + asText(x.html)) }));
+    } catch {
+      list.innerHTML = `<p class="muted">카드를 불러오지 못했습니다. 탭을 다시 눌러 주세요.</p>`;
+      return;
+    }
+    const opts = (all, xs) => `<option value="">${all}</option>` + xs.map(([v, n]) => `<option value="${v}">${n}</option>`).join("");
+    $("se-dex-kind").innerHTML = opts("모든 종류", KINDS);
+    $("se-dex-star").innerHTML = opts("모든 별 색", STAR_NAME.map((n, i) => [i, n]));
+    $("se-dex-cost").innerHTML = opts("모든 비용", [...new Set(dex.filter((x) => x.c.cost != null).map((x) => x.c.cost))].sort().map((n) => [n, `크레딧 ${n}`]));
+    $("se-dex-has").innerHTML = opts("모든 효과", HAS);
+    drawDex();
+  }
+  function drawDex() {
+    if (!dex) return;
+    const [kind, star, cost, has] = ["kind", "star", "cost", "has"].map((k) => $(`se-dex-${k}`).value);
+    const words = $("se-dex-find").value.trim().split(/\s+/).map(squash).filter(Boolean);
+    const hit = dex.filter(({ kind: k, c, text }) =>
+      (!kind || k === kind) && (star === "" || c.sector === Number(star)) && (cost === "" || c.cost === Number(cost)) && (!has || (has === "cond" ? k !== "pact" && c.cond : c[has])) && words.every((w) => text.includes(w)));
+    $("se-dex-count").textContent = `${hit.length}장`;
+    $("se-dex-list").innerHTML = KINDS.map(([k, name]) => {
+      const part = hit.filter((x) => x.kind === k);
+      return part.length ? `<h4>${name} <small>${part.length}장</small></h4>${part.map((x) => x.html).join("")}` : "";
+    }).join("") || `<p class="muted">맞는 카드가 없습니다.</p>`;
+  }
+  document.querySelector('[data-tab="se-cards"]').addEventListener("click", openDex);
+  $("se-dex").addEventListener("input", drawDex);
 
   // On the shelf a card is small; it is held up in full when pointed at.
   function small(g, id, where, n, list, pos = "") {
