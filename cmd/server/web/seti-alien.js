@@ -1,13 +1,14 @@
 // The eight species of 세티 프로젝트: who they are and what they look like.
 //
-// The pictures are our own. Each is a 3D scene written as a shader and rendered
-// once (tools/seti-art), so the page only shows a finished image: seti/<key>.webp,
-// and for cards and lists the small seti/<key>-s.webp.
+// Six of the pictures are 3D scenes written as shaders and rendered once; 레비아탄 and
+// 검은 태양의 군주 were painted with Gemini (all in tools/seti-art). The page only
+// shows a finished image: seti/<key>.webp, and for cards and lists the small
+// seti/<key>-s.webp.
 (function () {
   // motto, light and deep colour of its boards, and the height of the picture
-  // that has to stay in sight when it is cut to a strip
+  // that has to stay in sight when it is cut to a strip (and its side, if not the middle)
   const LOOK = {
-    masca: ["폭풍 속을 헤엄치는 거수", "#7fe0ff", "#2c1b3d", 28],
+    masca: ["폭풍 속을 헤엄치는 거수", "#7fe0ff", "#2c1b3d", 32, 88],
     anomaly: ["균열 너머에서 지켜보는 시선", "#ee92ff", "#2a0f45", 46],
     oumu: ["주인을 잃고 떠도는 도시", "#5ff0b4", "#0e2f40", 48],
     centa: ["빛과 고리로 이루어진 목소리", "#ffd98a", "#142350", 44],
@@ -23,7 +24,7 @@
     return `seti/${name}.webp`;
   }
   const portrait = (key, small) => file(small ? `${key}-s` : key);
-  const css = (key) => `--a:${LOOK[key][1]};--d:${LOOK[key][2]};--at:${LOOK[key][3]}%`;
+  const css = (key) => `--a:${LOOK[key][1]};--d:${LOOK[key][2]};--at:${LOOK[key][3]}%;--side:${LOOK[key][4] ?? 50}%`;
 
   // Nobody knows who it is yet: something vast stands in the dark.
   const unknown = () => file("unknown");
