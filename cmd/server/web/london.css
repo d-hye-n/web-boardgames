@@ -353,11 +353,12 @@ b.ld-stars, .ld-order b.ld-stars { color: #c07a00; letter-spacing: 0.06em; }
 .ld-tut-cards { display: grid; grid-template-columns: repeat(3, 84px); justify-content: center; gap: 10px; height: 84px; margin-top: 10px; }
 .ld-tut-gone { display: grid; place-items: center; border: 2px dashed currentColor; border-radius: 8px; opacity: 0.6; }
 .ld-tut-lv { fill: #3c301b; font-size: 14px; font-weight: 800; text-anchor: middle; }
-.ld-piles { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(290px, 100%), 1fr)); gap: 12px; }
+.ld-piles { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(320px, 100%), 1fr)); gap: 12px 20px; align-items: start; }
 .ld-piles table { width: 100%; border-collapse: collapse; font-size: 0.8rem; font-variant-numeric: tabular-nums; }
 .ld-piles caption { padding: 4px 0; text-align: left; font-weight: 800; font-size: 0.94rem; }
 .ld-piles :is(th, td) { padding: 3px 5px; border-bottom: 1px solid var(--surface-line); text-align: right; white-space: nowrap; }
 .ld-piles :is(th, td):first-child { text-align: left; }
+.ld-piles td small { display: block; letter-spacing: -0.04em; color: var(--ink-muted); font-size: 0.9em; line-height: 1.2; }
 .ld-piles thead th { color: var(--ink-muted); }
 
 /* ---------- small screens ---------- */
