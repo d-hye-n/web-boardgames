@@ -49,7 +49,7 @@ flowchart LR
   C <--> S
   subgraph S["Go 단일 바이너리"]
     M["방 관리자<br/>internal/room"] --> R["방 (각자 잠금)<br/>타이머, 봇, 채팅"]
-    R --> G["게임 엔진 12종<br/>internal/game"]
+    R --> G["게임 엔진<br/>internal/game"]
     R --> Q["접속자별 전송 대기열"]
   end
 ```

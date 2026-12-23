@@ -50,7 +50,7 @@ flowchart LR
   C <--> S
   subgraph S["単一の Go バイナリ"]
     M["部屋の管理<br/>internal/room"] --> R["部屋(個別ロック)<br/>タイマー、ボット、チャット"]
-    R --> G["ゲームエンジン12種<br/>internal/game"]
+    R --> G["ゲームエンジン<br/>internal/game"]
     R --> Q["接続ごとの送信キュー"]
   end
 ```

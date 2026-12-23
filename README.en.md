@@ -50,7 +50,7 @@ flowchart LR
   C <--> S
   subgraph S["Single Go binary"]
     M["Room manager<br/>internal/room"] --> R["Room (own lock)<br/>timers, bots, chat"]
-    R --> G["12 game engines<br/>internal/game"]
+    R --> G["Game engines<br/>internal/game"]
     R --> Q["Send queue per connection"]
   end
 ```
