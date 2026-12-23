@@ -375,15 +375,15 @@
     });
     return out.join("");
   }
-  // The ark is a picture of its own, 10 by 3, loaded when it drifts in.
-  const ARK = 80;
+  // The ark is a picture of its own, 10 by 4.6, loaded when it drifts in.
+  const ARK = 72;
   let arkPicture = null;
   function ark() {
     if (!arkPicture) (arkPicture = new Image()).src = "seti/ark.webp";
     return arkPicture;
   }
   function flatPlanet(k) {
-    if (k === "O") return `<image href="${ark().getAttribute("src")}" x="${-ARK / 2}" y="${-5 - ARK * 0.15}" width="${ARK}" height="${ARK * 0.3}"/>`;
+    if (k === "O") return `<image href="${ark().getAttribute("src")}" x="${-ARK / 2}" y="${-5 - ARK * 0.23}" width="${ARK}" height="${ARK * 0.46}"/>`;
     const [, c, r] = PLANET[k];
     const ring = k === "S" ? `<ellipse cy="-5" rx="${r + 8}" ry="5" fill="none" stroke="#cdb678" stroke-width="2.5" transform="rotate(-18 0 -5)"/>` : "";
     const land = k === "E" ? `<path d="M-7-9q5-5 9 0t-2 6q-6 1-7-6z" fill="#58b368"/>` : "";
@@ -950,7 +950,7 @@
       c.save();
       c.rotate(0.05 * Math.sin(sec * 0.35));
       const im = ark();
-      if (im.naturalWidth) c.drawImage(im, -ARK / 2, -ARK * 0.15, ARK, ARK * 0.3);
+      if (im.naturalWidth) c.drawImage(im, -ARK / 2, -ARK * 0.23, ARK, ARK * 0.46);
       c.globalCompositeOperation = "lighter";
       c.globalAlpha = 0.45 + 0.2 * Math.sin(sec * 1.1);
       c.drawImage(glow(PLANET.O[1]), -22, -17, 34, 34);

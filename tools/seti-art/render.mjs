@@ -23,8 +23,8 @@ const PICTURES = {
   titan: { samples: 190 },
   unknown: { samples: 48 },
   // the ark that drifts over the map, and its outline
-  arksprite: { scene: "scenes/ark", size: [640, 260], samples: 160, define: ["SPRITE"], post: { bloom: 0.08, expo: 1.5, sat: 1.25, grain: 0 } },
-  arkmask: { scene: "scenes/ark", size: [640, 260], samples: 64, define: ["SPRITE", "MASK"], post: { bloom: 0, grain: 0, raw: 1 } },
+  arksprite: { scene: "scenes/ark", size: [640, 320], samples: 160, define: ["SPRITE"], post: { bloom: 0.08, expo: 1.5, sat: 1.25, grain: 0 } },
+  arkmask: { scene: "scenes/ark", size: [640, 320], samples: 64, define: ["SPRITE", "MASK"], post: { bloom: 0, grain: 0, raw: 1 } },
 };
 // The cards are listed in cards.txt: a line "@<number> <name>", then lines that
 // begin with bg (the sky), map (what stands in it), fg (light over it) and def
