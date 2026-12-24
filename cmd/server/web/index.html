@@ -18,6 +18,7 @@
   <link rel="stylesheet" href="kamchatka.css" />
   <link rel="stylesheet" href="seti.css" />
   <link rel="stylesheet" href="london.css" />
+  <link rel="stylesheet" href="secrethitler.css" />
 </head>
 <body>
   <div id="toast-root" class="toast-root" aria-live="polite"></div>
@@ -1193,6 +1194,72 @@
         </div>
       </div>
     </section>
+
+    <!-- ==================== 시크릿 히틀러 (SECRET HITLER) ==================== -->
+    <section id="view-secrethitler" class="view hidden">
+      <div class="game-layout">
+        <div class="sh-mine table-felt sh-felt">
+          <div id="sh-my-role" class="sh-role-bar hidden"></div>
+          <div id="sh-actions" class="sh-stage"></div>
+        </div>
+        <div class="table-column">
+          <div id="sh-table-felt" class="table-felt sh-felt">
+            <div class="table-status-bar">
+              <div class="status-pills">
+                <span id="sh-room-badge" class="pill pill-dark">방 ----</span>
+                <span id="sh-phase-badge" class="pill pill-gold">1R · 수상 지명</span>
+                <span id="sh-timer-badge" class="pill pill-warn hidden">60초</span>
+                <span id="sh-spectator-badge" class="pill pill-info hidden">관전 중</span>
+              </div>
+              <div class="status-right">
+                <button id="btn-copy-invite-sh" class="btn btn-xs btn-ghost" type="button">🔗 초대</button>
+              </div>
+            </div>
+
+            <div id="sh-banner" class="turn-banner"><span id="sh-banner-text">게임을 불러오는 중...</span></div>
+            <div id="sh-boards" class="sh-boards"></div>
+            <div id="sh-players" class="sh-seats"></div>
+            <div id="sh-board-status" class="sh-board-status"></div>
+            <div id="sh-event-bar" class="last-event-bar"></div>
+            <div class="sh-credit">
+              <span>원작: <a href="https://www.secrethitler.com" target="_blank" rel="noopener noreferrer">Secret Hitler</a> (Mike Boxleiter, Tommy Maranges, Max Temkin, Mac Schubert) · <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/" target="_blank" rel="noopener noreferrer">CC BY-NC-SA 4.0</a> 비영리 한국어 웹 개작판</span>
+              <button type="button" class="sh-credit-btn" id="sh-open-license">라이선스 안내</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="scoreboard-column">
+          <div class="card">
+            <h3>정부 · 투표 기록</h3>
+            <div id="sh-history" class="sh-history-list"></div>
+          </div>
+          <div id="sh-clue-card" class="card hidden">
+            <h3>내 비밀 기록</h3>
+            <div id="sh-clues" class="tb-log-list"></div>
+          </div>
+          <div class="card compact-social">
+            <div class="reaction-bar">
+              <span class="muted small">리액션</span>
+              <div class="reaction-btns">
+                <button class="react-btn" data-emoji="😱" type="button">😱</button>
+                <button class="react-btn" data-emoji="🔥" type="button">🔥</button>
+                <button class="react-btn" data-emoji="👏" type="button">👏</button>
+                <button class="react-btn" data-emoji="😂" type="button">😂</button>
+                <button class="react-btn" data-emoji="😭" type="button">😭</button>
+                <button class="react-btn" data-emoji="🎉" type="button">🎉</button>
+              </div>
+            </div>
+            <div id="sh-chat-tabs" class="tb-chat-tabs"></div>
+            <p id="sh-chat-locked" class="tb-chat-locked hidden">📜 입법 중에는 대통령과 수상이 말할 수 없습니다.</p>
+            <div id="sh-chat-log" class="chat-log chat-log-compact"></div>
+            <form id="sh-chat-form" class="chat-form">
+              <input id="sh-chat-input" type="text" autocomplete="off" maxlength="200" placeholder="메시지를 입력하세요..." />
+              <button class="btn btn-primary btn-sm" type="submit">전송</button>
+            </form>
+          </div>
+        </div>
+      </div>
+    </section>
   </main>
 
   <!-- ==================== RESULT MODAL ==================== -->
@@ -1213,6 +1280,12 @@
       </div>
       <p id="result-guest-note" class="muted small center hidden">대기실에서 먼저 기다릴 수 있어요. 방장이 다음 판을 시작하면 함께 시작합니다.</p>
     </div>
+  </div>
+
+  <!-- The table is waiting for someone whose connection dropped. -->
+  <div id="away-bar" class="away-bar hidden" role="status">
+    <span class="away-text"><b id="away-name"></b> <span id="away-left"></span></span>
+    <button id="btn-skip-away" class="btn btn-secondary btn-sm" type="button">바로 넘기기</button>
   </div>
 
   <!-- Shown instead of the result while looking over the finished table. -->
@@ -2317,6 +2390,103 @@
     </div>
   </div>
 
+  <div id="modal-rules-secrethitler" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="sh-rules-title">
+    <div class="modal-backdrop" data-close-modal="modal-rules-secrethitler"></div>
+    <div class="modal-panel modal-wide">
+      <div class="modal-header">
+        <div>
+          <h2 id="sh-rules-title">📖 시크릿 히틀러 게임 설명</h2>
+          <p class="muted small">Secret Hitler 공식 규칙 기반 · CC BY-NC-SA 4.0 비영리 한국어 웹 개작판</p>
+        </div>
+        <button class="modal-close" type="button" data-close-modal="modal-rules-secrethitler" aria-label="닫기">✕</button>
+      </div>
+      <div class="tabs" role="tablist">
+        <button class="tab-btn active" data-tab="sh-basic" type="button">기본 진행</button>
+        <button class="tab-btn" data-tab="sh-law" type="button">입법 · 거부권</button>
+        <button class="tab-btn" data-tab="sh-power" type="button">대통령 권한</button>
+        <button class="tab-btn" data-tab="sh-tips" type="button">전략 노트</button>
+        <button class="tab-btn" data-tab="sh-license" type="button">저작권 · 라이선스</button>
+      </div>
+      <div class="tab-body">
+        <div id="tab-sh-basic" class="tab-pane active">
+          <ol class="rule-steps">
+            <li><strong>역할 배정</strong> — 비밀리에 자유주의자, 파시스트, 히틀러 중 하나를 받습니다. <b>5-6인</b>에서는 히틀러와 파시스트가 서로를 알지만, <b>7-10인</b>에서는 파시스트만 히틀러를 알고 히틀러는 파시스트가 누구인지 모릅니다.</li>
+            <li><strong>승리 조건</strong> — 자유주의 진영은 <b>자유주의 법률 5장 제정</b> 또는 <b>히틀러 처형</b>으로 승리합니다. 파시스트 진영은 <b>파시스트 법률 6장 제정</b> 또는 <b>파시스트 법률 3장 이상 제정 후 히틀러가 수상으로 선출</b>되면 승리합니다.</li>
+            <li><strong>선거</strong> — 매 라운드 대통령 후보가 수상 후보를 지명하고, 생존자 전원이 <b>ja!(찬성) / nein!(반대)</b> 투표를 동시에 공개합니다. 동률은 부결입니다.</li>
+            <li><strong>연임 제한</strong> — 직전에 <b>선출된</b> 대통령과 수상은 다음 선거에서 수상 후보가 될 수 없습니다. (단, <b>생존자가 5명 이하</b>일 때는 직전 수상만 제한됩니다.) 대통령은 누구나 할 수 있으며 부결된 조합은 제한되지 않습니다.</li>
+            <li><strong>선거 트래커와 혼란</strong> — 정부가 3회 연속 무산되면 혼란이 발생해 덱 맨 위 법률 1장이 권한 없이 강제 제정되고, 선거 트래커와 연임 제한이 모두 초기화됩니다.</li>
+          </ol>
+          <div class="sh-rules-table-wrap">
+            <table class="sh-rules-table">
+              <thead><tr><th>인원</th><th>5명</th><th>6명</th><th>7명</th><th>8명</th><th>9명</th><th>10명</th></tr></thead>
+              <tbody>
+                <tr><th>자유주의자</th><td>3</td><td>4</td><td>4</td><td>5</td><td>5</td><td>6</td></tr>
+                <tr><th>파시스트 + 히틀러</th><td>1+H</td><td>1+H</td><td>2+H</td><td>2+H</td><td>3+H</td><td>3+H</td></tr>
+                <tr><th>히틀러가 파시스트 인지</th><td>예</td><td>예</td><td>아니오</td><td>아니오</td><td>아니오</td><td>아니오</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+        <div id="tab-sh-law" class="tab-pane">
+          <ol class="rule-steps">
+            <li><strong>법률 덱 17장</strong> — 자유주의 법률 <b>6장</b>과 파시스트 법률 <b>11장</b>이 섞여 있습니다.</li>
+            <li><strong>비공개 입법 (3 → 2 → 1)</strong> — 선출된 대통령은 맨 위 3장을 뽑아 1장을 버리고 2장을 수상에게 넘깁니다. 수상은 받은 2장 중 1장을 제정하고 1장을 버립니다. 버린 카드는 게임이 끝날 때까지 공개되지 않습니다.</li>
+            <li><strong>침묵 규칙</strong> — 공식 규칙에 따라 입법 회기 중에는 <b>대통령과 수상의 대화·리액션이 자동으로 잠깁니다.</b> 법률이 제정된 뒤 자유롭게 말하거나 거짓말할 수 있습니다. (단, 히틀러가 처형되거나 3장 이후 수상으로 선출되는 게임 종료 상황은 서버가 사실대로 판정합니다.)</li>
+            <li><strong>재셔플</strong> — 회기 종료, 혼란 또는 법률 미리보기 직전에 덱에 <b>3장 미만</b>이 남으면 버린 더미와 합쳐 새로 섞습니다.</li>
+            <li><strong>거부권(Veto)</strong> — 파시스트 법률이 <b>5장</b> 제정되면 거부권이 열립니다. 수상은 법률 2장을 받은 뒤 거부권을 요청할 수 있고, 대통령도 동의하면 2장을 모두 버리고 선거 트래커가 1칸 오릅니다. 대통령이 거절하면 수상이 반드시 1장을 제정해야 합니다.</li>
+          </ol>
+        </div>
+        <div id="tab-sh-power" class="tab-pane">
+          <p class="muted small">파시스트 법률이 선출된 정부를 통해 제정되면, 해당 칸에 적힌 권한을 현재 대통령이 즉시 1회 사용해야 합니다. (혼란으로 강제 제정된 법률은 권한을 주지 않습니다.)</p>
+          <div class="sh-rules-table-wrap">
+            <table class="sh-rules-table">
+              <thead><tr><th>트랙</th><th>1번째</th><th>2번째</th><th>3번째</th><th>4번째</th><th>5번째</th><th>6번째</th></tr></thead>
+              <tbody>
+                <tr><th>5-6인</th><td>—</td><td>—</td><td>법률 3장 보기</td><td>처형</td><td>처형 + 거부권</td><td>파시 승리</td></tr>
+                <tr><th>7-8인</th><td>—</td><td>당적 조사</td><td>특별 선거</td><td>처형</td><td>처형 + 거부권</td><td>파시 승리</td></tr>
+                <tr><th>9-10인</th><td>당적 조사</td><td>당적 조사</td><td>특별 선거</td><td>처형</td><td>처형 + 거부권</td><td>파시 승리</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <div class="tips-grid">
+            <div class="tip-mini"><h4>🔍 당적 조사 (Investigate Loyalty)</h4><p>생존자 1명의 정당 당원증을 확인합니다. <b>히틀러도 파시스트로 표시</b>되며, 한 번 조사한 사람은 다시 조사할 수 없습니다.</p></div>
+            <div class="tip-mini"><h4>🏛️ 특별 선거 (Call Special Election)</h4><p>원하는 생존자(연임 제한자 포함)를 다음 대통령 후보로 지목합니다. 특별 선거가 끝나면 원래 순서의 다음 사람으로 돌아갑니다.</p></div>
+            <div class="tip-mini"><h4>🗂️ 법률 미리보기 (Policy Peek)</h4><p>덱 맨 위 법률 3장의 순서를 바꾸지 않고 대통령만 비밀리에 확인합니다.</p></div>
+            <div class="tip-mini"><h4>🔫 처형 (Execution)</h4><p>1명을 게임에서 제외합니다. 히틀러면 자유주의 즉시 승리! 히틀러가 아니면 정당은 공개되지 않으며, 사망·관전 채팅만 이용할 수 있습니다.</p></div>
+          </div>
+        </div>
+        <div id="tab-sh-tips" class="tab-pane">
+          <div class="tips-grid">
+            <div class="tip-mini"><h4>모두 자유주의자처럼 말하세요</h4><p>자유주의자가 과반수이기 때문에 파시스트임을 밝히는 것은 이득이 없습니다. 자유주의자는 퍼즐을 풀듯 사실을 공유하는 편이 유리합니다.</p></div>
+            <div class="tip-mini"><h4>히틀러의 생존법</h4><p>히틀러의 가장 큰 목표는 파시스트 3장 이후 수상으로 선출되는 것입니다. 자유주의 법률을 제정하고 분쟁을 피해 신뢰를 쌓으세요.</p></div>
+            <div class="tip-mini"><h4>속도 조절</h4><p>자유주의자는 기록과 확률을 천천히 따질수록 유리하고, 파시스트는 투표를 서둘러 혼란을 만들 때 유리합니다.</p></div>
+            <div class="tip-mini"><h4>파시스트 법률의 세 용의자</h4><p>파시스트 법률이 올라오면 원인은 <b>대통령, 수상, 혹은 덱</b> 셋 중 하나입니다. 17장 덱 구성을 기억하며 누가 거짓말하는지 좁혀 나가세요.</p></div>
+          </div>
+        </div>
+        <div id="tab-sh-license" class="tab-pane">
+          <div class="sh-license-box">
+            <h3>CREDITS &amp; LICENSE (저작권 및 라이선스)</h3>
+            <p><strong>Secret Hitler</strong> 원작자: <strong>Mike Boxleiter, Tommy Maranges, Max Temkin, Mac Schubert</strong> (Goat, Wolf, &amp; Cabbage LLC)</p>
+            <div class="sh-cc-badge">CC BY-NC-SA 4.0 · 저작자표시-비영리-동일조건변경허락 4.0 국제</div>
+            <p>
+              공식 웹사이트: <a href="https://www.secrethitler.com" target="_blank" rel="noopener noreferrer">https://www.secrethitler.com</a><br />
+              공식 규칙서 PDF: <a href="https://www.secrethitler.com/assets/Secret_Hitler_Rules.pdf" target="_blank" rel="noopener noreferrer">Secret_Hitler_Rules.pdf</a><br />
+              공식 Print &amp; Play PDF: <a href="https://www.secrethitler.com/assets/Secret_Hitler_Print_and_Play.pdf" target="_blank" rel="noopener noreferrer">Secret_Hitler_Print_and_Play.pdf</a><br />
+              라이선스 원문: <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/legalcode" target="_blank" rel="noopener noreferrer">creativecommons.org/licenses/by-nc-sa/4.0/legalcode</a>
+            </p>
+            <ul class="sh-license-list">
+              <li><strong>저작자 표시 (Attribution)</strong> — 본 게임은 위 원작자들과 공식 웹사이트에 출처를 표기하고 링크합니다.</li>
+              <li><strong>변경 및 개작 내역</strong> — 원작 Print &amp; Play PDF 및 secrethitler.com의 공식 아트워크(Mac Schubert)에 공식 색채를 입히고 영어 문구를 한국어로 번역해, 브라우저에서 실시간 다인용으로 즐길 수 있도록 인터페이스·튜토리얼·복기 통계와 Go/JavaScript 서버·클라이언트 코드로 재구성한 비영리 온라인 판본입니다. Goat, Wolf, &amp; Cabbage LLC의 공식 제품이 아닙니다.</li>
+              <li><strong>비영리 (NonCommercial)</strong> — 영리 목적으로 사용할 수 없습니다.</li>
+              <li><strong>동일 조건 변경 허락 (ShareAlike)</strong> — 이 시크릿 히틀러 웹 구현물과 한국어 번역 아트워크(<code>internal/game/secrethitler</code>, <code>cmd/server/web/secrethitler*</code>, <code>tools/secrethitler-art</code>) 역시 원작과 동일한 <strong>CC BY-NC-SA 4.0</strong> 라이선스로 배포됩니다.</li>
+              <li><strong>추가 제한 금지</strong> — 라이선스가 허용하는 이용을 법적·기술적으로 막을 수 없으며, 원작자 승인 없이 앱 스토어에 제출할 수 없습니다.</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <script src="util.js"></script>
   <script src="art.js"></script>
   <script src="audio.js"></script>
@@ -2345,6 +2515,7 @@
   <script src="london-core.js"></script>
   <script src="london.js"></script>
   <script src="london-tutorial.js"></script>
+  <script src="secrethitler.js"></script>
   <script src="app.js"></script>
 </body>
 </html>

@@ -156,6 +156,7 @@ func (m *Manager) Disconnect(c *Client) {
 	for _, mem := range r.members {
 		if mem.Token == c.Token && mem.client == c {
 			mem.Connected = false
+			mem.offlineSince = time.Now()
 			mem.client = nil
 			changed = true
 			if r.status == "lobby" || mem.Waiting {
@@ -235,6 +236,10 @@ func (m *Manager) HandleMessage(c *Client, msg IncomingMessage) {
 		err = m.withRoom(c, func(r *Room, me *Member) error {
 			return r.kickLocked(me, msg.PlayerID)
 		})
+	case "skip_away":
+		err = m.withRoom(c, func(r *Room, me *Member) error {
+			return r.skipAwayLocked(me, msg.PlayerID)
+		})
 	case "start_game":
 		err = m.withRoom(c, func(r *Room, me *Member) error {
 			return r.startGameLocked(me)
@@ -291,7 +296,7 @@ func (m *Manager) createRoom(c *Client, msg IncomingMessage) error {
 	}
 	turnTimer := 0
 	if msg.TurnTimer != nil {
-		if *msg.TurnTimer == 30 || *msg.TurnTimer == 60 || *msg.TurnTimer == 90 {
+		if def.HasTurnTimer(*msg.TurnTimer) {
 			turnTimer = *msg.TurnTimer
 		}
 	}
@@ -343,6 +348,8 @@ func (m *Manager) createRoom(c *Client, msg IncomingMessage) error {
 		members:     []*Member{me},
 		lastActive:  time.Now(),
 		botDelay:    m.botDelay,
+		awayGrace:   awayGrace,
+		awayStep:    awayStep,
 		shuffle:     m.shuffle,
 		usage:       m.usage,
 	}
@@ -482,6 +489,7 @@ func (m *Manager) leaveRoom(c *Client) {
 			r.addSystemChatLocked(fmt.Sprintf("%s님이 퇴장했습니다.", leaving.Name))
 		} else {
 			leaving.Connected = false
+			leaving.offlineSince = time.Now()
 			leaving.Waiting = false
 			leaving.joinedAt = time.Now() // back of the line if they return
 			leaving.client = nil
