@@ -24,7 +24,7 @@ from pathlib import Path
 
 import numpy as np
 import pymupdf
-from PIL import Image, ImageDraw, ImageFilter, ImageFont
+from PIL import Image, ImageDraw, ImageFilter, ImageFont, ImageOps
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 OUT_DIR = REPO_ROOT / "cmd" / "server" / "web" / "secrethitler"
@@ -524,6 +524,26 @@ def build_tile_clean(gray_crop: Image.Image, is_liberal: bool) -> Image.Image:
     return Image.fromarray(arr_out, mode="RGBA")
 
 
+def build_board_tile(tile: Image.Image, is_liberal: bool) -> Image.Image:
+    """The policy tile as it lies on the board: no worn margin, so it covers its whole slot."""
+    ink = LIB_BLUE if is_liberal else FAS_RED
+    base = Image.new("RGBA", tile.size, (*ink, 255))
+    base.alpha_composite(tile)
+    d = ImageDraw.Draw(base)
+    w, h = tile.size
+    k = w / 320
+    left, top, right, bottom = [v * k for v in ((51, 53, 267, 409) if is_liberal else (49, 49, 264, 405))]
+    d.rectangle((0, 0, w, top), fill=ink)
+    d.rectangle((0, bottom, w, h), fill=ink)
+    for y0, y1 in ((0, 177 * k), (238 * k, h)):  # the name band sticks out of the sheet
+        d.rectangle((0, y0, left, y1), fill=ink)
+        d.rectangle((right, y0, w, y1), fill=ink)
+    d.rectangle((0, 0, 40 * k, h), fill=ink)
+    d.rectangle((280 * k, 0, w, h), fill=ink)
+    margin = 26 * k
+    return round_alpha(base.crop((int(margin), int(top - 22 * k), int(w - margin), int(bottom + 22 * k))), 14)
+
+
 def build_ballot(gray_crop: Image.Image, is_yes: bool) -> Image.Image:
     # Crop outer white margins tight to dark ballot border.
     arr = np.asarray(gray_crop)
@@ -543,33 +563,80 @@ def build_ballot(gray_crop: Image.Image, is_yes: bool) -> Image.Image:
     return round_alpha(img, 18)
 
 
+def largest_dark_shape(gray: np.ndarray) -> np.ndarray:
+    """Mask of the biggest connected dark shape: the ribbon's outline without the letters on it."""
+    dark = gray < 150
+    seen = np.zeros_like(dark)
+    best: list[tuple[int, int]] = []
+    h, w = dark.shape
+    for sy, sx in zip(*np.where(dark)):
+        if seen[sy, sx]:
+            continue
+        seen[sy, sx] = True
+        shape = [(sy, sx)]
+        for y, x in shape:  # grows while it is walked
+            for ny, nx in ((y - 1, x), (y + 1, x), (y, x - 1), (y, x + 1)):
+                if 0 <= ny < h and 0 <= nx < w and dark[ny, nx] and not seen[ny, nx]:
+                    seen[ny, nx] = True
+                    shape.append((ny, nx))
+        if len(shape) > len(best):
+            best = shape
+    out = np.zeros_like(dark)
+    out[tuple(np.array(best).T)] = True
+    return out
+
+
+def cut_outside(img: Image.Image, gray: np.ndarray) -> Image.Image:
+    """Transparent paper outside the ornament's outer edge."""
+    paper = Image.fromarray(np.where(gray > 150, 255, 0).astype(np.uint8))
+    paper = ImageOps.expand(paper, 1, 255)
+    ImageDraw.floodfill(paper, (0, 0), 128)
+    alpha = np.where(np.asarray(paper)[1:-1, 1:-1] == 128, 0, 255).astype(np.uint8)
+    out = img.convert("RGBA")
+    out.putalpha(Image.fromarray(alpha))
+    return out
+
+
 def build_placard(gray_crop: Image.Image, is_president: bool) -> Image.Image:
-    # ROTATE_270 places President / CHANCELLOR upright (ROTATE_90 was upside down).
+    """The official placard with its ornaments, made shorter: two or three Korean
+    letters need less room than PRESIDENT and CHANCELLOR, and stay readable small."""
     rot = gray_crop.transpose(Image.ROTATE_270)
-    arr = np.asarray(rot)
-    ys, xs = np.where(arr < 200)
-    cropped = rot.crop((int(xs.min()), int(ys.min()), int(xs.max()) + 1, int(ys.max()) + 1))
-    w, h = cropped.size
     if is_president:
-        img = colorize(cropped, [(62, INK), (255, CREAM)])
+        a = np.asarray(rot)
+        ys, xs = np.where(a < 200)
+        a = a[ys.min() : ys.max() + 1, xs.min() : xs.max() + 1].copy()
+        # Ribbon: nine folds, one every 154px. Keep the outer ones and one between.
+        ribbon = a[140:492, 300:1800].copy()
+        line = Image.fromarray((largest_dark_shape(ribbon) * 255).astype(np.uint8)).filter(ImageFilter.MaxFilter(7))
+        ribbon[np.asarray(line) == 0] = 255
+        ribbon = np.concatenate([ribbon[:, :320], ribbon[:, 320 + 154 * 6 :]], axis=1)
+        # Woven double frame: cut its middle out of both axes.
+        frame = a[50:576, 46:2032].copy()
+        frame[42:-42, 42:-42] = 255
+        fh, fw = ribbon.shape[0] + 100, ribbon.shape[1] + 110
+        frame = np.concatenate([frame[:, : fw // 2], frame[:, fw // 2 - fw :]], axis=1)
+        frame = np.concatenate([frame[: fh // 2], frame[fh // 2 - fh :]], axis=0)
+        frame[50 : 50 + ribbon.shape[0], 55 : 55 + ribbon.shape[1]] = ribbon
+        img = colorize(Image.fromarray(frame), [(62, INK), (255, CREAM)])
         d = ImageDraw.Draw(img)
-        # Clear the whole ribbon behind the English title, keeping the outer double borders.
-        d.rectangle((int(w * 0.13), int(h * 0.23), int(w * 0.88), int(h * 0.87)), fill=CREAM)
-        # Subtle vintage gold double rule accents flanking Korean title.
-        brass = (185, 133, 50)
-        d.rectangle((int(w * 0.16), int(h * 0.49), int(w * 0.28), int(h * 0.515)), fill=brass)
-        d.rectangle((int(w * 0.72), int(h * 0.49), int(w * 0.84), int(h * 0.515)), fill=brass)
-        draw_centered_text(d, (int(w * 0.28), int(h * 0.24), int(w * 0.72), int(h * 0.74)), "대 통 령", serif(158, 900), INK, dy=-6)
-        return round_alpha(img, 14)
-    else:
-        img = colorize(cropped, [(61, INK), (255, CREAM)])
-        d = ImageDraw.Draw(img)
-        # Clear inner CHANCELLOR letters while keeping distressed scalloped border.
-        d.rectangle((int(w * 0.125), int(h * 0.27), int(w * 0.875), int(h * 0.73)), fill=img.getpixel((int(w * 0.11), int(h * 0.40))))
-        d.rectangle((int(w * 0.16), int(h * 0.485), int(w * 0.31), int(h * 0.515)), fill=FAS_RED)
-        d.rectangle((int(w * 0.69), int(h * 0.485), int(w * 0.84), int(h * 0.515)), fill=FAS_RED)
-        draw_centered_text(d, (int(w * 0.30), int(h * 0.20), int(w * 0.70), int(h * 0.76)), "수  상", sans(168, 900), CREAM, dy=-8)
-        return round_alpha(img, 14)
+        for ch, x in zip("대통령", (196, 374, 528)):
+            draw_centered_text(d, (x - 90, 130, x + 90, 330), ch, serif(150, 900), INK, dy=-6)
+        return cut_outside(img, frame)
+
+    a = np.asarray(rot)[:, :].copy()
+    ys, xs = np.where(a < 200)
+    a = a[ys.min() : ys.max() + 1, xs.min() : xs.max() + 1][46:583, 41:2036].copy()
+    ground = int(np.median(a[80:180, 300:1700]))
+    a[90:-90, 90:-90] = ground  # CHANCELLOR and the worn spots around it
+    # The scalloped edge repeats every 66.4px across and 67px down.
+    cut = round(66.4 * 19)
+    a = np.concatenate([a[:, :430], a[:, 430 + cut :]], axis=1)
+    a = np.concatenate([a[:200], a[267:]], axis=0)
+    img = colorize(Image.fromarray(a), [(61, INK), (255, CREAM)])
+    d = ImageDraw.Draw(img)
+    draw_centered_text(d, (60, 60, img.width - 60, img.height - 60), "수 상", sans(210, 900), CREAM, dy=-10)
+    # A cream rim keeps the scallops visible on the dark table.
+    return round_alpha(ImageOps.expand(img, 16, CREAM), 34)
 
 
 def build_party_card(gray_crop: Image.Image, is_liberal: bool) -> Image.Image:
@@ -866,8 +933,12 @@ def main() -> int:
     )
 
     # 3. Policy tiles
-    save_webp(build_tile_clean(pages[4].crop((1253, 572, 1774, 1319)), True), "tile-liberal.webp", (320, 458), quality=88)
-    save_webp(build_tile_clean(pages[2].crop((415, 228, 1161, 750)).transpose(Image.ROTATE_270), False), "tile-fascist.webp", (320, 458), quality=88)
+    tile_lib = build_tile_clean(pages[4].crop((1253, 572, 1774, 1319)), True)
+    tile_fas = build_tile_clean(pages[2].crop((415, 228, 1161, 750)).transpose(Image.ROTATE_270), False)
+    save_webp(tile_lib, "tile-liberal.webp", (320, 458), quality=88)
+    save_webp(tile_fas, "tile-fascist.webp", (320, 458), quality=88)
+    save_webp(build_board_tile(tile_lib, True), "tile-liberal-board.webp", (288, 392), quality=88)
+    save_webp(build_board_tile(tile_fas, False), "tile-fascist-board.webp", (288, 392), quality=88)
 
     # 4. Draw & Discard pile cards
     save_webp(build_pile_card(pages[8].crop((902, 1276, 1647, 2320)), True), "pile-draw.webp", (320, 448), quality=84)
@@ -921,8 +992,8 @@ def main() -> int:
     save_webp(build_ballot(pages[6].crop((153, 228, 898, 1272)).transpose(Image.ROTATE_270), False), "ballot-nein.webp", (440, 314), quality=86)
 
     # 9. Placards
-    save_webp(build_placard(pages[3].crop((2305, 277, 2940, 2353)), True), "placard-president.webp", (560, 172), quality=86)
-    save_webp(build_placard(pages[3].crop((1081, 277, 1705, 2353)), False), "placard-chancellor.webp", (560, 168), quality=86)
+    save_webp(build_placard(pages[3].crop((2305, 277, 2940, 2353)), True), "placard-president.webp", (300, 198), quality=90)
+    save_webp(build_placard(pages[3].crop((1081, 277, 1705, 2353)), False), "placard-chancellor.webp", (300, 194), quality=90)
 
     total = 0
     for p in sorted(OUT_DIR.glob("*.webp")):

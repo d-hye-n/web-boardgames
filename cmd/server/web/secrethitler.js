@@ -31,7 +31,6 @@
   };
 
   // Exact slot & tracker coordinates measured on the 1600px-wide official boards.
-  const LIB_SLOT_CENTERS = [332, 566, 799, 1032, 1266];
   const LIB_TRACKER_X = [34.38, 44.31, 54.06, 64.00];
   const LIB_TRACKER_Y = 90.08;
   const FAS_SLOT_CENTERS = [212, 446, 680, 914, 1148, 1382];
@@ -240,15 +239,22 @@
     for (let i = 0; i < g.fascist; i++) keys.push(`fas-${i}`);
     policyFx.see(`${room.code}:${g.round > 0 ? 1 : 0}`, keys);
 
-    const libTiles = Array.from({ length: g.liberal }, (_, i) => {
-      const left = (((LIB_SLOT_CENTERS[i] - 105) / 1600) * 100).toFixed(2);
-      return `<img class="sh-board-tile" src="${ART}tile-liberal.webp" alt="자유주의 법률 ${i + 1}" style="left:${left}%;top:20.75%;width:13.13%;height:59.29%" ${policyFx.attr(`lib-${i}`, "pop")} />`;
-    }).join("");
-
-    const fasTiles = Array.from({ length: g.fascist }, (_, i) => {
-      const left = (((FAS_SLOT_CENTERS[i] - 96) / 1600) * 100).toFixed(2);
-      return `<img class="sh-board-tile" src="${ART}tile-fascist.webp" alt="파시스트 법률 ${i + 1}" style="left:${left}%;top:28.35%;width:12%;height:54.33%" ${policyFx.attr(`fas-${i}`, "pop")} />`;
-    }).join("");
+    // Tiles cover their whole slot; the arrows printed between slots are drawn again on top.
+    const tiles = (kind, count, slot, top, ko) =>
+      Array.from({ length: count }, (_, i) => {
+        const [x, w] = [slot(i) + 5, slot(i + 1) - slot(i) - 10];
+        const box = `left:${(x / 16).toFixed(2)}%;top:${top}%;width:${(w / 16).toFixed(2)}%;height:60.2%`;
+        return `<img class="sh-board-tile" src="${ART}tile-${kind}-board.webp" alt="${ko} 법률 ${i + 1}" style="${box}" ${policyFx.attr(`${kind.slice(0, 3)}-${i}`, "pop")} />`;
+      }).join("");
+    const arrows = (src, count, last, slot, y) =>
+      Array.from({ length: Math.min(count, last) }, (_, i) => `<img class="sh-board-img sh-board-arrow" src="${src}" alt="" style="clip-path:circle(1.75% at ${(slot(i + 1) / 16).toFixed(2)}% ${y}%)" />`).join("");
+    const libSlot = (i) => 216 + 233.3 * i;
+    const fasSlot = (i) => 95 + 235 * i;
+    const libSrc = `${ART}board-liberal.webp`;
+    const libTiles = tiles("liberal", g.liberal, libSlot, 19.9, "자유주의") + arrows(libSrc, g.liberal, 4, libSlot, 50);
+    const fasTiles = tiles("fascist", g.fascist, fasSlot, 20.1, "파시스트") + arrows(fasSrc, g.fascist, 5, fasSlot, 50.2) +
+      // The danger-zone rule is printed across slots 4-6 and must stay readable.
+      (g.fascist > 3 ? `<img class="sh-board-img sh-board-arrow" src="${fasSrc}" alt="" style="clip-path:inset(23.6% 7.5% 72% 51.7% round 4px)" />` : "");
 
     const powerTips = g.powers
       .map((pwr, i) => {
@@ -264,7 +270,7 @@
 
     $("sh-boards").innerHTML = `
       <div class="sh-board-wrap lib">
-        <img class="sh-board-img" src="${ART}board-liberal.webp" alt="자유주의 법률 보드" />
+        <img class="sh-board-img" src="${libSrc}" alt="자유주의 법률 보드" />
         ${libTiles}
         <span class="sh-wing-count draw" title="남은 법률 더미">${g.deckLeft}장</span>
         <span class="sh-wing-count discard" title="버린 법률 더미">${g.discarded}장</span>
@@ -464,6 +470,9 @@
 
     const showRoles = !hideSecret || g.finished;
 
+    // Full rows: 5 | 3+3 | 4+3 | 4+4 | 5+4 | 5+5, fewer columns where they do not fit.
+    const n = g.players.length;
+    $("sh-players").style.setProperty("--sh-cols", n === 6 ? 3 : n === 7 || n === 8 ? 4 : 5);
     $("sh-players").innerHTML = g.players
       .map((p) => {
         const pickable = canActPick && p.canPick;
@@ -489,7 +498,7 @@
           !g.finished &&
           !p.dead &&
           (p.seat === g.lastChancellor || (p.seat === g.lastPresident && g.players.filter((x) => !x.dead).length > 5));
-        if (termLimited && g.phase === "nominate") tags.push(`<span class="sh-tag term">연임 제한</span>`);
+        if (termLimited && g.phase === "nominate" && p.seat !== g.president) tags.push(`<span class="sh-tag term">연임 제한</span>`);
         if (p.notHitler && !g.finished) tags.push(`<span class="sh-tag safe">히틀러 아님</span>`);
         if (p.dead) tags.push(`<span class="sh-tag dead">💀 ${p.deathRound}R 처형</span>`);
 
@@ -502,10 +511,8 @@
           tags.push(`<span class="sh-tag inspected">🔍 조사됨</span>`);
         }
 
-        const portrait =
-          g.finished && p.role
-            ? `<div class="sh-seat-portrait"><img src="${roleImg(p.role, p.seat)}" alt="${ROLE_NAME[p.role]}" /><span class="sh-tag ${p.role === "hitler" ? "role-hitler" : p.role === "fascist" ? "party-fas" : "party-lib"}">${ROLE_NAME[p.role]}</span></div>`
-            : "";
+        const portrait = g.finished && p.role ? `<img class="sh-seat-portrait" src="${roleImg(p.role, p.seat)}" alt="" />` : "";
+        if (portrait) tags.unshift(`<span class="sh-tag ${p.role === "hitler" ? "role-hitler" : p.role === "fascist" ? "party-fas" : "party-lib"}">${ROLE_NAME[p.role]}</span>`);
 
         let voteHTML = "";
         if (g.phase === "vote" && !p.dead) {
@@ -517,12 +524,11 @@
 
         const inner = `
           <div class="sh-seat-top">
-            <span class="sh-seat-num">${p.seat + 1}</span>
-            <span class="sh-seat-name">${esc(p.name)}${p.seat === g.mySeat ? " (나)" : ""}</span>
+            <span class="sh-seat-num">${p.seat === g.mySeat ? "나" : p.seat + 1}</span>
+            <span class="sh-seat-name">${esc(p.name)}</span>
+            ${voteHTML}
           </div>
-          <div class="sh-seat-vote">${placards.join("")}${voteHTML}</div>
-          ${portrait}
-          <div class="sh-tags">${tags.join("")}</div>`;
+          <div class="sh-seat-row">${portrait}${placards.join("")}<div class="sh-tags">${tags.join("")}</div></div>`;
 
         return pickable
           ? `<button type="button" class="${cls.join(" ")}" data-sh-seat="${p.seat}">${inner}</button>`
