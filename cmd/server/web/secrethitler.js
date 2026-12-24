@@ -102,20 +102,20 @@
       mine = true;
       msg = g.reason || "게임 종료!";
     } else if (g.isSpectator) {
-      msg = "관전 중 — 공개 정보만 보이며 사망·관전 채팅만 사용할 수 있습니다.";
+      msg = "관전 중입니다. 사망·관전 채팅만 쓸 수 있습니다.";
     } else if (g.players[g.mySeat]?.dead) {
-      msg = "처형되었습니다 — 사망·관전 채팅으로 지켜볼 수 있습니다. (생존자에게 안 보임)";
+      msg = "처형되었습니다. 사망·관전 채팅만 쓸 수 있습니다.";
     } else if (g.phase === "nominate") {
       if (g.mySeat === g.president) {
         mine = true;
-        msg = "대통령 후보입니다. 아래 좌석에서 수상 후보를 선택해 지명하세요.";
+        msg = "대통령 후보입니다. 수상 후보를 골라 지명하세요.";
       } else {
         msg = `${nameOf(g.president)} 대통령이 수상 후보를 고르는 중입니다.`;
       }
     } else if (g.phase === "vote") {
       if (g.myVote < 0) {
         mine = true;
-        msg = `${nameOf(g.president)} 대통령 · ${nameOf(g.chancellor)} 수상 정부에 투표하세요!`;
+        msg = `${nameOf(g.president)} · ${nameOf(g.chancellor)} 정부에 투표하세요!`;
       } else {
         const done = g.players.filter((p) => !p.dead && p.voted).length;
         const alive = g.players.filter((p) => !p.dead).length;
@@ -124,7 +124,7 @@
     } else if (g.phase === "president") {
       if (g.mySeat === g.president) {
         mine = true;
-        msg = "입법 회기: 법률 3장 중 버릴 1장을 고르고 2장을 수상에게 넘기세요. (대화 금지)";
+        msg = "법률 3장 중 버릴 1장을 고르세요. (대화 금지)";
       } else {
         msg = `${nameOf(g.president)} 대통령이 법률 3장 중 1장을 버리는 중입니다.`;
       }
@@ -132,15 +132,15 @@
       if (g.mySeat === g.chancellor) {
         mine = true;
         msg = g.canVeto
-          ? "입법 회기: 제정할 법률 1장을 고르거나 거부권(Veto)을 요청하세요. (대화 금지)"
-          : "입법 회기: 받은 법률 2장 중 제정할 1장을 고르세요. (대화 금지)";
+          ? "법률 1장을 제정하거나 거부권을 요청하세요. (대화 금지)"
+          : "법률 2장 중 제정할 1장을 고르세요. (대화 금지)";
       } else {
         msg = `${nameOf(g.chancellor)} 수상이 법률 2장 중 1장을 제정하는 중입니다.`;
       }
     } else if (g.phase === "veto") {
       if (g.mySeat === g.president) {
         mine = true;
-        msg = `${nameOf(g.chancellor)} 수상이 거부권을 요청했습니다! 동의 여부를 결정하세요.`;
+        msg = `${nameOf(g.chancellor)} 수상의 거부권 요청에 답하세요.`;
       } else {
         msg = `${nameOf(g.president)} 대통령이 거부권 요청에 답하는 중입니다.`;
       }
@@ -148,7 +148,7 @@
       const info = POWER_INFO[g.power];
       if (g.mySeat === g.president) {
         mine = true;
-        msg = info ? `대통령 권한 [${info.label}] — ${info.desc}` : "대통령 권한을 사용하세요.";
+        msg = info ? `대통령 권한 [${info.label}]을 사용하세요.` : "대통령 권한을 사용하세요.";
       } else {
         msg = `${nameOf(g.president)} 대통령이 [${info ? info.label : g.power}] 권한을 사용하는 중입니다.`;
       }
@@ -176,31 +176,31 @@
         </div>
         <div class="sh-role-copy">
           <div class="sh-role-head">정체 봉투 닫힘</div>
-          <div class="sh-role-desc">같은 공간에서 함께 플레이할 때 다른 사람이 보지 못하도록 가렸습니다.</div>
+          <div class="sh-role-desc">옆 사람이 보지 못하게 가려 두었습니다.</div>
         </div>
-        <button type="button" class="sh-privacy-btn" id="sh-toggle-secret">👁️ 정체 보기</button>`;
+        <button type="button" class="sh-privacy-btn" id="sh-toggle-secret">👁️ 보기</button>`;
     } else {
       const role = me.role;
       const party = me.party || (role === "liberal" ? "liberal" : "fascist");
       const desc =
         role === "liberal"
-          ? "자유주의 법률 5장을 제정하거나 히틀러를 처형하면 승리합니다."
+          ? "자유주의 법률 5장 또는 히틀러 처형으로 승리합니다."
           : role === "hitler"
-            ? "파시스트 법률 6장 제정, 또는 3장 이후 수상 선출 시 승리합니다. 평범한 자유주의자처럼 행동하세요."
-            : "히틀러를 도와 파시스트 법률 6장을 제정하거나 3장 이후 히틀러를 수상으로 세우세요.";
+            ? "파시스트 법률 6장, 또는 3장 이후 내가 수상이 되면 승리합니다."
+            : "파시스트 법률 6장, 또는 3장 이후 히틀러가 수상이 되면 승리합니다.";
 
       const allyLines = [];
       if (role === "fascist") {
         const hitler = g.players.find((p) => p.role === "hitler");
         const mates = g.players.filter((p) => p.role === "fascist" && p.seat !== g.mySeat);
         if (hitler) allyLines.push(`히틀러: ${hitler.name}`);
-        if (mates.length) allyLines.push(`동료 파시스트: ${mates.map((m) => m.name).join(", ")}`);
+        if (mates.length) allyLines.push(`동료: ${mates.map((m) => m.name).join(", ")}`);
       } else if (role === "hitler") {
         if (g.hitlerKnows) {
           const mate = g.players.find((p) => p.role === "fascist");
-          if (mate) allyLines.push(`5~6인 규칙 · 동료 파시스트: ${mate.name}`);
+          if (mate) allyLines.push(`동료 파시스트: ${mate.name}`);
         } else {
-          allyLines.push("7~10인 규칙 · 히틀러는 파시스트가 누구인지 모릅니다.");
+          allyLines.push("동료 파시스트가 누구인지는 모릅니다.");
         }
       }
 
@@ -218,7 +218,7 @@
           <div class="sh-role-desc">${esc(desc)}</div>
           ${allyLines.length ? `<div class="sh-role-allies">${esc(allyLines.join(" · "))}</div>` : ""}
         </div>
-        ${g.finished ? "" : `<button type="button" class="sh-privacy-btn" id="sh-toggle-secret">🙈 정체 가리기</button>`}`;
+        ${g.finished ? "" : `<button type="button" class="sh-privacy-btn" id="sh-toggle-secret">🙈 가리기</button>`}`;
     }
 
     const btn = $("sh-toggle-secret");
@@ -274,11 +274,39 @@
         <img class="sh-board-img" src="${fasSrc}" alt="파시스트 법률 보드" />
         ${powerTips}
         ${fasTiles}
-      </div>
-      <div class="sh-board-status">
-        <span>자유주의 ${g.liberal}/5 · 파시스트 ${g.fascist}/6 · 선거 트래커 ${g.tracker}/3</span>
-        ${dangerLive ? `<span class="live">⚠ 위험 구역 활성: 히틀러 수상 선출 시 파시스트 승리!</span>` : `<span>덱 ${g.deckLeft}장 · 버림 ${g.discarded}장</span>`}
       </div>`;
+    $("sh-board-status").innerHTML = `
+        <span>자유주의 ${g.liberal}/5 · 파시스트 ${g.fascist}/6 · 선거 트래커 ${g.tracker}/3</span>
+        ${dangerLive ? `<span class="live">⚠ 위험 구역 활성: 히틀러 수상 선출 시 파시스트 승리!</span>` : `<span>덱 ${g.deckLeft}장 · 버림 ${g.discarded}장</span>`}`;
+  }
+
+  // What the panel says while there is nothing for me to press.
+  function waitingStage(g) {
+    const nameOf = (s) => `<strong>${esc(g.players[s] ? g.players[s].name : "?")}</strong>`;
+    const pres = nameOf(g.president);
+    const chan = nameOf(g.chancellor);
+    if (g.finished) return { title: "🏁 게임 종료", text: "좌석에서 모두의 정체를, 기록에서 실제로 오간 법률을 확인하세요." };
+    if (g.phase === "nominate") return { title: "🏛️ 수상 지명을 기다리는 중", text: `${pres} 대통령 후보가 수상 후보를 고르고 있습니다.` };
+    if (g.phase === "vote") {
+      const alive = g.players.filter((p) => !p.dead);
+      const text = `${alive.filter((p) => p.voted).length}/${alive.length}명이 투표했습니다. 모두 투표하면 동시에 공개됩니다.`;
+      const img = g.myVote >= 0 ? `<img class="sh-my-ballot" src="${ART}ballot-${g.myVote === 1 ? "ja" : "nein"}.webp" alt="내 투표: ${g.myVote === 1 ? "찬성" : "반대"}" />` : "";
+      return { title: g.myVote >= 0 ? `🗳️ 내 투표: ${g.myVote === 1 ? "찬성" : "반대"}` : "🗳️ 투표 중", text, img };
+    }
+    if (g.phase === "president") return { title: "📜 비공개 입법 중", text: `${pres} 대통령이 법률 3장 중 버릴 1장을 고르고 있습니다.` };
+    if (g.phase === "chancellor") return { title: "⚖️ 비공개 입법 중", text: `${chan} 수상이 법률 2장 중 제정할 1장을 고르고 있습니다.` };
+    if (g.phase === "veto") return { title: "✋ 거부권 요청", text: `${pres} 대통령이 ${chan} 수상의 거부권 요청에 답하고 있습니다.` };
+    const info = POWER_INFO[g.power];
+    return { title: `⚡ ${info ? info.label : "대통령 권한"}`, text: `${pres} 대통령이 권한을 쓰고 있습니다.` };
+  }
+
+  // The same choice as pressing a seat, but next to the confirm button: on a
+  // phone the seats are a scroll away.
+  function pickButtons(g) {
+    return g.players
+      .filter((p) => p.canPick)
+      .map((p) => `<button type="button" class="sh-pick${pickedSeat === p.seat ? " picked" : ""}" data-sh-pick="${p.seat}" aria-pressed="${pickedSeat === p.seat}">${esc(p.name)}</button>`)
+      .join("");
   }
 
   function renderStage(g) {
@@ -291,10 +319,11 @@
         const pickedName = pickedSeat >= 0 ? nameOf(pickedSeat) : "";
         html = `
           <div class="sh-stage-title">🏛️ 수상 후보 지명</div>
-          <div class="sh-stage-sub">아래 좌석에서 지명 가능한 사람을 고른 뒤 확정하세요.</div>
+          <div class="sh-stage-sub">수상 후보를 고른 뒤 확정하세요. 좌석을 눌러도 됩니다.</div>
+          <div class="sh-picks">${pickButtons(g)}</div>
           <div class="sh-stage-actions">
             <button type="button" class="btn btn-primary" id="sh-btn-nominate" ${pickedSeat >= 0 ? "" : "disabled"}>
-              ${pickedSeat >= 0 ? `${esc(pickedName)}님을 수상 후보로 지명` : "좌석에서 후보를 고르세요"}
+              ${pickedSeat >= 0 ? `${esc(pickedName)}님을 수상 후보로 지명` : "수상 후보를 고르세요"}
             </button>
           </div>`;
       } else if (g.phase === "vote") {
@@ -306,8 +335,6 @@
               <button type="button" class="sh-ballot-btn" data-sh-vote="1" aria-label="ja! 찬성 투표"><img src="${ART}ballot-ja.webp" alt="ja! 찬성" /></button>
               <button type="button" class="sh-ballot-btn" data-sh-vote="0" aria-label="nein 반대 투표"><img src="${ART}ballot-nein.webp" alt="nein 반대" /></button>
             </div>`;
-        } else {
-          html = `<div class="sh-stage-note">내 투표: <strong>${g.myVote === 1 ? "ja! (찬성)" : "nein (반대)"}</strong> — 다른 생존자의 투표를 기다리는 중입니다.</div>`;
         }
       } else if (g.phase === "president" && g.mySeat === g.president && g.hand) {
         const validPick = pickedTile >= 0 && pickedTile < g.hand.length;
@@ -340,9 +367,9 @@
           </div>
           <div class="sh-stage-actions">
             <button type="button" class="btn btn-primary" id="sh-btn-enact" ${validPick ? "" : "disabled"}>
-              ${validPick ? `${policyWord(g.hand[pickedTile])} 법률 제정하기` : "제정할 카드를 누르세요"}
+              ${validPick ? `${policyWord(g.hand[pickedTile])} 제정하기` : "제정할 카드를 누르세요"}
             </button>
-            ${g.canVeto ? `<button type="button" class="btn btn-secondary" id="sh-btn-veto">✋ 거부권 요청 (Veto)</button>` : ""}
+            ${g.canVeto ? `<button type="button" class="btn btn-secondary" id="sh-btn-veto">✋ 거부권 요청</button>` : ""}
           </div>`;
       } else if (g.phase === "veto" && g.mySeat === g.president) {
         html = `
@@ -376,18 +403,23 @@
           html = `
             <div class="sh-stage-title">⚡ ${esc(info ? info.label : g.power)}</div>
             <div class="sh-stage-sub">${esc(info ? info.desc : "")}</div>
+            <div class="sh-picks">${pickButtons(g)}</div>
             <div class="sh-stage-actions">
               <button type="button" class="btn ${btnCls}" id="sh-btn-power" ${pickedSeat >= 0 ? "" : "disabled"}>
-                ${pickedSeat >= 0 ? `${esc(pickedName)}님 ${verb}` : "아래 좌석에서 대상을 고르세요"}
+                ${pickedSeat >= 0 ? `${esc(pickedName)}님 ${verb}` : "대상을 고르세요"}
               </button>
             </div>`;
         }
       }
     }
 
-    el.classList.toggle("hidden", !html);
+    el.classList.toggle("idle", !html);
+    if (!html) {
+      const w = waitingStage(g);
+      el.innerHTML = `<div class="sh-stage-title">${w.title}</div><div class="sh-stage-sub">${w.text}</div>${w.img || ""}`;
+      return;
+    }
     el.innerHTML = html;
-    if (!html) return;
 
     el.querySelectorAll("[data-sh-vote]").forEach((btn) => {
       btn.addEventListener("click", () => sendAction("vote", { yes: btn.dataset.shVote === "1" }));
@@ -395,6 +427,13 @@
     el.querySelectorAll("[data-sh-tile]").forEach((btn) => {
       btn.addEventListener("click", () => {
         pickedTile = Number(btn.dataset.shTile);
+        renderStage(g);
+      });
+    });
+    el.querySelectorAll("[data-sh-pick]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        pickedSeat = Number(btn.dataset.shPick);
+        renderSeats(g);
         renderStage(g);
       });
     });
@@ -436,22 +475,22 @@
 
         const placards = [];
         if (p.seat === g.president && !g.finished) {
-          placards.push(`<img class="sh-placard-img" src="${ART}placard-president.webp" alt="대통령" />`);
+          placards.push(`<span class="sh-placard president" role="img" aria-label="대통령"></span>`);
         }
         if (p.seat === g.chancellor && !g.finished) {
-          placards.push(`<img class="sh-placard-img" src="${ART}placard-chancellor.webp" alt="수상" />`);
+          placards.push(`<span class="sh-placard chancellor" role="img" aria-label="수상"></span>`);
         }
 
         const tags = [];
         if (!g.finished && !p.dead && p.seat === g.nextNormal && p.seat !== g.president) {
-          tags.push(`<span class="sh-tag next">다음 대통령</span>`);
+          tags.push(`<span class="sh-tag next">다음 차례</span>`);
         }
         const termLimited =
           !g.finished &&
           !p.dead &&
           (p.seat === g.lastChancellor || (p.seat === g.lastPresident && g.players.filter((x) => !x.dead).length > 5));
         if (termLimited && g.phase === "nominate") tags.push(`<span class="sh-tag term">연임 제한</span>`);
-        if (p.notHitler && !g.finished) tags.push(`<span class="sh-tag safe">✓ 히틀러 아님</span>`);
+        if (p.notHitler && !g.finished) tags.push(`<span class="sh-tag safe">히틀러 아님</span>`);
         if (p.dead) tags.push(`<span class="sh-tag dead">💀 ${p.deathRound}R 처형</span>`);
 
         if (showRoles && p.role && !g.finished && p.seat !== g.mySeat) {
@@ -470,7 +509,7 @@
 
         let voteHTML = "";
         if (g.phase === "vote" && !p.dead) {
-          voteHTML = p.voted ? `<span class="sh-mini-ballot hidden-vote">🂠 투표 완료</span>` : `<span class="muted small">투표 중…</span>`;
+          voteHTML = p.voted ? `<span class="sh-mini-ballot hidden-vote">완료</span>` : `<span class="sh-mini-ballot">대기</span>`;
         } else if (g.lastVote && g.lastVote.votes[p.seat] >= 0) {
           const yes = g.lastVote.votes[p.seat] === 1;
           voteHTML = `<img class="sh-mini-ballot-img" src="${ART}${yes ? "ballot-ja" : "ballot-nein"}.webp" alt="${yes ? "찬성" : "반대"}" />`;
@@ -481,10 +520,9 @@
             <span class="sh-seat-num">${p.seat + 1}</span>
             <span class="sh-seat-name">${esc(p.name)}${p.seat === g.mySeat ? " (나)" : ""}</span>
           </div>
-          ${placards.length ? `<div class="sh-placards">${placards.join("")}</div>` : ""}
+          <div class="sh-seat-vote">${placards.join("")}${voteHTML}</div>
           ${portrait}
-          ${tags.length ? `<div class="sh-tags">${tags.join("")}</div>` : ""}
-          <div class="sh-seat-vote">${voteHTML}</div>`;
+          <div class="sh-tags">${tags.join("")}</div>`;
 
         return pickable
           ? `<button type="button" class="${cls.join(" ")}" data-sh-seat="${p.seat}">${inner}</button>`
@@ -506,9 +544,12 @@
   function renderClues(g) {
     const card = $("sh-clue-card");
     const list = g.seen || [];
-    const show = !g.isSpectator && list.length > 0 && (!hideSecret || g.finished);
-    card.classList.toggle("hidden", !show);
-    if (!show) return;
+    card.classList.toggle("hidden", g.isSpectator);
+    if (g.isSpectator) return;
+    if (!list.length || (hideSecret && !g.finished)) {
+      $("sh-clues").innerHTML = `<div class="muted small">${list.length ? "정체와 함께 가려 두었습니다." : "직접 본 법률과 조사 결과가 여기에 쌓입니다."}</div>`;
+      return;
+    }
     const nameOf = (s) => (g.players[s] ? g.players[s].name : "?");
     $("sh-clues").innerHTML = list
       .slice()
@@ -591,7 +632,7 @@
 
     if (room.chatLocked) {
       tabs.innerHTML = "";
-      locked.textContent = "📜 입법 회기 중에는 대통령과 수상은 대화와 리액션이 잠깁니다.";
+      locked.textContent = "📜 입법 중에는 대통령과 수상이 말할 수 없습니다.";
       locked.classList.remove("hidden");
       input.disabled = true;
       btn.disabled = true;
@@ -695,7 +736,7 @@
       steps: [
         {
           h: "정체 봉투와 승리 조건",
-          d: "7명 중 **자유주의자 4명, 파시스트 2명, 히틀러 1명**이 있습니다. 먼저 내 정체 봉투를 열어 확인해 보세요. 7~10인 게임에서는 히틀러도 파시스트가 누구인지 모릅니다.",
+          d: "7명 중 **자유주의자 4명, 파시스트 2명, 히틀러 1명**이 있습니다. 먼저 내 정체 봉투를 열어 확인해 보세요. 7-10인 게임에서는 히틀러도 파시스트가 누구인지 모릅니다.",
           play: {
             init: () => ({}),
             view: (s, done) =>
@@ -704,7 +745,7 @@
                   ? `<img class="sh-tut-img" src="${ART}role-liberal.webp" alt="자유주의자" /><img class="sh-tut-img" src="${ART}party-liberal.webp" alt="자유주의 당원증" />`
                   : `<button type="button" class="sh-tut-pick" data-gd="open" aria-label="정체 봉투 열기"><img class="sh-tut-img" src="${ART}envelope.webp" alt="정체 봉투" /></button>`
               ) + row(chip("자유: 5장 제정 or 히틀러 처형"), chip("파시: 6장 제정 or 3장+ 히틀러 수상", "gold")),
-            act: () => yes("나는 **자유주의자**입니다! 파시스트는 서로와 히틀러를 알고 있지만, 자유주의자는 아무도 모릅니다. (5~6인에서는 히틀러도 파시스트 1명을 압니다.)"),
+            act: () => yes("나는 **자유주의자**입니다! 파시스트는 서로와 히틀러를 알고 있지만, 자유주의자는 아무도 모릅니다. (5-6인에서는 히틀러도 파시스트 1명을 압니다.)"),
             solve: [["open"]],
           },
         },
@@ -782,7 +823,7 @@
         },
         {
           h: "위험 구역과 처형",
-          d: "파시스트 법률이 **3장** 제정되었습니다. 이후 수상으로 선출돼 **히틀러 아님**이 증명된 사람과, 아직 확인되지 않은 사람이 있습니다. 이제 처형 권한으로 진짜 히틀러를 멈춰 보세요!",
+          d: "파시스트 법률이 **3장** 제정되었습니다. 그 뒤에 수상으로 선출된 사람은 **히틀러가 아님**이 증명됩니다. 이제 처형 권한으로 진짜 히틀러를 멈춰 보세요!",
           play: {
             init: () => ({}),
             view: (s, done) =>
@@ -791,14 +832,16 @@
                 what: "kill",
                 off: done,
                 dead: done ? ["하늘"] : [],
-                note: { 민수: "✓ 히틀러 아님", 지영: "일반 파시스트", 도윤: "✓ 히틀러 아님", 하늘: "정체 미확인" },
+                note: { 민수: "✓ 히틀러 아님", 지영: "일반 파시스트", 도윤: "✓ 히틀러 아님", 하늘: "가장 의심됨" },
               }),
             act: (s, what, name) =>
               name === "하늘"
                 ? yes("🎯 하늘이 히틀러였습니다! **자유주의 진영 승리!** 위험 구역에서는 선출된 비(非)히틀러 수상을 제외해 나가면 범위를 좁힐 수 있습니다.")
                 : name === "민수" || name === "도윤"
                   ? no("3장 제정 뒤 수상으로 선출되어 **히틀러가 아님이 확정**된 사람입니다.")
-                  : no("지영이 히틀러일 수도 있지만, 이 시나리오에서는 아직 수상 검증이 안 된 **하늘**을 처형해 보세요."),
+                  : name === "지영"
+                    ? no("지영은 **일반 파시스트**입니다. 처형해도 게임이 끝나지 않습니다. 히틀러를 찾아야 합니다.")
+                    : no(`${name}도 후보일 수 있지만, 지금까지 가장 의심스러운 사람은 **하늘**입니다. 하늘을 처형해 보세요.`),
             solve: [["kill", "하늘"]],
           },
         },

@@ -330,13 +330,13 @@ def build_box_and_icon(box_png: Path) -> tuple[Image.Image, Image.Image]:
     d.ellipse((sk_cx - int(13 * sx), sk_cy - int(8 * sy), sk_cx - int(3 * sx), sk_cy + int(3 * sy)), fill=shadow_col)
     d.ellipse((sk_cx + int(3 * sx), sk_cy - int(8 * sy), sk_cx + int(13 * sx), sk_cy + int(3 * sy)), fill=shadow_col)
 
-    # Right specs labels: "5~10인", "17세 이상", "30~45분"
+    # Right specs labels: "5-10인", "17세 이상", "30-45분"
     d.rectangle((int(2238 * sx), int(1082 * sy), int(2485 * sx), int(1218 * sy)), fill=(*band_px, 255))
     spec_font = sans(int(24 * sy), 800)
     spec_col = (214, 198, 172, 255)
-    d.text((int(2252 * sx), int(1089 * sy)), "5~10인 플레이", font=spec_font, fill=spec_col)
+    d.text((int(2252 * sx), int(1089 * sy)), "5-10인 플레이", font=spec_font, fill=spec_col)
     d.text((int(2252 * sx), int(1131 * sy)), "17세 이상", font=spec_font, fill=spec_col)
-    d.text((int(2252 * sx), int(1173 * sy)), "30~45분", font=spec_font, fill=spec_col)
+    d.text((int(2252 * sx), int(1173 * sy)), "30-45분", font=spec_font, fill=spec_col)
 
     box_rgb = Image.new("RGB", box.size, BOX_CORAL)
     box_rgb.paste(box, mask=box.split()[3])
@@ -518,6 +518,9 @@ def build_tile_clean(gray_crop: Image.Image, is_liberal: bool) -> Image.Image:
     out = img.convert("RGBA")
     arr_out = np.asarray(out).copy()
     arr_out[vis, 3] = 0
+    # Cut lines of the neighbouring tiles at the very edge of the crop.
+    arr_out[:6, :, 3] = arr_out[-6:, :, 3] = 0
+    arr_out[:, :6, 3] = arr_out[:, -6:, 3] = 0
     return Image.fromarray(arr_out, mode="RGBA")
 
 
@@ -530,12 +533,12 @@ def build_ballot(gray_crop: Image.Image, is_yes: bool) -> Image.Image:
     d = ImageDraw.Draw(img)
     h, w = img.height, img.width
     if is_yes:
-        # Erase only "(YES)" beneath "a", right of "j" curl.
-        d.rectangle((int(w * 0.43), int(h * 0.72), int(w * 0.65), int(h * 0.81)), fill=CREAM)
-        draw_centered_text(d, (int(w * 0.42), int(h * 0.71), int(w * 0.66), int(h * 0.82)), "(찬성)", sans(46, 900), INK)
+        # Erase all of "(YES)" beneath "a", right of the "j" curl.
+        d.rectangle((int(w * 0.413), int(h * 0.748), int(w * 0.61), int(h * 0.86)), fill=CREAM)
+        draw_centered_text(d, (int(w * 0.413), int(h * 0.75), int(w * 0.61), int(h * 0.86)), "(찬성)", sans(46, 900), INK)
     else:
-        # Erase only "(NO)" centered under "nein".
-        d.rectangle((int(w * 0.41), int(h * 0.74), int(w * 0.64), int(h * 0.86)), fill=INK)
+        # Erase only "(NO)" centered under "nein", in the card's own printed black.
+        d.rectangle((int(w * 0.41), int(h * 0.74), int(w * 0.64), int(h * 0.86)), fill=img.getpixel((int(w * 0.38), int(h * 0.80))))
         draw_centered_text(d, (int(w * 0.40), int(h * 0.73), int(w * 0.65), int(h * 0.86)), "(반대)", sans(48, 900), CREAM)
     return round_alpha(img, 18)
 
@@ -550,8 +553,8 @@ def build_placard(gray_crop: Image.Image, is_president: bool) -> Image.Image:
     if is_president:
         img = colorize(cropped, [(62, INK), (255, CREAM)])
         d = ImageDraw.Draw(img)
-        # Clear inner banner panel while preserving outer double borders.
-        d.rectangle((int(w * 0.145), int(h * 0.31), int(w * 0.855), int(h * 0.71)), fill=CREAM)
+        # Clear the whole ribbon behind the English title, keeping the outer double borders.
+        d.rectangle((int(w * 0.13), int(h * 0.23), int(w * 0.88), int(h * 0.87)), fill=CREAM)
         # Subtle vintage gold double rule accents flanking Korean title.
         brass = (185, 133, 50)
         d.rectangle((int(w * 0.16), int(h * 0.49), int(w * 0.28), int(h * 0.515)), fill=brass)
@@ -562,7 +565,7 @@ def build_placard(gray_crop: Image.Image, is_president: bool) -> Image.Image:
         img = colorize(cropped, [(61, INK), (255, CREAM)])
         d = ImageDraw.Draw(img)
         # Clear inner CHANCELLOR letters while keeping distressed scalloped border.
-        d.rectangle((int(w * 0.125), int(h * 0.27), int(w * 0.875), int(h * 0.73)), fill=INK)
+        d.rectangle((int(w * 0.125), int(h * 0.27), int(w * 0.875), int(h * 0.73)), fill=img.getpixel((int(w * 0.11), int(h * 0.40))))
         d.rectangle((int(w * 0.16), int(h * 0.485), int(w * 0.31), int(h * 0.515)), fill=FAS_RED)
         d.rectangle((int(w * 0.69), int(h * 0.485), int(w * 0.84), int(h * 0.515)), fill=FAS_RED)
         draw_centered_text(d, (int(w * 0.30), int(h * 0.20), int(w * 0.70), int(h * 0.76)), "수  상", sans(168, 900), CREAM, dy=-8)
@@ -575,10 +578,10 @@ def build_party_card(gray_crop: Image.Image, is_liberal: bool) -> Image.Image:
     img = colorize(gray_crop, [(68, INK), (168, ink), (255, CREAM)])
     d = ImageDraw.Draw(img)
 
-    # Top header: keep magnifying glass (x=224..322) and lines below y=132 untouched!
-    d.rectangle((48, 82, 224, 132), fill=CREAM)
+    # Top header: keep magnifying glass (x=224..322) and the dotted line (y>=150) untouched.
+    d.rectangle((48, 82, 224, 143), fill=CREAM)
     draw_centered_text(d, (48, 80, 224, 132), "정당", sans(44, 900), INK, dy=-2)
-    d.rectangle((328, 82, 698, 132), fill=CREAM)
+    d.rectangle((328, 82, 698, 143), fill=CREAM)
     draw_centered_text(d, (328, 80, 698, 132), "당원증", sans(44, 900), INK, dy=-2)
 
     # Bottom banner: LIBERAL / FASCIST -> 자유주의 / 파시스트.
@@ -819,7 +822,7 @@ def main() -> int:
     save_webp(
         build_board_fascist(
             pages[11],
-            "5~6인용: 파시스트 1명 + 히틀러 · 히틀러도 파시스트가 누구인지 압니다.",
+            "5-6인용: 파시스트 1명 + 히틀러 · 히틀러도 파시스트가 누구인지 압니다.",
             {
                 2: "대통령이 덱 맨 위\n법률 3장을 확인합니다.",
                 3: "대통령이 반드시\n한 명을 처형합니다.",
@@ -833,7 +836,7 @@ def main() -> int:
     save_webp(
         build_board_fascist(
             pages[12],
-            "7~8인용: 파시스트 2명 + 히틀러 · 히틀러는 파시스트가 누구인지 모릅니다.",
+            "7-8인용: 파시스트 2명 + 히틀러 · 히틀러는 파시스트가 누구인지 모릅니다.",
             {
                 1: "대통령이 한 명의\n당적 카드를 조사합니다.",
                 2: "대통령이 다음\n대통령 후보를 지목합니다.",
@@ -848,7 +851,7 @@ def main() -> int:
     save_webp(
         build_board_fascist(
             pages[13],
-            "9~10인용: 파시스트 3명 + 히틀러 · 히틀러는 파시스트가 누구인지 모릅니다.",
+            "9-10인용: 파시스트 3명 + 히틀러 · 히틀러는 파시스트가 누구인지 모릅니다.",
             {
                 0: "대통령이 한 명의\n당적 카드를 조사합니다.",
                 1: "대통령이 한 명의\n당적 카드를 조사합니다.",
