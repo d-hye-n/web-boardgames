@@ -45,7 +45,14 @@ type Room struct {
 	timedPhase string
 	record     map[string]*RecordEntry // by recordKey (record.go)
 	matches    int
-	closed     bool // no longer in Manager.rooms; nobody may join
+	// Waiting for people whose connection dropped (away.go).
+	away      []Away
+	awayTimer *time.Timer
+	awayGen   uint64
+	awayGrace time.Duration
+	awayStep  time.Duration
+	seatNames map[string]string // of the running match, by player ID
+	closed    bool              // no longer in Manager.rooms; nobody may join
 
 	usage     *usage.Store
 	startedAt time.Time // the running match
@@ -70,8 +77,7 @@ func (r *Room) updateSettingsLocked(me *Member, msg IncomingMessage) error {
 		r.showTips = *msg.ShowTips
 	}
 	if msg.TurnTimer != nil {
-		switch *msg.TurnTimer {
-		case 0, 30, 60, 90:
+		if r.gameDef.HasTurnTimer(*msg.TurnTimer) {
 			r.turnTimer = *msg.TurnTimer
 		}
 	}
@@ -326,8 +332,10 @@ func (r *Room) launchNewMatchLocked() error {
 	// Draw the turn order for this match; the room's own list keeps its order.
 	players := r.activePlayersInfoLocked()
 	r.shuffle(len(players), func(i, j int) { players[i], players[j] = players[j], players[i] })
+	r.seatNames = make(map[string]string, len(players))
 	for i := range players {
 		players[i].Seat = i
+		r.seatNames[players[i].ID] = players[i].Name
 	}
 	eng, err := r.gameDef.Factory(players, game.Config{
 		ShowTips:  r.showTips,
@@ -637,6 +645,7 @@ func (r *Room) stopTimerLocked() {
 }
 
 func (r *Room) broadcastLocked() {
+	r.scheduleAwayLocked()
 	players := make([]Member, 0, len(r.members))
 	spectators := make([]Member, 0)
 	for _, mem := range r.members {
@@ -696,6 +705,7 @@ func (r *Room) broadcastLocked() {
 			ChatChannels: channels,
 			ChatLocked:   chatLocked,
 			TurnDeadline: r.turnDeadline,
+			Away:         r.away,
 			MyID:         mem.ID,
 			IsSpectator:  mem.Spectator,
 			Players:      players,

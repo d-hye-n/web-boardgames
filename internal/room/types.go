@@ -55,11 +55,13 @@ type Member struct {
 	Seat      int    `json:"seat"`
 	// Waiting: the match is over and this person went ahead to the waiting room
 	// while others still look at the result.
-	Waiting   bool   `json:"waiting,omitempty"`
-	BotLevel  string `json:"botLevel,omitempty"`
-	joinedAt  time.Time
-	keptLevel string // a bot's level, remembered while the room plays a game without levels
-	client    *Client
+	Waiting  bool   `json:"waiting,omitempty"`
+	BotLevel string `json:"botLevel,omitempty"`
+	joinedAt time.Time
+	// offlineSince is when the connection was last lost.
+	offlineSince time.Time
+	keptLevel    string // a bot's level, remembered while the room plays a game without levels
+	client       *Client
 }
 
 // ChatMessage is a room chat entry.
@@ -93,12 +95,14 @@ type RoomSnapshot struct {
 	ChatChannels []game.ChatChannel `json:"chatChannels,omitempty"`
 	ChatLocked   bool               `json:"chatLocked,omitempty"`
 	TurnDeadline int64              `json:"turnDeadline,omitempty"`
-	MyID         string             `json:"myId"`
-	IsSpectator  bool               `json:"isSpectator"`
-	Players      []Member           `json:"players"`
-	Spectators   []Member           `json:"spectators"`
-	Chat         []ChatMessage      `json:"chat"`
-	Game         any                `json:"game,omitempty"`
+	// Away lists players who are gone while the table waits for them.
+	Away        []Away        `json:"away,omitempty"`
+	MyID        string        `json:"myId"`
+	IsSpectator bool          `json:"isSpectator"`
+	Players     []Member      `json:"players"`
+	Spectators  []Member      `json:"spectators"`
+	Chat        []ChatMessage `json:"chat"`
+	Game        any           `json:"game,omitempty"`
 	// Stats are the finished match's numbers, for the review.
 	Stats []game.Stat `json:"stats,omitempty"`
 	// Record counts wins since the room was made; Matches is how many counted.

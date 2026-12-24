@@ -110,6 +110,9 @@ func (r *Room) changeGameLocked(me *Member, msg IncomingMessage) error {
 	r.gameDef = def
 	r.maxPlayers = seats
 	r.gameOptions = def.DefaultOptions
+	if !def.HasTurnTimer(r.turnTimer) {
+		r.turnTimer = 0
+	}
 
 	text := fmt.Sprintf("🎲 게임을 바꿨습니다: %s.", def.Subtitle)
 	if n := len(bots) - keep; n > 0 {

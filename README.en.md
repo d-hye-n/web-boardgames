@@ -42,7 +42,8 @@ Yacht Duel was inspired by "Secret Dice" from *Bloody Game* (피의 게임), Gem
 - Practice against AI bots, in the games that support them
 - Bot difficulty (easy / hard): Yacht Dice, Yacht Duel, Number Code, Gem Guild, Black & White Duel, The Vegas, Island Pioneers, Kamchatka, SETI Project, London Merchants (also normal)
 - Interactive tutorials and live strategy tips, in some games
-- In turn-based games the host can set a turn time limit (none / 30 / 60 / 90 seconds).
+- In turn-based games the host can set a turn time limit (none / 30 / 60 / 90 seconds; none / 3 / 5 minutes in Secret Hitler).
+- If a player disconnects, the table waits 3 minutes and then plays their turn automatically. They can come back before that, and the host can skip the wait.
 - Games that run in phases, such as the werewolf and robot games, use their own timers.
 
 ## Server design

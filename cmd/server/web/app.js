@@ -233,6 +233,7 @@
         break;
       case "left_room": {
         room = null;
+        renderAway();
         const url = new URL(location.href);
         if (url.searchParams.has("room")) {
           // Left with a button: step back onto the home entry renderRoom put
@@ -439,6 +440,15 @@
     selectEl.value = String(clamped);
   }
 
+  // The game's own turn limits; the choice stays when the new game has it too.
+  function populateTurnTimers(selectEl, def, value) {
+    const limits = def?.turnTimers || [30, 60, 90];
+    selectEl.innerHTML = [0, ...limits]
+      .map((s) => `<option value="${s}">${s === 0 ? "무제한" : s >= 120 ? `${s / 60}분` : `${s}초`}</option>`)
+      .join("");
+    selectEl.value = String(limits.includes(Number(value)) ? value : 0);
+  }
+
   function syncHomeOptions() {
     const def = catalog.find((g) => g.id === selectedGameId);
     const opts = gameOptions(selectedGameId);
@@ -448,6 +458,7 @@
     $("select-turn-timer").closest(".field").classList.toggle("hidden", !opts.turnTimer);
     $("check-show-tips").closest(".switch-row").classList.toggle("hidden", !opts.showTips);
     if (def) {
+      populateTurnTimers($("select-turn-timer"), def, $("select-turn-timer").value);
       populateMaxPlayers($("select-max-players"), def, Math.min(opts.defaultMaxPlayers, def.maxPlayers));
     }
   }
@@ -565,6 +576,7 @@
 
   // ==================== ROOM RENDERING ====================
   function renderRoom() {
+    renderAway();
     if (!room) {
       setView("home");
       return;
@@ -783,7 +795,7 @@
 
     if (isHost) {
       populateMaxPlayers($("lobby-max-players"), def || { minPlayers: room.minPlayers, maxPlayers: room.maxPlayers }, room.maxPlayers);
-      $("lobby-turn-timer").value = String(room.turnTimer || 0);
+      populateTurnTimers($("lobby-turn-timer"), def, room.turnTimer || 0);
       $("lobby-ruleset").value = room.ruleset || "clubhouse";
       $("lobby-hand-view").value = room.handView || "tracked";
       $("lobby-show-tips").checked = !!room.showTips;
@@ -873,6 +885,40 @@
     $("modal-result").classList.toggle("hidden", reviewing);
   }
 
+  const clock = (sec) => `${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, "0")}`;
+
+  // Who the table is waiting for although their connection dropped.
+  let awayInterval = null;
+  function renderAway() {
+    clearInterval(awayInterval);
+    const list = (room && room.status === "playing" && room.away) || [];
+    $("away-bar").classList.toggle("hidden", !list.length);
+    if (!list.length) return;
+    const first = list.reduce((a, b) => (b.deadline < a.deadline ? b : a));
+    $("away-name").textContent = `${first.name}님${list.length > 1 ? ` 외 ${list.length - 1}명` : ""} 연결 끊김`;
+    $("btn-skip-away").classList.toggle("hidden", room.hostId !== room.myId);
+    $("btn-skip-away").dataset.player = first.id;
+    const tick = () => {
+      const left = Math.max(0, Math.ceil((first.deadline - Date.now()) / 1000));
+      $("away-left").textContent = `${clock(left)} 뒤 자동 진행`;
+    };
+    tick();
+    awayInterval = setInterval(tick, 500);
+  }
+
+  async function skipAway() {
+    const id = $("btn-skip-away").dataset.player;
+    const gone = room?.away?.find((a) => a.id === id);
+    if (!gone) return;
+    const sure = await askConfirm({
+      title: `${gone.name}님 차례를 바로 넘길까요?`,
+      body: "기다리지 않고 자동으로 진행합니다. 되돌릴 수 없어요.",
+      ok: "바로 넘기기",
+      cancel: "기다리기",
+    });
+    if (sure) send({ type: "skip_away", playerId: id });
+  }
+
   function updateTimerBadge() {
     clearInterval(timerInterval);
     const g = room && gameOf(room.gameId);
@@ -888,7 +934,7 @@
         return;
       }
       const left = Math.max(0, Math.ceil((room.turnDeadline - Date.now()) / 1000));
-      badge.textContent = `⏱ ${left}초`;
+      badge.textContent = `⏱ ${room.turnTimer >= 120 ? clock(left) : `${left}초`}`;
       badge.classList.remove("hidden");
       badge.classList.toggle("urgent", left <= 10);
       if (left > 0 && left <= 5 && left !== lastTickSecond && room.game && room.game.isMyTurn) {
@@ -1133,6 +1179,7 @@
       if (!btn) return;
       send({ type: "join_room", code: btn.dataset.joinCode, nickname: getNickname() });
     });
+    $("btn-skip-away").addEventListener("click", skipAway);
     $("btn-refresh-rooms").addEventListener("click", loadRoomList);
     window.addEventListener("popstate", onHistoryNav);
     document.addEventListener("visibilitychange", loadRoomList);

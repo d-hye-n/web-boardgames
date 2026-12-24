@@ -3,6 +3,7 @@ package game
 import (
 	"encoding/json"
 	"errors"
+	"slices"
 	"sort"
 	"sync"
 	"time"
@@ -42,6 +43,17 @@ func (d Definition) BotLevel(want string) string {
 		return BotNormal
 	}
 	return NormalizeBotLevel(want)
+}
+
+// HasTurnTimer reports whether the host can pick this turn limit (0: none).
+func (d Definition) HasTurnTimer(sec int) bool {
+	if sec == 0 {
+		return true
+	}
+	if len(d.TurnTimers) == 0 {
+		return sec == 30 || sec == 60 || sec == 90
+	}
+	return slices.Contains(d.TurnTimers, sec)
 }
 
 // Config carries room-level options supplied when a game starts.
@@ -194,7 +206,10 @@ type Definition struct {
 	// BotLevels: the host can pick 쉬움/어려움 when adding a bot.
 	BotLevels bool `json:"botLevels,omitempty"`
 	// BotNormal: there is a 보통 between the two.
-	BotNormal        bool                                                 `json:"botNormal,omitempty"`
+	BotNormal bool `json:"botNormal,omitempty"`
+	// TurnTimers are the turn limits the host can pick, in seconds; empty means
+	// 30, 60 and 90. No limit is always possible.
+	TurnTimers       []int                                                `json:"turnTimers,omitempty"`
 	Duration         string                                               `json:"duration"`
 	Tags             []string                                             `json:"tags"`
 	DefaultOptions   json.RawMessage                                      `json:"defaultOptions,omitempty"`

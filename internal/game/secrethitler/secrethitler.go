@@ -173,6 +173,7 @@ func init() {
 		MinPlayers:  5,
 		MaxPlayers:  10,
 		SupportsBot: false,
+		TurnTimers:  []int{180, 300}, // people talk before they nominate and vote
 		Duration:    "30-45분",
 		Tags:        []string{"정체 숨기기", "심리전", "토론", "5-10인"},
 		Factory: func(players []game.PlayerInfo, _ game.Config) (game.Game, error) {
