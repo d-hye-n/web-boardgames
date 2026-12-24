@@ -9,7 +9,7 @@ import (
 // TestCatalogIsInBuildOrder keeps the lobby in the order games were built,
 // not alphabetical by ID (which used to push 요트 다이스 to the end).
 func TestCatalogIsInBuildOrder(t *testing.T) {
-	want := []string{"yacht", "blinddice", "splendor", "island", "tabula", "onenight", "robots", "numcode", "bwduel", "vegas", "kamchatka", "seti", "london"}
+	want := []string{"yacht", "blinddice", "splendor", "island", "tabula", "onenight", "robots", "numcode", "bwduel", "vegas", "kamchatka", "seti", "london", "secrethitler"}
 	got := game.List()
 	if len(got) != len(want) {
 		t.Fatalf("catalog has %d games, want %d", len(got), len(want))

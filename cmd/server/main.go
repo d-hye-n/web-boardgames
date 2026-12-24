@@ -25,6 +25,7 @@ import (
 	_ "webboardgames/internal/game/numcode"
 	_ "webboardgames/internal/game/onenight"
 	_ "webboardgames/internal/game/robots"
+	_ "webboardgames/internal/game/secrethitler"
 	_ "webboardgames/internal/game/seti"
 	_ "webboardgames/internal/game/splendor"
 	_ "webboardgames/internal/game/tabula"

@@ -120,3 +120,13 @@ For each game: differences from the original, rules of our own where the ruleboo
 - The map pictures, one for each era (`web/london/*.webp`), are painted by `node internal/game/london/mapart/make.mjs` (needs Chrome). Run it again after moving a road.
 - The hard bot picks 6 plausible moves and compares them by simulating each to the end up to 40 times, reshuffling the cards it cannot see every time (up to 0.4 seconds). The normal bot looks one action ahead and about three times in ten picks another move that is nearly as good. The easy bot slips more often and further.
 - With one human and tips off, there are star goals and a best score. Best scores are kept in the browser only.
+
+## Secret Hitler
+
+- Follows the official rulebook (*Secret Hitler*, [secrethitler.com](https://www.secrethitler.com)): 5-10 players, 17-tile policy deck (6 Liberal, 11 Fascist), player-count Fascist tracks (5-6 / 7-8 / 9-10), Hitler knowledge rules for 5-6 vs 7-10 players, term limits (last elected Chancellor only when 5 or fewer survive), Election Tracker Chaos at 3 failures, Special Election returning to the normal clockwise rotation, Policy Peek (reshuffling first if fewer than 3 tiles remain), Investigate Loyalty (Party Membership card shows Fascist for Hitler), Execution, and Veto Power after 5 Fascist policies.
+- Online adaptations
+  - Ballots lock once cast (so the room turn timer cannot be reset) and reveal simultaneously when every living player has voted.
+  - During a Legislative Session, chat and reactions are automatically locked for the sitting President and Chancellor to honor the rulebook's silence rule.
+  - A one-click privacy toggle covers the role card and secret clues for players sharing a physical room.
+  - After the match, the history log and stats tables reveal every government's drawn and passed policies.
+- Credits & license: Created by Mike Boxleiter, Tommy Maranges, Max Temkin, and Mac Schubert (Goat, Wolf, & Cabbage LLC); this is not an official product. Official Print & Play PDF and secrethitler.com artwork was colorized in the retail palette and translated into Korean via `tools/secrethitler-art/build.py`. Adapted for non-commercial Korean real-time web play under **CC BY-NC-SA 4.0**; `internal/game/secrethitler`, `cmd/server/web/secrethitler*`, and `tools/secrethitler-art` are distributed under the same [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/) license.
