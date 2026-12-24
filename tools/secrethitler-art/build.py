@@ -524,26 +524,6 @@ def build_tile_clean(gray_crop: Image.Image, is_liberal: bool) -> Image.Image:
     return Image.fromarray(arr_out, mode="RGBA")
 
 
-def build_board_tile(tile: Image.Image, is_liberal: bool) -> Image.Image:
-    """The policy tile as it lies on the board: no worn margin, so it covers its whole slot."""
-    ink = LIB_BLUE if is_liberal else FAS_RED
-    base = Image.new("RGBA", tile.size, (*ink, 255))
-    base.alpha_composite(tile)
-    d = ImageDraw.Draw(base)
-    w, h = tile.size
-    k = w / 320
-    left, top, right, bottom = [v * k for v in ((51, 53, 267, 409) if is_liberal else (49, 49, 264, 405))]
-    d.rectangle((0, 0, w, top), fill=ink)
-    d.rectangle((0, bottom, w, h), fill=ink)
-    for y0, y1 in ((0, 177 * k), (238 * k, h)):  # the name band sticks out of the sheet
-        d.rectangle((0, y0, left, y1), fill=ink)
-        d.rectangle((right, y0, w, y1), fill=ink)
-    d.rectangle((0, 0, 40 * k, h), fill=ink)
-    d.rectangle((280 * k, 0, w, h), fill=ink)
-    margin = 26 * k
-    return round_alpha(base.crop((int(margin), int(top - 22 * k), int(w - margin), int(bottom + 22 * k))), 14)
-
-
 def build_ballot(gray_crop: Image.Image, is_yes: bool) -> Image.Image:
     # Crop outer white margins tight to dark ballot border.
     arr = np.asarray(gray_crop)
@@ -937,8 +917,6 @@ def main() -> int:
     tile_fas = build_tile_clean(pages[2].crop((415, 228, 1161, 750)).transpose(Image.ROTATE_270), False)
     save_webp(tile_lib, "tile-liberal.webp", (320, 458), quality=88)
     save_webp(tile_fas, "tile-fascist.webp", (320, 458), quality=88)
-    save_webp(build_board_tile(tile_lib, True), "tile-liberal-board.webp", (288, 392), quality=88)
-    save_webp(build_board_tile(tile_fas, False), "tile-fascist-board.webp", (288, 392), quality=88)
 
     # 4. Draw & Discard pile cards
     save_webp(build_pile_card(pages[8].crop((902, 1276, 1647, 2320)), True), "pile-draw.webp", (320, 448), quality=84)

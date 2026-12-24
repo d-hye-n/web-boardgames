@@ -33,7 +33,8 @@
   // Exact slot & tracker coordinates measured on the 1600px-wide official boards.
   const LIB_TRACKER_X = [34.38, 44.31, 54.06, 64.00];
   const LIB_TRACKER_Y = 90.08;
-  const FAS_SLOT_CENTERS = [212, 446, 680, 914, 1148, 1382];
+  const LIB_SLOT_CENTERS = [332, 566, 799, 1032, 1266];
+  const FAS_SLOT_CENTERS = [213, 447, 682, 917, 1152, 1387];
 
   let activeChannel = "";
   let hideSecret = false;
@@ -239,22 +240,19 @@
     for (let i = 0; i < g.fascist; i++) keys.push(`fas-${i}`);
     policyFx.see(`${room.code}:${g.round > 0 ? 1 : 0}`, keys);
 
-    // Tiles cover their whole slot; the arrows printed between slots are drawn again on top.
-    const tiles = (kind, count, slot, top, ko) =>
-      Array.from({ length: count }, (_, i) => {
-        const [x, w] = [slot(i) + 5, slot(i + 1) - slot(i) - 10];
-        const box = `left:${(x / 16).toFixed(2)}%;top:${top}%;width:${(w / 16).toFixed(2)}%;height:60.2%`;
-        return `<img class="sh-board-tile" src="${ART}tile-${kind}-board.webp" alt="${ko} 법률 ${i + 1}" style="${box}" ${policyFx.attr(`${kind.slice(0, 3)}-${i}`, "pop")} />`;
+    // Each tile lies in the exact middle of its slot. (px, py) is the middle of the printed
+    // card inside its 320x458 picture, whose worn margins are not even.
+    const tiles = (kind, ko, centers, cy, boardH, px, py) =>
+      centers.slice(0, g[kind]).map((cx, i) => {
+        const k = 0.635;
+        const box = `left:${((cx - px * k) / 16).toFixed(2)}%;top:${(((cy - py * k) / boardH) * 100).toFixed(2)}%;width:${((320 * k) / 16).toFixed(2)}%;height:${(((458 * k) / boardH) * 100).toFixed(2)}%`;
+        return `<img class="sh-board-tile" src="${ART}tile-${kind}.webp" alt="${ko} 법률 ${i + 1}" style="${box}" ${policyFx.attr(`${kind.slice(0, 3)}-${i}`, "pop")} />`;
       }).join("");
-    const arrows = (src, count, last, slot, y) =>
-      Array.from({ length: Math.min(count, last) }, (_, i) => `<img class="sh-board-img sh-board-arrow" src="${src}" alt="" style="clip-path:circle(1.75% at ${(slot(i + 1) / 16).toFixed(2)}% ${y}%)" />`).join("");
-    const libSlot = (i) => 216 + 233.3 * i;
-    const fasSlot = (i) => 95 + 235 * i;
-    const libSrc = `${ART}board-liberal.webp`;
-    const libTiles = tiles("liberal", g.liberal, libSlot, 19.9, "자유주의") + arrows(libSrc, g.liberal, 4, libSlot, 50);
-    const fasTiles = tiles("fascist", g.fascist, fasSlot, 20.1, "파시스트") + arrows(fasSrc, g.fascist, 5, fasSlot, 50.2) +
+    const libTiles = tiles("liberal", "자유주의", LIB_SLOT_CENTERS, 253, 506, 159, 231);
+    const fasTiles =
+      tiles("fascist", "파시스트", FAS_SLOT_CENTERS, 255, 508, 156, 229) +
       // The danger-zone rule is printed across slots 4-6 and must stay readable.
-      (g.fascist > 3 ? `<img class="sh-board-img sh-board-arrow" src="${fasSrc}" alt="" style="clip-path:inset(23.6% 7.5% 72% 51.7% round 4px)" />` : "");
+      (g.fascist > 3 ? `<img class="sh-board-img sh-board-strip" src="${fasSrc}" alt="" />` : "");
 
     const powerTips = g.powers
       .map((pwr, i) => {
@@ -270,7 +268,7 @@
 
     $("sh-boards").innerHTML = `
       <div class="sh-board-wrap lib">
-        <img class="sh-board-img" src="${libSrc}" alt="자유주의 법률 보드" />
+        <img class="sh-board-img" src="${ART}board-liberal.webp" alt="자유주의 법률 보드" />
         ${libTiles}
         <span class="sh-wing-count draw" title="남은 법률 더미">${g.deckLeft}장</span>
         <span class="sh-wing-count discard" title="버린 법률 더미">${g.discarded}장</span>
