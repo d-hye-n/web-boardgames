@@ -4,6 +4,7 @@ import (
 	"crypto/subtle"
 	"embed"
 	"encoding/json"
+	"errors"
 	"flag"
 	"io/fs"
 	"log"
@@ -56,23 +57,43 @@ var upgrader = websocket.Upgrader{
 	},
 }
 
-// usageHandler shows the counts to whoever has the key, and only over HTTPS:
-// Caddy says in X-Forwarded-Proto how the visitor came. Without a key set
-// there is nothing to see.
+// ownerStatus is 200 for whoever has the key, and only over HTTPS: Caddy says
+// in X-Forwarded-Proto how the visitor came. Without a key set nobody is the
+// owner.
+func ownerStatus(r *http.Request, given, key string) int {
+	switch {
+	case key == "":
+		return http.StatusNotFound
+	case r.Header.Get("X-Forwarded-Proto") == "http":
+		return http.StatusForbidden
+	case subtle.ConstantTimeCompare([]byte(given), []byte(key)) != 1:
+		return http.StatusUnauthorized
+	}
+	return http.StatusOK
+}
+
+// peekMessage handles a message on a connection opened with ?peek, which can
+// only watch rooms, and only with the owner's key.
+func peekMessage(mgr *room.Manager, c *room.Client, out room.ClientConn, r *http.Request, msg room.IncomingMessage, key string) {
+	if msg.Type != "peek_room" {
+		return
+	}
+	err := errors.New("운영자만 볼 수 있습니다")
+	if ownerStatus(r, msg.Key, key) == http.StatusOK {
+		err = mgr.Peek(c, msg.Code, msg.PlayerID)
+	}
+	if err != nil {
+		_ = out.SendJSON(map[string]any{"type": "error", "message": err.Error()})
+	}
+}
+
+// usageHandler shows the counts and the open rooms to the owner.
 func usageHandler(u *usage.Store, mgr *room.Manager, key string) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Cache-Control", "no-store")
-		if key == "" {
-			http.NotFound(w, r)
-			return
-		}
-		if r.Header.Get("X-Forwarded-Proto") == "http" {
-			http.Error(w, "https only", http.StatusForbidden)
-			return
-		}
 		given := strings.TrimPrefix(r.Header.Get("Authorization"), "Bearer ")
-		if subtle.ConstantTimeCompare([]byte(given), []byte(key)) != 1 {
-			http.Error(w, "wrong key", http.StatusUnauthorized)
+		if code := ownerStatus(r, given, key); code != http.StatusOK {
+			http.Error(w, http.StatusText(code), code)
 			return
 		}
 		names := map[string]string{}
@@ -123,7 +144,8 @@ func main() {
 		})
 	})
 
-	mux.HandleFunc("/api/usage", usageHandler(counts, mgr, os.Getenv("STATS_KEY")))
+	ownerKey := os.Getenv("STATS_KEY")
+	mux.HandleFunc("/api/usage", usageHandler(counts, mgr, ownerKey))
 
 	places := newIPLimit()
 	mux.HandleFunc("/ws", func(w http.ResponseWriter, r *http.Request) {
@@ -150,8 +172,11 @@ func main() {
 		client := mgr.NewClient(out, token)
 		defer mgr.Disconnect(client)
 		client.Browser = r.URL.Query().Get("browser")
-		counts.Connect(client.Browser)
-		defer counts.Disconnect()
+		peeking := r.URL.Query().Has("peek") // the owner watching is no visitor
+		if !peeking {
+			counts.Connect(client.Browser)
+			defer counts.Disconnect()
+		}
 
 		count := 0
 		start := time.Now()
@@ -176,6 +201,10 @@ func main() {
 					"type":    "error",
 					"message": "잘못된 메시지 형식입니다",
 				})
+				continue
+			}
+			if peeking {
+				peekMessage(mgr, client, out, r, msg, ownerKey)
 				continue
 			}
 			began := time.Now()

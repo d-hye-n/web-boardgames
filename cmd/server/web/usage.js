@@ -229,6 +229,23 @@
       ["최고 동시 접속", num(u.peak), "창", u.peakAt ? kst(u.peakAt, { month: "long", day: "numeric", hour: "numeric", minute: "2-digit" }) : ""],
     ]);
 
+    $("no-rooms").hidden = last.rooms.length > 0;
+    $("t-rooms").hidden = !last.rooms.length;
+    table(
+      "t-rooms",
+      ["게임", "상태", "방장", "사람", "봇", "관전", "방 코드", ""],
+      last.rooms.map((r) => [
+        r.gameName,
+        { lobby: "대기 중", playing: "게임 중", finished: "게임 끝" }[r.status],
+        r.hostName,
+        num(r.players - r.bots),
+        num(r.bots),
+        num(r.spectators),
+        r.code,
+        el("td", {}, el("a", { href: `./?peek=${r.code}`, target: "_blank", rel: "noopener", textContent: "몰래 관전" })),
+      ])
+    );
+
     document.querySelectorAll(".ranges button").forEach((b) => b.setAttribute("aria-pressed", String(Number(b.dataset.days) === range)));
     const days = range ? all.slice(-range) : all;
     const short = (d) => `${Number(d.date.slice(5, 7))}/${Number(d.date.slice(8))}`;

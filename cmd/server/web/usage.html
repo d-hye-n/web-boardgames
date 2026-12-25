@@ -55,6 +55,7 @@
     th { color: var(--soft); font-size: 0.84rem; font-weight: 600; }
     th:first-child, td:first-child { text-align: left; }
     #t-games th:nth-child(2) { text-align: left; }
+    #t-rooms a { color: var(--s1); font-weight: 700; }
     td.bar { width: 34%; min-width: 130px; }
     td.bar div { display: flex; align-items: center; gap: 8px; }
     td.bar i { height: 14px; border-radius: 0 4px 4px 0; background: var(--s1); }
@@ -82,6 +83,9 @@
   <main id="main" hidden>
     <header><h1>사이트 통계</h1><span id="since" class="soft"></span><span id="fresh" class="soft"></span></header>
     <div id="top" class="tiles"></div>
+
+    <h2>지금 열린 방</h2>
+    <div class="card"><div class="scroll"><table id="t-rooms"></table></div><p id="no-rooms" class="soft" style="margin: 0">열린 방이 없어요.</p></div>
 
     <h2>날짜별</h2>
     <div class="ranges" role="group" aria-label="기간">

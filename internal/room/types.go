@@ -31,6 +31,7 @@ type Client struct {
 	RoomCode string
 	Browser  string // made up by the browser, the same in all its tabs; for counting only
 	Conn     ClientConn
+	peeking  *Room // see Peek
 	mu       sync.Mutex
 }
 
@@ -131,4 +132,5 @@ type IncomingMessage struct {
 	Text        string          `json:"text,omitempty"`
 	Channel     string          `json:"channel,omitempty"`
 	Emoji       string          `json:"emoji,omitempty"`
+	Key         string          `json:"key,omitempty"` // peek_room: proves it is the owner
 }

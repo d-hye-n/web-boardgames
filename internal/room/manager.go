@@ -84,7 +84,7 @@ func (m *Manager) dropAbandonedLocked() bool {
 		return false
 	}
 	oldest.stopTimerLocked()
-	oldest.closed = true
+	oldest.closeLocked()
 	delete(m.rooms, oldest.code)
 	return true
 }
@@ -113,7 +113,7 @@ func (m *Manager) pruneStaleRooms(maxIdle time.Duration) {
 		}
 		if !anyOnline && now.Sub(r.lastActive) > maxIdle {
 			r.stopTimerLocked()
-			r.closed = true
+			r.closeLocked()
 			delete(m.rooms, code)
 		}
 		r.mu.Unlock()
@@ -143,6 +143,7 @@ func (m *Manager) Disconnect(c *Client) {
 	if c == nil {
 		return
 	}
+	m.stopPeek(c)
 	code := c.RoomCode
 	if code == "" {
 		return
@@ -525,7 +526,7 @@ func (m *Manager) leaveRoom(c *Client) {
 			}
 		}
 		if !online && r.status == "lobby" {
-			r.closed = true
+			r.closeLocked()
 			delete(m.rooms, code)
 		}
 		r.mu.Unlock()
