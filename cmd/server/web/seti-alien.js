@@ -1,6 +1,6 @@
 // The eight species of 세티 프로젝트: who they are and what they look like.
 //
-// Six of the pictures are 3D scenes written as shaders and rendered once; 레비아탄 and
+// Five of the pictures are 3D scenes written as shaders and rendered once; 레비아탄, 공허의 눈 and
 // 검은 태양의 군주 were painted with Gemini (all in tools/seti-art). The page only
 // shows a finished image: seti/<key>.webp, and for cards and lists the small
 // seti/<key>-s.webp.

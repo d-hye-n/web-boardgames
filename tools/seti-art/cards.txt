@@ -772,8 +772,7 @@ bg c=room(u,vec3(.05,.14,.24));
 map T(p.y+1.4,DARK);T(cyY(p-vec3(0,-1.3,0),1.0,.12),SILVER);T(sdTorus(p-vec3(0,-1.15,0),vec2(.85,.04)),CYAN);AT(2.7,-.1,-.6,1.,-.3,0.,0.,rack(q)) AT(-2.7,-.1,-.6,1.,.3,0.,0.,rack(q))
 fg {vec2 m=(u-vec2(.0,.02))/vec2(.24,.31);m.x*=1.+.22*m.y;float l=length(m);if(l<1.){float z=sqrt(1.-l*l);float a=atan(m.x,z+.001)+.3,b=asin(clamp(m.y,-1.,1.));vec2 g=abs(fract(vec2(a,b)*3.2)-.5);c+=CY*(.10+.9*smoothstep(.45,.5,max(g.x,g.y))*(.3+.7*z));}c+=CY*exp(-pow((l-1.)/.02,2.))*1.2;c+=CY*.12*smoothstep(.30,.0,abs(u.x))*smoothstep(-.42,-.2,u.y)*step(u.y,.0);core_(c,u,vec2(.0,-.02),.06,OR);}
 @ET11 첫 번째 균열
-bg c=SPV;
-fg {vec2 a=vec2(-.62,.40);for(int i=0;i<12;i++){float f=float(i);vec2 b=a+vec2(.105,-.068+(h11(f+2.)-.5)*.13);ray(c,u,a,b,.007+.006*sin(f/11.*PI),vec3(.85,.40,1.)*1.6);if(i%3==1){vec2 e=b+vec2(.10*(h11(f)-.2),(h11(f+9.)-.5)*.34);ray(c,u,b,e,.003,VI*1.2);}a=b;}glow(c,u,vec2(.0,.0),.35,VI*.35);}
+bg c=SPV*1.25;vec2 m=u/.92;m=vec2(m.x*.98-m.y*.17,m.x*.17+m.y*.98);float e=hollow(c,m,.10);c+=vec3(.75,.28,1.)*smoothstep(.01,-.07,e)*(.55+.9*noise(vec3(m.x*9.,m.y*30.,2.)))*smoothstep(1.,.2,abs(m.x));glow(c,u,vec2(.0,.0),.40,VI*.22);
 @ET12 균열을 향한 질주
 bg c=SPV;
 fg for(int i=0;i<40;i++){vec3 h=h33(vec3(float(i),4.,4.));float a=h.x*TAU;vec2 d=vec2(cos(a),sin(a));vec2 o=vec2(.42,.06);ray(c,u,o+d*(.34+.3*h.y),o+d*(.42+.55*h.y+.2*h.z),.0018,mix(VI,CY,h.z)*.7);}rift(c,u,vec2(.42,.06),.27);

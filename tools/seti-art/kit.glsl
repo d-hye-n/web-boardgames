@@ -255,10 +255,23 @@ void comet(inout vec3 c,vec2 u,vec2 o,vec2 d,float s){d=normalize(d);vec2 m=(u-o
   float w=.05+.20*max(x,0.);c+=vec3(.35,.62,1.)*step(-.05,x)*exp(-pow(y/w,2.))*exp(-x*.85)*(.75+1.1*n);float yy=y-.22*x*x*.6;c+=vec3(1.,.82,.55)*step(-.05,x)*exp(-pow(yy/(w*.75),2.))*exp(-x*1.1)*.45*(1.+n);float l=length(m);c+=vec3(.8,1.,.95)*(.012/(l*l+.0035));}
 void galaxy(inout vec3 c,vec2 u,vec2 o,float r,float an,float fl,vec3 h){vec2 m=rot(an)*(u-o)/r;m.y/=fl;float l=length(m),a=atan(m.y,m.x);float s=.5+.5*cos(2.*a+7.*log(l+.06)*1.0+1.5*fbm(vec3(m*2.,2.),5));c+=h*exp(-l*2.6)*(.25+1.3*pow(s,1.6))*(1.+fbm(vec3(m*6.,1.),5))+vec3(1.,.85,.6)*exp(-l*l*30.)*1.4+vec3(1.,.45,.6)*.6*smoothstep(.45,.7,fbm(vec3(m*7.,9.),4)+.35*s)*exp(-l*1.8);}
 void hole(inout vec3 c,vec2 u,vec2 o,float r){vec2 m=(u-o)/r;float l=length(m),a=atan(m.y,m.x);float n=fbm(vec3(cos(a)*1.5,sin(a)*1.5,l*2.),5);c*=smoothstep(.70,1.0,l);c+=vec3(1.,.42,.10)*exp(-pow((l-1.12)/(.20+.05*n),2.))*(1.5-1.0*m.y)*(1.+.6*n)*1.15+vec3(1.,.75,.4)*exp(-pow((l-1.02)/.05,2.))*(1.1-.7*m.y);}
-void rift(inout vec3 c,vec2 u,vec2 o,float r){ // an eye in a tear of the sky
-  vec2 m=(u-o)/r;float w=.06*noise(vec3(m*4.,2.));float e=abs(m.y)-.46*pow(max(1.-m.x*m.x,0.),1.)+w*.5;if(abs(m.x)>1.)e=max(e,.02+abs(m.y)*.6+.5*(abs(m.x)-1.));float l=length(m*vec2(1.,1.)),a=atan(m.y,m.x);
-  if(e<0.){vec3 k=vec3(.22,.05,.42)*(.5+1.4*ridge(vec3(m*2.,3.),5));float f=.7+.6*noise(vec3(a*14.,l*3.,1.));k=mix(k,mix(vec3(1.,.75,.70),vec3(.62,.16,.95),smoothstep(.08,.34,l))*f*1.3,smoothstep(.40,.35,l));k*=smoothstep(0.,.02,length(m*vec2(4.6,1.4))-.36)*.98+.02;c=k;}
-  c+=vec3(.95,.45,1.)*(exp(-pow(e/.022,2.))*2.4+exp(-abs(e)*7.)*.45*step(-.1,e+.0*l));
+float hollow(inout vec3 c,vec2 m,float h){ // space sags and opens onto the dark: 2 wide, 2h high
+  float x=abs(m.x),e=abs(m.y)-h*pow(max(1.-x*x,0.),1.3)+.45*max(x-1.,0.);
+  float n=noise(vec3(m.x*2.2,e*34.,3.)),k=noise(vec3(m.x*5.,e*80.,8.));
+  c*=.25+.75*smoothstep(0.,.26,e);
+  c+=vec3(.60,.46,.82)*(exp(-max(e,0.)*16.)*(.42+.95*n*n)+exp(-max(e,0.)*7.)*.35*pow(k,4.))*smoothstep(1.35,.55,x);
+  c=mix(c,vec3(.004,.002,.010),smoothstep(.012,-.012,e));
+  return e;
+}
+void rift(inout vec3 c,vec2 u,vec2 o,float r){ // the eye that looks out of it
+  vec2 m=(u-o)/r;float e=hollow(c,m,.42),l=length(m),a=atan(m.y,m.x),in_=smoothstep(.012,-.02,e);
+  float f=noise(vec3(cos(a)*11.,sin(a)*11.,l*5.)),g=noise(vec3(cos(a)*24.,sin(a)*24.,l*4.+7.)),v=.45+.75*f+.55*g;
+  vec3 k=mix(vec3(1.,.86,.66)*1.5,vec3(.95,.30,.85),smoothstep(.10,.22,l));k=mix(k,vec3(.34,.10,.85),smoothstep(.20,.38,l));
+  c+=vec3(.42,.10,.62)*exp(-max(l-.38,0.)*13.)*.35*in_;
+  c=mix(c,k*v*1.55,smoothstep(.43,.30,l+.07*f)*in_);
+  float p=length(m*vec2(1./.060,1./.215));
+  c+=vec3(1.,.90,.80)*exp(-abs(p-1.)*5.)*.9*in_;
+  c*=1.-smoothstep(1.04,.93,p)*in_;
 }
 void jelly(inout vec3 c,vec2 u,vec2 o,float r,vec3 h){ // the living nebula
   vec2 m=(u-o)/r;m+=.05*vec2(noise(vec3(m*2.,1.)),noise(vec3(m*2.,5.)));float b=length(m*vec2(1.,m.y>0.?1.25:2.6));float n=.5+.8*ridge(vec3(m*2.2,2.),5);c+=h*(smoothstep(1.,.2,b)*.55*n+exp(-pow((b-.97)/.07,2.))*.7*n)+vec3(.35,.55,1.)*exp(-pow((b-1.02)/.05,2.))*.35;
