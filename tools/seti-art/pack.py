@@ -21,7 +21,7 @@ NAMES = {
     "titan": "arkhos",
     "unknown": "unknown",
 }
-# two species, and the three cards that show 레비아탄, are painted with Gemini, not scenes
+# three species, and the cards that show 레비아탄 or the lord, are painted with Gemini, not scenes
 PAINTED = os.path.join(os.path.dirname(os.path.abspath(__file__)), "painted")
 src, out = sys.argv[1:3]
 os.makedirs(f"{out}/card", exist_ok=True)
