@@ -52,7 +52,7 @@ for block in re.split(r"^@", open(f"{HERE}/cards.txt", encoding="utf-8").read(),
 
 def card(f):
     im, id = Image.open(f).convert("RGB"), os.path.basename(f)[5:-4]
-    if id not in OVER:
+    if id not in OVER or os.path.dirname(f) == PAINTED:
         return im
     mask = Image.open(f"{os.path.dirname(f)}/cardmask-{id}.png").convert("RGB")
     under = ImageChops.multiply(behind(*OVER[id], im.size), ImageChops.invert(mask))
