@@ -2366,3 +2366,8 @@ html { overflow-y: scroll; } /* a scrollbar that comes and goes changes the page
 @keyframes fx-bump { 25% { transform: scale(1.4); filter: brightness(1.25); } }
 @keyframes fx-build { from { opacity: 0; transform: translateY(-18px) scale(1.7); } }
 @media (prefers-reduced-motion: reduce) { [data-fx] { animation: none; } }
+
+/* The owner watching unseen: no way to speak. */
+.peeking form[id$="-chat-form"], .peeking .react-btn { display: none; }
+.peek-bar { display: flex; align-items: center; gap: 8px; height: 48px; padding: 0 16px; overflow-x: auto; background: rgba(12, 18, 30, 0.94); color: #f3f5ff; font-size: 0.88rem; white-space: nowrap; }
+.peek-bar .btn { flex: none; }

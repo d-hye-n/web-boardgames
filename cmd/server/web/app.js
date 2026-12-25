@@ -34,6 +34,33 @@
   // go straight in on the first welcome.
   let entryCode = new URLSearchParams(location.search).get("room");
   let myClientId = "";
+  // ?peek= is the owner looking in from the usage page: watch only, and nobody
+  // in the room can tell.
+  const peekCode = new URLSearchParams(location.search).get("peek");
+  if (peekCode) document.documentElement.classList.add("peeking");
+  const stopPeeking = () => location.replace("usage.html");
+  let peekAs = ""; // whose view, or a spectator's
+  function askPeek() {
+    if (ws && ws.readyState === WebSocket.OPEN) ws.send(JSON.stringify({ type: "peek_room", code: peekCode, playerId: peekAs, key: localStorage.getItem("wbg_stats_key") || "" }));
+  }
+  function renderPeekBar() {
+    let bar = $("peek-bar");
+    if (!bar) {
+      bar = document.createElement("div");
+      bar.id = "peek-bar";
+      bar.className = "peek-bar";
+      document.querySelector(".topbar").after(bar);
+      bar.addEventListener("click", (e) => {
+        const btn = e.target.closest("[data-peek-as]");
+        if (!btn) return;
+        peekAs = btn.dataset.peekAs;
+        askPeek();
+      });
+    }
+    const seat = (id, name, on) => `<button type="button" class="btn btn-sm ${on ? "btn-primary" : "btn-secondary"}" data-peek-as="${escapeHTML(id)}" aria-pressed="${on}">${name}</button>`;
+    const as = room.players.some((p) => p.id === room.myId) ? room.myId : "";
+    bar.innerHTML = `<b>시점</b>${seat("", "관전자", !as)}${room.players.map((p) => seat(p.id, `${p.isBot ? "🤖 " : ""}${escapeHTML(p.name)}`, p.id === as)).join("")}`;
+  }
   let room = null;
   let catalog = [];
   let selectedGameId = "yacht";
@@ -106,7 +133,7 @@
   function updateConnBadge(state) {
     const b = $("conn-badge");
     if (state === "open") {
-      b.textContent = "온라인";
+      b.textContent = peekCode ? "👁 몰래 관전 중" : "온라인";
       b.className = "conn-badge conn-ok";
     } else if (state === "connecting") {
       b.textContent = "연결 중...";
@@ -137,11 +164,15 @@
     }
     updateConnBadge("connecting");
     const proto = location.protocol === "https:" ? "wss" : "ws";
-    const qs = `?browser=${browserNumber()}${myToken ? `&token=${encodeURIComponent(myToken)}` : ""}`;
+    const qs = `?browser=${browserNumber()}${peekCode ? "&peek" : myToken ? `&token=${encodeURIComponent(myToken)}` : ""}`;
     ws = new WebSocket(`${proto}://${location.host}${basePath()}ws${qs}`);
 
     ws.addEventListener("open", () => {
       updateConnBadge("open");
+      if (peekCode) {
+        askPeek();
+        return;
+      }
       if (room && room.code) {
         send({
           type: "join_room",
@@ -173,6 +204,11 @@
   }
 
   function send(payload) {
+    if (peekCode) {
+      if (payload.type === "leave_room") stopPeeking();
+      else showToast("몰래 관전 중에는 보기만 할 수 있어요.");
+      return false;
+    }
     if (!ws || ws.readyState !== WebSocket.OPEN) {
       showToast("서버에 연결 중입니다. 잠시 후 다시 시도해주세요.", "error");
       return false;
@@ -185,6 +221,7 @@
     switch (msg.type) {
       case "welcome":
         myClientId = msg.clientId;
+        if (peekCode) break; // this tab has no seat to keep
         if (msg.token) {
           myToken = msg.token;
           sessionStorage.setItem(TOKEN_KEY, myToken);
@@ -201,7 +238,13 @@
           const bar = old && $(`${old.prefix}-event-bar`);
           if (bar) bar.textContent = "";
         }
+        // Another person's view: nothing half chosen or remembered carries over.
+        if (peekCode && room && room.myId !== msg.room.myId) {
+          const g = gameOf(room.gameId);
+          if (g && g.reset) g.reset();
+        }
         room = msg.room;
+        if (peekCode) renderPeekBar();
         renderRoom();
         break;
       case "confirm_change_game":
@@ -222,6 +265,7 @@
         break;
       case "error":
         showToast(msg.message || "오류가 발생했습니다", "error");
+        if (peekCode) setTimeout(stopPeeking, 2500); // the room is gone, or the key is wrong
         // A link or Forward to a room that is gone or full: drop the dead
         // ?room= so the address bar matches the home screen.
         if (!room && new URLSearchParams(location.search).has("room")) {
@@ -232,6 +276,11 @@
         }
         break;
       case "left_room": {
+        if (peekCode) {
+          showToast("방이 닫혔어요.");
+          setTimeout(stopPeeking, 2500);
+          break;
+        }
         room = null;
         renderAway();
         const url = new URL(location.href);
@@ -519,6 +568,7 @@
   // stopping watching does not.
   async function leaveRoom({ always = false } = {}) {
     if (!room) return;
+    if (peekCode) return stopPeeking();
     const seated = room.status === "playing" && !room.isSpectator;
     if (seated || always) {
       const sure = await askConfirm({
@@ -534,6 +584,7 @@
 
   // Back/Forward between the home entry and a room entry.
   function onHistoryNav() {
+    if (peekCode) return;
     const code = new URLSearchParams(location.search).get("room");
     if (room && code !== room.code) {
       // Stay on the room entry while asking; left_room steps back once it is done.
@@ -586,7 +637,7 @@
     // so the browser's Back button leaves the room instead of the site, and a
     // refresh keeps the room code. A reload keeps history.state, so it does not
     // stack a second entry.
-    if (!(history.state && history.state.wbgRoom === room.code)) {
+    if (!peekCode && !(history.state && history.state.wbgRoom === room.code)) {
       const home = new URL(location.href);
       home.searchParams.delete("room");
       history.replaceState({ wbgHome: true }, "", home.toString());

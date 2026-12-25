@@ -51,8 +51,9 @@ type Room struct {
 	awayGen   uint64
 	awayGrace time.Duration
 	awayStep  time.Duration
-	seatNames map[string]string // of the running match, by player ID
-	closed    bool              // no longer in Manager.rooms; nobody may join
+	seatNames map[string]string  // of the running match, by player ID
+	peekers   map[*Client]string // the owner, unseen, and whose view they get (peek.go)
+	closed    bool               // no longer in Manager.rooms; nobody may join
 
 	usage     *usage.Store
 	startedAt time.Time // the running match
@@ -646,6 +647,11 @@ func (r *Room) stopTimerLocked() {
 
 func (r *Room) broadcastLocked() {
 	r.scheduleAwayLocked()
+	r.sendStateLocked(r.listenersLocked())
+}
+
+// sendStateLocked sends each of them the room as they may see it.
+func (r *Room) sendStateLocked(to []*Member) {
 	players := make([]Member, 0, len(r.members))
 	spectators := make([]Member, 0)
 	for _, mem := range r.members {
@@ -668,10 +674,7 @@ func (r *Room) broadcastLocked() {
 		stats = sp.Stats()
 	}
 	cp := r.activeChatPolicyLocked()
-	for _, mem := range r.members {
-		if mem.IsBot || !mem.Connected || mem.client == nil {
-			continue
-		}
+	for _, mem := range to {
 		// Watchers never get tips: they could pass them to the one human player.
 		tips := r.showTips && !tipsLocked && !mem.Spectator
 		visibleChat := chatCopy
@@ -726,16 +729,14 @@ func (r *Room) broadcastLocked() {
 }
 
 func (r *Room) broadcastEventLocked(payload any) {
-	for _, mem := range r.members {
-		if !mem.IsBot && mem.Connected && mem.client != nil {
-			mem.client.send(payload)
-		}
+	for _, mem := range r.listenersLocked() {
+		mem.client.send(payload)
 	}
 }
 
 func (r *Room) broadcastEventFilteredLocked(payload any, allow func(*Member) bool) {
-	for _, mem := range r.members {
-		if !mem.IsBot && mem.Connected && mem.client != nil && allow(mem) {
+	for _, mem := range r.listenersLocked() {
+		if allow(mem) {
 			mem.client.send(payload)
 		}
 	}
