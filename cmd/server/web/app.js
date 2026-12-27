@@ -283,6 +283,7 @@
         }
         room = null;
         renderAway();
+        renderHostNotes();
         const url = new URL(location.href);
         if (url.searchParams.has("room")) {
           // Left with a button: step back onto the home entry renderRoom put
@@ -628,6 +629,7 @@
   // ==================== ROOM RENDERING ====================
   function renderRoom() {
     renderAway();
+    renderHostNotes();
     if (!room) {
       setView("home");
       return;
@@ -834,9 +836,6 @@
     $("guest-note").classList.toggle("hidden", waiting);
     $("waiting-controls").classList.toggle("hidden", !waiting);
     $("waiting-host-buttons").classList.toggle("hidden", !owner);
-    $("waiting-note").textContent = owner
-      ? "방장이 되었어요. 아직 결과를 보는 사람이 있을 수 있습니다."
-      : "방장이 대기실로 오거나 다음 판을 시작하기를 기다리고 있어요.";
 
     const def = catalog.find((g) => g.id === room.gameId);
     Games.all().forEach((g) => g.renderLobby && g.renderLobby(waiting ? { ...room, hostId: "" } : room));
@@ -955,6 +954,30 @@
     };
     tick();
     awayInterval = setInterval(tick, 500);
+  }
+
+  // What people who wait for the host read. The room keeps a host whose
+  // connection dropped for a while, then the next one takes over.
+  let hostInterval = null;
+  function renderHostNotes() {
+    clearInterval(hostInterval);
+    if (!room) return;
+    const until = room.hostAwayUntil;
+    const owner = room.hostId === room.myId;
+    const say = () => {
+      const left = Math.max(0, Math.ceil((until - Date.now()) / 1000));
+      const gone = until ? `방장 연결 끊김 · ${clock(left)} 뒤 다음 사람이 방장을 맡아요.` : "";
+      $("guest-note").textContent = gone || "방장이 게임을 시작하면 바로 진행됩니다.";
+      $("waiting-note").textContent =
+        gone ||
+        (owner
+          ? "방장이 되었어요. 아직 결과를 보는 사람이 있을 수 있습니다."
+          : "방장이 대기실로 오거나 다음 판을 시작하기를 기다리고 있어요.");
+      $("result-guest-note").textContent =
+        gone || "대기실에서 먼저 기다릴 수 있어요. 방장이 다음 판을 시작하면 함께 시작합니다.";
+    };
+    say();
+    if (until) hostInterval = setInterval(say, 500);
   }
 
   async function skipAway() {

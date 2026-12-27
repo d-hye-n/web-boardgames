@@ -167,7 +167,6 @@ func (m *Manager) Disconnect(c *Client) {
 	}
 	if changed {
 		r.lastActive = time.Now()
-		r.ensureHostLocked()
 		r.broadcastLocked()
 	}
 	r.mu.Unlock()
@@ -336,23 +335,25 @@ func (m *Manager) createRoom(c *Client, msg IncomingMessage) error {
 		client:    c,
 	}
 	r := &Room{
-		code:        code,
-		gameDef:     def,
-		status:      "lobby",
-		hostID:      me.ID,
-		maxPlayers:  maxP,
-		showTips:    showTips,
-		turnTimer:   turnTimer,
-		ruleset:     ruleset,
-		handView:    handView,
-		gameOptions: gameOpts,
-		members:     []*Member{me},
-		lastActive:  time.Now(),
-		botDelay:    m.botDelay,
-		awayGrace:   awayGrace,
-		awayStep:    awayStep,
-		shuffle:     m.shuffle,
-		usage:       m.usage,
+		code:             code,
+		gameDef:          def,
+		status:           "lobby",
+		hostID:           me.ID,
+		maxPlayers:       maxP,
+		showTips:         showTips,
+		turnTimer:        turnTimer,
+		ruleset:          ruleset,
+		handView:         handView,
+		gameOptions:      gameOpts,
+		members:          []*Member{me},
+		lastActive:       time.Now(),
+		botDelay:         m.botDelay,
+		awayGrace:        awayGrace,
+		awayStep:         awayStep,
+		hostGracePlaying: hostGracePlaying,
+		hostGraceIdle:    hostGraceIdle,
+		shuffle:          m.shuffle,
+		usage:            m.usage,
 	}
 	r.addSystemChatLocked(fmt.Sprintf("%s님이 방(%s)을 만들었습니다.", name, code))
 
@@ -396,6 +397,7 @@ func (m *Manager) joinRoom(c *Client, msg IncomingMessage) error {
 	for _, mem := range r.members {
 		if !mem.IsBot && mem.Token == c.Token {
 			mem.Connected = true
+			mem.left = false
 			mem.client = c
 			if name != "" && r.status == "lobby" {
 				mem.Name = r.uniqueNameLocked(name, mem.ID)
@@ -404,7 +406,6 @@ func (m *Manager) joinRoom(c *Client, msg IncomingMessage) error {
 			c.Nickname = mem.Name
 			c.RoomCode = code
 			r.lastActive = time.Now()
-			r.ensureHostLocked()
 			r.broadcastLocked()
 			return nil
 		}
@@ -456,7 +457,6 @@ func (m *Manager) joinRoom(c *Client, msg IncomingMessage) error {
 	} else {
 		r.addSystemChatLocked(fmt.Sprintf("%s님이 입장했습니다.", name))
 	}
-	r.ensureHostLocked()
 	r.broadcastLocked()
 	return nil
 }
@@ -490,6 +490,7 @@ func (m *Manager) leaveRoom(c *Client) {
 			r.addSystemChatLocked(fmt.Sprintf("%s님이 퇴장했습니다.", leaving.Name))
 		} else {
 			leaving.Connected = false
+			leaving.left = true
 			leaving.offlineSince = time.Now()
 			leaving.Waiting = false
 			leaving.joinedAt = time.Now() // back of the line if they return
@@ -497,7 +498,6 @@ func (m *Manager) leaveRoom(c *Client) {
 			r.addSystemChatLocked(fmt.Sprintf("%s님이 자리를 비웠습니다.", leaving.Name))
 		}
 		r.reseatLocked()
-		r.ensureHostLocked()
 	}
 
 	humanConnected := false

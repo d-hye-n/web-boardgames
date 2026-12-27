@@ -994,6 +994,48 @@ button, input, select {
   height: 14px;
 }
 
+/* The 3D dice (dice3d.js) are drawn on a canvas over the felt. The buttons keep
+   their places under it, their numbers and tags lie on top of the dice. */
+#view-game .table-felt {
+  position: relative;
+}
+
+/* On a phone the buttons go under the pills. */
+#view-game .table-status-bar {
+  flex-wrap: wrap;
+}
+
+#view-game .status-right {
+  display: flex;
+  flex: none;
+  gap: 4px;
+  margin-left: auto;
+}
+
+.dice-canvas {
+  position: absolute;
+  z-index: 1;
+  pointer-events: none;
+  /* What hangs over the edge of the felt fades out. */
+  -webkit-mask-image: linear-gradient(transparent, #000 56px, #000 calc(100% - 56px), transparent);
+  mask-image: linear-gradient(transparent, #000 56px, #000 calc(100% - 56px), transparent);
+}
+
+.dice-tray.is-3d .die-btn:not(.empty) {
+  background: none;
+  border-color: transparent;
+  box-shadow: none;
+  transform: none;
+}
+
+.dice-tray.is-3d .die-tag {
+  position: relative;
+}
+
+.dice-tray.is-3d :is(.die-key, .die-tag) {
+  z-index: 2;
+}
+
 .roll-bar {
   display: flex;
   align-items: center;

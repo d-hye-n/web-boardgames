@@ -101,6 +101,9 @@ type Event struct {
 type ActionResult struct {
 	Events   []Event `json:"events,omitempty"`
 	Finished bool    `json:"finished"`
+	// Linger is how many extra bot delays the next bot move waits, so that
+	// people see this result to its end: rolling dice take a while to stop.
+	Linger int `json:"-"`
 }
 
 // Standing represents a player's final ranking entry.

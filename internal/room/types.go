@@ -61,6 +61,7 @@ type Member struct {
 	joinedAt time.Time
 	// offlineSince is when the connection was last lost.
 	offlineSince time.Time
+	left         bool   // pressed "나가기" during a match, instead of losing the connection
 	keptLevel    string // a bot's level, remembered while the room plays a game without levels
 	client       *Client
 }
@@ -97,13 +98,16 @@ type RoomSnapshot struct {
 	ChatLocked   bool               `json:"chatLocked,omitempty"`
 	TurnDeadline int64              `json:"turnDeadline,omitempty"`
 	// Away lists players who are gone while the table waits for them.
-	Away        []Away        `json:"away,omitempty"`
-	MyID        string        `json:"myId"`
-	IsSpectator bool          `json:"isSpectator"`
-	Players     []Member      `json:"players"`
-	Spectators  []Member      `json:"spectators"`
-	Chat        []ChatMessage `json:"chat"`
-	Game        any           `json:"game,omitempty"`
+	Away []Away `json:"away,omitempty"`
+	// HostAwayUntil is set while the host's connection is down: when (Unix ms)
+	// somebody else becomes the host.
+	HostAwayUntil int64         `json:"hostAwayUntil,omitempty"`
+	MyID          string        `json:"myId"`
+	IsSpectator   bool          `json:"isSpectator"`
+	Players       []Member      `json:"players"`
+	Spectators    []Member      `json:"spectators"`
+	Chat          []ChatMessage `json:"chat"`
+	Game          any           `json:"game,omitempty"`
 	// Stats are the finished match's numbers, for the review.
 	Stats []game.Stat `json:"stats,omitempty"`
 	// Record counts wins since the room was made; Matches is how many counted.
