@@ -34,6 +34,58 @@
     osc.stop(t + dur + 0.02);
   }
 
+  // What a thrown die sounds like: a dull knock that drops from one pitch to
+  // another, and a rustle through a filter. Each with seconds and loudness. Lower
+  // knocks are lost on the small speakers of a laptop or a phone.
+  const KNOCKS = {
+    felt: { knock: [300, 170, 0.12, 0.09], rustle: ["lowpass", 900, 0.1, 0.28] },
+    die: { knock: [2500, 2200, 0.025, 0.018], rustle: ["bandpass", 3200, 0.022, 0.1] },
+  };
+  let noise = null;
+
+  function thud(what, hard, side) {
+    const c = ensureCtx();
+    if (!c) return;
+    if (!noise) {
+      noise = c.createBuffer(1, c.sampleRate / 4, c.sampleRate);
+      const data = noise.getChannelData(0);
+      for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1;
+    }
+    const { knock, rustle } = KNOCKS[what];
+    const t = c.currentTime;
+    const pitch = 0.9 + Math.random() * 0.2;
+    let out = c.destination;
+    if (c.createStereoPanner) {
+      out = c.createStereoPanner();
+      out.pan.value = side * 0.5;
+      out.connect(c.destination);
+    }
+    const play = (source, dur, loud, offset = 0) => {
+      const gain = c.createGain();
+      gain.gain.setValueAtTime(loud * hard, t);
+      gain.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+      gain.connect(out);
+      source.start(t, offset);
+      source.stop(t + dur);
+      return gain;
+    };
+
+    const [from, to, ring, loud] = knock;
+    const osc = c.createOscillator();
+    osc.frequency.setValueAtTime(from * pitch, t);
+    osc.frequency.exponentialRampToValueAtTime(to * pitch, t + ring);
+    osc.connect(play(osc, ring, loud));
+
+    const [type, freq, rub, rough] = rustle;
+    const src = c.createBufferSource();
+    src.buffer = noise;
+    const filter = c.createBiquadFilter();
+    filter.type = type;
+    filter.frequency.value = freq * pitch;
+    src.connect(filter);
+    filter.connect(play(src, rub, rough, Math.random() * 0.2));
+  }
+
   window.SoundFX = {
     isEnabled() {
       return enabled;
@@ -69,6 +121,11 @@
     turn() {
       tone(587, 0.09, "sine", 0.06, 0);
       tone(880, 0.12, "sine", 0.06, 0.08);
+    },
+    // A thrown die hits the "felt" or another "die": how hard (0-1) and where (-1
+    // left to 1 right).
+    dieHit(what, hard, side) {
+      thud(what, hard, side);
     },
     // A single die landing on the felt.
     clack() {

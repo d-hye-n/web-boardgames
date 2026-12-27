@@ -18,6 +18,12 @@
   const REVEAL_BASE_MS = 150;
   const REVEAL_STEP_MS = 60;
 
+  // New dice are thrown onto the felt in 3D, old ones are flat and flip over.
+  // Everyone picks for themselves; the choice stays in this browser.
+  const LOOK_KEY = "wbg_yacht_dice";
+  let modern = localStorage.getItem(LOOK_KEY) !== "old";
+  let table = null; // the 3D dice, made when they are first needed
+
   function isRevealing() {
     return !!rollAnim;
   }
@@ -26,10 +32,11 @@
     if (!ev) return false;
     // Roll results would spoil the dice reveal: hold them until the dice land.
     if (ev.kind === "roll") {
-      window.SoundFX.roll();
+      if (!modern) window.SoundFX.roll(); // new dice are heard when they hit the felt
       deferredRollEvents.push(ev);
       return true;
     }
+    flushDeferredRollEvents(); // someone was quicker than our dice: keep the order
     return false;
   }
 
@@ -46,6 +53,7 @@
     lastTurnWasMine = false;
     stopRollAnim();
     deferredRollEvents = [];
+    if (table) table.clear();
   }
 
   function render(r) {
@@ -87,6 +95,8 @@
     // Timer countdown.
     updateTimerBadge();
 
+    needTable();
+
     // Detect fresh roll -> one-by-one dice reveal.
     if (g.hasRolled && g.rollCount !== lastRollCount) {
       startRollReveal(g);
@@ -96,6 +106,8 @@
     lastRollCount = g.rollCount;
     if (!rollAnim && deferredRollEvents.length) flushDeferredRollEvents();
 
+    // Keep the banner's height while the held dice occupy it.
+    bannerText.style.visibility = rollAnim?.hasRack ? "hidden" : "";
     renderDiceTray(g);
     renderRaceStrip(g);
 
@@ -179,6 +191,41 @@
     }
   }
 
+  // ==================== NEW AND OLD DICE ====================
+  function needTable() {
+    if (!modern || table) return;
+    const tray = $("dice-tray");
+    table = window.Dice3D.create({
+      felt: tray.closest(".table-felt"),
+      stage: tray.parentElement,
+      banner: $("turn-banner"),
+      count: 5,
+      slots: () => [...tray.querySelectorAll(".die-btn")],
+    });
+    if (table) return;
+    modern = false; // no 3D in this browser
+    $("btn-yacht-look").classList.add("hidden");
+  }
+
+  function renderLook() {
+    const other = modern ? "구버전" : "신버전"; // the button says what it changes to
+    const btn = $("btn-yacht-look");
+    btn.textContent = `🔄 ${other}`;
+    btn.title = `${other} 주사위로 바꾸기`;
+    btn.setAttribute("aria-label", btn.title);
+  }
+
+  // Lays the new dice as the game has them, or throws them if they were just rolled.
+  function showTable(g, hint) {
+    const state = { dice: g.hasRolled ? g.dice : g.dice.map(() => 0), held: g.held, hint };
+    if (rollAnim && rollAnim.due) {
+      rollAnim.due = false;
+      table.roll({ ...state, mine: g.isMyTurn, onHit: window.SoundFX.dieHit, onDone: finishRollReveal });
+    } else {
+      table.set(state);
+    }
+  }
+
   // ==================== TENSION: DICE REVEAL ====================
   function randomFace() {
     return 1 + Math.floor(Math.random() * 6);
@@ -198,6 +245,11 @@
       if (!r) order.push(i);
     });
     if (order.length === 0) return;
+    if (modern) {
+      // Whoever comes in during a turn finds the dice lying there.
+      if (lastRollCount >= 0) rollAnim = { due: true, hasRack: g.held.some(Boolean) && !window.WBGUtil.still(), revealed: revealed.map(() => true) };
+      return;
+    }
 
     const revealAt = [0, 0, 0, 0, 0];
     order.forEach((idx, k) => {
@@ -262,14 +314,15 @@
     const suggestSet = new Set(
       g.isMyTurn && g.tip && Array.isArray(g.tip.suggestHold) && !isRevealing() ? g.tip.suggestHold : []
     );
+    const canClick = g.isMyTurn && g.hasRolled && g.rollsLeft > 0 && !isRevealing();
     const tray = $("dice-tray");
+    tray.classList.toggle("is-3d", modern);
     tray.innerHTML = g.dice
       .map((val, i) => {
         const empty = !g.hasRolled || val === 0;
         const held = !!g.held[i];
         const spinning = isRevealing() && !rollAnim.revealed[i];
         const suggested = !empty && g.rollsLeft > 0 && suggestSet.has(i);
-        const canClick = g.isMyTurn && g.hasRolled && g.rollsLeft > 0 && !isRevealing();
         const cls = ["die-btn"];
         if (empty) cls.push("empty");
         if (held) cls.push("held");
@@ -285,7 +338,7 @@
         } else if (held && hasSuggest) {
           tagClass = "show-release";
           tagText = "해제 추천";
-        } else if (held) {
+        } else if (held && !rollAnim?.hasRack) {
           tagClass = "show-held";
           tagText = "고정";
         } else if (suggested) {
@@ -293,11 +346,12 @@
           tagText = "추천";
         }
         const face = spinning ? randomFace() : val;
+        const name = `주사위 ${i + 1}${empty || isRevealing() ? "" : `: ${val}${held ? " 고정됨" : ""}`}`;
         return `
           <div class="die-slot">
-            <button type="button" class="${cls.join(" ")}" data-die-idx="${i}" ${canClick ? "" : "disabled"} ${spinning ? `style="transform:${spinTransform()}"` : ""} title="${canClick ? `주사위 ${i + 1} 고정/해제 (키보드 ${i + 1})` : ""}">
+            <button type="button" class="${cls.join(" ")}" data-die-idx="${i}" ${canClick ? "" : "disabled"} ${spinning ? `style="transform:${spinTransform()}"` : ""} aria-label="${name}" title="${canClick ? `주사위 ${i + 1} 고정/해제 (키보드 ${i + 1})` : ""}">
               ${canClick ? `<span class="die-key">${i + 1}</span>` : ""}
-              ${empty ? "?" : renderDiePips(face)}
+              ${empty ? "?" : modern ? "" : renderDiePips(face)}
             </button>
             <span class="die-tag ${tagClass}">${tagText}</span>
           </div>`;
@@ -315,6 +369,10 @@
         });
       });
     });
+
+    if (!modern) return;
+    showTable(g, g.dice.map((val, i) => g.rollsLeft > 0 && suggestSet.has(i)));
+    if (!canClick) table.hover(-1);
   }
 
   // ==================== TENSION: RACE STRIP ====================
@@ -511,6 +569,23 @@
     $("btn-cancel-zero").addEventListener("click", () => {
       pendingZeroCat = null;
       if (room) renderGame();
+    });
+
+    renderLook();
+    $("btn-yacht-look").addEventListener("click", () => {
+      modern = !modern;
+      localStorage.setItem(LOOK_KEY, modern ? "new" : "old");
+      renderLook();
+      stopRollAnim(); // dice on their way are down at once
+      if (table) table.clear();
+      if (room) renderGame();
+    });
+    $("dice-tray").addEventListener("pointerover", (e) => {
+      const die = e.target.closest(".die-btn:not(:disabled)");
+      if (table) table.hover(die ? Number(die.dataset.dieIdx) : -1);
+    });
+    $("dice-tray").addEventListener("pointerleave", () => {
+      if (table) table.hover(-1);
     });
 
     // Keyboard shortcuts (Space = roll, 1-5 = hold dice).

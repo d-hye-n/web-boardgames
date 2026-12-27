@@ -118,10 +118,113 @@ func TestRematchNeedsEnoughPeople(t *testing.T) {
 
 func TestRematchSkipsClosedTab(t *testing.T) {
 	mgr, cs, conns := handoverRoom(t)
+	hostGrace(mgr, cs[0], time.Hour, 0)
 	mgr.Disconnect(cs[0])
 	mgr.HandleMessage(cs[1], IncomingMessage{Type: "rematch"})
 	snap, _ := conns[1].lastRoom()
 	if snap.Status != "playing" || len(snap.Players) != 2 || find(snap, "방장") != nil {
 		t.Fatalf("status=%s players=%+v", snap.Status, snap.Players)
+	}
+}
+
+// hostGrace sets how long the room of c keeps a host who lost the connection.
+func hostGrace(mgr *Manager, c *Client, playing, idle time.Duration) *Room {
+	r := mgr.getRoom(c.RoomCode)
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	r.hostGracePlaying, r.hostGraceIdle = playing, idle
+	return r
+}
+
+func TestHostGraceDefaults(t *testing.T) {
+	mgr, cs, _ := handoverRoom(t)
+	if r := mgr.getRoom(cs[0].RoomCode); r.hostGracePlaying != time.Minute || r.hostGraceIdle != 30*time.Second {
+		t.Fatalf("playing %v, idle %v", r.hostGracePlaying, r.hostGraceIdle)
+	}
+}
+
+func TestHostKeepsRoomThroughShortDrop(t *testing.T) {
+	mgr, cs, conns := handoverRoom(t)
+	code := cs[0].RoomCode
+	mgr.Disconnect(cs[0])
+	snap, _ := conns[1].lastRoom()
+	left := time.Until(time.UnixMilli(snap.HostAwayUntil))
+	if hostName(snap) != "방장" || left < 28*time.Second || left > 30*time.Second {
+		t.Fatalf("host = %q, %v left", hostName(snap), left)
+	}
+	mgr.HandleMessage(cs[1], IncomingMessage{Type: "rematch"}) // not theirs to start
+	if snap, _ = conns[1].lastRoom(); snap.Status != "finished" {
+		t.Fatalf("status = %s", snap.Status)
+	}
+	back, conn := join(mgr, "tok_방장", code, "방장")
+	snap, _ = conn.lastRoom()
+	if hostName(snap) != "방장" || snap.HostAwayUntil != 0 || snap.HostID != snap.MyID {
+		t.Fatalf("host = %q, waiting until %d", hostName(snap), snap.HostAwayUntil)
+	}
+	mgr.HandleMessage(back, IncomingMessage{Type: "return_lobby"})
+	if snap, _ = conn.lastRoom(); snap.Status != "lobby" || !find(snap, "방장").Ready {
+		t.Fatalf("status=%s players=%+v", snap.Status, snap.Players)
+	}
+}
+
+func TestHostPassesOnceTheWaitIsOver(t *testing.T) {
+	mgr, cs, conns := handoverRoom(t)
+	code := cs[0].RoomCode
+	hostGrace(mgr, cs[0], time.Hour, 60*time.Millisecond)
+	mgr.Disconnect(cs[0])
+	mgr.HandleMessage(cs[2], IncomingMessage{Type: "return_lobby"}) // what others do changes nothing
+	if snap, _ := conns[1].lastRoom(); hostName(snap) != "방장" {
+		t.Fatalf("host = %q at once", hostName(snap))
+	}
+	waitFor(t, "the next host", func() bool { s, _ := conns[1].lastRoom(); return hostName(s) == "둘째" })
+	snap, _ := conns[1].lastRoom()
+	if snap.HostAwayUntil != 0 || !find(snap, "둘째").Ready || snap.Chat[len(snap.Chat)-1].Text != "👑 둘째님이 방장이 되었습니다." {
+		t.Fatalf("until=%d players=%+v chat=%+v", snap.HostAwayUntil, snap.Players, snap.Chat)
+	}
+	_, conn := join(mgr, "tok_방장", code, "방장") // too late
+	if snap, _ = conn.lastRoom(); hostName(snap) != "둘째" {
+		t.Fatalf("host = %q", hostName(snap))
+	}
+}
+
+// The wait is longer during a match, and ends with it.
+func TestHostWaitDependsOnTheMatch(t *testing.T) {
+	mgr, cs, conns := handoverRoom(t)
+	r := hostGrace(mgr, cs[0], time.Hour, 20*time.Millisecond)
+	r.mu.Lock()
+	r.status = "playing"
+	r.mu.Unlock()
+	mgr.Disconnect(cs[0])
+	time.Sleep(60 * time.Millisecond)
+	if snap, _ := conns[1].lastRoom(); hostName(snap) != "방장" {
+		t.Fatalf("host = %q during the match", hostName(snap))
+	}
+	r.mu.Lock()
+	r.status = "finished"
+	r.broadcastLocked()
+	r.mu.Unlock()
+	if snap, _ := conns[1].lastRoom(); hostName(snap) != "둘째" {
+		t.Fatalf("host = %q after it", hostName(snap))
+	}
+}
+
+// With nobody else here there is no one to pass the room to: the first who
+// comes back takes it, unless the host may still come.
+func TestHostOfAnEmptyRoom(t *testing.T) {
+	mgr, cs, _ := handoverRoom(t)
+	code := cs[0].RoomCode
+	r := hostGrace(mgr, cs[0], time.Hour, 50*time.Millisecond)
+	for _, c := range cs {
+		mgr.Disconnect(c)
+	}
+	_, conn := join(mgr, "tok_셋째", code, "셋째")
+	if snap, _ := conn.lastRoom(); hostName(snap) != "방장" || snap.HostAwayUntil == 0 {
+		t.Fatalf("host = %q, waiting until %d", hostName(snap), snap.HostAwayUntil)
+	}
+	waitFor(t, "the next host", func() bool { s, _ := conn.lastRoom(); return hostName(s) == "셋째" })
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	if r.hostTimer != nil {
+		t.Error("still waiting")
 	}
 }

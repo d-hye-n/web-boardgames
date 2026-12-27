@@ -51,9 +51,15 @@ type Room struct {
 	awayGen   uint64
 	awayGrace time.Duration
 	awayStep  time.Duration
-	seatNames map[string]string  // of the running match, by player ID
-	peekers   map[*Client]string // the owner, unseen, and whose view they get (peek.go)
-	closed    bool               // no longer in Manager.rooms; nobody may join
+	seatNames map[string]string // of the running match, by player ID
+	// Waiting for the host whose connection dropped (host.go).
+	hostTimer        *time.Timer
+	hostAwayUntil    int64 // Unix ms; then the next one becomes host. 0: not waiting
+	hostGracePlaying time.Duration
+	hostGraceIdle    time.Duration
+
+	peekers map[*Client]string // the owner, unseen, and whose view they get (peek.go)
+	closed  bool               // no longer in Manager.rooms; nobody may join
 
 	usage     *usage.Store
 	startedAt time.Time // the running match
@@ -317,7 +323,6 @@ func (r *Room) returnToLobbyLocked(me *Member) error {
 		mem.Waiting = false
 	}
 	r.reseatLocked()
-	r.ensureHostLocked()
 	r.stopTimerLocked()
 	r.engine = nil
 	r.status = "lobby"
@@ -368,7 +373,7 @@ func (r *Room) launchNewMatchLocked() error {
 	r.timedPhase = ""
 	r.turnDeadline = 0
 	r.addSystemChatLocked(fmt.Sprintf("🎲 %s 게임 시작! (%d명)", r.gameDef.Subtitle, len(players)))
-	r.scheduleTurnAutomationLocked()
+	r.scheduleTurnAutomationLocked(0)
 	return nil
 }
 
@@ -388,12 +393,14 @@ func (r *Room) afterActionLocked(res game.ActionResult) {
 		r.timedPhase = ""
 		r.stopTimerLocked()
 	} else {
-		r.scheduleTurnAutomationLocked()
+		r.scheduleTurnAutomationLocked(res.Linger)
 	}
 	r.broadcastLocked()
 }
 
-func (r *Room) scheduleTurnAutomationLocked() {
+// scheduleTurnAutomationLocked sets up what happens next without anyone acting:
+// bot moves, which wait linger delays longer than usual, and the turn timer.
+func (r *Room) scheduleTurnAutomationLocked(linger int) {
 	if r.status != "playing" || r.engine == nil || r.engine.IsFinished() {
 		r.stopTimerLocked()
 		r.timedActive = nil
@@ -431,7 +438,7 @@ func (r *Room) scheduleTurnAutomationLocked() {
 			continue
 		}
 		botID := id
-		delay := r.botDelay
+		delay := r.botDelay * time.Duration(1+linger)
 		go func() {
 			time.Sleep(delay)
 			r.mu.Lock()
@@ -481,7 +488,7 @@ func (r *Room) scheduleTurnAutomationLocked() {
 				if res, ok := w.Wake(); ok {
 					r.afterActionLocked(res)
 				} else {
-					r.scheduleTurnAutomationLocked() // not yet: ask again
+					r.scheduleTurnAutomationLocked(0) // not yet: ask again
 				}
 			}()
 		}
@@ -646,6 +653,7 @@ func (r *Room) stopTimerLocked() {
 }
 
 func (r *Room) broadcastLocked() {
+	r.ensureHostLocked()
 	r.scheduleAwayLocked()
 	r.sendStateLocked(r.listenersLocked())
 }
@@ -692,31 +700,32 @@ func (r *Room) sendStateLocked(to []*Member) {
 			chatLocked = len(channels) == 0
 		}
 		snap := RoomSnapshot{
-			Code:         r.code,
-			GameID:       r.gameDef.ID,
-			GameName:     r.gameDef.Subtitle,
-			Status:       r.status,
-			HostID:       r.hostID,
-			MaxPlayers:   r.maxPlayers,
-			MinPlayers:   r.gameDef.MinPlayers,
-			ShowTips:     tips,
-			TipsLocked:   tipsLocked,
-			TurnTimer:    r.turnTimer,
-			Ruleset:      r.ruleset,
-			HandView:     r.handView,
-			GameOptions:  r.gameOptions,
-			ChatChannels: channels,
-			ChatLocked:   chatLocked,
-			TurnDeadline: r.turnDeadline,
-			Away:         r.away,
-			MyID:         mem.ID,
-			IsSpectator:  mem.Spectator,
-			Players:      players,
-			Spectators:   spectators,
-			Chat:         visibleChat,
-			Stats:        stats,
-			Record:       record,
-			Matches:      r.matches,
+			Code:          r.code,
+			GameID:        r.gameDef.ID,
+			GameName:      r.gameDef.Subtitle,
+			Status:        r.status,
+			HostID:        r.hostID,
+			MaxPlayers:    r.maxPlayers,
+			MinPlayers:    r.gameDef.MinPlayers,
+			ShowTips:      tips,
+			TipsLocked:    tipsLocked,
+			TurnTimer:     r.turnTimer,
+			Ruleset:       r.ruleset,
+			HandView:      r.handView,
+			GameOptions:   r.gameOptions,
+			ChatChannels:  channels,
+			ChatLocked:    chatLocked,
+			TurnDeadline:  r.turnDeadline,
+			Away:          r.away,
+			HostAwayUntil: r.hostAwayUntil,
+			MyID:          mem.ID,
+			IsSpectator:   mem.Spectator,
+			Players:       players,
+			Spectators:    spectators,
+			Chat:          visibleChat,
+			Stats:         stats,
+			Record:        record,
+			Matches:       r.matches,
 		}
 		if r.engine != nil {
 			snap.Game = r.engine.Snapshot(mem.ID, tips)
@@ -820,37 +829,6 @@ func (r *Room) reseatLocked() {
 		if !mem.Spectator {
 			mem.Seat = seat
 			seat++
-		}
-	}
-}
-
-// ensureHostLocked passes the room on when the host is gone: to whoever has been
-// here longest among the people still connected.
-func (r *Room) ensureHostLocked() {
-	var host *Member
-	for _, mem := range r.members {
-		if mem.ID == r.hostID && !mem.IsBot && mem.Connected {
-			host = mem
-			break
-		}
-	}
-	if host == nil {
-		for _, mem := range r.members {
-			if !mem.IsBot && mem.Connected && (host == nil || mem.joinedAt.Before(host.joinedAt)) {
-				host = mem
-			}
-		}
-		if host != nil {
-			r.addSystemChatLocked(fmt.Sprintf("👑 %s님이 방장이 되었습니다.", host.Name))
-		}
-	}
-	if host != nil {
-		r.hostID = host.ID
-		for _, mem := range r.members {
-			mem.IsHost = (mem.ID == host.ID)
-			if mem.IsHost {
-				mem.Ready = true
-			}
 		}
 	}
 }

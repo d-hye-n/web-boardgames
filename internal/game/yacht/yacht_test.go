@@ -332,3 +332,19 @@ func TestExtraYachtBonus(t *testing.T) {
 		t.Fatalf("zeroed Yacht box still paid a bonus: %+v", g.players[0])
 	}
 }
+
+// Bots leave time to watch the dice stop, and more before the score clears them.
+func TestRollMakesBotsWait(t *testing.T) {
+	g, err := New([]game.PlayerInfo{{ID: "p1", Name: "A"}}, game.Config{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	for i, want := range []int{1, 1, 2} {
+		if res, err := g.ApplyAction("p1", game.Action{Type: "roll"}); err != nil || res.Linger != want {
+			t.Fatalf("roll %d: linger %d, want %d (%v)", i+1, res.Linger, want, err)
+		}
+	}
+	if res, err := g.ApplyAction("p1", scoreAction(CatChoice)); err != nil || res.Linger != 0 {
+		t.Fatalf("score: linger %d (%v)", res.Linger, err)
+	}
+}

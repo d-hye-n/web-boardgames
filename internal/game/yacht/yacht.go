@@ -256,6 +256,12 @@ func (g *Game) applyRoll(cur *PlayerScore) (game.ActionResult, error) {
 		highlight = true
 	}
 
+	// The dice roll for about a second, and the score after the last roll clears
+	// them away: a bot must leave time to read them.
+	linger := 1
+	if g.rollsLeft == 0 {
+		linger = 2
+	}
 	return game.ActionResult{
 		Events: []game.Event{{
 			Kind:      "roll",
@@ -263,6 +269,7 @@ func (g *Game) applyRoll(cur *PlayerScore) (game.ActionResult, error) {
 			Text:      evText,
 			Highlight: highlight,
 		}},
+		Linger: linger,
 	}, nil
 }
 
