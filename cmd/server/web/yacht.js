@@ -19,9 +19,7 @@
   const REVEAL_STEP_MS = 60;
 
   // New dice are thrown onto the felt in 3D, old ones are flat and flip over.
-  // Everyone picks for themselves; the choice stays in this browser.
-  const LOOK_KEY = "wbg_yacht_dice";
-  let modern = localStorage.getItem(LOOK_KEY) !== "old";
+  let modern = window.Dice3D.look.get();
   let table = null; // the 3D dice, made when they are first needed
 
   function isRevealing() {
@@ -57,6 +55,10 @@
   }
 
   function render(r) {
+    if (!room) {
+      modern = window.Dice3D.look.get(); // it may have been changed in 요트 듀얼
+      renderLook();
+    }
     room = r;
     renderGame();
   }
@@ -208,11 +210,7 @@
   }
 
   function renderLook() {
-    const other = modern ? "구버전" : "신버전"; // the button says what it changes to
-    const btn = $("btn-yacht-look");
-    btn.textContent = `🔄 ${other}`;
-    btn.title = `${other} 주사위로 바꾸기`;
-    btn.setAttribute("aria-label", btn.title);
+    window.Dice3D.look.label($("btn-yacht-look"), modern);
   }
 
   // Lays the new dice as the game has them, or throws them if they were just rolled.
@@ -574,7 +572,7 @@
     renderLook();
     $("btn-yacht-look").addEventListener("click", () => {
       modern = !modern;
-      localStorage.setItem(LOOK_KEY, modern ? "new" : "old");
+      window.Dice3D.look.set(modern);
       renderLook();
       stopRollAnim(); // dice on their way are down at once
       if (table) table.clear();
