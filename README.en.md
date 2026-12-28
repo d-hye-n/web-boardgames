@@ -28,9 +28,10 @@ It is a single Go binary (WebSocket + embedded web UI) and runs comfortably on s
 | **London Merchants** (런던 상회) | 2-4 | ✅ | A business game of rival merchant houses in industrial London: build works, coal yards and breweries, and sell your goods at the exchanges. When the canal era ends the map is cleared and the rail era begins. Includes a short game with only the canal era, undo until you end your turn, and a hands-on tutorial |
 | **Secret Hitler** (시크릿 히틀러) | 5-10 | — | A social deduction game set in 1932 Germany: find the hidden Fascists and Hitler. Faithful to the official rules (17 policy tiles, term limits, veto power, presidential powers), with post-game truth review and a hands-on tutorial. Distributed under CC BY-NC-SA 4.0 |
 | **Blackjack** (블랙잭) | 1-7 | ✅ | A chip race: everyone starts with the same chips and whoever has the most after a set number of hands wins. Double down, split, insurance and an all-in last hand. Three dealers, the toughest of which ignores the 17 rule and plays by what everyone holds. Solo record attempts, card counting tips and a hands-on tutorial |
+| **Hit & Stay** (히트 스테이) | 2-7 | ✅ | A betting game: whoever comes closest to the limit rolled by the die, without passing it, takes the pot. Turn up one of your three cards, bet, hit or stay, then bet again. Even over the limit you win if everyone else folds. Deck tracker, odds tips and a hands-on tutorial |
 
 Games based on an existing title have been renamed. **This is a non-profit fan project, not an official product.**
-Yacht Duel was inspired by "Secret Dice" from *Bloody Game* (피의 게임), Gem Guild by *Splendor*, Island Pioneers by *Catan*, Werewolf Village by *Lupus in Tabula*, One Night Werewolf by *One Night Ultimate Werewolf*, Sliding Robots by *Ricochet Robots*, Number Code by *Da Vinci Code*, Black & White Duel by "Guryongtu" (구룡투) from *The Genius*, The Vegas by *Las Vegas* (Rüdiger Dorn), Kamchatka by *Cascadia* (Randy Flynn) and its *Landmarks* expansion, SETI Project by *SETI: Search for Extraterrestrial Intelligence* (Tomáš Holek) and its *Space Agencies* expansion, and London Merchants by *Brass: Birmingham* (Gavan Brown, Matt Tolman, Martin Wallace).
+Yacht Duel was inspired by "Secret Dice" from *Bloody Game* (피의 게임), Gem Guild by *Splendor*, Island Pioneers by *Catan*, Werewolf Village by *Lupus in Tabula*, One Night Werewolf by *One Night Ultimate Werewolf*, Sliding Robots by *Ricochet Robots*, Number Code by *Da Vinci Code*, Black & White Duel by "Guryongtu" (구룡투) from *The Genius*, The Vegas by *Las Vegas* (Rüdiger Dorn), Kamchatka by *Cascadia* (Randy Flynn) and its *Landmarks* expansion, SETI Project by *SETI: Search for Extraterrestrial Intelligence* (Tomáš Holek) and its *Space Agencies* expansion, London Merchants by *Brass: Birmingham* (Gavan Brown, Matt Tolman, Martin Wallace), and Hit & Stay by "HIT, STAY" from *The Devil's Plan* (데블스 플랜).
 **Secret Hitler** is a non-commercial Korean real-time web adaptation of [*Secret Hitler*](https://www.secrethitler.com) by Mike Boxleiter, Tommy Maranges, Max Temkin, and Mac Schubert using the official artwork translated into Korean under [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/). Its implementation and translated assets (`internal/game/secrethitler`, `cmd/server/web/secrethitler*`, `tools/secrethitler-art`) are distributed under the same **CC BY-NC-SA 4.0** license.
 
 ### Notes on each game
@@ -41,7 +42,7 @@ Yacht Duel was inspired by "Secret Dice" from *Bloody Game* (피의 게임), Gem
 - Invites: opening a link takes you straight into the room (you are only asked for a nickname if you have none). Copying the link is the default; the browser draws a QR code when you ask for one (the share button appears only on devices that support it).
 - Room record: wins carry over when you change games and disappear with the room. If everyone ties for first it counts as a draw, and solo games are not counted.
 - Practice against AI bots, in the games that support them
-- Bot difficulty (easy / hard): Yacht Dice, Yacht Duel, Number Code, Gem Guild, Black & White Duel, The Vegas, Island Pioneers, Kamchatka, SETI Project, London Merchants and Blackjack (these two also normal)
+- Bot difficulty (easy / hard): Yacht Dice, Yacht Duel, Number Code, Gem Guild, Black & White Duel, The Vegas, Island Pioneers, Kamchatka, SETI Project, London Merchants, Blackjack and Hit & Stay (these three also normal)
 - Interactive tutorials and live strategy tips, in some games
 - In turn-based games the host can set a turn time limit (none / 30 / 60 / 90 seconds; none / 3 / 5 minutes in Secret Hitler).
 - If a player disconnects, the table waits 3 minutes and then plays their turn automatically. They can come back before that, and the host can skip the wait.
@@ -83,6 +84,7 @@ The bots play by probability and search, not with an LLM. They run inside the ga
 | Gem Guild, The Vegas, Island Pioneers, Kamchatka, London Merchants | Narrows down the candidates and compares them with Monte Carlo simulation |
 | SETI Project | Tries every move on a copy of the game and compares the resulting positions by an evaluation score |
 | Blackjack | Expected value of every move from the cards left in the shoe; bets and the last hand by simulated chance of winning the match |
+| Hit & Stay | Works out where every opponent may end up from the unseen cards, reads their hits, stays and raises, and compares the expected value of folding, calling and raising |
 
 References consulted for the Number Code bot:
 - [Mastering Da Vinci Code: A Comparative Study of Transformer, LLM, and PPO-based Agents](https://arxiv.org/abs/2506.12801) (Zhang et al., 2025) and the [related repository](https://github.com/zhang-lecheng/Davinci-Code-Agent)
