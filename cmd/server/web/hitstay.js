@@ -11,6 +11,8 @@
   let raiseTo = 0; // the raise being made up
   let sentSeq = -1; // state my last click was about: ignore a second click
   let heard = ""; // last result that made a sound
+  let lobbyOf = ""; // the room whose lobby was here: its first round is new to me
+  let pot = ""; // chips that went in: round and how many
   let betKey = ""; // the bet the raise was made up for
 
   const signed = (n) => (n > 0 ? `+${n}` : `${n}`).replace("-", "−");
@@ -21,7 +23,6 @@
 
   // ==================== CARDS ====================
   const LANDS = 0.24; // seconds a card is in the air, as in hitstay.css
-  const ROLL = 0.75; // seconds the die rolls
   const dealt = newcomers(700); // cards that come to the table
   const turned = newcomers(700); // cards of others that are turned over
   const rolled = newcomers(900);
@@ -34,8 +35,11 @@
 
   const cardKey = (g, seat, i) => `${g.round}|${seat}|${i}`;
 
-  // When each card in the air lands or lies open. Sums count only what is on the
-  // table, and who won is told once every card is.
+  const dieKey = (g) => `${g.round}|die`;
+  const known = (g) => landed(dieKey(g)); // the limit
+
+  // When the die stops and each card in the air lands or lies open. Sums count
+  // only what is on the table, and who won is told once every card is.
   const due = new Map();
   let landings = [];
   const landed = (k) => !(due.get(k) > performance.now());
@@ -43,13 +47,26 @@
 
   function seeCards(g) {
     window.SoundFX.readyCard();
+    window.SoundFX.readyChips();
+    if (lobbyOf === lastRoom.code) {
+      // Nothing was on the table before the match.
+      for (const seen of [rolled, dealt, turned]) seen.see(lastRoom.code, []);
+      lobbyOf = "";
+    }
     const now = performance.now();
     due.forEach((t, k) => t <= now && due.delete(k));
     const n = g.players.length;
     const order = Array.from({ length: n }, (_, k) => g.players[(g.first + k) % n]);
     const keys = [];
     for (let i = 0; i < 40; i++) order.forEach((p) => i < p.cards.length && keys.push(cardKey(g, p.seat, i)));
-    const roll = rolled.see(lastRoom.code, [`${g.round}`]).length ? ROLL : 0;
+    // The die is thrown first. Nobody is told the limit before it lies still, and
+    // then the cards come.
+    let roll = 0;
+    if (rolled.see(lastRoom.code, [`${g.round}`]).length) {
+      const { stops, clear } = window.HitDie.roll(g.limit, `${lastRoom.code}|${lastRoom.matches}|${g.round}`, (hard, side) => window.SoundFX.dieHit("felt", hard, side));
+      roll = clear;
+      due.set(dieKey(g), now + stops * 1000);
+    } else window.HitDie.show(g.limit);
     const step = 0.11;
     const at = new Map();
     dealt.see(lastRoom.code, keys, (k) => {
@@ -83,7 +100,7 @@
   function sums(g, p) {
     let seen = 0;
     let total = 0;
-    let known = p.cards.length > 0;
+    let known = p.cards.some((_, i) => landed(cardKey(g, p.seat, i)));
     p.cards.forEach((c, i) => {
       const there = landed(cardKey(g, p.seat, i));
       if (!there) return;
@@ -129,6 +146,8 @@
     W().updateTimerBadge();
     $("view-hitstay").classList.toggle("bj-crowd", g.players.length > 4);
 
+    hearChips(g);
+    if (!document.querySelector("#hs-middle .hs-die")) renderMiddle(g); // the die is thrown to its place
     seeCards(g);
     renderTable();
     landings.forEach(clearTimeout);
@@ -140,6 +159,14 @@
       W().renderResultModal(g);
       $("result-subtitle").textContent = `${g.standings[1].rank === 1 ? "동점 " : ""}${g.standings[0].scoreLabel} · ${g.round}라운드`;
     } else $("modal-result").classList.add("hidden");
+  }
+
+  // Every bet is heard, whoever makes it.
+  function hearChips(g) {
+    const paid = g.players.reduce((sum, p) => sum + p.paid, 0);
+    const [round, before] = pot.split("|");
+    if (round === `${lastRoom.code}${g.round}` && paid > before && !document.hidden) window.SoundFX.chips();
+    pot = `${lastRoom.code}${g.round}|${paid}`;
   }
 
   // Runs again for every card that lands.
@@ -154,7 +181,7 @@
     $("hs-banner-text").innerHTML = banner(g);
     renderRank(g);
     $("hs-log").innerHTML = (g.log || [])
-      .slice()
+      .slice(0, known(g) ? undefined : g.log.findLastIndex((l) => l.startsWith("🎲")))
       .reverse()
       .map((l) => `<div class="tb-log-item">${esc(l)}</div>`)
       .join("");
@@ -183,9 +210,10 @@
     const p = me(g);
     const sub = `<small class="bj-say">${esc(g.say)}</small>`;
     const line = (t) => `<span>${t}</span>${sub}`;
+    if (!known(g)) return `<span>🎲 <b>${g.round}라운드</b>, 한계 숫자를 정합니다.</span><small class="bj-say">&nbsp;</small>`;
     if (g.finished) return `<span>${esc(g.say)}</span>`;
     if (g.phase === "open") {
-      if (owes(g)) return line("👁️ 모두에게 보여 줄 <b>카드 한 장</b>을 고르세요.");
+      if (owes(g)) return line("👁️ 공개할 <b>카드 한 장</b>을 고르세요.");
       return line(`${g.players.filter((x) => !x.out && !x.picked).length}명이 공개할 카드를 고르는 중… 모두 고르면 함께 뒤집습니다.`);
     }
     if (g.phase === "show") {
@@ -201,14 +229,26 @@
 
   // ---- limit, pot ----
   function renderMiddle(g) {
-    const fx = rolled.attr(`${g.round}`, "roll");
     const up = g.rise - ((g.round - 1) % g.rise);
     const rising = g.rounds && g.round + up > g.rounds ? "" : `${up}라운드 뒤 +1`;
     const paid = over(g);
     $("hs-middle").innerHTML = `
       <div class="hs-ante"><small>기본 칩</small><b>${g.ante}개</b><small>${rising}&nbsp;</small></div>
-      <div class="hs-die" ${fx} title="8면 주사위: 5-12"><svg viewBox="0 0 100 100" aria-hidden="true"><defs><linearGradient id="hs-red" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f0444c"/><stop offset="1" stop-color="#b3141f"/></linearGradient></defs><path d="M50 3 93 27v46L50 97 7 73V27z" fill="#3d060a"/><path d="M50 3 93 27v46z" fill="#7d0e17"/><path d="M50 3 7 27v46z" fill="#96131d"/><path d="M50 3 93 73H7z" fill="url(#hs-red)"/><path d="M50 3 93 27v46L50 97 7 73V27zM50 3 7 73h86z" fill="none" stroke="#ff9a9a" stroke-opacity=".55" stroke-width="1.200" stroke-linejoin="round"/></svg><b>${g.limit}</b><small>한계</small></div>
-      <div class="hs-pot ${paid && settled() ? "paid" : ""}"><small>쌓인 칩</small><b>${coins(g.pot, 6)}<span>${g.pot}개</span></b><small>${betting(g) && g.high ? `이번 베팅 ${g.high}개` : "&nbsp;"}</small></div>`;
+      <div class="hs-limit"><div class="hs-die" role="img" aria-label="${known(g) ? `한계 ${g.limit}` : "주사위를 굴리는 중"}" title="8면 주사위: 5-12"></div><small>한계</small></div>
+      <div class="hs-pot ${paid && settled() ? "paid" : ""}"><small>쌓인 칩</small><b>${coins(g.pot, 6)}<span>${g.pot}개</span></b><em class="${betting(g) && g.high && known(g) ? "" : "none"}">지금 베팅 <b>${g.high}개</b></em></div>`;
+  }
+
+  // What someone has bet, as a plate that is there all round: gold for the bet to
+  // match, and what is missing for those who have not matched it.
+  function stake(g, p) {
+    const plate = (cls, n, text) => `<div class="hs-stake ${cls}"><u></u><b>${n}</b><span>${text}</span></div>`;
+    if (!p.cards.length) return "";
+    if (p.folded) return plate("past", p.paid, "폴드");
+    if (!betting(g)) return plate("past", p.paid, "낸 칩");
+    if (!p.bet) return plate("none", 0, g.high ? `${g.high} 부족` : "아직");
+    if (p.bet < g.high) return plate("short", p.bet, `${g.high - p.bet} 부족`);
+    const did = p.did.split(" ")[0];
+    return plate(did === "콜" ? "even" : "top", p.bet, did || "베팅");
   }
 
   const coins = (n, most) => `<i class="hs-coins">${"<u></u>".repeat(Math.min(most, Math.ceil(n / 4)))}</i>`;
@@ -224,11 +264,11 @@
 
   function tag(g, p) {
     if (p.out && !p.cards.length) return "탈락";
-    if (p.folded) return "폴드";
+    if (p.folded && !over(g)) return ""; // on the plate
     if (over(g)) return p.result && settled() ? `<em class="bj-res ${p.net > 0 ? "good" : p.net < 0 ? "bad" : ""}">${RESULTS[p.result]} ${signed(p.net)}</em>` : "";
     if (g.phase === "open") return p.picked ? "✔ 골랐음" : "고르는 중…";
     if (g.turn === p.seat) return "고르는 중…";
-    return p.did ? `<em class="hs-did">${esc(p.did)}</em>` : "";
+    return p.did && !betting(g) ? `<em class="hs-did">${esc(p.did)}</em>` : "";
   }
 
   function renderSeats(g) {
@@ -249,7 +289,8 @@
         return `<div class="hs-seat ${g.turn === p.seat ? "live" : ""} ${p.folded ? "folded" : ""} ${p.out && !p.cards.length ? "out" : ""} ${best ? "won" : ""}" style="--pc:${COLORS[p.seat]}">
             <div class="hs-name"><b>${p.seat === g.first ? `<i title="이번 라운드에 먼저 하는 사람">선</i>` : ""}${esc(p.name)}</b><small>🪙 ${chipsNow(g, p)}</small></div>
             ${hand(g, p)}
-            <div class="hs-under">${p.cards.length ? `<strong class="bj-total ${t.cls}">${t.text}</strong>` : ""}${p.bet ? `<span class="hs-bet">+${p.bet}</span>` : ""}<span class="hs-tag">${tag(g, p)}</span></div>
+            <div class="hs-under">${p.cards.length ? `<strong class="bj-total ${t.cls}">${t.text}</strong>` : ""}<span class="hs-tag">${tag(g, p)}</span></div>
+            ${stake(g, p)}
           </div>`;
       })
       .join("");
@@ -265,15 +306,15 @@
       return;
     }
     const pick = g.phase === "open" && !p.picked;
-    const s = sums(g, p);
+    const s = known(g) ? sums(g, p) : { total: null };
     const gap = g.limit - s.total;
     const word = s.total === null ? "" : gap < 0 ? `${-gap} 초과` : gap === 0 ? "딱 맞음!" : `${gap} 남음`;
     const won = over(g) && settled() && (p.result === "win" || p.result === "draw");
     const held = document.activeElement && $("hs-mine").contains(document.activeElement) ? document.activeElement.dataset.arg : null;
     $("hs-mine").innerHTML = `
-      <div class="hs-side"><small>${p.seat === g.first ? `<i class="hs-lead">선</i> ` : ""}내 칩</small><b>🪙 ${chipsNow(g, p)}</b><small>${p.bet ? `이번 베팅 +${p.bet}` : p.paid && !over(g) ? `이번 라운드 ${p.paid}개` : "&nbsp;"}</small></div>
+      <div class="hs-side"><small>${p.seat === g.first ? `<i class="hs-lead">선</i> ` : ""}내 칩</small><b>🪙 ${chipsNow(g, p)}</b>${stake(g, p)}</div>
       <div class="hs-hand ${p.folded ? "folded" : ""} ${won ? "won" : ""}">${hand(g, p, pick)}</div>
-      <div class="hs-side hs-sum ${s.total === null ? "" : gap < 0 ? "over" : gap === 0 ? "exact" : ""}"><small>내 합 / 한계</small><b>${s.total === null ? "" : face(s.total)} / ${g.limit}</b><small>${p.folded ? "폴드함" : word}&nbsp;</small></div>`;
+      <div class="hs-side hs-sum ${s.total === null ? "" : gap < 0 ? "over" : gap === 0 ? "exact" : ""}"><small>내 합 / 한계</small><b>${s.total === null ? "" : face(s.total)} / ${known(g) ? g.limit : "?"}</b><small>${p.folded ? "폴드함" : word}&nbsp;</small></div>`;
     if (held !== null) {
       const b = $("hs-mine").querySelector(`[data-arg="${held}"]`);
       if (b) b.focus({ preventScroll: true });
@@ -435,6 +476,7 @@
     const wrap = $("lobby-hitstay-options");
     if (!wrap) return;
     const show = room.gameId === "hitstay";
+    if (show) lobbyOf = room.code;
     wrap.classList.toggle("hidden", !show);
     if (!show) return;
     const dis = room.hostId === room.myId ? "" : "disabled";
@@ -541,7 +583,8 @@
     lastRoom = null;
     raiseTo = 0;
     sentSeq = -1;
-    betKey = "";
+    betKey = pot = lobbyOf = "";
+    window.HitDie.clear();
     due.clear();
     landings.forEach(clearTimeout);
   }
