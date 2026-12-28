@@ -34,13 +34,14 @@
     let seen = new Set();
     const born = new Map();
     return {
-      // step: delay between one new thing and the next. Returns the new keys.
+      // step: delay between one new thing and the next, or a function that gives
+      // the delay of a key. Returns the new keys.
       see(where, keys, step = 0) {
         const now = performance.now();
         const next = new Set(keys);
         const fresh = where === scope && !still() ? [...next].filter((k) => !seen.has(k)) : [];
         born.forEach((t, k) => (!next.has(k) || where !== scope || now - t > ms) && born.delete(k));
-        fresh.forEach((k, i) => born.set(k, now + i * step));
+        fresh.forEach((k, i) => born.set(k, now + (typeof step === "function" ? step(k) : i * step)));
         scope = where;
         seen = next;
         return fresh;

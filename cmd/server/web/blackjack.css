@@ -3,6 +3,7 @@
    and tips beside it. Everything keeps its place while cards come and go. */
 #view-blackjack .game-layout { grid-template-columns: minmax(0, 1.9fr) minmax(270px, 1fr); }
 .bj-felt {
+  position: relative;
   --w: 64px;
   background: radial-gradient(ellipse at 50% -10%, #1c7a57 0%, #0f5540 45%, #083426 100%);
   border: 6px solid #4a2c17;
@@ -51,6 +52,31 @@
 .bj-card[data-fx="flip"] { animation: bj-flip 0.24s cubic-bezier(0.3, 0.3, 0.7, 0.9) var(--fx, 0ms) backwards; }
 @keyframes bj-deal { from { opacity: 0; transform: translate(70px, -60px) rotate(16deg) scale(1.12); } 35% { opacity: 1; } }
 @keyframes bj-flip { from { transform: rotateY(90deg) scale(1.12); } }
+
+/* A blackjack: gold cards for as long as they lie there, and once
+   fireworks with the word over them. It takes no room, so nothing moves. */
+.bj-hand, .bj-dealer-hand { position: relative; }
+.natural { --glow: #f0b429; }
+.bj-dealer-hand.natural { --glow: #e0424f; }
+.natural .bj-cards { filter: drop-shadow(0 0 9px var(--glow)); animation: bj-glow 0.25s var(--nat, -1s) backwards; }
+.natural .bj-card::after { content: ""; position: absolute; inset: -1px; border-radius: inherit; border: 3px solid var(--glow); animation: bj-appear 0.25s var(--nat, -1s) backwards; }
+.natural .bj-total { animation: bj-appear 0.25s var(--nat, -1s) backwards; }
+@keyframes bj-glow { from { filter: none; } }
+@keyframes bj-appear { from { opacity: 0; } }
+.bj-burst { position: absolute; left: 50%; top: calc(var(--w) * 0.71); width: 0; height: 0; z-index: 5; pointer-events: none; }
+.bj-sky { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 4; pointer-events: none; }
+.bj-burst[data-fx] { animation: none; }
+.bj-burst::before { content: ""; position: absolute; width: calc(var(--w) * 3.2); height: calc(var(--w) * 3.2); left: calc(var(--w) * -1.6); top: calc(var(--w) * -1.6); border-radius: 50%; background: radial-gradient(circle, rgba(255, 226, 130, 0.85), rgba(255, 190, 50, 0.3) 40%, transparent 68%); animation: bj-flash 0.8s ease-out var(--fx, 0ms) both; }
+.bj-burst b { position: absolute; left: 0; top: 0; padding: 0.12em 0.6em 0.16em; border-radius: 0.35em; font-size: calc(var(--w) * 0.36); line-height: 1.2; font-weight: 900; white-space: nowrap; color: #3a2300; background: linear-gradient(180deg, #fff0b0, #f5bd35 55%, #d99614); border: 2px solid #fff6d6; box-shadow: 0 4px 16px rgba(0, 0, 0, 0.55); animation: bj-stamp 1.5s var(--fx, 0ms) both; }
+.bj-dealer-hand .bj-burst b { color: #fff; background: linear-gradient(180deg, #e2525c, #a01824); border-color: #ffc9c9; }
+.bj-dealer-hand .bj-burst::before { background: radial-gradient(circle, rgba(255, 120, 120, 0.8), rgba(200, 30, 40, 0.3) 40%, transparent 68%); }
+@keyframes bj-flash { from { opacity: 0; transform: scale(0.2); } 25% { opacity: 1; } to { opacity: 0; transform: scale(1.15); } }
+@keyframes bj-stamp {
+  from { opacity: 0; transform: translate(-50%, -50%) rotate(-14deg) scale(2.4); }
+  11% { opacity: 1; transform: translate(-50%, -50%) rotate(-6deg) scale(0.94); }
+  17%, 82% { opacity: 1; transform: translate(-50%, -50%) rotate(-6deg) scale(1); }
+  to { opacity: 0; transform: translate(-50%, -50%) rotate(-6deg) scale(1.08); }
+}
 
 .bj-total { background: rgba(0, 0, 0, 0.55); color: #fff; border-radius: 999px; padding: 2px 9px; font-size: 0.86rem; line-height: 1.35; white-space: nowrap; }
 .bj-total.nat { background: var(--gold); color: #2b1d02; }

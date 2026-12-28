@@ -34,6 +34,9 @@
   const newCards = newcomers(700);
   const LANDS = 0.24; // seconds a card is in the air, as in blackjack.css
 
+  const naturals = newcomers(1600);
+  const natKey = (g, who) => `${g.hand}|${who}|natural`;
+
   // One card; c = -1 is face down.
   function card(c, attr = "") {
     if (c < 0) return `<span class="bj-card back" ${attr} role="img" aria-label="뒷면 카드"></span>`;
@@ -57,7 +60,122 @@
       }
       if (i < g.dealer.cards.length) keys.push(cardKey(g, "d", 0, i, g.dealer.cards[i]));
     }
-    newCards.see(lastRoom.code, keys, 140).forEach((_, i) => window.SoundFX.card(LANDS + i * 0.14));
+    const lands = new Map();
+    newCards.see(lastRoom.code, keys, 140).forEach((k, i) => {
+      lands.set(k, LANDS + i * 0.14);
+      window.SoundFX.card(LANDS + i * 0.14);
+    });
+
+    // A blackjack is celebrated once the last card of the hand is on the table.
+    const at = new Map();
+    const natural = (who, h) => h && h.natural && at.set(natKey(g, who), Math.max(0, ...h.cards.map((c, i) => lands.get(cardKey(g, who, 0, i, c)) || 0)));
+    g.players.forEach((p) => natural(p.seat, p.hands[0]));
+    natural("d", g.dealer);
+    const fresh = naturals.see(lastRoom.code, [...at.keys()], (k) => at.get(k) * 1000);
+    if (fresh.length) fireworks(fresh.map((k) => ({ key: k, mine: k === natKey(g, g.mySeat), dealer: k === natKey(g, "d"), at: at.get(k) })));
+  }
+
+  // Fireworks over new blackjacks, on a canvas of their own because the table is
+  // redrawn under them. Where a spark is follows from its age alone.
+  const SHELLS = {
+    // When each shell bursts, where (in card widths from the middle of the hand)
+    // and how big.
+    mine: [[0, 0, -0.1, 1.25], [0.12, -1.9, -0.7, 0.9], [0.22, 1.9, -0.9, 1], [0.36, -1.2, -1.5, 0.8], [0.48, 1.1, -1.4, 0.95]],
+    dealer: [[0, 0, 0, 1], [0.25, -1.5, -0.1, 0.7], [0.4, 1.5, -0.1, 0.7]],
+    other: [[0, 0, 0, 0.95], [0.25, 0.9, -0.4, 0.7]],
+  };
+  const HUES = { mine: [45, 350, 200, 130, 285], dealer: [355, 12, 340], other: [45, 200] };
+  let sparks = [];
+  let burning = 0;
+
+  function fireworks(list) {
+    const felt = $("bj-dealer").closest(".bj-felt");
+    let sky = felt.querySelector(".bj-sky");
+    if (!sky) {
+      sky = document.createElement("canvas");
+      sky.className = "bj-sky";
+      sky.setAttribute("aria-hidden", "true");
+      felt.append(sky);
+    }
+    const now = performance.now() / 1000;
+    // Once this redraw is done, so that the hands are where they will be.
+    requestAnimationFrame(() => {
+      const box = sky.getBoundingClientRect();
+      for (const n of list) {
+        const hand = [...felt.querySelectorAll("[data-nat]")].find((e) => e.dataset.nat === n.key);
+        const at = hand && hand.querySelector(".bj-cards").getBoundingClientRect();
+        if (!at) continue;
+        const w = at.height / 1.42;
+        const kind = n.mine ? "mine" : n.dealer ? "dealer" : "other";
+        SHELLS[kind].forEach(([wait, dx, dy, size], s) => {
+          const count = Math.round((n.mine ? 64 : 40) * size);
+          for (let i = 0; i < count; i++) {
+            const a = ((i + Math.random() * 0.7) / count) * Math.PI * 2;
+            const v = w * size * (i % 3 ? 5.6 + Math.random() * 1.6 : 2.6 + Math.random() * 1.8);
+            sparks.push({
+              born: now + n.at + wait,
+              life: 0.65 + Math.random() * 0.4,
+              x: at.left + at.width / 2 - box.left + dx * w,
+              y: at.top + at.height / 2 - box.top + dy * w,
+              vx: Math.cos(a) * v,
+              vy: Math.sin(a) * v,
+              fall: w * 2.4,
+              wide: Math.max(1.2, w * 0.03),
+              hue: HUES[kind][s] + Math.random() * 16 - 8,
+            });
+          }
+        });
+      }
+      if (!burning) burning = requestAnimationFrame(() => burn(sky));
+    });
+  }
+
+  const DRAG = 3.4;
+  function burn(sky) {
+    const scale = Math.min(2, window.devicePixelRatio || 1);
+    const W = Math.round(sky.clientWidth * scale);
+    const H = Math.round(sky.clientHeight * scale);
+    if (sky.width !== W || sky.height !== H) [sky.width, sky.height] = [W, H];
+    const c = sky.getContext("2d");
+    c.setTransform(scale, 0, 0, scale, 0, 0);
+    c.clearRect(0, 0, W, H);
+    c.globalCompositeOperation = "lighter";
+    c.lineCap = "round";
+    const now = performance.now() / 1000;
+    sparks = sparks.filter((p) => now < p.born + p.life);
+    for (const p of sparks) {
+      const t = now - p.born;
+      if (t < 0) continue;
+      const place = (t) => {
+        const run = (1 - Math.exp(-DRAG * t)) / DRAG;
+        return [p.x + p.vx * run, p.y + p.vy * run + (p.fall * (t - run)) / DRAG * 2];
+      };
+      const old = t / p.life;
+      const glow = (1 - old * old) * (old > 0.55 ? 0.55 + Math.random() * 0.45 : 1);
+      c.beginPath();
+      c.moveTo(...place(Math.max(0, t - 0.09)));
+      c.lineTo(...place(t));
+      c.lineWidth = p.wide * 2.6;
+      c.strokeStyle = `hsla(${p.hue}, 100%, 55%, ${glow * 0.3})`;
+      c.stroke();
+      c.lineWidth = p.wide;
+      c.strokeStyle = `hsla(${p.hue}, 100%, ${88 - old * 28}%, ${glow})`;
+      c.stroke();
+    }
+    burning = sparks.length ? requestAnimationFrame(() => burn(sky)) : 0;
+  }
+
+  // Marks a blackjack; the gold waits for its last card as well.
+  const gold = (g, who) => {
+    const when = naturals.attr(natKey(g, who), "natural").match(/--fx:(-?\d+ms)/);
+    return `natural" data-nat="${natKey(g, who)}"${when ? ` style="--nat:${when[1]}"` : ""}`;
+  };
+
+  // The burst over a hand that has just made a blackjack.
+  function burst(g, who) {
+    const fx = naturals.attr(natKey(g, who), "natural");
+    if (!fx) return "";
+    return `<span class="bj-burst" ${fx} aria-hidden="true"><b>블랙잭!</b></span>`;
   }
 
   const cards = (g, who, j, list) =>
@@ -81,8 +199,8 @@
       : h.gaveUp
         ? `<em class="bj-res">서렌더</em>`
         : "";
-    return `<div class="bj-hand ${live ? "live" : ""} ${h.total > 21 || h.gaveUp ? "dead" : ""}">
-        ${cards(g, p.seat, j, h.cards)}
+    return `<div class="bj-hand ${live ? "live" : ""} ${h.total > 21 || h.gaveUp ? "dead" : ""} ${h.natural ? gold(g, p.seat) : `"`}>
+        ${cards(g, p.seat, j, h.cards)}${h.natural ? burst(g, p.seat) : ""}
         <span class="bj-under"><strong class="bj-total ${h.natural ? "nat" : h.total > 21 ? "over" : ""}">${totalText(h)}</strong>${chips(h.bet)}${h.doubled ? `<small class="bj-x2">×2</small>` : ""}${tag}</span>
       </div>`;
   }
@@ -149,8 +267,8 @@
     if (g.phase !== "payout" || heard === key) return;
     heard = key;
     if (!mine || still()) return;
-    if (mine.hands.some((h) => h.result === "blackjack")) window.SoundFX.bonus();
-    else if (mine.net > 0) window.SoundFX.score();
+    if (mine.hands.some((h) => h.natural)) return; // the burst was enough
+    if (mine.net > 0) window.SoundFX.score();
     else if (mine.net < 0) window.SoundFX.hold(false);
   }
 
@@ -181,7 +299,7 @@
     const total = d.cards.length ? `<strong class="bj-total big ${d.natural ? "nat" : d.total > 21 ? "over" : ""}">${totalText(d)}</strong>` : "";
     $("bj-dealer").innerHTML = `
       <div class="bj-face"><img src="blackjack/${key}.webp" alt="" /><b>${esc(g.dealerName)}</b></div>
-      <div class="bj-dealer-hand">${d.cards.length ? cards(g, "d", 0, d.cards) : `<span class="bj-cards"><span class="bj-card slot"></span><span class="bj-card slot"></span></span>`}<span class="bj-under">${total}</span></div>
+      <div class="bj-dealer-hand ${d.natural ? gold(g, "d") : `"`}>${d.natural ? burst(g, "d") : ""}${d.cards.length ? cards(g, "d", 0, d.cards) : `<span class="bj-cards"><span class="bj-card slot"></span><span class="bj-card slot"></span></span>`}<span class="bj-under">${total}</span></div>
       <div class="bj-shoe" title="카드가 표시선까지 줄면 새로 섞습니다"><div class="bj-shoe-box"><i style="height:${(100 * g.shoeLeft) / g.shoeAll}%"></i><u style="bottom:${(100 * g.cut) / g.shoeAll}%"></u></div><small>남은 카드<b>${g.shoeLeft}장</b></small></div>`;
     $("bj-rule").textContent = DEALERS[key][2];
   }
@@ -554,6 +672,7 @@
     amount = lastBet = 0;
     editing = false;
     sentSeq = -1;
+    sparks = [];
   }
 
   window.GameRegistry.register({
