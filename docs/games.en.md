@@ -157,13 +157,14 @@ For each game: differences from the original, rules of our own where the ruleboo
 
 - Inspired by the main match "HIT, STAY" of the show *The Devil's Plan* (데블스 플랜). Not an official product; the text and art are our own.
 - 2-7 players; 10 or 20 rounds, or until one player is left. Everyone starts with 20, 30 or 50 chips.
-- 35 cards: seven 7s, six 6s, … one 1, and seven −1s. They are shuffled every round.
+- 35 cards: one 7, two 6s, … seven 1s, and seven −1s. They are shuffled every round.
 - A round: ante → an eight-sided die sets the limit (5-12) → everyone turns up one of three cards at once → first betting → hit or stay → second betting → showdown.
 - There is no check: whoever opens bets at least 1. Nobody may bet more than the poorest player still in can pay, so there are no side pots.
 - The sum closest to the limit without passing it wins; among equals, more cards win. If those are equal too, or everyone is over, the pot is shared, odd chips going to those nearest the first player.
 - Our own additions
   - The number of rounds can be limited. The ante goes up by 1 every 10 rounds, or every 5 in a 10-round game.
   - If someone cannot pay the full ante, everyone pays what that player can.
+  - A hand whose open cards alone show it cannot get back under the limit stays automatically.
   - If a player still in has no chips left, there is no betting.
   - The match ends when all people are out; the bots do not play on.
 - The hard bot works out how every opponent's final sum may be spread from the unseen cards, and takes their hits, stays and raises into account. The normal bot does so about one time in three and otherwise looks at its own chances only. The easy bot looks at its own hand. No bot sees hidden cards.

@@ -49,7 +49,7 @@ html[data-view="kamchatka"] { --bg-glow: #47708f; --bg-deep: #1b3247; --bg-edge:
 html[data-view="seti"] { --bg-glow: #24356e; --bg-deep: #0d1530; --bg-edge: #060a18; }
 html[data-view="london"] { --bg-glow: #3f6a70; --bg-deep: #17323b; --bg-edge: #0b1b21; }
 html[data-view="blackjack"] { --bg-glow: #245a48; --bg-deep: #0d2a20; --bg-edge: #06140f; }
-html[data-view="hitstay"] { --bg-glow: #4a2c78; --bg-deep: #1c1030; --bg-edge: #0d0718; }
+html[data-view="hitstay"] { --bg-glow: #3a3a3e; --bg-deep: #1a1a1c; --bg-edge: #0a0a0b; }
 html[data-view="secrethitler"] { --bg-glow: #5c241e; --bg-deep: #241313; --bg-edge: #110809; }
 
 button, input, select {

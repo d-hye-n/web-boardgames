@@ -48,7 +48,7 @@ const (
 )
 
 // deckOf is how many cards of each value there are.
-var deckOf = map[int]int{-1: 7, 1: 1, 2: 2, 3: 3, 4: 4, 5: 5, 6: 6, 7: 7}
+var deckOf = map[int]int{-1: 7, 1: 7, 2: 6, 3: 5, 4: 4, 5: 3, 6: 2, 7: 1}
 
 // Options are the lobby settings.
 type Options struct {
@@ -544,6 +544,12 @@ func (g *Game) take(p *seat, hit bool) {
 		p.Stayed, p.Did = true, "스테이"
 		g.logf("✋ %s님 스테이", p.Name)
 	}
+	for _, o := range g.players {
+		if o.live() && !o.Stayed && g.lost(o) {
+			o.Stayed, o.Did = true, "자동 스테이"
+			g.logf("✋ %s님은 한계 안으로 돌아올 수 없어 자동 스테이", o.Name)
+		}
+	}
 	next := g.from(g.turn+1, func(p *seat) bool { return p.live() && !p.Stayed })
 	if next >= 0 && len(g.deck) > 0 {
 		g.turn = next
@@ -553,6 +559,21 @@ func (g *Game) take(p *seat, hit bool) {
 		g.logf("🃏 카드가 다 떨어졌습니다.")
 	}
 	g.startBet(PhaseBet2)
+}
+
+// lost reports whether the open cards alone show that a hand cannot get back
+// under the limit, even if every -1 not seen yet were in it. It tells nobody
+// anything new, and stops people from drawing the whole deck for nothing.
+func (g *Game) lost(p *seat) bool {
+	seen, left := p.Cards[p.Open]+sum(p.Cards[handSize:]), deckOf[-1]
+	for _, o := range g.players {
+		for j, c := range o.Cards {
+			if c == -1 && (j == o.Open || j >= handSize) {
+				left--
+			}
+		}
+	}
+	return seen-left > g.limit
 }
 
 // rankOf orders hands: 0 is over the limit, then closer is better and among

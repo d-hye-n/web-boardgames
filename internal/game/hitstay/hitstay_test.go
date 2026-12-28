@@ -87,7 +87,7 @@ func TestDeck(t *testing.T) {
 			count[c]++
 		}
 	}
-	want(t, "cards", count, deckOf)
+	want(t, "cards", count, map[int]int{-1: 7, 1: 7, 2: 6, 3: 5, 4: 4, 5: 3, 6: 2, 7: 1})
 }
 
 func TestRoundWithBettingAndHits(t *testing.T) {
@@ -192,6 +192,20 @@ func TestDeckRunsOut(t *testing.T) {
 	do(t, g, 1, "bet", request{To: 1})
 	do(t, g, 0, "hit", request{})
 	want(t, "phase", g.phase, PhaseBet2)
+}
+
+// Only open cards count: the seven in the hand of seat 0 is hidden.
+func TestHopelessHandStops(t *testing.T) {
+	g := deal(t, 5, [][]int{{6, 7, 7}, {-1, 2, 2}}, 5, 1, 1, 3, 2)
+	do(t, g, 0, "bet", request{To: 1})
+	do(t, g, 1, "bet", request{To: 1})
+	do(t, g, 0, "hit", request{}) // 11 open, six -1 unseen: 5 is possible
+	do(t, g, 1, "hit", request{})
+	want(t, "turn", g.turn, 0)
+	do(t, g, 0, "hit", request{}) // 12: over for sure
+	want(t, "stayed", g.players[0].Stayed, true)
+	do(t, g, 1, "hit", request{})
+	want(t, "turn", g.turn, 1)
 }
 
 func TestAnteRises(t *testing.T) {
