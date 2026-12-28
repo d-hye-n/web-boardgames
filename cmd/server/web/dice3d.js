@@ -20,6 +20,7 @@
   const STILL = 0.04;
   const LIFT = 0.3; // lining up and rising
   const CLEAR = 0.2; // held dice get out of the way
+  const DROP = 1.5; // a die that is laid down turns over from this far (radians)
   const SWEEP = 0.2; // the dice leave the table at the end of a turn
   const SMALL = 0.62; // a die on the felt, next to one in its place
   const NEAR = 0.085; // how much bigger it looks for each half side of height
@@ -662,7 +663,7 @@
 
     const calm = window.matchMedia("(prefers-reduced-motion: reduce)");
     // at is how a die was drawn last, null if it was not.
-    const blank = { value: 0, held: false, hint: false, hover: false, gold: 0, edge: 0, lift: 0, at: null };
+    const blank = { value: 0, held: false, hint: false, hover: false, dim: false, gold: 0, edge: 0, lift: 0, pale: 0, rise: 0, at: null };
     const dice = Array.from({ length: count }, () => ({ ...blank }));
     let cam = null;
     let places = []; // on the table, by slot
@@ -692,7 +693,8 @@
       const mids = rects.map((r) => [(r.left + r.right) / 2 - f.left + mx, (r.top + r.bottom) / 2 - f.top + my]);
       const cx = (mids[0][0] + mids[count - 1][0]) / 2;
       const cy = (mids[0][1] + mids[count - 1][1]) / 2;
-      const zoom = rects[0].width * 0.425 * DISTANCE; // so that a die nearly fills its slot
+      const slot = slots()[0].offsetWidth; // its own size, also while an effect scales it
+      const zoom = slot * 0.425 * DISTANCE; // so that a die nearly fills its slot
       const [cos, sin] = [Math.cos(TILT), Math.sin(TILT)];
       const eye = [0, -sin * DISTANCE, 1 + cos * DISTANCE];
       cam = { eye, lens: [(2 * zoom) / w, (2 * zoom) / h, (2 * cx) / w - 1, 1 - (2 * cy) / h], pixel: DISTANCE / zoom / dpr };
@@ -704,7 +706,7 @@
       };
       places = mids.map(([x, y]) => spot(x, y));
       const rack = banner.getBoundingClientRect();
-      rackScale = Math.min(0.8, rack.height * 0.66 / rects[0].width);
+      rackScale = Math.min(0.8, rack.height * 0.66 / slot);
       rackY = spot(cx, rack.top + rack.height / 2 - f.top + my, rackScale)[1];
       const top = stage.getBoundingClientRect().top - f.top + my;
       box = { x: Math.min(-spot(mx, cy)[0], spot(w - mx, cy)[0]), bottom: spot(cx, h - my)[1], top: spot(cx, top)[1] };
@@ -762,11 +764,17 @@
         ease(d, "gold", d.held && d.value && !way ? 1 : 0);
         ease(d, "edge", d.hint && !d.held && d.value && !move ? 1 : 0);
         ease(d, "lift", d.hover && d.value && !move ? 1 : 0);
+        ease(d, "pale", d.dim && !move ? 1 : 0);
+        ease(d, "rise", 0);
         d.at = null;
         if (way) d.at = flight(way, t);
         else if (move && move.rack && move.rack[i] != null) d.at = parked(i, move.rack[i], t);
         else if (move && move.gone && move.gone[i]) d.at = picked(move.gone[i], clamp(t / SWEEP));
-        else if (d.value) d.at = { p: [...places[i], 1 + d.lift * 0.22], m: FACE[d.value], scale: 1 };
+        else if (d.value) {
+          const [c, s] = [Math.cos(DROP * d.rise), Math.sin(DROP * d.rise)];
+          const m = d.rise ? times([1, 0, 0, 0, c, s, 0, -s, c], FACE[d.value]) : FACE[d.value];
+          d.at = { p: [...places[i], 1 + d.lift * 0.22 + d.rise * 1.6], m, scale: 1, alpha: (1 - 0.72 * d.pale) * (1 - d.rise) };
+        }
         if (d.at) shown.push({ alpha: 1, ...d.at, held: d.gold, hint: d.edge, hover: d.lift });
       });
       paint.draw(cam, shown);
@@ -804,17 +812,21 @@
       move = null;
     }
 
-    function mark({ held, hint }) {
-      dice.forEach((d, i) => Object.assign(d, { held: !!held[i], hint: !!(hint && hint[i]) }));
+    function mark({ held, hint, dim }) {
+      dice.forEach((d, i) => Object.assign(d, { held: !!held[i], hint: !!(hint && hint[i]), dim: !!(dim && dim[i]) }));
     }
 
-    // The dice as they lie, 0 for none. Dice that are gone get swept away.
+    // The dice as they lie, 0 for none. Dice that are gone get swept away; with
+    // drop, new ones are laid down and turn over. dim ones are out of play.
     function set(state) {
       mark(state);
       if (dice.some((d, i) => d.value !== state.dice[i])) {
         stop();
         const gone = dice.map((d, i) => (d.value && !state.dice[i] ? d.at : null));
-        dice.forEach((d, i) => (d.value = state.dice[i]));
+        dice.forEach((d, i) => {
+          if (state.drop && state.dice[i] && d.value !== state.dice[i]) d.rise = 1;
+          d.value = state.dice[i];
+        });
         if (measure() && !calm.matches && gone.some(Boolean)) begin({ gone, length: SWEEP });
       } else if (!move) {
         measure();
@@ -878,5 +890,20 @@
     return { set, roll, clear, hover };
   }
 
-  window.Dice3D = { create };
+  // New dice or the old flat ones: everyone picks for themselves, for all games
+  // with these dice. The choice stays in this browser.
+  const LOOK_KEY = "wbg_yacht_dice";
+  const look = {
+    get: () => localStorage.getItem(LOOK_KEY) !== "old",
+    set: (modern) => localStorage.setItem(LOOK_KEY, modern ? "new" : "old"),
+    // The button says what it changes to.
+    label(btn, modern) {
+      const other = modern ? "구버전" : "신버전";
+      btn.textContent = `🔄 ${other}`;
+      btn.title = `${other} 주사위로 바꾸기`;
+      btn.setAttribute("aria-label", btn.title);
+    },
+  };
+
+  window.Dice3D = { create, look, LENGTH };
 })();
