@@ -48,6 +48,22 @@
 
   const cardKey = (g, who, h, i, c) => `${g.hand}|${who}|${h}|${i}|${c}`;
 
+  // When each card in the air lands. Numbers count only what lies on the table,
+  // and what a hand came to is told once every card is down.
+  const due = new Map();
+  let landings = [];
+  const landed = (k) => !(due.get(k) > performance.now());
+  const settled = () => [...due.keys()].every(landed);
+
+  // A hand as far as it has been dealt.
+  function sofar(g, who, j, h) {
+    const down = h.cards.filter((c, i) => landed(cardKey(g, who, j, i, c)));
+    if (down.length === h.cards.length) return h;
+    const hard = down.reduce((sum, c) => sum + (c < 0 ? 0 : Math.min(10, (c % 13) + 1)), 0);
+    const soft = hard <= 11 && down.some((c) => c >= 0 && c % 13 === 0);
+    return { ...h, total: hard + (soft ? 10 : 0), soft, natural: false, result: "" };
+  }
+
   function seeCards(g) {
     window.SoundFX.readyCard();
     // Cards come out the way they are dealt: round the table, the dealer last.
@@ -61,8 +77,11 @@
       if (i < g.dealer.cards.length) keys.push(cardKey(g, "d", 0, i, g.dealer.cards[i]));
     }
     const lands = new Map();
+    const now = performance.now();
+    due.forEach((t, k) => t <= now && due.delete(k));
     newCards.see(lastRoom.code, keys, 140).forEach((k, i) => {
       lands.set(k, LANDS + i * 0.14);
+      due.set(k, now + (LANDS + i * 0.14) * 1000);
       window.SoundFX.card(LANDS + i * 0.14);
     });
 
@@ -192,16 +211,17 @@
 
   const totalText = (h) => (h.natural ? "블랙잭" : h.total > 21 ? `${h.total} 버스트` : h.soft && h.total < 21 ? `${h.total - 10}/${h.total}` : `${h.total}`);
 
-  function handHTML(g, p, h, j) {
+  function handHTML(g, p, full, j) {
+    const h = sofar(g, p.seat, j, full);
     const live = g.phase === "play" && g.turn === p.seat && g.at === j;
-    const tag = h.result
+    const tag = h.result && settled()
       ? `<em class="bj-res ${h.net > 0 ? "good" : h.net < 0 ? "bad" : ""}">${RESULTS[h.result]} ${h.net ? signed(h.net) : ""}</em>`
       : h.gaveUp
         ? `<em class="bj-res">서렌더</em>`
         : "";
-    return `<div class="bj-hand ${live ? "live" : ""} ${h.total > 21 || h.gaveUp ? "dead" : ""} ${h.natural ? gold(g, p.seat) : `"`}>
-        ${cards(g, p.seat, j, h.cards)}${h.natural ? burst(g, p.seat) : ""}
-        <span class="bj-under"><strong class="bj-total ${h.natural ? "nat" : h.total > 21 ? "over" : ""}">${totalText(h)}</strong>${chips(h.bet)}${h.doubled ? `<small class="bj-x2">×2</small>` : ""}${tag}</span>
+    return `<div class="bj-hand ${live ? "live" : ""} ${h.total > 21 || h.gaveUp ? "dead" : ""} ${full.natural ? gold(g, p.seat) : `"`}>
+        ${cards(g, p.seat, j, h.cards)}${full.natural ? burst(g, p.seat) : ""}
+        <span class="bj-under"><strong class="bj-total ${h.natural ? "nat" : h.total > 21 ? "over" : ""} ${h.total ? "" : "none"}">${totalText(h)}</strong>${chips(h.bet)}${h.doubled ? `<small class="bj-x2">×2</small>` : ""}${tag}</span>
       </div>`;
   }
 
@@ -228,21 +248,11 @@
     view.dataset.dealer = g.options.dealer;
 
     seeCards(g);
-    $("bj-banner").className = "turn-banner" + (owes(g) ? " my-turn" : "");
-    $("bj-banner-text").innerHTML = banner(g);
-    renderDealer(g);
-    renderSeats(g);
-    renderMine(g);
+    renderTable();
+    landings.forEach(clearTimeout);
+    landings = [...new Set(due.values())].map((t) => setTimeout(renderTable, t - performance.now() + 2));
     renderControls(g);
-    renderRank(g);
     renderCount(g, room);
-    $("bj-log").innerHTML = (g.log || [])
-      .slice()
-      .reverse()
-      .map((l) => `<div class="tb-log-item">${esc(l)}</div>`)
-      .join("");
-    sound(g, mine);
-
     if (g.finished) {
       W().renderResultModal(g);
       if (g.standings.length === 1) {
@@ -253,6 +263,26 @@
         $("result-subtitle").textContent = `${tie ? "동점 " : ""}${g.standings[0].scoreLabel}`;
       }
     } else $("modal-result").classList.add("hidden");
+  }
+
+  // The hands, and once all cards are down what they mean. Runs again for every
+  // card that lands.
+  function renderTable() {
+    const g = lastRoom && lastRoom.game;
+    if (!g) return;
+    renderDealer(g);
+    renderSeats(g);
+    renderMine(g);
+    if (!settled()) return;
+    $("bj-banner").className = "turn-banner" + (owes(g) ? " my-turn" : "");
+    $("bj-banner-text").innerHTML = banner(g);
+    renderRank(g);
+    $("bj-log").innerHTML = (g.log || [])
+      .slice()
+      .reverse()
+      .map((l) => `<div class="tb-log-item">${esc(l)}</div>`)
+      .join("");
+    sound(g, me(g));
   }
 
   // Whether the table waits for me.
@@ -296,7 +326,8 @@
   function renderDealer(g) {
     const key = g.options.dealer;
     const d = g.dealer;
-    const total = d.cards.length ? `<strong class="bj-total big ${d.natural ? "nat" : d.total > 21 ? "over" : ""}">${totalText(d)}</strong>` : "";
+    const h = sofar(g, "d", 0, d);
+    const total = d.cards.length ? `<strong class="bj-total big ${h.natural ? "nat" : h.total > 21 ? "over" : ""} ${h.total ? "" : "none"}">${totalText(h)}</strong>` : "";
     $("bj-dealer").innerHTML = `
       <div class="bj-face"><img src="blackjack/${key}.webp" alt="" /><b>${esc(g.dealerName)}</b></div>
       <div class="bj-dealer-hand ${d.natural ? gold(g, "d") : `"`}>${d.natural ? burst(g, "d") : ""}${d.cards.length ? cards(g, "d", 0, d.cards) : `<span class="bj-cards"><span class="bj-card slot"></span><span class="bj-card slot"></span></span>`}<span class="bj-under">${total}</span></div>
@@ -308,6 +339,7 @@
     if (p.out) return "탈락";
     if (g.phase === "bet") return p.placed ? "✔ 베팅함" : "고르는 중…";
     if (g.phase === "insurance") return p.asked ? (p.insured ? "🛡️ 보험" : "보험 없음") : "고르는 중…";
+    if ((g.phase === "payout" || g.finished) && !settled()) return "";
     if (g.phase === "payout" || g.finished) {
       const one = p.hands.length === 1 ? `${RESULTS[p.hands[0].result]} ` : "";
       return `<em class="bj-res ${p.net > 0 ? "good" : p.net < 0 ? "bad" : ""}">${one}${signed(p.net)}</em>`;
@@ -673,6 +705,8 @@
     editing = false;
     sentSeq = -1;
     sparks = [];
+    due.clear();
+    landings.forEach(clearTimeout);
   }
 
   window.GameRegistry.register({
