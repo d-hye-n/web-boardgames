@@ -438,7 +438,7 @@
         const inner = s.hidden ? (s.done ? "✓" : "?") : null;
         return `
           <div class="bd-slot bd-owner-${s.owner || "none"}">
-            <span ${s.fx || ""}>${dieHTML(s.face, s.hidden ? `bd-hidden ${s.next ? "bd-next" : ""}` : "", modern && s.face ? "" : inner)}</span>
+            <span ${(!(modern && s.face) && s.fx) || ""}>${dieHTML(s.face, s.hidden ? `bd-hidden ${s.next ? "bd-next" : ""}` : "", modern && s.face ? "" : inner)}</span>
             <span class="bd-owner">${esc(ownerLabel[s.owner])}</span>
           </div>`;
       })
