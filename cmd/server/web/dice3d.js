@@ -693,7 +693,8 @@
       const mids = rects.map((r) => [(r.left + r.right) / 2 - f.left + mx, (r.top + r.bottom) / 2 - f.top + my]);
       const cx = (mids[0][0] + mids[count - 1][0]) / 2;
       const cy = (mids[0][1] + mids[count - 1][1]) / 2;
-      const zoom = rects[0].width * 0.425 * DISTANCE; // so that a die nearly fills its slot
+      const slot = slots()[0].offsetWidth; // its own size, also while an effect scales it
+      const zoom = slot * 0.425 * DISTANCE; // so that a die nearly fills its slot
       const [cos, sin] = [Math.cos(TILT), Math.sin(TILT)];
       const eye = [0, -sin * DISTANCE, 1 + cos * DISTANCE];
       cam = { eye, lens: [(2 * zoom) / w, (2 * zoom) / h, (2 * cx) / w - 1, 1 - (2 * cy) / h], pixel: DISTANCE / zoom / dpr };
@@ -705,7 +706,7 @@
       };
       places = mids.map(([x, y]) => spot(x, y));
       const rack = banner.getBoundingClientRect();
-      rackScale = Math.min(0.8, rack.height * 0.66 / rects[0].width);
+      rackScale = Math.min(0.8, rack.height * 0.66 / slot);
       rackY = spot(cx, rack.top + rack.height / 2 - f.top + my, rackScale)[1];
       const top = stage.getBoundingClientRect().top - f.top + my;
       box = { x: Math.min(-spot(mx, cy)[0], spot(w - mx, cy)[0]), bottom: spot(cx, h - my)[1], top: spot(cx, top)[1] };
