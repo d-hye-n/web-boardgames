@@ -19,6 +19,7 @@
   <link rel="stylesheet" href="seti.css" />
   <link rel="stylesheet" href="london.css" />
   <link rel="stylesheet" href="secrethitler.css" />
+  <link rel="stylesheet" href="blackjack.css" />
 </head>
 <body>
   <div id="toast-root" class="toast-root" aria-live="polite"></div>
@@ -263,6 +264,7 @@
           <div id="lobby-kamchatka-options" class="tabula-lobby-panel hidden"></div>
           <div id="lobby-seti-options" class="tabula-lobby-panel hidden"></div>
           <div id="lobby-london-options" class="tabula-lobby-panel hidden"></div>
+          <div id="lobby-blackjack-options" class="tabula-lobby-panel hidden"></div>
         </div>
 
         <aside class="card chat-card">
@@ -979,6 +981,69 @@
             <div id="vg-chat-log" class="chat-log chat-log-compact"></div>
             <form id="vg-chat-form" class="chat-form">
               <input id="vg-chat-input" type="text" autocomplete="off" maxlength="200" placeholder="메시지를 입력하세요..." />
+              <button class="btn btn-primary btn-sm" type="submit">전송</button>
+            </form>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="view-blackjack" class="view hidden">
+      <div class="game-layout">
+        <div class="table-column">
+          <div class="table-felt bj-felt">
+            <div class="table-status-bar">
+              <div class="status-pills">
+                <span id="bj-room-badge" class="pill pill-dark">방 ----</span>
+                <span id="bj-hand-badge" class="pill pill-gold">1 / 10 판</span>
+                <span id="bj-last-badge" class="pill pill-warn hidden">🔥 마지막 판</span>
+                <span id="bj-timer-badge" class="pill pill-warn hidden">--초</span>
+                <span id="bj-spectator-badge" class="pill pill-info hidden">관전 중</span>
+              </div>
+              <div class="status-right">
+                <button id="btn-copy-invite-bj" class="btn btn-xs btn-ghost" type="button">🔗 초대</button>
+              </div>
+            </div>
+            <div id="bj-banner" class="turn-banner"><span id="bj-banner-text">게임을 불러오는 중...</span></div>
+            <div id="bj-dealer" class="bj-dealer"></div>
+            <p id="bj-rule" class="bj-rule"></p>
+            <div id="bj-seats" class="bj-seats"></div>
+            <div id="bj-mine" class="bj-mine"></div>
+            <div id="bj-controls" class="bj-controls"></div>
+          </div>
+        </div>
+        <div class="scoreboard-column">
+          <div class="card">
+            <h3>칩</h3>
+            <div id="bj-rank" class="bj-rank"></div>
+            <h4 id="bj-trail-title" class="bj-trail-title">내 판별 손익</h4>
+            <div id="bj-trail" class="bj-trail"></div>
+          </div>
+          <div id="bj-count" class="tip-card">
+            <div class="tip-card-head"><strong>💡 카드 카운팅</strong></div>
+            <div id="bj-count-body"></div>
+          </div>
+        </div>
+        <!-- Least important: below the fold. -->
+        <div class="below-column">
+          <div class="card">
+            <h3>진행 기록</h3>
+            <div id="bj-log" class="tb-log-list"></div>
+          </div>
+          <div class="card compact-social">
+            <div class="reaction-bar">
+              <span class="muted small">리액션</span>
+              <div class="reaction-btns">
+                <button class="react-btn" data-emoji="🤔" type="button">🤔</button>
+                <button class="react-btn" data-emoji="😱" type="button">😱</button>
+                <button class="react-btn" data-emoji="😏" type="button">😏</button>
+                <button class="react-btn" data-emoji="😂" type="button">😂</button>
+                <button class="react-btn" data-emoji="👏" type="button">👏</button>
+              </div>
+            </div>
+            <div id="bj-chat-log" class="chat-log chat-log-compact"></div>
+            <form id="bj-chat-form" class="chat-form">
+              <input id="bj-chat-input" type="text" autocomplete="off" maxlength="200" placeholder="메시지를 입력하세요..." />
               <button class="btn btn-primary btn-sm" type="submit">전송</button>
             </form>
           </div>
@@ -1989,6 +2054,68 @@
     </div>
   </div>
 
+  <!-- ==================== BLACKJACK ==================== -->
+  <div id="modal-rules-blackjack" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="bj-rules-title">
+    <div class="modal-backdrop" data-close-modal="modal-rules-blackjack"></div>
+    <div class="modal-panel modal-wide">
+      <div class="modal-header">
+        <div>
+          <h2 id="bj-rules-title">📖 블랙잭 게임 설명</h2>
+          <p class="muted small">게임용 칩으로만 겨룹니다. 진짜 돈은 걸지 않아요.</p>
+        </div>
+        <button class="modal-close" type="button" data-close-modal="modal-rules-blackjack" aria-label="닫기">✕</button>
+      </div>
+      <div class="tabs" role="tablist">
+        <button class="tab-btn active" data-tab="bj-basic" type="button">진행</button>
+        <button class="tab-btn" data-tab="bj-moves" type="button">선택</button>
+        <button class="tab-btn" data-tab="bj-dealers" type="button">딜러</button>
+        <button class="tab-btn" data-tab="bj-table" type="button">기본 전략</button>
+      </div>
+      <div class="tab-body">
+        <div id="tab-bj-basic" class="tab-pane active">
+          <ol class="rule-steps">
+            <li><strong>베팅</strong> — 모두 1,000칩으로 시작합니다. 판마다 50칩부터 500칩까지 10칩 단위로 몰래 겁니다. 마지막 판은 가진 칩을 모두 걸 수 있습니다.</li>
+            <li><strong>카드 받기</strong> — 각자 두 장을 공개로 받고, 딜러는 한 장만 보여 줍니다. 2-10은 숫자대로, J·Q·K는 10, A는 1이나 11입니다.</li>
+            <li><strong>내 차례</strong> — 21에 가까워질 때까지 더 받거나 멈춥니다. 21을 넘으면 바로 집니다. 먼저 하는 사람은 판마다 한 자리씩 돌아갑니다.</li>
+            <li><strong>딜러 차례</strong> — 숨은 카드를 뒤집고 규칙대로 더 받습니다. 딜러가 21을 넘으면 남은 사람이 모두 이깁니다.</li>
+            <li><strong>정산</strong> — 이기면 건 만큼 따고, 합이 같으면 돌려받습니다. 첫 두 장이 A와 10이면 <strong>블랙잭</strong>으로 1.5배(승부사 딜러는 2배)를 땁니다.</li>
+            <li><strong>끝</strong> — 정한 판 수가 끝나면 칩이 가장 많은 사람이 이깁니다.</li>
+          </ol>
+          <div class="tips-grid">
+            <div class="tip-mini"><h4>🆘 재기 칩</h4><p>칩이 50개보다 적게 남으면 한 번만 500칩을 빌려 줍니다. 마지막 점수에서 500을 뺍니다. 또 다 잃으면 탈락합니다.</p></div>
+            <div class="tip-mini"><h4>🏁 혼자 하기</h4><p>정한 판 동안 1,000칩을 얼마나 불리는지 도전합니다. 딜러와 판 수마다 최고 기록이 이 브라우저에 남습니다.</p></div>
+          </div>
+        </div>
+        <div id="tab-bj-moves" class="tab-pane">
+          <div class="tips-grid">
+            <div class="tip-mini"><h4>🃏 히트 (H)</h4><p>한 장 더 받습니다. 21이 되면 자동으로 멈춥니다.</p></div>
+            <div class="tip-mini"><h4>✋ 스탠드 (S)</h4><p>지금 합으로 멈춥니다.</p></div>
+            <div class="tip-mini"><h4>💰 더블 (D)</h4><p>첫 두 장에서만. 같은 금액을 더 걸고 딱 한 장만 받습니다. 스플릿한 패에도 할 수 있습니다.</p></div>
+            <div class="tip-mini"><h4>✂️ 스플릿 (P)</h4><p>점수가 같은 두 장을 두 패로 나누고 같은 금액을 더 겁니다. 최대 네 패까지. A를 나누면 한 장씩만 받고, 나눈 뒤의 21은 블랙잭으로 치지 않습니다.</p></div>
+            <div class="tip-mini"><h4>🛡️ 보험</h4><p>딜러가 A를 보이면 베팅의 절반을 따로 걸 수 있습니다. 딜러가 블랙잭이면 보험금의 2배를 땁니다.</p></div>
+            <div class="tip-mini"><h4>🏳️ 서렌더 (R)</h4><p>순한 딜러만. 첫 두 장에서 절반만 잃고 포기합니다.</p></div>
+            <div class="tip-mini"><h4>⌨️ 베팅 조작</h4><p>방향키 좌우로 10칩, 위아래로 50칩씩 바꾸고 스페이스바로 겁니다. 다음 판도 스페이스바입니다.</p></div>
+            <div class="tip-mini"><h4>💡 팁 켜기</h4><p>혼자 하거나 봇과 할 때 켤 수 있습니다. 남은 카드로 계산한 선택별 평균 손익, 카드 카운팅, 권하는 베팅을 보여 줍니다.</p></div>
+          </div>
+        </div>
+        <div id="tab-bj-dealers" class="tab-pane">
+          <div class="tips-grid">
+            <div class="tip-mini"><h4>🙂 순한 딜러</h4><p>17 이상이면 무조건 멈춥니다. 서렌더를 받아 줍니다. 잘 두면 딜러가 겨우 0.4%쯤 유리합니다.</p></div>
+            <div class="tip-mini"><h4>🎩 카지노 딜러</h4><p>A를 11로 센 17(소프트 17)에서는 한 장 더 받습니다. 서렌더는 없습니다. 딜러가 0.7%쯤 유리합니다.</p></div>
+            <div class="tip-mini"><h4>😈 승부사 딜러</h4><p>17 규칙이 없습니다. 테이블에 보이는 모든 패와 베팅, 남은 카드의 구성을 보고 집이 가장 많이 버는 쪽으로 받거나 멈춥니다. 혼자 상대하면 딜러가 7%쯤 유리하고, 여럿이면 모두를 한꺼번에 이기기 어려워 4% 안팎으로 줄어듭니다.</p></div>
+            <div class="tip-mini"><h4>🔍 속임수는 없어요</h4><p>어떤 딜러도 다음에 나올 카드를 미리 보지 않습니다. 블랙잭인지 확인하려고 자기 숨은 카드만 봅니다.</p></div>
+            <div class="tip-mini"><h4>🔀 카드 섞기</h4><p>남은 카드가 빨간 선까지 줄면 다음 판 전에 전부 섞습니다. 그전까지는 나온 카드가 다시 나오지 않으니 세어 두면 유리합니다.</p></div>
+          </div>
+        </div>
+        <div id="tab-bj-table" class="tab-pane">
+          <p class="muted small">카지노 딜러 기준입니다. 가로는 딜러가 보여 준 카드, 세로는 내 패입니다. 더블할 수 없을 때는 받으세요(A가 든 18은 멈추기).</p>
+          <div id="bj-chart"></div>
+          <p class="muted small">H 받기 · S 멈추기 · D 더블 · P 스플릿. 승부사 딜러에게는 이 표가 맞지 않습니다. 낮은 합으로 멈추면 딜러가 그보다 높게 맞추기 쉬워서, 더 과감하게 받아야 합니다.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <!-- ==================== KAMCHATKA ==================== -->
   <div id="modal-tutorial-km" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="kt-title">
     <div class="modal-backdrop" data-close-modal="modal-tutorial-km"></div>
@@ -2518,6 +2645,7 @@
   <script src="london.js"></script>
   <script src="london-tutorial.js"></script>
   <script src="secrethitler.js"></script>
+  <script src="blackjack.js"></script>
   <script src="app.js"></script>
 </body>
 </html>

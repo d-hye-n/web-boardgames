@@ -1,4 +1,4 @@
-// Lightweight synthesized Web Audio effects (zero external assets).
+// Lightweight synthesized Web Audio effects. Only the playing card is a recording.
 (function () {
   const STORAGE_KEY = "wbg_sound_enabled";
   let ctx = null;
@@ -42,6 +42,43 @@
     die: { knock: [2500, 2200, 0.025, 0.018], rustle: ["bandpass", 3200, 0.022, 0.1] },
   };
   let noise = null;
+
+  // A real playing card put down, from Kenney's Casino Audio (CC0).
+  // It is loudest CARD_HIT seconds in, which is when the card touches the table.
+  const CARD_HIT = 0.077;
+  let cardFile = null;
+  let cardSound = null;
+
+  function fetchCard() {
+    cardFile ||= fetch("blackjack/card.wav").then((res) => (res.ok ? res.arrayBuffer() : Promise.reject(new Error(`card.wav: ${res.status}`))));
+    return cardFile;
+  }
+
+  function loadCard(c) {
+    cardSound ||= fetchCard().then((data) => new Promise((done, fail) => c.decodeAudioData(data, done, fail)));
+    return cardSound;
+  }
+
+  function putCard(lands) {
+    const c = ensureCtx();
+    if (!c) return;
+    // Speakers lag behind, wireless ones a good deal.
+    const at = c.currentTime + lands - CARD_HIT - (c.outputLatency || c.baseLatency || 0);
+    loadCard(c).then(
+      (sound) => {
+        const src = c.createBufferSource();
+        src.buffer = sound;
+        // No two cards sound quite the same.
+        src.playbackRate.value = 0.97 + Math.random() * 0.06;
+        src.connect(c.destination);
+        src.start(Math.max(at, c.currentTime));
+      },
+      (err) => {
+        cardFile = cardSound = null; // try again with the next card
+        console.warn(err);
+      }
+    );
+  }
 
   function thud(what, hard, side) {
     const c = ensureCtx();
@@ -89,6 +126,14 @@
   window.SoundFX = {
     isEnabled() {
       return enabled;
+    },
+    // A card that touches the table some seconds from now.
+    card(lands = 0) {
+      putCard(lands);
+    },
+    // Fetches the card sound ahead, so that the first card is not late.
+    readyCard() {
+      if (enabled) fetchCard().catch(() => (cardFile = null));
     },
     toggle() {
       enabled = !enabled;

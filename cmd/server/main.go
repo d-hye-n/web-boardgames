@@ -18,6 +18,7 @@ import (
 	"github.com/gorilla/websocket"
 
 	"webboardgames/internal/game"
+	_ "webboardgames/internal/game/blackjack"
 	_ "webboardgames/internal/game/blinddice"
 	_ "webboardgames/internal/game/bwduel"
 	_ "webboardgames/internal/game/island"

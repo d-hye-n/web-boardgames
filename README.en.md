@@ -27,6 +27,7 @@ It is a single Go binary (WebSocket + embedded web UI) and runs comfortably on s
 | **SETI Project** (세티 프로젝트) | 1-4 | ✅ | A strategy game of finding traces of alien life with probes, telescopes and computers. 181 cards, eight alien species, space agencies (room setting), a rival institute for solo play and a hands-on tutorial |
 | **London Merchants** (런던 상회) | 2-4 | ✅ | A business game of rival merchant houses in industrial London: build works, coal yards and breweries, and sell your goods at the exchanges. When the canal era ends the map is cleared and the rail era begins. Includes a short game with only the canal era, undo until you end your turn, and a hands-on tutorial |
 | **Secret Hitler** (시크릿 히틀러) | 5-10 | — | A social deduction game set in 1932 Germany: find the hidden Fascists and Hitler. Faithful to the official rules (17 policy tiles, term limits, veto power, presidential powers), with post-game truth review and a hands-on tutorial. Distributed under CC BY-NC-SA 4.0 |
+| **Blackjack** (블랙잭) | 1-7 | ✅ | A chip race: everyone starts with the same chips and whoever has the most after a set number of hands wins. Double down, split, insurance and an all-in last hand. Three dealers, the toughest of which ignores the 17 rule and plays by what everyone holds. Solo record attempts, card counting tips and a hands-on tutorial |
 
 Games based on an existing title have been renamed. **This is a non-profit fan project, not an official product.**
 Yacht Duel was inspired by "Secret Dice" from *Bloody Game* (피의 게임), Gem Guild by *Splendor*, Island Pioneers by *Catan*, Werewolf Village by *Lupus in Tabula*, One Night Werewolf by *One Night Ultimate Werewolf*, Sliding Robots by *Ricochet Robots*, Number Code by *Da Vinci Code*, Black & White Duel by "Guryongtu" (구룡투) from *The Genius*, The Vegas by *Las Vegas* (Rüdiger Dorn), Kamchatka by *Cascadia* (Randy Flynn) and its *Landmarks* expansion, SETI Project by *SETI: Search for Extraterrestrial Intelligence* (Tomáš Holek) and its *Space Agencies* expansion, and London Merchants by *Brass: Birmingham* (Gavan Brown, Matt Tolman, Martin Wallace).
@@ -40,7 +41,7 @@ Yacht Duel was inspired by "Secret Dice" from *Bloody Game* (피의 게임), Gem
 - Invites: opening a link takes you straight into the room (you are only asked for a nickname if you have none). Copying the link is the default; the browser draws a QR code when you ask for one (the share button appears only on devices that support it).
 - Room record: wins carry over when you change games and disappear with the room. If everyone ties for first it counts as a draw, and solo games are not counted.
 - Practice against AI bots, in the games that support them
-- Bot difficulty (easy / hard): Yacht Dice, Yacht Duel, Number Code, Gem Guild, Black & White Duel, The Vegas, Island Pioneers, Kamchatka, SETI Project, London Merchants (also normal)
+- Bot difficulty (easy / hard): Yacht Dice, Yacht Duel, Number Code, Gem Guild, Black & White Duel, The Vegas, Island Pioneers, Kamchatka, SETI Project, London Merchants and Blackjack (these two also normal)
 - Interactive tutorials and live strategy tips, in some games
 - In turn-based games the host can set a turn time limit (none / 30 / 60 / 90 seconds; none / 3 / 5 minutes in Secret Hitler).
 - If a player disconnects, the table waits 3 minutes and then plays their turn automatically. They can come back before that, and the host can skip the wait.
@@ -81,12 +82,15 @@ The bots play by probability and search, not with an LLM. They run inside the ga
 | Black & White Duel | Counts every possible opponent hand, then computes the chance of winning the match from the remaining tiles |
 | Gem Guild, The Vegas, Island Pioneers, Kamchatka, London Merchants | Narrows down the candidates and compares them with Monte Carlo simulation |
 | SETI Project | Tries every move on a copy of the game and compares the resulting positions by an evaluation score |
+| Blackjack | Expected value of every move from the cards left in the shoe; bets and the last hand by simulated chance of winning the match |
 
 References consulted for the Number Code bot:
 - [Mastering Da Vinci Code: A Comparative Study of Transformer, LLM, and PPO-based Agents](https://arxiv.org/abs/2506.12801) (Zhang et al., 2025) and the [related repository](https://github.com/zhang-lecheng/Davinci-Code-Agent)
 - [Development and Application of a Monte Carlo Tree Search Algorithm for Simulating Da Vinci Code Game Strategies](https://arxiv.org/abs/2403.10720) (Zhang et al., 2024)
 
 The papers cover trained models and parallel MCTS. This project has to run on a small server, and the probabilities of hidden tiles can be computed directly, so it uses dynamic programming instead of a trained model.
+
+The Blackjack bot draws on [Optimal Blackjack Betting Strategies Through Dynamic Programming and Expected Utility Theory](https://arxiv.org/abs/2505.00724) (Bordeu and Castro, 2025). Working out expected values on the deck without the cards already seen follows the paper; betting against other players for first place is not covered there, so that part is our own simulation.
 
 ## How AI was used
 
