@@ -397,16 +397,17 @@
 
   function renderPlayers(g) {
     const n = g.players.length;
-    $("vg-players").style.setProperty("--cols", n <= 5 ? n : Math.ceil(n / 2));
+    $("vg-players").style.setProperty("--cols", n <= 6 ? n : Math.ceil(n / 2));
+    $("vg-players").classList.toggle("two-lines", n > 5 || !!g.options.bonus); // facts too long for one
     $("vg-players").innerHTML = g.players
       .map((p) => {
         const badges = [];
+        if (p.two && !g.finished) badges.push(`<span class="badge badge-ready" title="이번 차례에 두 곳에 놓아야 합니다">✌️ 두 곳</span>`);
         if (g.phase === "payout" && p.ready && !p.isBot) badges.push(`<span class="badge badge-ready">확인</span>`);
         if (p.seat === g.starter && !g.finished) badges.push(`<span class="badge badge-host">시작</span>`);
-        const facts = [p.money >= 0 ? `💰 <b>${p.money ? `${p.money}만 달러` : "0달러"}</b> (${p.notes}장${p.level ? ", 보너스 포함" : ""})` : `💰 지폐 ${p.notes}장`];
+        const facts = [p.money >= 0 ? `💰 <b>${p.money ? `${p.money}만 달러` : "0달러"}</b> (${p.notes}장${p.level && n <= 5 ? ", 보너스 포함" : ""})` : `💰 지폐 ${p.notes}장`];
         if (p.level) facts.push(`🎁 ${p.level}단계 (+${p.level * 5}만)`);
         if (p.cards && !g.finished) facts.push(`🃏 ${p.cards}장`);
-        if (p.two && !g.finished) facts.push("✌️ 두 곳에 놓기");
         return `<div class="vg-player ${colorCls(p.seat)} ${p.seat === g.turn ? "acting" : ""}">
             <div class="vg-player-head"><span>${p.isBot ? "🤖 " : ""}${esc(p.name)}${p.seat === g.mySeat ? " (나)" : ""}</span><span>${badges.join("")}</span></div>
             <div class="vg-player-dice">${line(diceList(p.seat, 0, p))}</div>
