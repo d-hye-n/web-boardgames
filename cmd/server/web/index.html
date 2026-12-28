@@ -20,6 +20,7 @@
   <link rel="stylesheet" href="london.css" />
   <link rel="stylesheet" href="secrethitler.css" />
   <link rel="stylesheet" href="blackjack.css" />
+  <link rel="stylesheet" href="hitstay.css" />
 </head>
 <body>
   <div id="toast-root" class="toast-root" aria-live="polite"></div>
@@ -265,6 +266,7 @@
           <div id="lobby-seti-options" class="tabula-lobby-panel hidden"></div>
           <div id="lobby-london-options" class="tabula-lobby-panel hidden"></div>
           <div id="lobby-blackjack-options" class="tabula-lobby-panel hidden"></div>
+          <div id="lobby-hitstay-options" class="tabula-lobby-panel hidden"></div>
         </div>
 
         <aside class="card chat-card">
@@ -1044,6 +1046,67 @@
             <div id="bj-chat-log" class="chat-log chat-log-compact"></div>
             <form id="bj-chat-form" class="chat-form">
               <input id="bj-chat-input" type="text" autocomplete="off" maxlength="200" placeholder="메시지를 입력하세요..." />
+              <button class="btn btn-primary btn-sm" type="submit">전송</button>
+            </form>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="view-hitstay" class="view hidden">
+      <div class="game-layout">
+        <div class="table-column">
+          <div class="table-felt hs-felt">
+            <div class="table-status-bar">
+              <div class="status-pills">
+                <span id="hs-room-badge" class="pill pill-dark">방 ----</span>
+                <span id="hs-round-badge" class="pill pill-gold">1 / 20 라운드</span>
+                <span id="hs-timer-badge" class="pill pill-warn hidden">--초</span>
+                <span id="hs-spectator-badge" class="pill pill-info hidden">관전 중</span>
+              </div>
+              <div class="status-right">
+                <button id="btn-copy-invite-hs" class="btn btn-xs btn-ghost" type="button">🔗 초대</button>
+              </div>
+            </div>
+            <div id="hs-banner" class="turn-banner"><span id="hs-banner-text">게임을 불러오는 중...</span></div>
+            <div id="hs-middle" class="hs-middle"></div>
+            <div id="hs-seats" class="hs-seats"></div>
+            <div id="hs-mine" class="hs-mine"></div>
+            <div id="hs-controls" class="bj-controls hs-controls"></div>
+          </div>
+        </div>
+        <div class="scoreboard-column">
+          <div class="card">
+            <h3>칩</h3>
+            <div id="hs-rank" class="bj-rank"></div>
+            <h4 class="hs-deck-title">카드 구성 (흐린 카드는 이미 보이는 것)</h4>
+            <div id="hs-deck" class="hs-deck"></div>
+          </div>
+          <div id="hs-tip" class="tip-card">
+            <div class="tip-card-head"><strong>💡 승률 팁</strong></div>
+            <div id="hs-tip-body"></div>
+          </div>
+        </div>
+        <!-- Least important: below the fold. -->
+        <div class="below-column">
+          <div class="card">
+            <h3>진행 기록</h3>
+            <div id="hs-log" class="tb-log-list"></div>
+          </div>
+          <div class="card compact-social">
+            <div class="reaction-bar">
+              <span class="muted small">리액션</span>
+              <div class="reaction-btns">
+                <button class="react-btn" data-emoji="🤔" type="button">🤔</button>
+                <button class="react-btn" data-emoji="😱" type="button">😱</button>
+                <button class="react-btn" data-emoji="😏" type="button">😏</button>
+                <button class="react-btn" data-emoji="😂" type="button">😂</button>
+                <button class="react-btn" data-emoji="👏" type="button">👏</button>
+              </div>
+            </div>
+            <div id="hs-chat-log" class="chat-log chat-log-compact"></div>
+            <form id="hs-chat-form" class="chat-form">
+              <input id="hs-chat-input" type="text" autocomplete="off" maxlength="200" placeholder="메시지를 입력하세요..." />
               <button class="btn btn-primary btn-sm" type="submit">전송</button>
             </form>
           </div>
@@ -2054,6 +2117,58 @@
     </div>
   </div>
 
+  <!-- ==================== HIT & STAY ==================== -->
+  <div id="modal-rules-hitstay" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="hs-rules-title">
+    <div class="modal-backdrop" data-close-modal="modal-rules-hitstay"></div>
+    <div class="modal-panel modal-wide">
+      <div class="modal-header">
+        <div>
+          <h2 id="hs-rules-title">📖 히트 스테이 게임 설명</h2>
+          <p class="muted small">예능 &lt;데블스 플랜&gt;의 메인 매치 &lt;HIT, STAY&gt;에서 영감을 받았습니다. 게임용 칩으로만 겨룹니다.</p>
+        </div>
+        <button class="modal-close" type="button" data-close-modal="modal-rules-hitstay" aria-label="닫기">✕</button>
+      </div>
+      <div class="tabs" role="tablist">
+        <button class="tab-btn active" data-tab="hs-basic" type="button">진행</button>
+        <button class="tab-btn" data-tab="hs-bets" type="button">베팅과 승패</button>
+        <button class="tab-btn" data-tab="hs-tips" type="button">요령</button>
+      </div>
+      <div class="tab-body">
+        <div id="tab-hs-basic" class="tab-pane active">
+          <ol class="rule-steps">
+            <li><strong>한계 숫자</strong> — 모두 기본 칩을 내고, 8면 주사위가 이번 라운드의 한계(5-12)를 정합니다.</li>
+            <li><strong>카드 세 장</strong> — 각자 세 장을 받아 한 장을 골라 공개합니다. 모두 고르면 함께 뒤집고, 나머지 두 장은 나만 봅니다.</li>
+            <li><strong>1차 베팅</strong> — 선부터 시계 방향으로 콜, 레이즈, 폴드를 고릅니다.</li>
+            <li><strong>히트 · 스테이</strong> — 선부터 한 바퀴에 한 장씩 더 받거나(공개) 멈춥니다. 한계를 넘었어도 계속 받을 수 있습니다. 모두 멈추거나 카드가 떨어지면 끝납니다.</li>
+            <li><strong>2차 베팅</strong> — 1차와 똑같이 합니다.</li>
+            <li><strong>공개</strong> — 남은 사람이 카드를 모두 펼치고, 한계를 넘지 않으면서 가장 가까운 사람이 쌓인 칩을 가져갑니다. 선은 다음 사람에게 넘어갑니다.</li>
+          </ol>
+          <p class="muted small">카드는 35장입니다: 7이 7장, 6이 6장, 5가 5장, 4가 4장, 3이 3장, 2가 2장, 1이 1장, 그리고 −1이 7장. 라운드마다 전부 새로 섞습니다.</p>
+        </div>
+        <div id="tab-hs-bets" class="tab-pane">
+          <div class="tips-grid">
+            <div class="tip-mini"><h4>💰 첫 베팅은 1개부터</h4><p>그냥 넘기는 체크가 없습니다. 첫 사람은 폴드하지 않으려면 적어도 1개를 겁니다.</p></div>
+            <div class="tip-mini"><h4>🔝 가장 적은 사람까지</h4><p>폴드하지 않은 사람 가운데 칩이 가장 적은 사람이 낼 수 있는 만큼까지만 걸 수 있습니다. 한 명이라도 칩이 0개면 베팅 없이 넘어갑니다.</p></div>
+            <div class="tip-mini"><h4>🏳️ 모두 폴드</h4><p>혼자 남으면 카드를 보여 주지 않고 칩을 가져갑니다.</p></div>
+            <div class="tip-mini"><h4>⚖️ 합이 같으면</h4><p>카드가 많은 사람이 이깁니다. 장수도 같거나 남은 사람이 모두 한계를 넘었으면 칩을 똑같이 나누고, 나머지는 선에 가까운 사람부터 하나씩 가집니다.</p></div>
+            <div class="tip-mini"><h4>📈 기본 칩</h4><p>1개로 시작해 10라운드마다 1개씩 오릅니다(10라운드 게임은 5라운드마다). 그만큼 낼 수 없는 사람이 있으면 그 사람에 맞춥니다.</p></div>
+            <div class="tip-mini"><h4>🏁 끝</h4><p>칩을 다 잃으면 탈락합니다. 정한 라운드가 끝나거나 한 명만 남으면 칩이 가장 많은 사람이 이깁니다. 사람이 모두 탈락해도 끝납니다.</p></div>
+          </div>
+        </div>
+        <div id="tab-hs-tips" class="tab-pane">
+          <div class="tips-grid">
+            <div class="tip-mini"><h4>🔢 구성표 보기</h4><p>높은 숫자일수록 많이 들어 있습니다. 공개된 카드를 빼면 상대의 숨은 두 장을 좁힐 수 있습니다.</p></div>
+            <div class="tip-mini"><h4>➖ −1의 힘</h4><p>1만 넘었다면 −1로 돌아올 수 있고, 장수도 늘어 동점에서 유리합니다.</p></div>
+            <div class="tip-mini"><h4>🎭 넘었을 때</h4><p>숨은 두 장은 아무도 모릅니다. 딱 맞춘 척 크게 걸어 모두 폴드시키면 이깁니다.</p></div>
+            <div class="tip-mini"><h4>👁️ 무엇을 공개할까</h4><p>한계보다 큰 카드를 보이면 넘었다고 의심받기 쉽습니다. 일부러 약해 보이게 할 수도 있습니다.</p></div>
+            <div class="tip-mini"><h4>⌨️ 단축키</h4><p>공개 1·2·3, 콜 C, 레이즈 R, 폴드 F, 히트 H, 스테이 S. 방향키로 레이즈할 칩을 바꾸고, 다음 라운드는 스페이스바입니다.</p></div>
+            <div class="tip-mini"><h4>💡 팁 켜기</h4><p>지금 이길 확률과 콜이 이득인 기준, 히트와 스테이의 승률을 보여 줍니다.</p></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <!-- ==================== BLACKJACK ==================== -->
   <div id="modal-rules-blackjack" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="bj-rules-title">
     <div class="modal-backdrop" data-close-modal="modal-rules-blackjack"></div>
@@ -2646,6 +2761,7 @@
   <script src="london-tutorial.js"></script>
   <script src="secrethitler.js"></script>
   <script src="blackjack.js"></script>
+  <script src="hitstay.js"></script>
   <script src="app.js"></script>
 </body>
 </html>

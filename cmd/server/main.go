@@ -21,6 +21,7 @@ import (
 	_ "webboardgames/internal/game/blackjack"
 	_ "webboardgames/internal/game/blinddice"
 	_ "webboardgames/internal/game/bwduel"
+	_ "webboardgames/internal/game/hitstay"
 	_ "webboardgames/internal/game/island"
 	_ "webboardgames/internal/game/kamchatka"
 	_ "webboardgames/internal/game/london"
