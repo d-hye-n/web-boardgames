@@ -10,8 +10,8 @@
 (function () {
   const G = 46; // gravity
   const STEP = 1 / 240;
-  const BOUNCE = 0.42;
-  const RUB = 0.5; // friction
+  const BOUNCE = 0.5;
+  const RUB = 0.9; // friction: it grips the felt and topples on instead of sliding
   const INERTIA = 0.2; // of a solid octahedron, the same about every axis
   const LOW = 1 / Math.sqrt(3); // the middle of a die that lies on a face
   const HOLD = 0.14; // it lies still where it fell,
@@ -85,9 +85,11 @@
     const hits = [];
     let quiet = 0;
     let heard = -1;
-    for (let t = 0; t < 2.2; t += STEP) {
+    let turns = 0;
+    let slid = 0; // how far it went lying on a face
+    for (let t = 0; t < 2.3; t += STEP) {
       v[2] -= G * STEP;
-      const arms = CORNERS.map((c) => turn(q, c));
+      const arms = p[2] < 1 ? CORNERS.map((c) => turn(q, c)) : []; // nothing touches higher up
       let deep = 0;
       let hard = 0;
       for (let round = 0; round < 4; round++) {
@@ -115,8 +117,8 @@
       }
       if (deep < 0) {
         p[2] -= deep * 0.6;
-        w = w.map((x) => x * (1 - 1.6 * STEP));
-        v = [v[0] * (1 - 1.2 * STEP), v[1] * (1 - 1.2 * STEP), v[2]];
+        w = w.map((x) => x * (1 - 1 * STEP));
+        v = [v[0] * (1 - 0.8 * STEP), v[1] * (1 - 0.8 * STEP), v[2]];
       }
       if (hard > 1.2 && t - heard > 0.05) {
         hits.push({ t, hard: Math.min(1, hard / 12), x: p[0] });
@@ -124,25 +126,35 @@
       }
       p = add(p, v, STEP);
       const spin = size(w);
+      turns += (spin * STEP) / (2 * Math.PI);
       if (spin > 1e-9) q = unit(times(about(w, spin * STEP), q));
       frames.push({ p, q });
+      if (-side * p[0] > 4.5) return null; // much too far
+      if (p[2] > LOW + 0.12) {
+        quiet = 0;
+        continue;
+      }
       const rest = flat(q);
-      quiet = size(w) < 0.9 && size(v) < 0.6 && turn(q, NORMALS[rest.top])[2] > 0.9985 ? quiet + 1 : 0;
-      if (quiet > 6) return { frames, hits, time: t, ...rest, p, side };
+      const level = turn(q, NORMALS[rest.top])[2];
+      if (level > 0.96) slid += Math.hypot(v[0], v[1]) * STEP;
+      if (slid > 1.5) return null;
+      quiet = size(w) < 0.9 && size(v) < 0.6 && level > 0.9985 ? quiet + 1 : 0;
+      if (quiet > 6) return { frames, hits, time: t, turns, slid, ...rest, p, side };
     }
     return null;
   }
 
-  // A throw that stops soon and near the middle.
+  // A throw that tumbles well, hardly slides, and stops soon and near the middle.
   function plan(seed, reach) {
     const rnd = random(seed);
     let best = null;
     let least = Infinity;
-    for (let i = 0; i < 60 && least > 0; i++) {
+    for (let i = 0; i < 50 && least > 0; i++) {
       const s = simulate(rnd, reach);
       if (!s) continue;
       const out = (x, a, b) => Math.max(0, a - x, x - b);
-      const bad = out(s.time, 0.95, 1.5) * 4 + out(Math.abs(s.p[0]), 0, 3) + out(Math.abs(s.p[1]), 0, 1.2) * 2;
+      const bad =
+        out(s.time, 1.2, 2) * 4 + out(Math.abs(s.p[0]), 0, 3) * 2 + out(Math.abs(s.p[1]), 0, 1.2) * 3 + out(s.turns, 1.6 + reach * 0.2, 9) * 2 + out(s.slid, 0, 0.8) * 2;
       if (bad < least) [best, least] = [s, bad];
     }
     return best;
