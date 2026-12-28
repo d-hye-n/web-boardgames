@@ -37,7 +37,10 @@
     <nav class="topbar-actions">
       <button id="btn-open-rules" class="btn btn-ghost btn-sm" type="button"><span class="btn-emoji">📖 </span>게임 설명</button>
       <button id="btn-open-tutorial" class="btn btn-ghost btn-sm" type="button"><span class="btn-emoji">🎓 </span>튜토리얼</button>
-      <button id="btn-toggle-sound" class="btn btn-ghost btn-sm" type="button" title="효과음 켜기/끄기">🔊 소리</button>
+      <div id="sound-control" class="sound-control">
+        <button id="btn-toggle-sound" class="btn btn-ghost btn-sm" type="button" title="소리" aria-label="소리">🔊</button>
+        <div class="sound-bar"><input id="sound-volume" type="range" min="0" max="100" step="5" value="70" aria-label="소리 크기" title="소리 크기" /></div>
+      </div>
       <button id="btn-leave-room" class="btn btn-danger-ghost btn-sm hidden" type="button">나가기</button>
     </nav>
   </header>

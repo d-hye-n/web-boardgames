@@ -1,8 +1,16 @@
 // Lightweight synthesized Web Audio effects. Only playing cards and chips are recordings.
 (function () {
   const STORAGE_KEY = "wbg_sound_enabled";
+  const VOLUME_KEY = "wbg_sound_volume";
+  const NORMAL = 70; // the volume the sounds were made at
   let ctx = null;
+  let master = null; // every sound goes through here
   let enabled = localStorage.getItem(STORAGE_KEY) !== "false";
+  let volume = Number(localStorage.getItem(VOLUME_KEY) ?? NORMAL);
+  if (!(volume > 0 && volume <= 100)) volume = NORMAL;
+
+  // Squared, because loudness is not heard in proportion.
+  const setGain = () => master && (master.gain.value = enabled ? (volume / NORMAL) ** 2 : 0);
 
   function ensureCtx() {
     if (!enabled) return null;
@@ -10,6 +18,9 @@
       const AC = window.AudioContext || window.webkitAudioContext;
       if (!AC) return null;
       ctx = new AC();
+      master = ctx.createGain();
+      master.connect(ctx.destination);
+      setGain();
     }
     if (ctx.state === "suspended") {
       ctx.resume().catch(() => {});
@@ -29,7 +40,7 @@
     gain.gain.exponentialRampToValueAtTime(gainVal, t + 0.01);
     gain.gain.exponentialRampToValueAtTime(0.0001, t + dur);
     osc.connect(gain);
-    gain.connect(c.destination);
+    gain.connect(master);
     osc.start(t);
     osc.stop(t + dur + 0.02);
   }
@@ -67,7 +78,7 @@
             src.buffer = data;
             // No two of them sound quite the same.
             src.playbackRate.value = 0.97 + Math.random() * 0.06;
-            src.connect(c.destination);
+            src.connect(master);
             src.start(Math.max(at, c.currentTime));
           },
           (err) => {
@@ -92,11 +103,11 @@
     const { knock, rustle } = KNOCKS[what];
     const t = c.currentTime;
     const pitch = 0.9 + Math.random() * 0.2;
-    let out = c.destination;
+    let out = master;
     if (c.createStereoPanner) {
       out = c.createStereoPanner();
       out.pan.value = side * 0.5;
-      out.connect(c.destination);
+      out.connect(master);
     }
     const play = (source, dur, loud, offset = 0) => {
       const gain = c.createGain();
@@ -125,9 +136,6 @@
   }
 
   window.SoundFX = {
-    isEnabled() {
-      return enabled;
-    },
     // A card that touches the table some seconds from now.
     card(lands = 0) {
       cardDown.play(lands);
@@ -146,8 +154,24 @@
     toggle() {
       enabled = !enabled;
       localStorage.setItem(STORAGE_KEY, String(enabled));
-      if (enabled) tone(520, 0.08, "triangle", 0.07);
-      return enabled;
+      setGain();
+      this.sample();
+    },
+    // 0-100, 0 when muted.
+    volume() {
+      return enabled ? volume : 0;
+    },
+    // 0 mutes; unmuting goes back to the volume before.
+    setVolume(v) {
+      enabled = v > 0;
+      if (enabled) volume = v;
+      localStorage.setItem(STORAGE_KEY, String(enabled));
+      localStorage.setItem(VOLUME_KEY, String(volume));
+      setGain();
+    },
+    // Lets one hear how loud it is.
+    sample() {
+      tone(520, 0.08, "triangle", 0.07);
     },
     roll() {
       for (let i = 0; i < 6; i++) {

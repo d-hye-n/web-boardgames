@@ -1068,6 +1068,13 @@
   };
 
   // ==================== WIRE EVENTS ====================
+  function showVolume() {
+    const v = window.SoundFX.volume();
+    $("sound-volume").value = v;
+    $("sound-volume").style.setProperty("--v", `${v}%`);
+    $("btn-toggle-sound").textContent = v === 0 ? "🔇" : v < 40 ? "🔉" : "🔊";
+  }
+
   document.addEventListener("DOMContentLoaded", () => {
     // Showcase dice pips.
     document.querySelectorAll("[data-showcase-face]").forEach((el) => {
@@ -1079,7 +1086,7 @@
     const savedNick = localStorage.getItem(NICK_KEY);
     // Older pages saved the stand-in name as if it had been typed.
     if (savedNick && savedNick !== "플레이어") $("input-nickname").value = savedNick;
-    $("btn-toggle-sound").textContent = window.SoundFX.isEnabled() ? "🔊 소리" : "🔇 음소거";
+    showVolume();
 
     // Pre-fill room code from URL invite link (?room=XXXX).
     const params = new URLSearchParams(location.search);
@@ -1142,9 +1149,21 @@
     $("btn-open-tutorial").addEventListener("click", openTutorial);
     $("btn-hero-tutorial").addEventListener("click", openTutorial);
     $("btn-toggle-sound").addEventListener("click", () => {
-      const on = window.SoundFX.toggle();
-      $("btn-toggle-sound").textContent = on ? "🔊 소리" : "🔇 음소거";
+      // The mouse opens the slider by being there, and mutes with a click. A
+      // finger opens it with a tap.
+      if (matchMedia("(hover: hover)").matches) window.SoundFX.toggle();
+      else $("sound-control").classList.toggle("open");
+      showVolume();
     });
+    const slider = $("sound-volume");
+    slider.addEventListener("input", () => {
+      window.SoundFX.setVolume(Number(slider.value));
+      showVolume();
+    });
+    slider.addEventListener("change", () => window.SoundFX.sample());
+    slider.addEventListener("pointerup", () => slider.blur());
+    slider.addEventListener("keydown", (e) => e.stopPropagation()); // arrows are keys of some games
+    document.addEventListener("pointerdown", (e) => !e.target.closest("#sound-control") && $("sound-control").classList.remove("open"));
     $("btn-leave-room").addEventListener("click", () => leaveRoom());
 
     // Close modals.
