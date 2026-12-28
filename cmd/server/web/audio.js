@@ -1,4 +1,4 @@
-// Lightweight synthesized Web Audio effects. Only the playing card is a recording.
+// Lightweight synthesized Web Audio effects. Only playing cards and chips are recordings.
 (function () {
   const STORAGE_KEY = "wbg_sound_enabled";
   let ctx = null;
@@ -43,42 +43,43 @@
   };
   let noise = null;
 
-  // A real playing card put down, from Kenney's Casino Audio (CC0).
-  // It is loudest CARD_HIT seconds in, which is when the card touches the table.
-  const CARD_HIT = 0.077;
-  let cardFile = null;
-  let cardSound = null;
-
-  function fetchCard() {
-    cardFile ||= fetch("blackjack/card.wav").then((res) => (res.ok ? res.arrayBuffer() : Promise.reject(new Error(`card.wav: ${res.status}`))));
-    return cardFile;
-  }
-
-  function loadCard(c) {
-    cardSound ||= fetchCard().then((data) => new Promise((done, fail) => c.decodeAudioData(data, done, fail)));
-    return cardSound;
-  }
-
-  function putCard(lands) {
-    const c = ensureCtx();
-    if (!c) return;
-    // Speakers lag behind, wireless ones a good deal.
-    const at = c.currentTime + lands - CARD_HIT - (c.outputLatency || c.baseLatency || 0);
-    loadCard(c).then(
-      (sound) => {
-        const src = c.createBufferSource();
-        src.buffer = sound;
-        // No two cards sound quite the same.
-        src.playbackRate.value = 0.97 + Math.random() * 0.06;
-        src.connect(c.destination);
-        src.start(Math.max(at, c.currentTime));
+  // Real recordings from Kenney's Casino Audio (CC0). One is loudest `hit` seconds
+  // in, which is when the thing touches the table.
+  function recording(url, hit) {
+    let file = null;
+    let sound = null;
+    const fetchFile = () => (file ||= fetch(url).then((res) => (res.ok ? res.arrayBuffer() : Promise.reject(new Error(`${url}: ${res.status}`)))));
+    const load = (c) => (sound ||= fetchFile().then((data) => new Promise((done, fail) => c.decodeAudioData(data, done, fail))));
+    return {
+      // Fetches it ahead, so that the first one is not late.
+      ready() {
+        if (enabled) fetchFile().catch(() => (file = null));
       },
-      (err) => {
-        cardFile = cardSound = null; // try again with the next card
-        console.warn(err);
-      }
-    );
+      // Touches the table some seconds from now.
+      play(lands) {
+        const c = ensureCtx();
+        if (!c) return;
+        // Speakers lag behind, wireless ones a good deal.
+        const at = c.currentTime + lands - hit - (c.outputLatency || c.baseLatency || 0);
+        load(c).then(
+          (data) => {
+            const src = c.createBufferSource();
+            src.buffer = data;
+            // No two of them sound quite the same.
+            src.playbackRate.value = 0.97 + Math.random() * 0.06;
+            src.connect(c.destination);
+            src.start(Math.max(at, c.currentTime));
+          },
+          (err) => {
+            file = sound = null; // try again with the next one
+            console.warn(err);
+          }
+        );
+      },
+    };
   }
+  const cardDown = recording("blackjack/card.wav", 0.077);
+  const chipDown = recording("hitstay/chip.wav", 0);
 
   function thud(what, hard, side) {
     const c = ensureCtx();
@@ -129,11 +130,18 @@
     },
     // A card that touches the table some seconds from now.
     card(lands = 0) {
-      putCard(lands);
+      cardDown.play(lands);
     },
     // Fetches the card sound ahead, so that the first card is not late.
     readyCard() {
-      if (enabled) fetchCard().catch(() => (cardFile = null));
+      cardDown.ready();
+    },
+    // A bet put down: one sound, however many chips.
+    chips() {
+      chipDown.play(0.05);
+    },
+    readyChips() {
+      chipDown.ready();
     },
     toggle() {
       enabled = !enabled;

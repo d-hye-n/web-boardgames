@@ -65,24 +65,25 @@
 .hs-middle small { color: rgba(255, 255, 255, 0.72); font-size: 0.78rem; white-space: nowrap; }
 .hs-ante b, .hs-pot b { font-size: 1.35rem; line-height: 1.3; }
 .hs-pot b { display: flex; align-items: center; gap: 8px; color: #ffe19a; }
+.hs-pot > b { font-size: 1.9rem; }
 .hs-pot.paid b { opacity: 0.45; }
+.hs-pot em { font-style: normal; font-size: 0.95rem; line-height: 1.7; padding: 0 14px; border-radius: 999px; background: var(--gold); color: #2b1d02; white-space: nowrap; }
+.hs-pot em b { display: inline; color: inherit; font-size: 1.1rem; line-height: 1; }
+.hs-pot em.none { visibility: hidden; }
 .hs-coins { display: inline-flex; }
 .hs-coins u { width: 18px; height: 18px; border-radius: 50%; border: 3px dashed #fff3cf; background: #c58a12; box-shadow: 0 1px 2px rgba(0, 0, 0, 0.5); }
 .hs-coins u + u { margin-left: -10px; }
-.hs-die { position: relative; width: 122px; height: 126px; margin: auto; display: grid; justify-items: center; align-content: center; filter: drop-shadow(0 6px 14px rgba(0, 0, 0, 0.55)); }
-.hs-die svg { position: absolute; inset: 0; width: 100%; height: 100%; }
-.hs-die b { position: relative; font: 700 2.9rem / 1 Georgia, 'Times New Roman', serif; font-variant-numeric: lining-nums; color: #fff; text-shadow: 0 2px 6px rgba(50, 0, 0, 0.6); margin-top: 0; }
-.hs-die small { position: absolute; left: 0; right: 0; top: 75%; text-align: center; color: #fff; font-weight: 700; font-size: 0.78rem; line-height: 1.2; }
-.hs-die[data-fx] svg { animation: hs-roll 0.75s cubic-bezier(0.2, 0.7, 0.3, 1) var(--fx, 0ms) backwards; }
-.hs-die[data-fx] b, .hs-die[data-fx] small { animation: hs-number 0.75s var(--fx, 0ms) backwards; }
-@keyframes hs-roll { from { transform: translateX(-160px) rotate(-560deg) scale(0.7); opacity: 0; } 20% { opacity: 1; } }
-@keyframes hs-number { 0%, 78% { opacity: 0; } }
+/* The die itself is on the canvas over the table: hitstay-die.js. */
+.hs-limit { display: grid; justify-items: center; gap: 4px; }
+.hs-die { width: 100%; height: 108px; }
+.hs-limit small { font-weight: 700; line-height: 1.2; color: #fff; }
+.hs-table-die { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 4; pointer-events: none; }
 
 /* ---- the others ---- */
-.hs-seats { display: grid; grid-template-columns: repeat(var(--k), minmax(0, 1fr)); gap: 8px; margin: 4px 0 8px; --base: 44px; }
+.hs-seats { display: grid; grid-template-columns: repeat(var(--k), minmax(0, 1fr)); gap: 8px; margin: 4px 0 8px; --base: 50px; }
 .hs-seats[data-k="5"], .hs-seats[data-k="6"] { --base: 34px; }
 .hs-seats[data-k="1"] { --base: 56px; }
-.hs-seat { border-radius: 12px; background: rgba(0, 0, 0, 0.24); border: 1.5px solid rgba(255, 255, 255, 0.12); border-top: 3px solid var(--pc); padding: 5px 6px; min-width: 0; height: 134px; display: flex; flex-direction: column; justify-content: space-between; overflow: hidden; }
+.hs-seat { border-radius: 12px; background: rgba(0, 0, 0, 0.24); border: 1.5px solid rgba(255, 255, 255, 0.12); border-top: 3px solid var(--pc); padding: 5px 6px; min-width: 0; height: 184px; display: flex; flex-direction: column; justify-content: space-between; overflow: hidden; }
 .hs-seat.live { border-color: var(--gold); box-shadow: 0 0 0 2px rgba(240, 180, 41, 0.35); }
 .hs-seat.folded .hs-cards, .hs-hand.folded { opacity: 0.35; }
 .hs-seat.out { opacity: 0.4; }
@@ -94,13 +95,28 @@
 .hs-under { display: flex; align-items: center; justify-content: center; gap: 4px 6px; height: 24px; white-space: nowrap; font-size: 0.76rem; color: #fff; overflow: hidden; }
 .hs-under .bj-total { font-size: 0.76rem; padding: 1px 8px; }
 .bj-total.exact { background: #1d8a58; }
-.hs-bet { color: #ffe19a; font-weight: 800; }
+/* What someone has bet. */
+.hs-stake { display: flex; align-items: center; justify-content: center; gap: 6px; height: 36px; min-width: 0; padding: 0 8px; border-radius: 9px; border: 1.5px solid transparent; background: rgba(0, 0, 0, 0.35); color: #fff; white-space: nowrap; overflow: hidden; }
+.hs-stake u { flex: none; width: 18px; height: 18px; border-radius: 50%; border: 3px dashed #fff3cf; background: #c58a12; }
+.hs-stake b, .hs-side .hs-stake b { font-size: 1.4rem; line-height: 1; }
+.hs-stake span { font-size: 0.82rem; font-weight: 700; overflow: hidden; text-overflow: ellipsis; }
+.hs-seats[data-k="5"] .hs-stake, .hs-seats[data-k="6"] .hs-stake { gap: 4px; padding: 0 2px; }
+.hs-seats[data-k="5"] .hs-stake u, .hs-seats[data-k="6"] .hs-stake u { width: 14px; height: 14px; border-width: 2px; }
+.hs-seats[data-k="5"] .hs-stake span, .hs-seats[data-k="6"] .hs-stake span { font-size: 0.72rem; }
+.hs-stake.top { background: var(--gold); color: #2b1d02; }
+.hs-stake.top u { background: #8a5a00; }
+.hs-stake.even { border-color: var(--gold); color: #ffe19a; }
+.hs-stake.short { border-color: #ff9a8f; }
+.hs-stake.short span { color: #ffb4ab; }
+.hs-stake.past, .hs-stake.none { background: rgba(0, 0, 0, 0.2); color: rgba(255, 255, 255, 0.7); }
+.hs-stake.past b, .hs-stake.none b { font-size: 1rem; }
+.hs-side .hs-stake { width: 100%; margin-top: 4px; }
 .hs-tag { overflow: hidden; text-overflow: ellipsis; color: rgba(255, 255, 255, 0.8); }
 .hs-did { font-style: normal; font-weight: 800; color: #fff; }
 .hs-seats[data-k="5"] .hs-under, .hs-seats[data-k="6"] .hs-under { height: 38px; flex-wrap: wrap; align-content: center; gap: 1px 5px; font-size: 0.7rem; }
 
 /* ---- my hand ---- */
-.hs-mine { --base: 92px; height: 146px; display: grid; grid-template-columns: 128px minmax(0, 1fr) 128px; align-items: center; gap: 8px; }
+.hs-mine { --base: 92px; height: 146px; display: grid; grid-template-columns: 148px minmax(0, 1fr) 148px; align-items: center; gap: 8px; }
 .hs-mine .bj-empty { grid-column: 1 / -1; }
 .hs-hand { padding: 6px 0; }
 .hs-hand.won .hs-card { box-shadow: 0 0 14px #7dffb0; }
@@ -148,10 +164,11 @@
 @media (min-width: 961px) and (max-height: 800px) {
   .hs-felt { padding: 10px 16px; }
   .hs-middle { height: 112px; }
-  .hs-die { width: 104px; height: 108px; }
-  .hs-die b { font-size: 2.5rem; }
+  .hs-die { height: 90px; }
   .hs-mine { --base: 80px; height: 128px; }
-  .hs-seat { height: 124px; }
+  .hs-seats { --base: 44px; }
+  .hs-seat { height: 158px; }
+  .hs-stake { height: 30px; }
 }
 @media (max-width: 960px) {
   #view-hitstay .game-layout { grid-template-columns: minmax(0, 1fr); }
@@ -159,18 +176,23 @@
 @media (max-width: 640px) {
   .hs-felt { padding: 10px; border-width: 3px; outline: 0; }
   .hs-middle { grid-template-columns: 1fr 92px 1fr; gap: 6px; height: 100px; }
-  .hs-die { width: 92px; height: 96px; }
-  .hs-die b { font-size: 2.2rem; }
-  .hs-die small { font-size: 0.62rem; }
+  .hs-die { height: 80px; }
   .hs-ante b, .hs-pot b { font-size: 1.05rem; }
+  .hs-pot > b { font-size: 1.4rem; }
+  .hs-pot em { font-size: 0.74rem; padding: 0 9px; }
+  .hs-pot em b { font-size: 0.95rem; }
+  .hs-stake { height: 26px; gap: 3px; padding: 0 3px; }
+  .hs-stake u { width: 13px; height: 13px; border-width: 2px; }
+  .hs-stake b, .hs-side .hs-stake b { font-size: 1.05rem; }
+  .hs-stake span { font-size: 0.64rem; }
   .hs-coins { display: none; }
   .hs-middle small { font-size: 0.7rem; }
   .hs-seats, .hs-seats[data-k="5"], .hs-seats[data-k="6"] { grid-template-columns: repeat(var(--k2), minmax(0, 1fr)); gap: 5px; --base: 30px; }
-  .hs-seat { height: 108px; padding: 4px; }
+  .hs-seat { height: 136px; padding: 4px; }
   .hs-name { font-size: 0.7rem; gap: 3px; }
   .hs-under, .hs-seats[data-k] .hs-under { height: 34px; flex-wrap: wrap; align-content: center; gap: 1px 4px; font-size: 0.68rem; }
   .hs-under .bj-total { font-size: 0.68rem; padding: 1px 6px; }
-  .hs-mine { --base: 58px; height: 100px; grid-template-columns: 70px minmax(0, 1fr) 78px; gap: 4px; }
+  .hs-mine { --base: 58px; height: 100px; grid-template-columns: 84px minmax(0, 1fr) 78px; gap: 4px; }
   .hs-side b { font-size: 1.02rem; }
   .hs-sum b { font-size: 1.1rem; }
   .hs-side small { font-size: 0.66rem; }
@@ -184,5 +206,5 @@
   .hs-gd-table { --base: 38px; gap: 10px 14px; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .hs-card[data-fx], .hs-die[data-fx] svg, .hs-die[data-fx] b, .hs-die[data-fx] small { animation: none; }
+  .hs-card[data-fx] { animation: none; }
 }
