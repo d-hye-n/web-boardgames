@@ -11,7 +11,7 @@ import (
 // come are drawn from what the viewer has not seen, as if each were put back.
 
 const (
-	maxCards = 16 // more never happens: ahead caps the extra ones
+	maxCards = 24 // the 20 lowest cards already make 12
 	maxGap   = 24 // limit 12 with a hand of -7 is 19
 	minGap   = -40
 	ranks    = 1 + (maxGap+1)*maxCards
@@ -37,9 +37,9 @@ func fullPool() (q pool) {
 func hits(gap int) float64 {
 	switch {
 	case gap > 6:
-		return 0.97
+		return 0.99
 	case gap >= 0:
-		return [...]float64{0.01, 0.08, 0.15, 0.35, 0.6, 0.85, 0.95}[gap]
+		return [...]float64{0.01, 0.25, 0.5, 0.75, 0.9, 0.97, 0.99}[gap]
 	case gap == -1:
 		return 0.65
 	case gap == -2:
@@ -53,9 +53,9 @@ func strength(gap int, more bool) float64 {
 	if more {
 		switch {
 		case gap > 6:
-			return 0.35
+			return 0.4
 		case gap >= 0:
-			return [...]float64{0.95, 0.72, 0.58, 0.46, 0.42, 0.42, 0.4}[gap]
+			return [...]float64{0.95, 0.72, 0.62, 0.55, 0.5, 0.47, 0.45}[gap]
 		case gap >= -2:
 			return [...]float64{0.3, 0.2}[-gap-1]
 		}
@@ -63,9 +63,9 @@ func strength(gap int, more bool) float64 {
 	}
 	switch {
 	case gap > 5:
-		return 0.06
+		return 0.04
 	case gap >= 0:
-		return [...]float64{0.96, 0.68, 0.46, 0.3, 0.18, 0.1}[gap]
+		return [...]float64{0.94, 0.6, 0.36, 0.2, 0.1, 0.06}[gap]
 	}
 	return 0.03
 }

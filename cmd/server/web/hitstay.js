@@ -3,7 +3,7 @@
 (function () {
   const { $, W, esc, sendAction, newcomers, tipSlot, still } = window.WBGUtil;
 
-  const DECK = [[-1, 7], [1, 1], [2, 2], [3, 3], [4, 4], [5, 5], [6, 6], [7, 7]];
+  const DECK = [[-1, 7], [1, 7], [2, 6], [3, 5], [4, 4], [5, 3], [6, 2], [7, 1]];
   const RESULTS = { win: "승리", draw: "무승부", lose: "패", over: "초과", fold: "폴드" };
   const COLORS = ["#ff7b72", "#6cb6ff", "#ffd257", "#63d297", "#c79bff", "#4fd6de", "#ffa3d1"];
 
@@ -29,8 +29,7 @@
   const HIDDEN = 0; // no card has this value
   function card(c, attr = "", cls = "") {
     if (c.v === HIDDEN) return `<span class="hs-card back ${cls}" ${attr} role="img" aria-label="뒷면 카드"></span>`;
-    const pips = c.v > 0 ? `<i class="hs-pips p${c.v}">${"<u></u>".repeat(c.v)}</i>` : ``;
-    return `<span class="hs-card v${c.v < 0 ? "m" : c.v} ${cls}" ${attr} role="img" aria-label="${face(c.v)}"><b>${face(c.v)}</b>${pips}</span>`;
+    return `<span class="hs-card ${c.v < 0 ? "neg" : ""} ${cls}" ${attr} role="img" aria-label="${face(c.v)}"><b>${face(c.v)}</b></span>`;
   }
 
   const cardKey = (g, seat, i) => `${g.round}|${seat}|${i}`;
@@ -100,12 +99,12 @@
 
   function hand(g, p, pick) {
     const n = p.cards.length;
-    return `<span class="hs-cards" style="--n:${n}">${p.cards
+    return `<span class="hs-cards" style="--n:${n};--m:${Math.ceil(n / 2)}">${p.cards
       .map((c, i) => {
         const k = cardKey(g, p.seat, i);
         const fx = turned.attr(`${k}|open`, "flip") || dealt.attr(k, "deal");
         const mine = p.seat === g.mySeat;
-        const cls = `${c.hit ? "hit" : ""} ${mine && c.open && i < 3 && !g.shown ? "shown" : ""} ${mine && !c.open && !pick ? "secret" : ""}`;
+        const cls = `${c.hit ? "hit" : ""} ${mine && c.open && i < 3 && !g.shown ? "shown" : ""}`;
         if (pick) return `<button type="button" class="hs-pick" data-hs="open" data-arg="${i}" aria-label="${face(c.v)} 공개">${card(c, fx, cls)}<kbd>${i + 1}</kbd></button>`;
         return card(c, fx, cls);
       })
@@ -208,7 +207,7 @@
     const paid = over(g);
     $("hs-middle").innerHTML = `
       <div class="hs-ante"><small>기본 칩</small><b>${g.ante}개</b><small>${rising}&nbsp;</small></div>
-      <div class="hs-die" ${fx} title="8면 주사위: 5-12"><svg viewBox="0 0 100 100" aria-hidden="true"><path d="M50 3 93 27v46L50 97 7 73V27z" fill="#5b1f8f"/><path d="M50 3 93 73H7z" fill="#8a3fd1"/><path d="M50 3 93 27v46z" fill="#6f2db0"/><path d="M50 3 7 27v46z" fill="#7a35bd"/><path d="M50 3 93 27v46L50 97 7 73V27zM50 3 7 73h86z" fill="none" stroke="#e3c4ff" stroke-width="1.600" stroke-linejoin="round"/></svg><b>${g.limit}</b><small>한계</small></div>
+      <div class="hs-die" ${fx} title="8면 주사위: 5-12"><svg viewBox="0 0 100 100" aria-hidden="true"><defs><linearGradient id="hs-red" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f0444c"/><stop offset="1" stop-color="#b3141f"/></linearGradient></defs><path d="M50 3 93 27v46L50 97 7 73V27z" fill="#3d060a"/><path d="M50 3 93 27v46z" fill="#7d0e17"/><path d="M50 3 7 27v46z" fill="#96131d"/><path d="M50 3 93 73H7z" fill="url(#hs-red)"/><path d="M50 3 93 27v46L50 97 7 73V27zM50 3 7 73h86z" fill="none" stroke="#ff9a9a" stroke-opacity=".55" stroke-width="1.200" stroke-linejoin="round"/></svg><b>${g.limit}</b><small>한계</small></div>
       <div class="hs-pot ${paid && settled() ? "paid" : ""}"><small>쌓인 칩</small><b>${coins(g.pot, 6)}<span>${g.pot}개</span></b><small>${betting(g) && g.high ? `이번 베팅 ${g.high}개` : "&nbsp;"}</small></div>`;
   }
 
@@ -375,7 +374,7 @@
     g.players.forEach((p) => p.cards.forEach((c) => c.v !== HIDDEN && (seen[c.v] = (seen[c.v] || 0) + 1)));
     $("hs-deck").innerHTML = DECK.map(([v, n]) => {
       const gone = seen[v] || 0;
-      return `<div class="hs-kind" title="${face(v)} 카드 ${n}장 중 ${gone}장이 보임"><b class="v${v < 0 ? "m" : v}">${face(v)}</b><span>${`<u></u>`.repeat(n - gone)}${`<u class="gone"></u>`.repeat(gone)}</span><small>${n - gone}</small></div>`;
+      return `<div class="hs-kind" title="${face(v)} 카드 ${n}장 중 ${gone}장이 보임"><b>${face(v)}</b><span>${`<u></u>`.repeat(n - gone)}${`<u class="gone"></u>`.repeat(gone)}</span><small>${n - gone}</small></div>`;
     }).join("");
   }
 
@@ -451,7 +450,7 @@
   }
 
   // ==================== TUTORIAL ====================
-  const show = (...list) => `<span class="hs-cards" style="--n:${list.length}">${list.map((v) => card({ v })).join("")}</span>`;
+  const show = (...list) => `<span class="hs-cards" style="--n:${list.length};--m:${list.length}">${list.map((v) => card({ v })).join("")}</span>`;
   const side = (name, list, total) => `<div class="hs-gd-side"><small>${name}</small>${show(...list)}<b>${total}</b></div>`;
   const table = (limit, ...sides) => `<div class="hs-gd-table"><div class="hs-gd-limit"><small>한계</small><b>${limit}</b></div>${sides.join("")}</div>`;
 
@@ -484,14 +483,14 @@
         },
         {
           h: "히트냐 스테이냐",
-          d: "세 장을 받아 한 장을 공개하고, 1차 베팅 뒤에 **히트**(공개로 한 장 더)나 **스테이**(그만)를 고릅니다. 카드 35장은 **높은 숫자일수록 많아요**(7은 7장, 1은 1장). 한계 12, 내 합은 4라면?",
+          d: "세 장을 받아 한 장을 공개하고, 1차 베팅 뒤에 **히트**(공개로 한 장 더)나 **스테이**(그만)를 고릅니다. 카드 35장은 **낮은 숫자일수록 많아요**(1은 7장, 7은 1장). 한계 12, 내 합은 4라면?",
           play: {
             init: () => ({ mine: [2, 3, -1] }),
             view: (s, done) => table(12, side("내 패", s.mine, s.mine.length > 3 ? "10" : "4")) + G.row(btn("go", "hit", "히트", "", done), btn("go", "stay", "스테이", "", done)),
             act(s, what, m) {
               if (m === "stay") return no("8이나 남았어요. 한 장을 받아도 **절대 넘지 않습니다**.");
               s.mine.push(6);
-              return yes("6을 받아 10! 이제 2 남았으니 멈출 만해요. 한 바퀴 돌 때마다 한 장씩, 모두 스테이할 때까지 이어집니다.");
+              return yes("6을 받아 10! 이제 2만 남아서 3 이상이 나오면 넘칩니다. 한 바퀴 돌 때마다 한 장씩, 모두 스테이할 때까지 이어집니다.");
             },
             solve: [["go", "hit"]],
           },
@@ -550,10 +549,10 @@
   window.GameRegistry.register({
     id: "hitstay",
     // Lobby badge: an eight-sided die showing 8 between two cards (original art).
-    icon: `<rect width="40" height="40" rx="10" fill="#1d1033"/>
-      <g transform="rotate(-14 11 24)"><rect x="4" y="13" width="13" height="19" rx="2.500" fill="#f4ecff"/><path d="M8 18h5.500l-3.200 9" fill="none" stroke="#c62f55" stroke-width="2.200" stroke-linecap="round" stroke-linejoin="round"/></g>
-      <g transform="rotate(14 29 24)"><rect x="23" y="13" width="13" height="19" rx="2.500" fill="#2b2136" stroke="#ff7b9c" stroke-width="1.200"/><path d="M26 22.500h3M31.500 19.500v6.500" stroke="#ff7b9c" stroke-width="2" stroke-linecap="round"/></g>
-      <path d="M20 5 31 11.500v13L20 31 9 24.500v-13z" fill="#8a3fd1" stroke="#1d1033" stroke-width="1.600" stroke-linejoin="round"/><path d="M20 5 31 24.500H9z" fill="#a964ea"/><circle cx="20" cy="15.300" r="2.500" fill="none" stroke="#fff" stroke-width="1.800"/><circle cx="20" cy="20.600" r="2.900" fill="none" stroke="#fff" stroke-width="1.800"/>`,
+    icon: `<rect width="40" height="40" rx="10" fill="#0f4a33"/>
+      <g transform="rotate(-14 11 24)"><rect x="4" y="13" width="13" height="19" rx="2.500" fill="#1d1d1f" stroke="#55555a" stroke-width=".8"/><path d="M8 18h5.500l-3.200 9" fill="none" stroke="#fff" stroke-width="2.200" stroke-linecap="round" stroke-linejoin="round"/></g>
+      <g transform="rotate(14 29 24)"><rect x="23" y="13" width="13" height="19" rx="2.500" fill="#1d1d1f" stroke="#55555a" stroke-width=".8"/><path d="M26 22.500h3M31.500 19.500v6.500" stroke="#fff" stroke-width="2" stroke-linecap="round"/></g>
+      <path d="M20 5 31 11.500v13L20 31 9 24.500v-13z" fill="#8a111b" stroke="#0a3324" stroke-width="1.600" stroke-linejoin="round"/><path d="M20 5 31 24.500H9z" fill="#e0303a"/><circle cx="20" cy="15.300" r="2.500" fill="none" stroke="#fff" stroke-width="1.800"/><circle cx="20" cy="20.600" r="2.900" fill="none" stroke="#fff" stroke-width="1.800"/>`,
     view: "hitstay",
     prefix: "hs",
     render,

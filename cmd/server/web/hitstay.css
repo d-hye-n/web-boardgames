@@ -3,55 +3,50 @@
 #view-hitstay .game-layout { grid-template-columns: minmax(0, 1.9fr) minmax(270px, 1fr); }
 .hs-felt {
   position: relative;
-  background: radial-gradient(ellipse at 50% 18%, #4a2378 0%, #2a1548 48%, #140a24 100%);
-  border: 6px solid #2a2333;
-  outline: 1px solid rgba(214, 170, 255, 0.4);
+  /* Green baize: a faint weave under a soft lamp. */
+  --weave: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 .5 -.1'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)'/%3E%3C/svg%3E");
+  background: var(--weave), radial-gradient(ellipse at 50% 12%, #1b6b4a 0%, #0f4a33 50%, #072a1d 100%);
+  border: 6px solid #151517;
+  outline: 1px solid rgba(255, 255, 255, 0.16);
   outline-offset: -9px;
   padding: 16px 20px;
 }
-#hs-banner { min-height: 62px; display: flex; flex-direction: column; justify-content: center; }
+#hs-banner { background: rgba(12, 12, 13, 0.62); min-height: 62px; display: flex; flex-direction: column; justify-content: center; }
 #hs-banner-text { display: grid; gap: 2px; min-width: 0; }
 
 /* ---- cards: everything scales with --w ---- */
 .hs-card {
-  --c: #333;
   position: relative;
   flex: none;
   display: inline-block;
   width: var(--w);
   height: calc(var(--w) * 1.4);
   border-radius: calc(var(--w) * 0.12);
-  background: linear-gradient(165deg, #fffdfa, #ece4f5);
-  border: 1px solid rgba(30, 10, 50, 0.45);
-  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.45);
-  color: var(--c);
+  background: linear-gradient(155deg, #38383b 0%, #232325 45%, #151517 100%);
+  border: 1px solid #47474b;
+  box-shadow: 0 3px 8px rgba(0, 0, 0, 0.5);
+  color: #fff;
   overflow: hidden;
   font-style: normal;
 }
-.v1, .hs-card.v1 { --c: #5a6472; }
-.v2, .hs-card.v2 { --c: #2778c4; }
-.v3, .hs-card.v3 { --c: #14886b; }
-.v4, .hs-card.v4 { --c: #a06a00; }
-.v5, .hs-card.v5 { --c: #cf5a16; }
-.v6, .hs-card.v6 { --c: #c62f55; }
-.v7, .hs-card.v7 { --c: #8326b8; }
-.vm, .hs-card.vm { --c: #ff8fab; }
-.hs-card.vm { background: linear-gradient(165deg, #3b2a4d, #1b1226); border-color: #ff8fab; }
-.hs-card b { position: absolute; left: 0; right: 0; top: 7%; text-align: center; font: 900 calc(var(--w) * 0.6) / 1 system-ui, sans-serif; letter-spacing: -0.04em; }
-.hs-card.vm b { top: 24%; font-size: calc(var(--w) * 0.62); }
-/* As many dots as the number: the deck has that many of the card. */
-.hs-pips { position: absolute; left: 12%; right: 12%; bottom: 8%; height: 27%; display: flex; flex-wrap: wrap; justify-content: center; align-content: center; gap: calc(var(--w) * 0.045); }
-.hs-pips u { width: calc(var(--w) * 0.12); height: calc(var(--w) * 0.12); border-radius: 50%; background: var(--c); }
-.hs-card.back { background: radial-gradient(circle at 50% 50%, #c89cf5 0 9%, transparent 10%), repeating-linear-gradient(45deg, #4b2180 0 5px, #5c2c99 5px 10px); border: calc(var(--w) * 0.06) solid #efe6fa; }
-.hs-card.hit { outline: 2px solid rgba(255, 210, 87, 0.8); outline-offset: -1px; }
-/* Mine: what only I see is dimmed by a stripe, what all see has an eye. */
-.hs-card.secret::after, .hs-card.shown::after { position: absolute; left: 0; right: 0; bottom: 0; font: 700 calc(var(--w) * 0.155) / 1.5 system-ui, sans-serif; text-align: center; color: #fff; }
-.hs-card.secret::after { content: "나만 봄"; background: rgba(40, 22, 66, 0.85); }
-.hs-card.shown::after { content: "공개"; background: #b87a00; }
-.hs-card.secret .hs-pips, .hs-card.shown .hs-pips { bottom: 19%; height: 24%; }
-/* --base is the full size; a long hand gets smaller cards, so that every number
-   stays readable, in a row of the same height. */
-.hs-cards { --gap: 4px; --w: min(var(--base), calc((100cqw - var(--n) * var(--gap)) / var(--n))); display: flex; justify-content: center; align-items: center; height: calc(var(--base) * 1.4); gap: var(--gap); }
+/* One large number inside a hairline frame. */
+.hs-card::before { content: ""; position: absolute; inset: calc(var(--w) * 0.07); border: 1px solid rgba(255, 255, 255, 0.16); border-radius: calc(var(--w) * 0.07); }
+.hs-card b { position: absolute; inset: 0; display: grid; place-items: center; font: 400 calc(var(--w) * 0.86) / 1 Georgia, 'Times New Roman', serif; font-variant-numeric: lining-nums; letter-spacing: -0.05em; }
+.hs-card.neg b { font-size: calc(var(--w) * 0.62); }
+.hs-card.back { background: linear-gradient(155deg, #a31c26, #5e0b12); border-color: #1a1a1c; }
+.hs-card.back::before { border-color: rgba(255, 220, 215, 0.4); background: repeating-linear-gradient(45deg, rgba(255, 255, 255, 0.09) 0 1px, transparent 1px 5px), repeating-linear-gradient(-45deg, rgba(255, 255, 255, 0.09) 0 1px, transparent 1px 5px); }
+.hs-card.hit { border-color: #c9a24a; }
+/* The one of mine that everyone sees. */
+.hs-card.shown::after { content: "공개"; position: absolute; right: 5%; top: 4%; padding: 0 0.35em; border-radius: 4px; background: #b01e28; color: #fff; font: 700 calc(var(--w) * 0.155) / 1.6 system-ui, sans-serif; }
+/* --base is the full size. A long hand gets smaller cards, or two rows of them
+   when that leaves them larger, in a place of the same height. */
+.hs-cards {
+  --gap: 4px;
+  --one: calc(100cqw / var(--n) - var(--gap));
+  --two: min(calc(var(--base) * 0.47), calc(100cqw / var(--m) - var(--gap)));
+  --w: min(var(--base), max(var(--one), var(--two)));
+  display: flex; flex-wrap: wrap; justify-content: center; align-content: center; height: calc(var(--base) * 1.4); gap: 3px var(--gap);
+}
 .hs-seat, .hs-hand { container-type: inline-size; }
 .hs-gd-side .hs-cards { --w: var(--base); }
 /* LANDS in hitstay.js: the sound is timed to the end of this. */
@@ -62,12 +57,12 @@
 .hs-pick { position: relative; padding: 0; border: 0; background: none; cursor: pointer; border-radius: calc(var(--w) * 0.12); transition: transform 0.12s; font: inherit; line-height: 0; }
 .hs-pick:hover, .hs-pick:focus-visible { transform: translateY(-6px); }
 .hs-pick .hs-card { box-shadow: 0 0 0 3px var(--gold), 0 4px 14px rgba(240, 180, 41, 0.45); }
-.hs-pick kbd { position: absolute; right: 5px; top: 5px; font: 700 0.68rem / 1 system-ui, sans-serif; border: 1px solid #5d4b73; border-radius: 4px; padding: 1px 4px; color: #5d4b73; background: rgba(255, 255, 255, 0.8); }
+.hs-pick kbd { position: absolute; right: 5px; top: 5px; font: 700 0.68rem / 1 system-ui, sans-serif; border: 1px solid rgba(255, 255, 255, 0.4); border-radius: 4px; padding: 1px 4px; color: rgba(255, 255, 255, 0.75); }
 
 /* ---- limit and pot ---- */
-.hs-middle { display: grid; grid-template-columns: 1fr 128px 1fr; align-items: center; gap: 16px; height: 132px; color: #f1e6ff; }
+.hs-middle { display: grid; grid-template-columns: 1fr 128px 1fr; align-items: center; gap: 16px; height: 132px; color: #fff; }
 .hs-ante, .hs-pot { display: grid; justify-items: center; gap: 2px; }
-.hs-middle small { color: rgba(241, 230, 255, 0.72); font-size: 0.78rem; white-space: nowrap; }
+.hs-middle small { color: rgba(255, 255, 255, 0.72); font-size: 0.78rem; white-space: nowrap; }
 .hs-ante b, .hs-pot b { font-size: 1.35rem; line-height: 1.3; }
 .hs-pot b { display: flex; align-items: center; gap: 8px; color: #ffe19a; }
 .hs-pot.paid b { opacity: 0.45; }
@@ -76,8 +71,8 @@
 .hs-coins u + u { margin-left: -10px; }
 .hs-die { position: relative; width: 122px; height: 126px; margin: auto; display: grid; justify-items: center; align-content: center; filter: drop-shadow(0 6px 14px rgba(0, 0, 0, 0.55)); }
 .hs-die svg { position: absolute; inset: 0; width: 100%; height: 100%; }
-.hs-die b { position: relative; font: 900 2.9rem / 1 system-ui, sans-serif; color: #fff; text-shadow: 0 2px 8px rgba(30, 0, 60, 0.7); margin-top: 0; }
-.hs-die small { position: absolute; left: 0; right: 0; top: 75%; text-align: center; color: #f3e6ff; font-weight: 700; font-size: 0.78rem; line-height: 1.2; }
+.hs-die b { position: relative; font: 700 2.9rem / 1 Georgia, 'Times New Roman', serif; font-variant-numeric: lining-nums; color: #fff; text-shadow: 0 2px 6px rgba(50, 0, 0, 0.6); margin-top: 0; }
+.hs-die small { position: absolute; left: 0; right: 0; top: 75%; text-align: center; color: #fff; font-weight: 700; font-size: 0.78rem; line-height: 1.2; }
 .hs-die[data-fx] svg { animation: hs-roll 0.75s cubic-bezier(0.2, 0.7, 0.3, 1) var(--fx, 0ms) backwards; }
 .hs-die[data-fx] b, .hs-die[data-fx] small { animation: hs-number 0.75s var(--fx, 0ms) backwards; }
 @keyframes hs-roll { from { transform: translateX(-160px) rotate(-560deg) scale(0.7); opacity: 0; } 20% { opacity: 1; } }
@@ -101,7 +96,7 @@
 .bj-total.exact { background: #1d8a58; }
 .hs-bet { color: #ffe19a; font-weight: 800; }
 .hs-tag { overflow: hidden; text-overflow: ellipsis; color: rgba(255, 255, 255, 0.8); }
-.hs-did { font-style: normal; font-weight: 800; color: #d9b8ff; }
+.hs-did { font-style: normal; font-weight: 800; color: #fff; }
 .hs-seats[data-k="5"] .hs-under, .hs-seats[data-k="6"] .hs-under { height: 38px; flex-wrap: wrap; align-content: center; gap: 1px 5px; font-size: 0.7rem; }
 
 /* ---- my hand ---- */
@@ -110,7 +105,7 @@
 .hs-hand { padding: 6px 0; }
 .hs-hand.won .hs-card { box-shadow: 0 0 14px #7dffb0; }
 .hs-side { display: grid; justify-items: center; gap: 2px; color: #fff; text-align: center; }
-.hs-side small { font-size: 0.78rem; color: rgba(241, 230, 255, 0.78); white-space: nowrap; }
+.hs-side small { font-size: 0.78rem; color: rgba(255, 255, 255, 0.78); white-space: nowrap; }
 .hs-side b { font-size: 1.35rem; line-height: 1.25; white-space: nowrap; }
 .hs-sum { border-radius: 12px; padding: 10px 4px; background: rgba(0, 0, 0, 0.3); border: 2px solid rgba(255, 255, 255, 0.14); }
 .hs-sum b { font-size: 1.55rem; }
@@ -131,10 +126,9 @@
 /* ---- the deck ---- */
 .hs-deck { display: grid; grid-template-columns: 1fr 1fr; gap: 3px 16px; }
 .hs-kind { display: grid; grid-template-columns: 24px minmax(0, 1fr) 14px; align-items: center; gap: 4px; height: 24px; }
-.hs-kind b { color: var(--c); font-weight: 900; text-align: center; }
-.hs-kind b.vm { color: #c2305a; }
+.hs-kind b { color: var(--ink); font-weight: 900; text-align: center; }
 .hs-kind span { display: flex; gap: 2px; }
-.hs-kind u { width: 9px; height: 13px; border-radius: 2px; background: #6f35ac; }
+.hs-kind u { width: 9px; height: 13px; border-radius: 2px; background: #232325; }
 .hs-kind u.gone { background: rgba(0, 0, 0, 0.13); }
 .hs-kind small { text-align: right; font-weight: 700; color: var(--ink-muted); }
 .hs-deck-title { margin: 12px 0 6px; font-size: 0.84rem; color: var(--ink-muted); }
@@ -142,7 +136,7 @@
 /* ---- tutorial and rules ---- */
 .hs-gd-table { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 12px 24px; --base: 46px; }
 .hs-gd-side { display: grid; justify-items: center; gap: 5px; }
-.hs-gd-limit { display: grid; justify-items: center; align-content: center; width: 62px; height: 62px; border-radius: 14px; background: #7a35bd; color: #fff; }
+.hs-gd-limit { display: grid; justify-items: center; align-content: center; width: 62px; height: 62px; border-radius: 14px; background: #a81c26; color: #fff; }
 .hs-gd-limit b { font-size: 1.6rem; line-height: 1; }
 .hs-gd-limit small { font-size: 0.7rem; }
 

@@ -52,7 +52,7 @@ func (f *field) act(level string, rng *mrand.Rand) game.Action {
 
 func (f *field) move(level string, rng *mrand.Rand) string {
 	if level == game.BotEasy {
-		if gap := f.mine.gap; gap >= 3 || gap < 0 && rng.Float64() < 0.35 {
+		if gap := f.mine.gap; gap >= 2 || gap < 0 && rng.Float64() < 0.35 {
 			return "hit"
 		}
 		return "stay"
