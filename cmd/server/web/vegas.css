@@ -33,7 +33,7 @@
   vertical-align: middle;
 }
 .vg-die .pip, .vg-die .pip.one { width: 4px; height: 4px; background: var(--vp); box-shadow: none; }
-.vg-die.big { width: 28px; height: 28px; padding: 3px; border-radius: 7px; border: 2px solid #ffe08a; }
+.vg-die.big { width: 28px; height: 28px; padding: 3px; border-radius: 7px; border: 2px solid #fff; box-shadow: 0 0 0 1.5px #1a0f2e; } /* white in dark: seen on every colour, the yellow dice too */
 .vg-die.big .pip, .vg-die.big .pip.one { width: 5px; height: 5px; }
 .vg-die.lg { width: 42px; height: 42px; padding: 6px; border-radius: 10px; }
 .vg-die.lg .pip, .vg-die.lg .pip.one { width: 8px; height: 8px; }
@@ -352,9 +352,9 @@ button.vg-card:not(:disabled):hover, .vg-card.armed { border-color: #30d07c; box
   #view-vegas.vg-cards .scoreboard-column { display: contents; }
   #view-vegas.vg-cards .play-panel { display: flex; flex-direction: column; }
   #view-vegas.vg-cards .play-panel .vg-tray { flex: 1 0 372px; }
-  #view-vegas.vg-cards .scoreboard-column > .card { grid-column: 1 / -1; }
+  #view-vegas.vg-cards .scoreboard-column > .card { grid-column: 1 / -1; padding: 9px 12px; }
   #view-vegas.vg-cards .vg-players { display: grid; grid-template-columns: repeat(var(--cols, 4), minmax(0, 1fr)); }
-  #view-vegas.vg-cards .vg-facts { white-space: normal; height: 2.9em; }
+  #view-vegas.vg-cards .vg-players.two-lines .vg-facts { white-space: normal; height: 2.9em; }
   /* With the seventh casino the six others get a lower skyline. */
   .vg-casinos:has(.slot) { gap: 7px; margin: 4px 0 0; grid-template-rows: 1fr 1fr auto; }
   .vg-casinos:has(.slot) .vg-casino { gap: 5px; padding-bottom: 6px; }
@@ -369,6 +369,15 @@ button.vg-card:not(:disabled):hover, .vg-card.armed { border-color: #30d07c; box
     background-size: auto 38px, auto;
     background-image: var(--art), linear-gradient(180deg, #171033, color-mix(in srgb, var(--neon) 34%, #1d1440) 42px, #0d0a1e 42px);
   }
+}
+/* The players' strip under the table has to be in sight too. */
+@media (min-width: 961px) and (max-height: 950px) {
+  #view-vegas.vg-cards .vg-casino:not(.slot) .vg-casino-head {
+    padding: 44px 8px 3px;
+    background-size: auto 38px, auto;
+    background-image: var(--art), linear-gradient(180deg, #171033, color-mix(in srgb, var(--neon) 34%, #1d1440) 42px, #0d0a1e 42px);
+  }
+  #view-vegas.vg-cards .play-panel .vg-tray { flex-basis: 330px; }
 }
 @media (min-width: 961px) and (max-height: 780px) {
   .vg-casino:not(.slot) .vg-casino-head {
