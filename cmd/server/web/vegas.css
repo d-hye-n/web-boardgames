@@ -35,6 +35,26 @@
 .vg-die .pip, .vg-die .pip.one { width: 4px; height: 4px; background: var(--vp); box-shadow: none; }
 .vg-die.big { width: 28px; height: 28px; padding: 3px; border-radius: 7px; border: 2px solid #fff; box-shadow: 0 0 0 1.5px #1a0f2e; } /* white in dark: seen on every colour, the yellow dice too */
 .vg-die.big .pip, .vg-die.big .pip.one { width: 5px; height: 5px; }
+/* The king wears a crown on its corner, clear of the pips. */
+.vg-die.big { position: relative; --crown: 17px; }
+.vg-die.big::before {
+  content: "";
+  position: absolute;
+  left: calc(var(--crown) * -0.38);
+  top: calc(var(--crown) * -0.52);
+  width: var(--crown);
+  aspect-ratio: 4 / 3;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 18'%3E%3Cpath d='M3 16 1.5 5l5.7 4L12 1.5 16.8 9l5.7-4L21 16z' fill='%23ffd23f' stroke='%231a0f2e' stroke-width='2.2' stroke-linejoin='round'/%3E%3C/svg%3E") center / contain no-repeat;
+  transform: rotate(-24deg);
+  pointer-events: none;
+}
+.vg-line .vg-die.big, .vg-cell .vg-die.big { --crown: 13px; }
+.vg-line .vg-die.big::before, .vg-cell .vg-die.big::before { left: -7px; top: -9px; }
+.vg-row .vg-die.md.big { --crown: 20px; }
+.vg-row .vg-die.md.big::before { left: -8px; top: -11px; }
+.vg-die.lg.big { --crown: 30px; }
+/* Under a name, and with no pips to clear: in the middle. */
+.vg-player-dice .vg-die.big::before { inset: 0; margin: auto; transform: none; }
 .vg-die.lg { width: 42px; height: 42px; padding: 6px; border-radius: 10px; }
 .vg-die.lg .pip, .vg-die.lg .pip.one { width: 8px; height: 8px; }
 .vg-die.lg.big { width: 56px; height: 56px; padding: 8px; border-radius: 13px; border-width: 3px; }
