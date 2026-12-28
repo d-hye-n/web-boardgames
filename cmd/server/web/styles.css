@@ -48,6 +48,7 @@ html[data-view="vegas"] { --bg-glow: #4a2060; --bg-deep: #1c0f33; --bg-edge: #0d
 html[data-view="kamchatka"] { --bg-glow: #47708f; --bg-deep: #1b3247; --bg-edge: #0e1b29; }
 html[data-view="seti"] { --bg-glow: #24356e; --bg-deep: #0d1530; --bg-edge: #060a18; }
 html[data-view="london"] { --bg-glow: #3f6a70; --bg-deep: #17323b; --bg-edge: #0b1b21; }
+html[data-view="blackjack"] { --bg-glow: #245a48; --bg-deep: #0d2a20; --bg-edge: #06140f; }
 html[data-view="secrethitler"] { --bg-glow: #5c241e; --bg-deep: #241313; --bg-edge: #110809; }
 
 button, input, select {

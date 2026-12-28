@@ -130,3 +130,25 @@ For each game: differences from the original, rules of our own where the ruleboo
   - A one-click privacy toggle covers the role card and secret clues for players sharing a physical room.
   - After the match, the history log and stats tables reveal every government's drawn and passed policies.
 - Credits & license: Created by Mike Boxleiter, Tommy Maranges, Max Temkin, and Mac Schubert (Goat, Wolf, & Cabbage LLC); this is not an official product. Official Print & Play PDF and secrethitler.com artwork was colorized in the retail palette and translated into Korean via `tools/secrethitler-art/build.py`. Adapted for non-commercial Korean real-time web play under **CC BY-NC-SA 4.0**; `internal/game/secrethitler`, `cmd/server/web/secrethitler*`, and `tools/secrethitler-art` are distributed under the same [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/) license.
+
+## Blackjack
+
+- 1-7 players, 10, 15 or 20 hands. Everyone starts with 1,000 chips and secretly bets 50-500 per hand in steps of 10. The last hand has no limit.
+- Whoever drops below 50 chips is lent 500 once, taken off at the end. Going broke again means being out.
+- Common rules: double after split, up to four hands, one card each on split aces, and the dealer checks for blackjack first when showing an ace or a ten.
+
+  | Dealer | Rules | House edge (six decks) |
+  |---|---|---|
+  | Kind | Stands on soft 17, surrender allowed, blackjack pays 3:2 | about 0.4% |
+  | Casino | Hits soft 17, no surrender, blackjack pays 3:2 | about 0.7% |
+  | Master | No 17 rule, no surrender, blackjack pays 2:1 | about 7% with one player, 4% with five |
+
+- The master dealer decides by expected value from the hands and bets on the table and the make-up of the cards left. They do not know the order of the cards.
+- The shoe is shuffled before the next hand once 25% (six decks), 40% (two) or 50% (one) of it is left.
+- Bots only know the cards that were turned up. Easy is afraid to bust and bets by mood. Normal follows the basic strategy table. Hard works out expected values from the cards left, picks the bet that wins the match most often in 1,500 simulated matches, and plays the last hand for first place instead of for chips.
+- Win rate at a table of four (25% if all were equal, 600 matches, casino / master dealer): one hard bot against three normal ones 40% / 37%, one normal bot against three easy ones 43% / 38%.
+- Within one calculation the chances of the next cards stay fixed, and a split counts as two hands only. Everything is worked out again after each card.
+- `go test ./internal/game/blackjack -run Compare -compare 600 -v` prints the bot comparison, `-run DealerLevels -dealers 300000 -v` the house edge.
+- Playing alone gives a star rating and a best score, kept only in the browser.
+- The dealer portraits and the J, Q and K pictures were drawn with Gemini.
+- The card sound is a recording by [Kenney](https://kenney.nl/assets/casino-audio) (CC0).
