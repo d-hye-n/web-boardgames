@@ -145,6 +145,19 @@ button, input, select {
   flex-wrap: wrap;
 }
 
+/* The volume slides out under its button when the mouse is on it; app.js opens it
+   for a finger. The slider is a lying one turned upright. */
+.sound-control { position: relative; }
+#btn-toggle-sound { width: 40px; padding-left: 0; padding-right: 0; justify-content: center; text-align: center; }
+.sound-bar { position: absolute; top: 100%; left: 0; width: 40px; height: 0; overflow: hidden; visibility: hidden; border-radius: 0 0 12px 12px; background: #10241d; box-shadow: 0 8px 20px rgba(0, 0, 0, 0.45); transition: height 0.16s ease-out, visibility 0.16s; }
+.sound-control.open .sound-bar, .sound-control:active .sound-bar, .sound-control:has(:focus-visible) .sound-bar { height: 148px; visibility: visible; }
+@media (hover: hover) { .sound-control:hover .sound-bar { height: 148px; visibility: visible; } }
+.sound-bar input { position: absolute; left: 20px; top: 74px; appearance: none; -webkit-appearance: none; width: 124px; height: 36px; margin: 0; background: transparent; cursor: pointer; touch-action: none; transform: translate(-50%, -50%) rotate(-90deg); }
+.sound-bar input::-webkit-slider-runnable-track { height: 5px; border-radius: 3px; background: linear-gradient(90deg, var(--gold) var(--v, 70%), rgba(255, 255, 255, 0.25) var(--v, 70%)); }
+.sound-bar input::-moz-range-track { height: 5px; border-radius: 3px; background: linear-gradient(90deg, var(--gold) var(--v, 70%), rgba(255, 255, 255, 0.25) var(--v, 70%)); }
+.sound-bar input::-webkit-slider-thumb { -webkit-appearance: none; width: 16px; height: 16px; margin-top: -5.5px; border-radius: 50%; background: #fff; box-shadow: 0 1px 4px rgba(0, 0, 0, 0.5); }
+.sound-bar input::-moz-range-thumb { width: 16px; height: 16px; border: 0; border-radius: 50%; background: #fff; box-shadow: 0 1px 4px rgba(0, 0, 0, 0.5); }
+
 /* ==================== LAYOUT ==================== */
 .container {
   max-width: 1280px;
