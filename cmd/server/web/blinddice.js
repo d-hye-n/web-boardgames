@@ -51,6 +51,30 @@
   let news = []; // events that came just before their state
   const fx = newcomers(250);
 
+  // The same dice as in 요트 다이스: thrown in 3D, or flat for those who prefer
+  // that. One table for the three that are rolled, one for the five that count.
+  let modern = window.Dice3D.look.get();
+  let rolledTable = null;
+  let fiveTable = null;
+
+  function needTables() {
+    if (!modern || fiveTable) return;
+    const tray = $("blind-rolled");
+    const five = $("blind-five");
+    const make = (count, slots) => window.Dice3D.create({ felt: tray.closest(".table-felt"), stage: tray.parentElement, banner: $("blind-banner"), count, slots });
+    fiveTable = make(5, () => [...five.querySelectorAll(".die-btn")]);
+    rolledTable = fiveTable && make(3, () => [...tray.querySelectorAll(".die-btn")]);
+    if (rolledTable) return;
+    if (fiveTable) fiveTable.clear();
+    modern = false; // no 3D in this browser
+    $("btn-blind-look").classList.add("hidden");
+  }
+
+  function clearTables() {
+    if (rolledTable) rolledTable.clear();
+    if (fiveTable) fiveTable.clear();
+  }
+
   const turnOf = (g) => `${g.round}|${g.mainId}`;
   const stepOf = (g) => `${turnOf(g)}|${g.phase}`;
   const tell = (list) => list.forEach((ev) => W().applyGameEvent(ev));
@@ -64,6 +88,10 @@
 
   function render(room) {
     if (!room.game) return;
+    if (!lastRoom && !queue.length) {
+      modern = window.Dice3D.look.get(); // it may have been changed in 요트 다이스
+      window.Dice3D.look.label($("btn-blind-look"), modern);
+    }
     const step = stepOf(room.game);
     const item = { room, step, news };
     news = [];
@@ -109,8 +137,15 @@
     shownStep = step;
     if (g.phase === "fix" && (before ? !before.startsWith(turnOf(g) + "|") : !(g.history || []).length)) {
       tell(told);
-      window.SoundFX.roll();
-      startShow("roll", { 0: ROLL_AT[0], 1: ROLL_AT[1], 2: ROLL_AT[2] }, 100, []);
+      needTables();
+      if (modern) {
+        const down = window.Dice3D.LENGTH * 1000;
+        startShow("roll", { 0: down, 1: down, 2: down }, 30, []);
+        show.due = true; // heard when they hit the felt
+      } else {
+        window.SoundFX.roll();
+        startShow("roll", { 0: ROLL_AT[0], 1: ROLL_AT[1], 2: ROLL_AT[2] }, 100, []);
+      }
     } else if (g.phase === "score" && before === `${turnOf(g)}|pick`) {
       const at = {};
       secretSlots(g, room.myId).forEach((i, k) => (at[i] = FLIP_FIRST + k * FLIP_STEP));
@@ -152,14 +187,18 @@
       const el = slot && slot.querySelector(".die-btn");
       if (t >= show.at[i]) {
         show.open.add(i);
-        if (rolling) window.SoundFX.clack();
-        else window.SoundFX.hold(true);
+        if (!rolling) window.SoundFX.hold(true);
+        else if (!modern) window.SoundFX.clack();
+        if (modern) {
+          if (!rolling) renderFive(g, lastRoom.myId);
+          return;
+        }
         if (!el) return;
         el.style.transform = "";
         el.innerHTML = pips(rolling ? g.rolled[i] : g.dice[i]);
         el.classList.remove("spinning", "bd-hidden", "bd-text", "bd-next");
         el.classList.add(rolling ? "bd-land" : "bd-flip");
-      } else if (el && rolling) {
+      } else if (el && rolling && !modern) {
         // Thrown high, lower and lower until it lands.
         const left = 1 - t / show.at[i];
         el.innerHTML = pips(1 + Math.floor(Math.random() * 6));
@@ -206,6 +245,7 @@
     $("blind-round-badge").textContent = `R ${g.round} / ${g.totalRounds}`;
     $("blind-spectator-badge").classList.toggle("hidden", !room.isSpectator);
 
+    needTables();
     renderPlayers(g, myId);
     renderBanner(g, myId, isPlayer, iAmActive);
     renderRolled(g, myId);
@@ -229,9 +269,9 @@
         const isMain = p.id === g.mainId && g.phase !== "finished";
         let status = "";
         if (g.phase === "pick") {
-          status = g.submitted && g.submitted[p.id] ? "눈 결정 완료" : "고르는 중…";
+          status = g.submitted && g.submitted[p.id] ? "결정 완료" : "고르는 중";
         } else if (g.active && g.active.includes(p.id)) {
-          status = g.phase === "fix" ? "고정 고르는 중…" : "칸 고르는 중…";
+          status = "고르는 중";
         }
         return `
           <div class="bd-player ${isMain ? "main" : ""} ${p.id === myId ? "me" : ""}">
@@ -282,6 +322,7 @@
     const suggest = new Set(canFix && g.tip && g.tip.suggestFix ? g.tip.suggestFix : []);
     const fixedSet = new Set(g.fixedIdx || []);
     const tray = $("blind-rolled");
+    tray.classList.toggle("is-3d", modern);
     tray.innerHTML = g.rolled
       .map((face, i) => {
         const cls = ["die-btn"];
@@ -306,8 +347,8 @@
         }
         return `
           <div class="die-slot">
-            <button type="button" class="${cls.join(" ")}" data-roll-idx="${i}" ${canFix ? "" : "disabled"}>
-              ${g.phase === "finished" ? "?" : pips(sealed("roll", i) ? 1 + Math.floor(Math.random() * 6) : face)}
+            <button type="button" class="${cls.join(" ")}" data-roll-idx="${i}" ${canFix ? "" : "disabled"} aria-label="주사위 ${i + 1}${g.phase === "finished" || sealed("roll", i) ? "" : `: ${face}`}">
+              ${g.phase === "finished" ? "?" : modern ? "" : pips(sealed("roll", i) ? 1 + Math.floor(Math.random() * 6) : face)}
             </button>
             <span class="die-tag ${tagCls}">${tag}</span>
           </div>`;
@@ -322,6 +363,22 @@
         draw(lastRoom);
       });
     });
+    if (modern) {
+      const rolled = g.phase === "finished" ? [0, 0, 0] : g.rolled;
+      const fixing = g.phase === "fix";
+      if (show && show.due) {
+        show.due = false;
+        rolledTable.roll({ dice: rolled, held: [], mine: isMain, onHit: window.SoundFX.dieHit });
+      } else {
+        rolledTable.set({
+          dice: rolled,
+          held: rolled.map((f, i) => (fixing ? fixDraft.has(i) : fixedSet.has(i))),
+          hint: rolled.map((f, i) => suggest.has(i)),
+          dim: rolled.map((f, i) => !fixing && !fixedSet.has(i)),
+        });
+      }
+      if (!canFix) rolledTable.hover(-1);
+    }
 
     const bar = $("blind-fix-bar");
     bar.classList.toggle("hidden", !canFix);
@@ -375,16 +432,18 @@
     const opp = g.players.find((p) => p.id !== g.mainId);
     const oppName = opp ? nameOf(g, opp.id, myId) : "상대";
     const ownerLabel = { fixed: "고정", main: mainName, opp: oppName, "": "" };
+    $("blind-five").classList.toggle("is-3d", modern);
     $("blind-five").innerHTML = slots
       .map((s) => {
         const inner = s.hidden ? (s.done ? "✓" : "?") : null;
         return `
           <div class="bd-slot bd-owner-${s.owner || "none"}">
-            <span ${s.fx || ""}>${dieHTML(s.face, s.hidden ? `bd-hidden ${s.next ? "bd-next" : ""}` : "", inner)}</span>
+            <span ${s.fx || ""}>${dieHTML(s.face, s.hidden ? `bd-hidden ${s.next ? "bd-next" : ""}` : "", modern && s.face ? "" : inner)}</span>
             <span class="bd-owner">${esc(ownerLabel[s.owner])}</span>
           </div>`;
       })
       .join("");
+    if (modern) fiveTable.set({ dice: slots.map((s) => s.face), held: [], drop: true });
   }
 
   function renderPicker(g, iAmActive) {
@@ -534,12 +593,31 @@
 
   function reset() {
     stopShow();
+    clearTables();
     queue = [];
     news = [];
     shownStep = null;
     draftKey = "";
     lastRoom = null;
   }
+
+  document.addEventListener("DOMContentLoaded", () => {
+    $("btn-blind-look").addEventListener("click", () => {
+      modern = !modern;
+      window.Dice3D.look.set(modern);
+      window.Dice3D.look.label($("btn-blind-look"), modern);
+      clearTables();
+      if (show && show.kind === "roll") show.start = -1e9; // dice on their way are down at once
+      if (lastRoom) draw(lastRoom);
+    });
+    $("blind-rolled").addEventListener("pointerover", (e) => {
+      const die = e.target.closest(".die-btn:not(:disabled)");
+      if (modern && rolledTable) rolledTable.hover(die ? Number(die.dataset.rollIdx) : -1);
+    });
+    $("blind-rolled").addEventListener("pointerleave", () => {
+      if (rolledTable) rolledTable.hover(-1);
+    });
+  });
 
   // ==================== TUTORIAL ====================
   // What five dice make, for the steps below: runs wrap from 6 to 1.

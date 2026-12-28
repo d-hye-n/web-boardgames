@@ -997,16 +997,19 @@ button, input, select {
 
 /* The 3D dice (dice3d.js) are drawn on a canvas over the felt. The buttons keep
    their places under it, their numbers and tags lie on top of the dice. */
-#view-game .table-felt {
+#view-game .table-felt,
+#view-blind .table-felt {
   position: relative;
 }
 
 /* On a phone the buttons go under the pills. */
-#view-game .table-status-bar {
+#view-game .table-status-bar,
+#view-blind .table-status-bar {
   flex-wrap: wrap;
 }
 
-#view-game .status-right {
+#view-game .status-right,
+#view-blind .status-right {
   display: flex;
   flex: none;
   gap: 4px;
