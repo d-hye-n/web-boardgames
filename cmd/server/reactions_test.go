@@ -1,26 +1,20 @@
 package main
 
 import (
-	"os"
-	"regexp"
 	"testing"
-
-	"webboardgames/internal/room"
+	"testing/fstest"
 )
 
-// Every reaction button on the page must be one the server passes on.
-func TestReactionButtonsAreAllowed(t *testing.T) {
-	page, err := os.ReadFile("web/index.html")
-	if err != nil {
-		t.Fatal(err)
-	}
-	found := regexp.MustCompile(`data-emoji="([^"]+)"`).FindAllStringSubmatch(string(page), -1)
-	if len(found) == 0 {
-		t.Fatal("no reaction buttons found")
-	}
-	for _, m := range found {
-		if !room.ReactionAllowed(m[1]) {
-			t.Errorf("reaction %s has a button but the server refuses it", m[1])
+func TestReactionsComeFromThePage(t *testing.T) {
+	web := fstest.MapFS{"index.html": {Data: []byte(`<button data-emoji="🎲" type="button">`)}}
+	for emoji, want := range map[string]bool{"🎲": true, "👍": false, "": false, `🎲" type="button`: false} {
+		if got := hasReaction(web, emoji); got != want {
+			t.Errorf("%q: %v, want %v", emoji, got, want)
 		}
+	}
+	// A button added while the server runs works at once.
+	web["index.html"].Data = append(web["index.html"].Data, `<button data-emoji="👍">`...)
+	if !hasReaction(web, "👍") {
+		t.Error("a new button is refused")
 	}
 }

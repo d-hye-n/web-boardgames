@@ -232,6 +232,7 @@ func main() {
 		}
 		webFS = sub
 	}
+	mgr.Reactions(func(emoji string) bool { return hasReaction(webFS, emoji) })
 	fileServer := http.FileServer(http.FS(webFS))
 	// no-cache makes browsers revalidate on every load, so a replaced UI file shows up on the next refresh.
 	mux.Handle("/", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {

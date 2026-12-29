@@ -26,6 +26,7 @@ type Manager struct {
 	botDelay time.Duration
 	shuffle  func(n int, swap func(i, j int))
 	usage    *usage.Store
+	reaction func(emoji string) bool
 	seq      atomic.Int64
 	stopCh   chan struct{}
 }
@@ -639,16 +640,12 @@ func (m *Manager) handleChat(c *Client, text, requestedChannel string) error {
 	return nil
 }
 
-var reactions = map[string]bool{
-	"🎲": true, "🔥": true, "😱": true, "👏": true, "😂": true, "😭": true, "🎉": true, "👍": true, "👎": true,
-	"🤔": true, "😏": true, "🤯": true, "🤖": true, "🐺": true, "👽": true, "🙏": true,
-}
-
-// ReactionAllowed reports whether players may send this reaction.
-func ReactionAllowed(emoji string) bool { return reactions[emoji] }
+// Reactions sets which emojis may be sent; without it any may. Call it before
+// any client joins.
+func (m *Manager) Reactions(allowed func(emoji string) bool) { m.reaction = allowed }
 
 func (m *Manager) handleReaction(c *Client, emoji string) error {
-	if !ReactionAllowed(emoji) {
+	if m.reaction != nil && !m.reaction(emoji) {
 		return errors.New("지원하지 않는 리액션입니다")
 	}
 	r := m.getRoom(c.RoomCode)
