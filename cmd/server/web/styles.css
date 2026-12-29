@@ -2451,3 +2451,9 @@ html { overflow-y: scroll; } /* a scrollbar that comes and goes changes the page
 .peeking form[id$="-chat-form"], .peeking .react-btn { display: none; }
 .peek-bar { display: flex; align-items: center; gap: 8px; height: 48px; padding: 0 16px; overflow-x: auto; background: rgba(12, 18, 30, 0.94); color: #f3f5ff; font-size: 0.88rem; white-space: nowrap; }
 .peek-bar .btn { flex: none; }
+
+/* The original game explained on YouTube, in the head of the rules. */
+.rules-video { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; margin: 8px 0 0; font-size: 0.84rem; color: var(--ink-muted); }
+.rules-video a { padding: 5px 11px; border-radius: 999px; background: #d92d20; color: #fff; font-weight: 700; text-decoration: none; white-space: nowrap; }
+.rules-video a:hover { background: #b42318; }
+.rules-video small { font-weight: 500; opacity: 0.9; }
