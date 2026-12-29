@@ -133,7 +133,7 @@ type Snapshot struct {
 	ReadyNeed   int             `json:"readyNeed"`
 	MyVote      int             `json:"myVote"`
 	MyReady     bool            `json:"myReady,omitempty"`
-	ExtendMine  bool            `json:"extendMine,omitempty"` // I made the day longer already
+	ChangedDay  bool            `json:"changedDay,omitempty"` // I changed the day's clock already
 	Results     []SeatResult    `json:"results,omitempty"`
 	Center      []string        `json:"center,omitempty"` // final center cards (game over)
 	Replay      []Beat          `json:"replay,omitempty"`
@@ -220,7 +220,7 @@ func (g *Game) Snapshot(viewerID string, _ bool) any {
 		}
 		if g.phase == PhaseDay {
 			snap.MyReady = me.VoteReady
-			snap.ExtendMine = me.Extended
+			snap.ChangedDay = me.ChangedDay
 		}
 		if a := g.acts[seat]; g.phase == PhaseNight && a != nil && !a.done {
 			snap.Prompt = g.prompt(a)

@@ -27,7 +27,14 @@ func TestEachPlayerExtendsTheDayOnce(t *testing.T) {
 	if extend(0) == nil {
 		t.Fatal("extended twice")
 	}
-	if err := extend(1); err != nil {
+	_, before = g.PhaseTimerSpec()
+	if _, err := g.ApplyAction(g.players[1].ID, game.Action{Type: "shorten_day"}); err != nil {
 		t.Fatal(err)
+	}
+	if _, after := g.PhaseTimerSpec(); before-after != 30*time.Second {
+		t.Fatalf("shorter by %v", before-after)
+	}
+	if extend(1) == nil {
+		t.Fatal("changed twice")
 	}
 }

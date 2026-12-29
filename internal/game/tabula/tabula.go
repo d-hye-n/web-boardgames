@@ -111,7 +111,7 @@ type Game struct {
 	lastLynched     int // seat index of previous day's executed player, -1 if none
 	owlMarked       int // seat forced into next day's runoff, -1 if none
 	skipReady       map[int]bool
-	extended        map[int]bool // who made today's discussion longer
+	changedDay      map[int]bool // who made today's discussion longer or shorter
 	dayEnds         time.Time
 	nominations     map[int]int // voterSeat -> targetSeat
 	candidates      []int       // runoff candidate seats
@@ -197,7 +197,7 @@ func newWithRng(players []game.PlayerInfo, cfg game.Config, rng *mrand.Rand) (*G
 		cupidPair:    [2]int{-1, -1},
 		winners:      map[int]bool{},
 		skipReady:    map[int]bool{},
-		extended:     map[int]bool{},
+		changedDay:   map[int]bool{},
 		nominations:  map[int]int{},
 		votes:        map[int]int{},
 		wolfVotes:    map[int]int{},
@@ -438,8 +438,8 @@ func (g *Game) PhaseTimerSpec() (string, time.Duration) {
 	case PhaseHunter:
 		return key, 20 * time.Second
 	case PhaseDay:
-		// Every extension is a new clock with the time that is left.
-		return fmt.Sprintf("%s:%d", key, len(g.extended)), max(time.Until(g.dayEnds), 10*time.Millisecond)
+		// Every change is a new clock with the time that is left.
+		return fmt.Sprintf("%s:%d", key, len(g.changedDay)), max(time.Until(g.dayEnds), 10*time.Millisecond)
 	case PhaseNominate:
 		return key, time.Duration(g.opts.VoteTimer) * time.Second
 	case PhaseDefense:
@@ -481,7 +481,7 @@ func (g *Game) setPhase(p string) {
 	g.phase = p
 	g.phaseSeq++
 	if p == PhaseDay {
-		g.extended = map[int]bool{}
+		g.changedDay = map[int]bool{}
 		g.dayEnds = time.Now().Add(time.Duration(g.opts.DayTimer) * time.Second)
 	}
 }
@@ -602,7 +602,9 @@ func (g *Game) ApplyAction(playerID string, action game.Action) (game.ActionResu
 	case "skip_vote":
 		return g.applySkipVote(seat)
 	case "extend_day":
-		return g.applyExtendDay(seat)
+		return g.applyChangeDay(seat, false)
+	case "shorten_day":
+		return g.applyChangeDay(seat, true)
 	case "nominate":
 		var payload struct {
 			Target int `json:"target"`

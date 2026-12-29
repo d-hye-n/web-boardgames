@@ -173,7 +173,7 @@ type Snapshot struct {
 	SkipCount      int              `json:"skipCount"`
 	SkipNeed       int              `json:"skipNeed"`
 	SkipMine       bool             `json:"skipMine"`
-	ExtendMine     bool             `json:"extendMine,omitempty"` // I made today longer already
+	ChangedDay     bool             `json:"changedDay,omitempty"` // I changed today's clock already
 	Candidates     []int            `json:"candidates,omitempty"`
 	OwlMarked      int              `json:"owlMarked"`
 	Players        []PlayerView     `json:"players"`
@@ -257,7 +257,7 @@ func (g *Game) Snapshot(viewerID string, _ bool) any {
 		}
 		snap.MyPowerUsed = me.PowerUsed
 		snap.SkipMine = g.skipReady[me.Seat]
-		snap.ExtendMine = g.extended[me.Seat]
+		snap.ChangedDay = g.changedDay[me.Seat]
 		snap.Clues = me.Clues
 		if me.Lover >= 0 {
 			snap.MyLoverName = g.players[me.Lover].Name

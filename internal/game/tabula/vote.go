@@ -30,23 +30,36 @@ func (g *Game) applySkipVote(seat int) (game.ActionResult, error) {
 	return game.ActionResult{}, nil
 }
 
-// extendBy is how much one player can add to a day's discussion, once a day.
-const extendBy = 30 * time.Second
+// A player may make a day's discussion longer or shorter by changeBy, once a
+// day. A shorter one still leaves leastLeft, so that nobody is cut off mid-word.
+const (
+	changeBy  = 30 * time.Second
+	leastLeft = 10 * time.Second
+)
 
-func (g *Game) applyExtendDay(seat int) (game.ActionResult, error) {
+// applyChangeDay tells the table that the clock changed, never who did it.
+func (g *Game) applyChangeDay(seat int, shorter bool) (game.ActionResult, error) {
 	if g.phase != PhaseDay {
-		return game.ActionResult{}, errors.New("토론 시간에만 늘릴 수 있습니다")
+		return game.ActionResult{}, errors.New("토론 시간에만 바꿀 수 있습니다")
 	}
 	if !g.isVoter(seat) {
 		return game.ActionResult{}, errors.New("생존자만 참여할 수 있습니다")
 	}
-	if g.extended[seat] {
-		return game.ActionResult{}, errors.New("시간은 하루에 한 번만 늘릴 수 있습니다")
+	if g.changedDay[seat] {
+		return game.ActionResult{}, errors.New("시간은 하루에 한 번만 바꿀 수 있습니다")
 	}
-	g.extended[seat] = true
-	g.dayEnds = g.dayEnds.Add(extendBy)
-	msg := fmt.Sprintf("⏱ %s님이 토론 시간을 30초 늘렸습니다.", g.players[seat].Name)
-	g.addPublicLog(msg)
+	msg := "⏱ 토론 시간이 30초 늘었습니다."
+	if shorter {
+		left := time.Until(g.dayEnds)
+		if left <= leastLeft {
+			return game.ActionResult{}, errors.New("남은 시간이 너무 짧아 줄일 수 없습니다")
+		}
+		g.dayEnds = g.dayEnds.Add(-min(changeBy, left-leastLeft))
+		msg = "⏱ 토론 시간이 줄었습니다."
+	} else {
+		g.dayEnds = g.dayEnds.Add(changeBy)
+	}
+	g.changedDay[seat] = true
 	return game.ActionResult{Events: []game.Event{g.publicEvent("info", msg, false)}}, nil
 }
 

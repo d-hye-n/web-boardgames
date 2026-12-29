@@ -455,7 +455,8 @@
       if (g.phase === "day") {
         blocks.push(`<div class="tb-prompt"><div class="tb-prompt-title">조기 투표 (${g.readyCount}/${g.readyNeed}명 동의)</div>
           <button type="button" class="tb-target-btn ${g.myReady ? "chosen" : ""}" id="on-vote-ready">${g.myReady ? "✅ 동의 취소" : "⏭ 투표로 넘어가기"}</button>
-          <button type="button" class="tb-target-btn" id="on-extend" ${g.extendMine ? "disabled" : ""}>${g.extendMine ? "⏱ 늘렸어요" : "⏱ +30초"}</button></div>`);
+          <button type="button" class="tb-target-btn tb-clock-btn" data-day-clock="extend_day" ${g.changedDay ? "disabled" : ""}>+30초</button>
+          <button type="button" class="tb-target-btn tb-clock-btn" data-day-clock="shorten_day" ${g.changedDay ? "disabled" : ""}>-30초</button></div>`);
       }
       if (g.phase === "vote") {
         blocks.push(`<div class="tb-prompt"><div class="tb-prompt-title">🗳️ 누구를 죽일까요?</div><div class="tb-target-btns">
@@ -493,8 +494,7 @@
     el.innerHTML = blocks.join("");
     const ready = $("on-ready");
     if (ready) ready.addEventListener("click", () => sendAction("ready"));
-    const ex = $("on-extend");
-    if (ex) ex.addEventListener("click", () => sendAction("extend_day"));
+    el.querySelectorAll("[data-day-clock]").forEach((b) => b.addEventListener("click", () => sendAction(b.dataset.dayClock)));
     const vr = $("on-vote-ready");
     if (vr) vr.addEventListener("click", () => sendAction("vote_ready"));
     el.querySelectorAll("[data-on-vote]").forEach((b) =>

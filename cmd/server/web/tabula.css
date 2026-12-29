@@ -235,7 +235,7 @@
   cursor: pointer;
 }
 #tb-btn-skip, #on-vote-ready { min-width: 142px; } /* its words change; the button beside it stays */
-#tb-btn-extend:disabled, #on-extend:disabled { opacity: 0.5; cursor: default; }
+.tb-clock-btn:disabled { opacity: 0.5; cursor: default; }
 .tb-target-btn:hover { background: rgba(246, 211, 101, 0.24); border-color: #f6d365; }
 .tb-target-btn.chosen { background: #4f86f7; border-color: #a9c5ff; font-weight: 700; }
 .tb-target-btn.danger { background: rgba(220, 68, 70, 0.3); border-color: #ff7875; }

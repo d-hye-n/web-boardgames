@@ -369,7 +369,8 @@
           <button type="button" class="tb-target-btn ${g.skipMine ? "chosen" : ""}" id="tb-btn-skip">
             ${g.skipMine ? "✅ 동의 취소" : "⏭ 투표로 넘어가기"}
           </button>
-          ${g.phase === "day" ? `<button type="button" class="tb-target-btn" id="tb-btn-extend" ${g.extendMine ? "disabled" : ""}>${g.extendMine ? "⏱ 늘렸어요" : "⏱ +30초"}</button>` : ""}
+          ${g.phase === "day" ? `<button type="button" class="tb-target-btn tb-clock-btn" data-day-clock="extend_day" ${g.changedDay ? "disabled" : ""}>+30초</button>
+          <button type="button" class="tb-target-btn tb-clock-btn" data-day-clock="shorten_day" ${g.changedDay ? "disabled" : ""}>-30초</button>` : ""}
         </div>`);
     }
     (g.prompts || []).forEach((pr, idx) => {
@@ -441,8 +442,7 @@
       actEl.innerHTML = blocks.join("");
       const skipBtn = $("tb-btn-skip");
       if (skipBtn) skipBtn.addEventListener("click", () => sendAction("skip_vote"));
-      const extendBtn = $("tb-btn-extend");
-      if (extendBtn) extendBtn.addEventListener("click", () => sendAction("extend_day"));
+      actEl.querySelectorAll("[data-day-clock]").forEach((b) => b.addEventListener("click", () => sendAction(b.dataset.dayClock)));
       actEl.querySelectorAll("[data-act-target]").forEach((btn) => {
         btn.addEventListener("click", () => {
           const kind = btn.getAttribute("data-act-kind");
