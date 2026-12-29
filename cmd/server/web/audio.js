@@ -184,12 +184,12 @@
     src.loop = true;
     const filter = c.createBiquadFilter();
     filter.type = "bandpass";
-    filter.connect(fade(0.2));
+    filter.connect(fade(0.09));
     run(src, 700, 1500, filter.frequency, filter);
     const osc = c.createOscillator();
     osc.type = "triangle";
-    run(osc, 230, 340, osc.frequency, fade(0.03));
-    thud("wall", Math.min(1, 0.6 + dur), 0, dur);
+    run(osc, 230, 340, osc.frequency, fade(0.014));
+    thud("wall", Math.min(1, 0.6 + dur) * 0.45, 0, dur);
   }
 
   window.SoundFX = {
