@@ -357,7 +357,7 @@
     if (m.break >= 0) {
       const el = $("wg-walls").querySelector(`[data-wall="${m.break}"]`);
       if (el) el.classList.add("crash");
-      window.SoundFX.dieHit("wall", 1, sideOf(m.break % CELLS));
+      window.SoundFX.smash(sideOf(m.break % CELLS));
       await pause(320);
       if (!live()) return;
       pos.walls.delete(m.break);
@@ -376,7 +376,7 @@
     pos.walls.set(m.wall, m.seat);
     $("wg-walls").querySelectorAll(".last").forEach((el) => el.classList.remove("last"));
     $("wg-walls").insertAdjacentHTML("beforeend", wallSVG(m.wall, m.seat, "rise last"));
-    window.SoundFX.dieHit("plank", 0.55, sideOf(m.wall % CELLS));
+    window.SoundFX.dieHit("plank", 0.95, sideOf(m.wall % CELLS));
     await pause(RISE);
     if (!live()) return;
     const before = $("wg-tiles").querySelectorAll(".own, .none").length;
