@@ -4,6 +4,7 @@ import (
 	"errors"
 	"fmt"
 	"sort"
+	"time"
 
 	"webboardgames/internal/game"
 )
@@ -27,6 +28,26 @@ func (g *Game) applySkipVote(seat int) (game.ActionResult, error) {
 		return g.enterRunoffVote(), nil
 	}
 	return game.ActionResult{}, nil
+}
+
+// extendBy is how much one player can add to a day's discussion, once a day.
+const extendBy = 30 * time.Second
+
+func (g *Game) applyExtendDay(seat int) (game.ActionResult, error) {
+	if g.phase != PhaseDay {
+		return game.ActionResult{}, errors.New("토론 시간에만 늘릴 수 있습니다")
+	}
+	if !g.isVoter(seat) {
+		return game.ActionResult{}, errors.New("생존자만 참여할 수 있습니다")
+	}
+	if g.extended[seat] {
+		return game.ActionResult{}, errors.New("시간은 하루에 한 번만 늘릴 수 있습니다")
+	}
+	g.extended[seat] = true
+	g.dayEnds = g.dayEnds.Add(extendBy)
+	msg := fmt.Sprintf("⏱ %s님이 토론 시간을 30초 늘렸습니다.", g.players[seat].Name)
+	g.addPublicLog(msg)
+	return game.ActionResult{Events: []game.Event{g.publicEvent("info", msg, false)}}, nil
 }
 
 // simpleVoteToday reports whether today's vote skips the nomination runoff.
