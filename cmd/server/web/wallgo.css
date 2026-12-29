@@ -1,18 +1,21 @@
 /* 벽바둑 (Wall Go). The board is one SVG; its tiles, walls and pieces are drawn
    by wallgo.js and only the pieces move. */
 #view-wallgo .game-layout { grid-template-columns: minmax(0, 1.55fr) minmax(290px, 1fr); }
-.wg-felt { background: radial-gradient(ellipse at 50% 10%, #4a5570 0%, #2d3447 55%, #1b202d 100%); }
+.wg-felt { background: #4a4c54 url("wallgo/table.webp") center / cover; }
+.wg-felt .turn-banner:not(.my-turn) { background: rgba(28, 29, 33, 0.88); border-color: #6d7079; color: #f3f1ec; }
 .wg-board { width: 100%; max-width: min(100%, calc(100vh - 314px), 600px); min-width: min(100%, 366px); margin: 8px auto 0; aspect-ratio: 1; }
 .wg-board svg, .wg-mini svg { display: block; width: 100%; height: 100%; user-select: none; -webkit-tap-highlight-color: transparent; }
-.wg-base { fill: #8d7c5f; stroke: #5f5240; stroke-width: 4; }
-.wg-label { font: 700 21px system-ui, sans-serif; fill: rgba(255, 255, 255, 0.6); text-anchor: middle; }
-.wg-tile { fill: #f1e8d4; transition: fill 0.35s; }
-.wg-tile.own { fill: color-mix(in srgb, var(--c), #fff7e8 52%); }
-.wg-tile.none { fill: #a9a59b; }
+.wg-label { font: 700 20px Bahnschrift, system-ui, sans-serif; fill: #c9c6c0; text-anchor: middle; }
+.wg-tile { fill: transparent; transition: fill 0.35s; }
+.wg-tile.own { fill: color-mix(in srgb, var(--c), transparent 42%); }
+.wg-tile.none { fill: rgba(28, 16, 11, 0.5); }
 
-.wg-wall .side { fill: color-mix(in srgb, var(--c), #000 45%); }
-.wg-wall .top { fill: color-mix(in srgb, var(--c), #fff 14%); }
-.wg-wall.last .side { stroke: #fff; stroke-width: 4; }
+.wg-wall .shade, .wg-piece .shade { fill: rgba(0, 0, 0, 0.36); }
+.wg-wall .shade { transform: translate(3px, 5px); }
+.wg-wall .side { fill: color-mix(in srgb, var(--c), #000 45%); transform: translateY(2px); }
+.wg-wall .top { fill: var(--c); }
+.wg-wall .edge { fill: color-mix(in srgb, var(--c), #fff 32%); }
+.wg-wall.last .top { stroke: #fff; stroke-width: 2.5; }
 .wg-wall { transform-box: fill-box; transform-origin: center; }
 .wg-wall.rise.up { animation: wg-rise-y 0.3s cubic-bezier(0.2, 0.8, 0.3, 1.2); }
 .wg-wall.rise.flat { animation: wg-rise-x 0.3s cubic-bezier(0.2, 0.8, 0.3, 1.2); }
@@ -24,10 +27,9 @@
 
 .wg-piece { transition: transform 0.23s cubic-bezier(0.35, 0.1, 0.3, 1); }
 #wg-pieces.jump .wg-piece { transition: none; }
-.wg-piece .foot { fill: color-mix(in srgb, var(--c), #000 50%); transform: translateY(5px); }
-.wg-piece .body { fill: var(--c); stroke: color-mix(in srgb, var(--c), #fff 45%); stroke-width: 2.5; }
-.wg-piece .dish { fill: color-mix(in srgb, var(--c), #000 16%); }
-.wg-piece .shine { fill: rgba(255, 255, 255, 0.5); }
+.wg-piece .shade { transform: translate(4px, 9px); }
+.wg-piece .foot { fill: color-mix(in srgb, var(--c), #000 45%); transform: translateY(5px); }
+.wg-piece .body { fill: var(--c); stroke: color-mix(in srgb, var(--c), #fff 28%); stroke-width: 1.8; }
 .wg-piece .in { transition: transform 0.15s; }
 .wg-piece.can .body { stroke: #fff; stroke-width: 5; }
 .wg-piece.picked .in { transform: scale(1.12); }
@@ -38,15 +40,15 @@
 .wg-hit { cursor: pointer; outline: none; }
 .wg-hit > * { fill: transparent; }
 .wg-hit:hover > *, .wg-hit:focus-visible > * { fill: rgba(255, 214, 102, 0.34); }
-.wg-dot { fill: var(--c); opacity: 0.55; }
+.wg-dot { fill: var(--c); stroke: rgba(255, 255, 255, 0.55); stroke-width: 2; opacity: 0.85; }
 .wg-slot { fill: color-mix(in srgb, var(--c), transparent 62%); stroke: var(--c); stroke-width: 3.5; stroke-dasharray: 9 6; }
-.wg-slot.best { fill: rgba(47, 190, 104, 0.6); stroke: #14803c; }
+.wg-slot.best { fill: rgba(47, 190, 104, 0.6); stroke: #7df0a8; }
 .wg-slot.sure { fill: var(--c); stroke-dasharray: none; }
 .wg-crack { fill: rgba(255, 224, 138, 0.9); stroke: #d08a00; stroke-width: 3; }
-.wg-halo { fill: rgba(47, 190, 104, 0.2); stroke: #1c9a4d; stroke-width: 5; }
-.wg-ghost { fill: rgba(47, 190, 104, 0.35); stroke: #1c9a4d; stroke-width: 4; stroke-dasharray: 8 6; }
-.wg-tipwall { fill: rgba(47, 190, 104, 0.5); stroke: #14803c; stroke-width: 3; stroke-dasharray: 8 5; }
-.wg-star { font: 900 54px system-ui, sans-serif; fill: #e0a000; text-anchor: middle; }
+.wg-halo { fill: rgba(47, 190, 104, 0.2); stroke: #7df0a8; stroke-width: 5; }
+.wg-ghost { fill: rgba(47, 190, 104, 0.35); stroke: #7df0a8; stroke-width: 4; stroke-dasharray: 8 6; }
+.wg-tipwall { fill: rgba(47, 190, 104, 0.5); stroke: #7df0a8; stroke-width: 3; stroke-dasharray: 8 5; }
+.wg-star { font: 900 54px system-ui, sans-serif; fill: #ffe08a; stroke: #3d2e20; stroke-width: 2; text-anchor: middle; }
 
 .wg-bar { display: flex; align-items: center; justify-content: center; gap: 12px; height: 46px; color: #fff; }
 .wg-bar b { min-width: 86px; text-align: center; font-variant-numeric: tabular-nums; }
@@ -69,7 +71,7 @@
 .wg-share { display: flex; align-items: center; gap: 8px; height: 28px; }
 .wg-share small { flex: none; width: 28px; color: var(--ink-muted); }
 .wg-share span { flex: 1; display: flex; height: 20px; border-radius: 6px; overflow: hidden; }
-.wg-share i { flex: 1 1 0; min-width: 0; background: var(--c); color: #fff; font-size: 0.78rem; font-style: normal; font-weight: 800; line-height: 20px; text-align: center; }
+.wg-share i { flex: 1 1 0; min-width: 0; background: color-mix(in srgb, var(--c), #000 10%); color: #fff; font-size: 0.78rem; font-style: normal; font-weight: 800; line-height: 20px; text-align: center; text-shadow: 0 1px 2px rgba(0, 0, 0, 0.5); }
 .wg-share i.rest { background: #c9c3b5; }
 
 .wg-moves-card { display: flex; flex-direction: column; min-height: 160px; }
@@ -78,7 +80,7 @@
 .wg-move.now { background: rgba(240, 180, 41, 0.25); }
 .wg-move small { color: #7b8794; }
 .wg-move span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.wg-move i { font-style: normal; color: var(--c); white-space: nowrap; }
+.wg-move i { font-style: normal; color: color-mix(in srgb, var(--c), #000 12%); white-space: nowrap; }
 
 .wg-mini { width: 100%; max-width: 330px; margin: 0 auto; aspect-ratio: 1; }
 .rule-brief-pic .wg-mini { max-width: 230px; }

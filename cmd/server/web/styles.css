@@ -51,7 +51,7 @@ html[data-view="london"] { --bg-glow: #3f6a70; --bg-deep: #17323b; --bg-edge: #0
 html[data-view="blackjack"] { --bg-glow: #245a48; --bg-deep: #0d2a20; --bg-edge: #06140f; }
 html[data-view="hitstay"] { --bg-glow: #3a3a3e; --bg-deep: #1a1a1c; --bg-edge: #0a0a0b; }
 html[data-view="mancala"] { --bg-glow: #2f5f63; --bg-deep: #112b30; --bg-edge: #081619; }
-html[data-view="wallgo"] { --bg-glow: #3f4964; --bg-deep: #1a1f2e; --bg-edge: #0c0f17; }
+html[data-view="wallgo"] { --bg-glow: #34363c; --bg-deep: #1b1c20; --bg-edge: #0e0f11; }
 html[data-view="secrethitler"] { --bg-glow: #5c241e; --bg-deep: #241313; --bg-edge: #110809; }
 
 button, input, select {

@@ -10,7 +10,7 @@
   const CELLS = 49;
   const STEP = 230; // ms a piece takes for one cell (see .wg-piece)
   const RISE = 300; // ms a wall takes to stand
-  const COLORS = ["#e5534b", "#3d84ea", "#2f9e63", "#d99a0b"];
+  const COLORS = ["#dc3c31", "#17559f", "#2a9a55", "#eeb02e"];
   const SIDE_NAME = ["위", "오른쪽", "아래", "왼쪽"];
   const ARROW = ["▲", "▶", "▼", "◀"];
 
@@ -140,22 +140,27 @@
     const [x, y] = box(w % CELLS);
     const pad = (100 - l) / 2;
     return w < CELLS
-      ? `<rect x="${x + 100 - t / 2}" y="${y + pad}" width="${t}" height="${l}" rx="${Math.min(t, l) / 2.4}" ${attrs}/>`
-      : `<rect x="${x + pad}" y="${y + 100 - t / 2}" width="${l}" height="${t}" rx="${Math.min(t, l) / 2.4}" ${attrs}/>`;
+      ? `<rect x="${x + 100 - t / 2}" y="${y + pad}" width="${t}" height="${l}" rx="${Math.min(t, l) / 5}" ${attrs}/>`
+      : `<rect x="${x + pad}" y="${y + 100 - t / 2}" width="${l}" height="${t}" rx="${Math.min(t, l) / 5}" ${attrs}/>`;
   }
+  // The light along the upper left side of a wall.
+  const edge = (w) => {
+    const [x, y] = box(w % CELLS);
+    return w < CELLS ? `<rect x="${x + 95}" y="${y + 4}" width="2.5" height="92" class="edge"/>` : `<rect x="${x + 4}" y="${y + 95}" width="92" height="2.5" class="edge"/>`;
+  };
   const wallSVG = (w, seat, cls = "") =>
-    `<g class="wg-wall ${w < CELLS ? "up" : "flat"} ${cls}" data-wall="${w}" style="--c:${COLORS[seat]}">${bar(w, 17, 98, 'class="side"')}${bar(w, 11, 92, 'class="top"')}</g>`;
-  const shape = (kind, r, cls) => (kind === "square" ? `<rect x="${-r}" y="${-r}" width="${2 * r}" height="${2 * r}" rx="${r * 0.32}" class="${cls}"/>` : `<circle r="${r}" class="${cls}"/>`);
-  const pieceSVG = (x) => `${shape(x.kind, 30, "foot")}${shape(x.kind, 28, "body")}${shape(x.kind, 18, "dish")}<ellipse cx="-9" cy="-14" rx="9" ry="5" class="shine"/>`;
+    `<g class="wg-wall ${w < CELLS ? "up" : "flat"} ${cls}" data-wall="${w}" style="--c:${COLORS[seat]}">${bar(w, 12, 97, 'class="shade"')}${bar(w, 12, 97, 'class="side"')}${bar(w, 12, 97, 'class="top"')}${edge(w)}</g>`;
+  const shape = (kind, r, cls) => (kind === "square" ? `<rect x="${-r}" y="${-r}" width="${2 * r}" height="${2 * r}" rx="${r * 0.16}" class="${cls}"/>` : `<circle r="${r}" class="${cls}"/>`);
+  const pieceSVG = (x) => ["shade", "foot", "body"].map((cls) => shape(x.kind, x.kind === "square" ? 27 : 30, cls)).join("");
   const tilesSVG = (p) => {
     const owner = Array(CELLS).fill("");
     regions(p).forEach((r) => {
       if (r.seats.length === 1) r.cells.forEach((c) => (owner[c] = `own" style="--c:${COLORS[r.seats[0]]}`));
       else if (!r.seats.length) r.cells.forEach((c) => (owner[c] = "none"));
     });
-    return owner.map((o, c) => `<rect x="${box(c)[0] + 5}" y="${box(c)[1] + 5}" width="90" height="90" rx="10" class="wg-tile ${o}"/>`).join("");
+    return owner.map((o, c) => `<rect x="${box(c)[0] + 4}" y="${box(c)[1] + 4}" width="93" height="93" class="wg-tile ${o}"/>`).join("");
   };
-  const FRAME = `<rect x="${OX - 8}" y="${OY - 8}" width="716" height="716" rx="20" class="wg-base"/>`;
+  const FRAME = `<image href="wallgo/board.webp" x="${OX - 10}" y="${OY - 10}" width="720" height="720"/>`;
   const LABELS = SIDES.concat(4, 5, 6)
     .map((i) => `<text x="${OX + i * 100 + 50}" y="746" class="wg-label">${"ABCDEFG"[i]}</text><text x="14" y="${OY + i * 100 + 58}" class="wg-label">${SIZE - i}</text>`)
     .join("");
@@ -695,8 +700,8 @@
       steps: [
         {
           h: "벽으로 가둔 땅이 내 점수",
-          d: "벽이 이어져서 **모두가 서로 갈라지면** 게임이 끝납니다. 그때 **내 말이 있는 땅의 칸 수**를 모두 더해서 가장 넓은 사람이 이겨요. 말이 없는 땅(회색)은 누구의 것도 아닙니다.",
-          v: () => picture(END) + G.row(G.chip("빨강 21칸"), G.chip("파랑 25칸 승리", "gold"), G.chip("회색 3칸은 주인 없음")),
+          d: "벽이 이어져서 **모두가 서로 갈라지면** 게임이 끝납니다. 그때 **내 말이 있는 땅의 칸 수**를 모두 더해서 가장 넓은 사람이 이겨요. 말이 없는 땅(어두운 칸)은 누구의 것도 아닙니다.",
+          v: () => picture(END) + G.row(G.chip("빨강 21칸"), G.chip("파랑 25칸 승리", "gold"), G.chip("어두운 3칸은 주인 없음")),
         },
         {
           h: "말은 두 칸까지",
@@ -753,11 +758,11 @@
   window.GameRegistry.register({
     id: "wallgo",
     // Lobby badge: tiles, two pieces and the walls between them (original art).
-    icon: `<rect width="40" height="40" rx="10" fill="#2b3040"/>
-      ${[0, 1, 2].flatMap((y) => [0, 1, 2].map((x) => `<rect x="${5 + x * 10.4}" y="${5 + y * 10.4}" width="9" height="9" rx="1.6" fill="${x + y < 2 ? "#f3b7b0" : x === 2 && y > 0 ? "#b4cff7" : "#ece3d0"}"/>`)).join("")}
-      <path d="M14.8 25.4V15.3M15 25.3h-10M25.1 5v20.4M25.3 14.9H35" stroke="#e5534b" stroke-width="2.4" stroke-linecap="round"/>
-      <path d="M25.1 25.6V35" stroke="#3d84ea" stroke-width="2.4" stroke-linecap="round"/>
-      <circle cx="9.5" cy="9.5" r="3.3" fill="#d23b33"/><circle cx="30.3" cy="30.3" r="3.3" fill="#2467cf"/>`,
+    icon: `<rect width="40" height="40" rx="10" fill="#7d6247"/><rect x="4" y="4" width="32" height="32" fill="#a3876a"/>
+      <path d="M4 4h10.7v10.7H4z" fill="#c0594a"/><path d="M25.3 14.7H36V36H25.3z" fill="#4f6d95"/>
+      <path d="M14.7 4v32M25.3 4v32M4 14.7h32M4 25.3h32" stroke="#3d2e20" stroke-width="1.2"/>
+      <path d="M14.7 4v10.7H4" fill="none" stroke="#dc3c31" stroke-width="2.6"/><path d="M36 14.7H25.3V36" fill="none" stroke="#17559f" stroke-width="2.6"/>
+      <circle cx="9.2" cy="9.2" r="3.4" fill="#dc3c31"/><circle cx="30.8" cy="30.6" r="3.4" fill="#17559f"/>`,
     view: "wallgo",
     prefix: "wg",
     render,
