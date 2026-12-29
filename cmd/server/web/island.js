@@ -334,7 +334,8 @@
     pop.innerHTML = `<div class="is-roll-card"><div class="is-roll-who">${esc(who)}님의 주사위</div>
       <div class="is-roll-dice">${face(rnd(), "d1")}${face(rnd(), "d2")}</div><div class="is-roll-total">&nbsp;</div></div>`;
     const dice = pop.querySelectorAll(".is-big-die");
-    let n = 0;
+    const quick = window.WBGUtil.calm.matches;
+    let n = quick ? 7 : 0;
     const tumble = setInterval(() => {
       dice[0].innerHTML = W().renderDiePips(rnd());
       dice[1].innerHTML = W().renderDiePips(rnd());
@@ -348,7 +349,7 @@
         pop.className = "is-roll-pop landed" + (total === 7 ? " seven" : "");
         pop.querySelector(".is-roll-total").innerHTML =
           total === 7 ? `7 <small>도적 출동!</small>` : `${total} <small>${hitsText(g, total)}</small>`;
-      }, 700)
+      }, quick ? 0 : 700)
     );
     rollTimers.push(setTimeout(() => (pop.className = "is-roll-pop leaving"), 3200));
     rollTimers.push(setTimeout(() => (pop.className = "is-roll-pop hidden"), 3600));
@@ -1062,6 +1063,16 @@
     });
   }
 
+  function reset() {
+    lastRoom = null;
+    draftKey = ""; // the next render starts a new selection
+    lastMine = false;
+    lastRollSeq = null;
+    rollTimers.forEach(clearTimeout);
+    rollTimers = [];
+    $("is-roll-pop").className = "is-roll-pop hidden";
+  }
+
   window.GameRegistry.register({
     id: "island",
     seatColors: SEAT_COLOR,
@@ -1074,6 +1085,7 @@
     view: "island",
     prefix: "is",
     render,
+    reset,
     rulesModal: "modal-rules-island",
     openTutorial,
     brief: {

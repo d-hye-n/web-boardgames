@@ -119,6 +119,7 @@
       $(`view-${v}`).classList.toggle("hidden", v !== name);
     });
     $("btn-leave-room").classList.toggle("hidden", name === "home");
+    $("btn-give-up").classList.toggle("hidden", !canGiveUp());
     if (name === "home") setTimeout(loadRoomList, 0); // after `room` is cleared
     if (name !== "lobby") {
       openGameMenu(false);
@@ -230,9 +231,10 @@
         entryCode = null;
         break;
       case "room_state":
-        // Leaving a finished table, for the waiting room or a new match: its
-        // last news goes, and the waiting room forgets the table too.
-        if (room && room.status === "finished" && msg.room.status !== "finished") {
+        // Leaving a table, for the waiting room (after the match or by giving
+        // up) or a new match: its last news goes, and the waiting room forgets
+        // the table too.
+        if (room && (room.status === "finished" ? msg.room.status !== "finished" : room.status === "playing" && msg.room.status === "lobby")) {
           const old = gameOf(room.gameId);
           if (msg.room.status === "lobby" && old && old.reset) old.reset();
           const bar = old && $(`${old.prefix}-event-bar`);
@@ -563,6 +565,21 @@
     const resolve = confirmResolve;
     confirmResolve = null;
     if (resolve) resolve(answer);
+  }
+
+  // Alone or against bots only, a match can be dropped without hurting anyone.
+  const canGiveUp = () =>
+    !!room && !peekCode && room.status === "playing" && !room.isSpectator && room.players.filter((p) => !p.isBot).length === 1;
+
+  async function giveUp() {
+    if (!canGiveUp()) return;
+    const sure = await askConfirm({
+      title: "기권할까요?",
+      body: "이 판을 여기서 끝내고 대기실로 돌아가요. 전적에는 남지 않습니다.",
+      ok: "기권",
+      cancel: "계속하기",
+    });
+    if (sure && canGiveUp()) send({ type: "give_up" });
   }
 
   // Leaving mid-match costs the seat, so ask first; leaving a lobby or
@@ -1075,6 +1092,14 @@
     $("btn-toggle-sound").textContent = v === 0 ? "🔇" : v < 40 ? "🔉" : "🔊";
   }
 
+  function showMotion() {
+    const on = !window.WBGUtil.calm.matches;
+    const b = $("btn-motion");
+    b.title = on ? "애니메이션 켜짐" : "애니메이션 꺼짐";
+    b.setAttribute("aria-label", "애니메이션");
+    b.setAttribute("aria-pressed", on);
+  }
+
   document.addEventListener("DOMContentLoaded", () => {
     // Showcase dice pips.
     document.querySelectorAll("[data-showcase-face]").forEach((el) => {
@@ -1155,6 +1180,14 @@
       else $("sound-control").classList.toggle("open");
       showVolume();
     });
+    showMotion();
+    $("btn-motion").addEventListener("click", () => {
+      const calm = window.WBGUtil.calm;
+      calm.set(!calm.matches);
+      showMotion();
+      showToast(calm.matches ? "애니메이션을 껐어요" : "애니메이션을 켰어요");
+      if (room) renderRoom();
+    });
     const slider = $("sound-volume");
     slider.addEventListener("input", () => {
       window.SoundFX.setVolume(Number(slider.value));
@@ -1165,6 +1198,7 @@
     slider.addEventListener("keydown", (e) => e.stopPropagation()); // arrows are keys of some games
     document.addEventListener("pointerdown", (e) => !e.target.closest("#sound-control") && $("sound-control").classList.remove("open"));
     $("btn-leave-room").addEventListener("click", () => leaveRoom());
+    $("btn-give-up").addEventListener("click", giveUp);
 
     // Close modals.
     document.querySelectorAll("[data-close-modal]").forEach((el) => {

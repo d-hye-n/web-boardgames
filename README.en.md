@@ -39,7 +39,7 @@ Yacht Duel was inspired by "Secret Dice" from *Bloody Game* (피의 게임), Gem
 - [games.en.md](docs/games.en.md): differences from the originals, rules of our own, how the bots work and how they measured up
 
 ### Shared features
-- Spectating (join the next game in an empty or bot seat), rematches, going back to the waiting room after a game to change the game or settings (others can go ahead, get ready and wait for the host), passing the host role to whoever joined earliest when the host leaves, reviews (hidden information and the log revealed, with statistics for each game), chat and reactions, and in-app rules
+- Spectating (join the next game in an empty or bot seat), rematches, going back to the waiting room after a game to change the game or settings (others can go ahead, get ready and wait for the host), passing the host role to whoever joined earliest when the host leaves, giving up a game when playing alone or only against bots, reviews (hidden information and the log revealed, with statistics for each game), chat and reactions, in-app rules, and an animation on/off button (it follows the computer's setting until used)
 - Invites: opening a link takes you straight into the room (you are only asked for a nickname if you have none). Copying the link is the default; the browser draws a QR code when you ask for one (the share button appears only on devices that support it).
 - Room record: wins carry over when you change games and disappear with the room. If everyone ties for first it counts as a draw, and solo games are not counted.
 - Practice against AI bots, in the games that support them

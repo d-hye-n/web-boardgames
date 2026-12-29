@@ -728,6 +728,11 @@
     });
   }
 
+  function reset() {
+    activeChannel = "";
+    lastPhaseKey = ""; // the next render starts new picks
+  }
+
   window.GameRegistry.register({
     id: "tabula",
     // Lobby badge (original art, not the publisher's).
@@ -740,6 +745,7 @@
     view: "tabula",
     prefix: "tb",
     render,
+    reset,
     renderLobby,
     chatChannel: () => activeChannel,
     openRules,

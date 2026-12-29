@@ -94,7 +94,7 @@
 .bw-tile.flip { animation: bw-flip 0.55s ease-out both; }
 .bw-slot.near .bw-tile.flip { animation-delay: 0.18s; }
 @keyframes bw-flip { from { transform: perspective(500px) rotateY(180deg) scale(0.9); filter: brightness(0.4); } }
-@media (prefers-reduced-motion: reduce) { .bw-tile.flip { animation: none; } }
+:where(.calm) .bw-tile.flip { animation: none; }
 .bw-result { grid-column: 1 / -1; z-index: 1; padding: 4px 14px; border-radius: 999px; background: rgba(16, 14, 13, 0.88); text-align: center; font-weight: 800; color: #f4efe2; }
 .bw-result.good { color: #b7f0d0; }
 .bw-result.bad { color: #ffd1d3; }

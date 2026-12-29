@@ -23,8 +23,26 @@
     card.classList.toggle("idle", !showing);
   }
 
-  // People who asked for less motion, or who are looking at another tab.
-  const still = () => document.hidden || matchMedia("(prefers-reduced-motion: reduce)").matches;
+  // Whether to leave animations out: what the player chose with the ✨ button,
+  // or until then what their computer asks for. The class is for the style sheets.
+  const MOTION_KEY = "wbg_motion"; // "on" | "off"
+  const wantsLess = matchMedia("(prefers-reduced-motion: reduce)");
+  const calm = {
+    get matches() {
+      const chosen = localStorage.getItem(MOTION_KEY);
+      return chosen ? chosen === "off" : wantsLess.matches;
+    },
+    set(on) {
+      localStorage.setItem(MOTION_KEY, on ? "off" : "on");
+      markCalm();
+    },
+  };
+  const markCalm = () => document.documentElement.classList.toggle("calm", calm.matches);
+  wantsLess.addEventListener("change", markCalm);
+  markCalm();
+
+  // No animations wanted, or nobody looking at this tab.
+  const still = () => document.hidden || calm.matches;
 
   // Animates what is new on a table that is redrawn from scratch every time.
   // see() takes the keys of everything there now; attr() marks an element while
@@ -53,5 +71,5 @@
     };
   }
 
-  window.WBGUtil = { $, W, escapeHTML, esc: escapeHTML, sendAction, tipSlot, still, newcomers };
+  window.WBGUtil = { $, W, escapeHTML, esc: escapeHTML, sendAction, tipSlot, still, calm, newcomers };
 })();

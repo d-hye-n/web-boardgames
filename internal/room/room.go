@@ -305,6 +305,29 @@ func (r *Room) returnToLobbyLocked(me *Member) error {
 	if r.status != "finished" {
 		return errors.New("게임이 끝난 후에만 대기실로 돌아갈 수 있습니다")
 	}
+	r.openLobbyLocked("🚪 대기실로 돌아왔습니다. 설정을 바꾸고 다시 시작할 수 있어요.")
+	return nil
+}
+
+// giveUpLocked ends a match that nobody else is playing, alone or against bots.
+// It leaves no record: the match has no result.
+func (r *Room) giveUpLocked(me *Member) error {
+	if r.status != "playing" {
+		return errors.New("게임이 진행 중일 때만 기권할 수 있습니다")
+	}
+	if me.Spectator {
+		return errors.New("관전 중에는 기권할 수 없습니다")
+	}
+	if r.seatedHumansLocked() != 1 {
+		return errors.New("혼자 하거나 봇하고만 할 때 기권할 수 있습니다")
+	}
+	r.openLobbyLocked(fmt.Sprintf("🏳️ %s님이 기권해서 대기실로 돌아왔습니다.", me.Name))
+	return nil
+}
+
+// openLobbyLocked drops the match and seats everyone in the waiting room. The
+// new generation makes bots and timers still at work on the match stop.
+func (r *Room) openLobbyLocked(notice string) {
 	var seated, watching []*Member
 	for _, mem := range r.members {
 		switch {
@@ -330,8 +353,7 @@ func (r *Room) returnToLobbyLocked(me *Member) error {
 	r.timedActive = nil
 	r.timedPhase = ""
 	r.turnDeadline = 0
-	r.addSystemChatLocked("🚪 대기실로 돌아왔습니다. 설정을 바꾸고 다시 시작할 수 있어요.")
-	return nil
+	r.addSystemChatLocked(notice)
 }
 
 func (r *Room) launchNewMatchLocked() error {
