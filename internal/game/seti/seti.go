@@ -84,7 +84,7 @@ func init() {
 		MaxPlayers:       MaxPlayers,
 		SupportsBot:      true,
 		BotLevels:        true,
-		Duration:         "60~150분",
+		Duration:         "60-150분",
 		Tags:             []string{"전략", "카드", "혼자 가능"},
 		DefaultOptions:   def,
 		NormalizeOptions: NormalizeOptions,

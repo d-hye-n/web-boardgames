@@ -259,16 +259,16 @@
     );
 
     const per = Object.keys(last.names)
-      .map((id) => ({ name: last.names[id], c: ["started", "finished", "alone", "seconds"].map((k) => add(days, (d) => (d.games[id] ? d.games[id][k] : 0))) }))
+      .map((id) => ({ name: last.names[id], c: ["started", "finished", "alone", "seconds", "togetherSeconds", "togetherTimed"].map((k) => add(days, (d) => (d.games[id] ? d.games[id][k] : 0))) }))
       .sort((a, b) => b.c[1] - a.c[1] || b.c[0] - a.c[0]);
     const most = Math.max(1, ...per.map((p) => p.c[1]));
     table(
       "t-games",
-      ["게임", "끝까지 한 판", "여럿이", "혼자·봇과", "시작한 판", "한 판 평균"],
-      per.map(({ name, c: [started, finished, alone, seconds] }) => {
+      ["게임", "끝까지 한 판", "여럿이", "혼자·봇과", "시작한 판", "한 판 평균", "여럿이 평균"],
+      per.map(({ name, c: [started, finished, alone, seconds, together, timed] }) => {
         const bar = el("i");
         bar.style.width = `${(finished / most) * 75}%`;
-        return [name, el("td", { className: "bar" }, el("div", {}, bar, num(finished))), num(finished - alone), num(alone), num(started), finished ? `${(seconds / finished / 60).toFixed(1)}분` : "–"];
+        return [name, el("td", { className: "bar" }, el("div", {}, bar, num(finished))), num(finished - alone), num(alone), num(started), finished ? `${(seconds / finished / 60).toFixed(1)}분` : "–", timed ? `${(together / timed / 60).toFixed(1)}분 (${num(timed)}판)` : "–"];
       })
     );
     table(
@@ -277,7 +277,7 @@
       days.slice().reverse().map((d) => [d.date, num(d.visitors), num(d.new), num(d.players), num(count([d], "started")), num(count([d], "finished")), num(d.peak), num(d.requests.n), `${ms(mean(d.requests))}ms`, num(d.bots.n), `${ms(mean(d.bots))}ms`])
     );
 
-    columns("c-hours", u.hours.map((n, h) => ({ name: `${h}시`, title: `${h}시~${h + 1}시`, parts: [[n, "판", "var(--s1)"]] })));
+    columns("c-hours", u.hours.map((n, h) => ({ name: `${h}시`, title: `${h}시-${h + 1}시`, parts: [[n, "판", "var(--s1)"]] })));
 
     const s = u.server;
     tiles("server", [

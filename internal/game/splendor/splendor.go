@@ -73,7 +73,7 @@ func New(players []game.PlayerInfo, cfg game.Config) (*Game, error) {
 func newWithRng(players []game.PlayerInfo, cfg game.Config, rng *mrand.Rand) (*Game, error) {
 	n := len(players)
 	if n < 2 || n > 4 {
-		return nil, errors.New("보석 길드는 2~4명이 플레이합니다")
+		return nil, errors.New("보석 길드는 2-4명이 플레이합니다")
 	}
 	supply := map[int]int{2: 4, 3: 5, 4: 7}[n]
 	g := &Game{phase: PhaseAction, round: 1, rng: rng, cfg: cfg, hardBots: map[string]bool{},
@@ -118,8 +118,8 @@ func init() {
 		MaxPlayers:  4,
 		SupportsBot: true,
 		BotLevels:   true,
-		Duration:    "20~40분",
-		Tags:        []string{"전략", "엔진빌딩", "2~4인"},
+		Duration:    "20-40분",
+		Tags:        []string{"전략", "엔진빌딩", "2-4인"},
 		Factory: func(players []game.PlayerInfo, cfg game.Config) (game.Game, error) {
 			return New(players, cfg)
 		},

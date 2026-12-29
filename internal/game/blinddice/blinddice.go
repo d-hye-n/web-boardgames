@@ -101,7 +101,7 @@ func init() {
 		MaxPlayers:  2,
 		SupportsBot: true,
 		BotLevels:   true,
-		Duration:    "15~25분",
+		Duration:    "15-25분",
 		Tags:        []string{"주사위", "심리전", "1대1"},
 		Factory: func(players []game.PlayerInfo, cfg game.Config) (game.Game, error) {
 			return New(players, cfg)
@@ -242,7 +242,7 @@ func (g *Game) applyFix(id string, indices []int) (game.ActionResult, error) {
 		return game.ActionResult{}, errors.New("지금은 고정 단계가 아닙니다")
 	}
 	if len(indices) < 1 || len(indices) > 3 {
-		return game.ActionResult{}, errors.New("주사위를 1~3개 골라 고정하세요")
+		return game.ActionResult{}, errors.New("주사위를 1-3개 골라 고정하세요")
 	}
 	seen := map[int]bool{}
 	for _, i := range indices {
@@ -286,7 +286,7 @@ func (g *Game) applyPick(id string, faces []int) (game.ActionResult, error) {
 	}
 	for _, f := range faces {
 		if f < 1 || f > 6 {
-			return game.ActionResult{}, errors.New("눈은 1~6 사이여야 합니다")
+			return game.ActionResult{}, errors.New("눈은 1-6 사이여야 합니다")
 		}
 	}
 	g.picks[id] = append([]int(nil), faces...)

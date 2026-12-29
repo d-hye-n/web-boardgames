@@ -207,7 +207,7 @@ func init() {
 		MaxPlayers:       MaxPlayers,
 		SupportsBot:      true,
 		BotLevels:        true,
-		Duration:         "20~60분",
+		Duration:         "20-60분",
 		Tags:             []string{"주사위", "눈치 싸움", "파티"},
 		DefaultOptions:   func() json.RawMessage { b, _ := json.Marshal(Options{}); return b }(),
 		NormalizeOptions: NormalizeOptions,

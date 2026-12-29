@@ -114,7 +114,7 @@ func init() {
 		SupportsBot:      true,
 		BotLevels:        true,
 		BotNormal:        true,
-		Duration:         "40~90분",
+		Duration:         "40-90분",
 		Tags:             []string{"전략", "경영", "2-4인"},
 		DefaultOptions:   func() json.RawMessage { b, _ := NormalizeOptions(nil); return b }(),
 		NormalizeOptions: NormalizeOptions,

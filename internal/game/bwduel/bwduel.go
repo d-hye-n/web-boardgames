@@ -84,12 +84,12 @@ func init() {
 		Order:       9,
 		Name:        "Black & White Duel",
 		Subtitle:    "흑백 숫자 대결",
-		Description: "1~9 숫자 타일을 한 장씩 내서 큰 수가 이기는 1대1 심리전입니다. 홀수는 흑, 짝수는 백이라 상대가 낸 타일의 색만 보고 대응해야 하고, 숫자는 끝까지 공개되지 않아요. 먼저 5승하면 승리. (더 지니어스 '구룡투'에서 영감을 받은 비영리 팬메이드, 공식 제품 아님)",
+		Description: "1-9 숫자 타일을 한 장씩 내서 큰 수가 이기는 1대1 심리전입니다. 홀수는 흑, 짝수는 백이라 상대가 낸 타일의 색만 보고 대응해야 하고, 숫자는 끝까지 공개되지 않아요. 먼저 5승하면 승리. (더 지니어스 '구룡투'에서 영감을 받은 비영리 팬메이드, 공식 제품 아님)",
 		MinPlayers:  2,
 		MaxPlayers:  2,
 		SupportsBot: true,
 		BotLevels:   true,
-		Duration:    "5~10분",
+		Duration:    "5-10분",
 		Tags:        []string{"심리전", "추리", "1대1"},
 		Factory: func(players []game.PlayerInfo, cfg game.Config) (game.Game, error) {
 			return New(players, cfg)
