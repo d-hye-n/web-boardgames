@@ -350,11 +350,12 @@
     if ((g.deck || []).length > used) {
       $("on-deck").innerHTML += `<p class="muted small" style="margin:6px 0 0;width:100%">🎲 후보 ${g.deck.length}장 중 ${used}장만 무작위로 쓰였습니다. 어떤 카드가 빠졌는지는 아무도 모릅니다.</p>`;
     }
-    $("on-log").innerHTML = (g.log || [])
-      .slice()
-      .reverse()
-      .map((l) => `<div class="tb-log-item">${esc(l)}</div>`)
-      .join("");
+    // Newest at the bottom, and kept in sight unless someone scrolled up to read.
+    const log = $("on-log");
+    const atEnd = log.scrollHeight - log.scrollTop - log.clientHeight < 24;
+    const top = log.scrollTop;
+    log.innerHTML = (g.log || []).map((l) => `<div class="tb-log-item">${esc(l)}</div>`).join("");
+    log.scrollTop = atEnd ? log.scrollHeight : top;
 
     renderChatControls(room);
     renderResult(room, g);
