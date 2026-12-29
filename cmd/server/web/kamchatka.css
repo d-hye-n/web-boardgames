@@ -454,5 +454,5 @@ button.km-markcard, .km-chips > button { cursor: pointer; }
   .km-explain { grid-template-columns: 116px minmax(0, 1fr); }
   .km-detail { height: 184px; }
 }
-@media (prefers-reduced-motion: reduce) { .km-cell.home > .km-ring, .km-call { animation: none; } }
+:where(.calm) .km-cell.home > .km-ring, :where(.calm) .km-call { animation: none; }
 .km-brief .km-ic { width: 46px; height: 46px; }

@@ -279,7 +279,7 @@
   }
 
   // ==================== STATE ====================
-  const still = matchMedia("(prefers-reduced-motion: reduce)");
+  const still = window.WBGUtil.calm;
   let box = null; // the element the system lives in
   let el = {}; // its parts
   let sky = null; // what was drawn last

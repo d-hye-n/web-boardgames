@@ -149,7 +149,10 @@ button, input, select {
 /* The volume slides out under its button when the mouse is on it; app.js opens it
    for a finger. The slider is a lying one turned upright. */
 .sound-control { position: relative; }
-#btn-toggle-sound { width: 40px; padding-left: 0; padding-right: 0; justify-content: center; text-align: center; }
+#btn-motion { position: relative; }
+.calm #btn-motion { color: transparent; text-shadow: 0 0 0 rgba(255, 255, 255, 0.45); }
+.calm #btn-motion::after { content: ""; position: absolute; left: 10px; right: 10px; top: calc(50% - 1px); height: 2px; border-radius: 1px; background: #f87171; transform: rotate(-45deg); }
+#btn-motion, #btn-toggle-sound { width: 40px; padding-left: 0; padding-right: 0; justify-content: center; text-align: center; }
 .sound-bar { position: absolute; top: 100%; left: 0; width: 40px; height: 0; overflow: hidden; visibility: hidden; border-radius: 0 0 12px 12px; background: #10241d; box-shadow: 0 8px 20px rgba(0, 0, 0, 0.45); transition: height 0.16s ease-out, visibility 0.16s; }
 .sound-control.open .sound-bar, .sound-control:active .sound-bar, .sound-control:has(:focus-visible) .sound-bar { height: 148px; visibility: visible; }
 @media (hover: hover) { .sound-control:hover .sound-bar { height: 148px; visibility: visible; } }
@@ -1908,6 +1911,24 @@ button, input, select {
   .topbar .btn-emoji {
     display: none;
   }
+  /* Six buttons have to fit in one line of a narrow phone. */
+  .topbar,
+  .topbar-actions {
+    gap: 2px;
+  }
+  .topbar .btn-sm {
+    padding: 8px 5px;
+    font-size: 0.75rem;
+  }
+  #btn-motion.btn-sm,
+  #btn-toggle-sound.btn-sm {
+    width: 32px;
+    padding: 8px 0;
+  }
+  .calm #btn-motion::after {
+    left: 6px;
+    right: 6px;
+  }
   .conn-badge {
     white-space: nowrap;
   }
@@ -2045,9 +2066,7 @@ button, input, select {
 .race-total { font-weight: 800; text-align: right; font-variant-numeric: tabular-nums; }
 .race-gap { font-size: 0.72rem; color: var(--ink-muted); text-align: right; white-space: nowrap; }
 
-@media (prefers-reduced-motion: reduce) {
-  .die-btn.landed { animation: none; }
-}
+:where(.calm) .die-btn.landed { animation: none; }
 
 .die-tag.show-release {
   visibility: visible;
@@ -2277,7 +2296,7 @@ html.reviewing body { padding-bottom: 84px; }
   .modal-sheet { align-items: flex-end; padding: 0; }
   .modal-sheet .modal-panel { border-radius: 20px 20px 0 0; padding: 18px 16px calc(12px + env(safe-area-inset-bottom)); }
 }
-@media (prefers-reduced-motion: reduce) { .modal-sheet:not(.hidden) .modal-panel { animation: none; } }
+:where(.calm) .modal-sheet:not(.hidden) .modal-panel { animation: none; }
 
 /* Wins in this room. */
 .room-record { display: grid; gap: 6px; margin-bottom: 16px; }
@@ -2426,7 +2445,7 @@ html { overflow-y: scroll; } /* a scrollbar that comes and goes changes the page
 @keyframes fx-deal { from { opacity: 0; transform: perspective(600px) translateY(-14px) rotateY(95deg); } }
 @keyframes fx-bump { 25% { transform: scale(1.4); filter: brightness(1.25); } }
 @keyframes fx-build { from { opacity: 0; transform: translateY(-18px) scale(1.7); } }
-@media (prefers-reduced-motion: reduce) { [data-fx] { animation: none; } }
+:where(.calm) [data-fx] { animation: none; }
 
 /* The owner watching unseen: no way to speak. */
 .peeking form[id$="-chat-form"], .peeking .react-btn { display: none; }

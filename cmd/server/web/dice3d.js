@@ -661,7 +661,7 @@
     if (!paint) return null;
     felt.appendChild(canvas);
 
-    const calm = window.matchMedia("(prefers-reduced-motion: reduce)");
+    const calm = window.WBGUtil.calm;
     // at is how a die was drawn last, null if it was not.
     const blank = { value: 0, held: false, hint: false, hover: false, dim: false, gold: 0, edge: 0, lift: 0, pale: 0, rise: 0, at: null };
     const dice = Array.from({ length: count }, () => ({ ...blank }));

@@ -589,6 +589,13 @@
     });
   }
 
+  function reset() {
+    lastRoom = null;
+    draftKey = ""; // the next render starts a new selection
+    tipNow = null;
+    lastMine = false;
+  }
+
   window.GameRegistry.register({
     id: "splendor",
     // Lobby badge (original art, not the publisher's).
@@ -600,6 +607,7 @@
     view: "splendor",
     prefix: "sp",
     render,
+    reset,
     rulesModal: "modal-rules-splendor",
     openTutorial,
     brief: {

@@ -205,6 +205,4 @@
   .hs-go b { font-size: 0.95rem; }
   .hs-gd-table { --base: 38px; gap: 10px 14px; }
 }
-@media (prefers-reduced-motion: reduce) {
-  .hs-card[data-fx] { animation: none; }
-}
+:where(.calm) .hs-card[data-fx] { animation: none; }

@@ -608,8 +608,7 @@ button.se-where:hover { background: rgba(47, 143, 106, 0.75); }
   .se-tab { font-size: 0.76rem; }
   .se-gd-aliens { gap: 4px; margin: 5px 0; } .se-gd-aliens img { aspect-ratio: 2; }
 }
-@media (prefers-reduced-motion: reduce) {
-  .se-ship.mine, .se-mini, .se-ping, .se-names > g { animation: none; transition: none; }
-  .se-found-card { animation: se-still 4.6s both; } .se-found-card img { animation: none; }
-  @keyframes se-still { 0%, 90% { opacity: 1; } 100% { opacity: 0; } }
-}
+:where(.calm) .se-ship.mine, :where(.calm) .se-mini, :where(.calm) .se-ping, :where(.calm) .se-names > g { animation: none; transition: none; }
+:where(.calm) .se-found-card { animation: se-still 4.6s both; }
+:where(.calm) .se-found-card img { animation: none; }
+@keyframes se-still { 0%, 90% { opacity: 1; } 100% { opacity: 0; } }

@@ -254,6 +254,10 @@ func (m *Manager) HandleMessage(c *Client, msg IncomingMessage) {
 		err = m.withRoom(c, func(r *Room, me *Member) error {
 			return r.goToLobbyLocked(me)
 		})
+	case "give_up":
+		err = m.withRoom(c, func(r *Room, me *Member) error {
+			return r.giveUpLocked(me)
+		})
 	case "chat":
 		err = m.handleChat(c, msg.Text, msg.Channel)
 	case "reaction":

@@ -435,7 +435,7 @@ button.vg-card:not(:disabled):hover, .vg-card.armed { border-color: #30d07c; box
   .vg-die.lg.big { width: 44px; height: 44px; padding: 6px; }
   .vg-die.lg.big .pip, .vg-die.lg.big .pip.one { width: 8px; height: 8px; }
 }
-@media (prefers-reduced-motion: reduce) { .vg-tray.rolling .vg-die { animation: none; } }
+:where(.calm) .vg-tray.rolling .vg-die { animation: none; }
 .vg-one, .vg-pile em { display: inline-flex; }
 .vg-cell-dice { display: inline-flex; flex-wrap: wrap; gap: 2px; align-items: center; justify-content: center; }
 /* The roll settles from the first line to the last. */
