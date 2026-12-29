@@ -1,4 +1,4 @@
-// Yacht Duel (blinddice) table UI. Rendered by app.js when room.gameId === "blinddice".
+// Secret Dice (blinddice) table UI. Rendered by app.js when room.gameId === "blinddice".
 (function () {
   const { $, W, still, newcomers } = window.WBGUtil;
 
@@ -643,8 +643,8 @@
     const slots = (s) => [0, 1].map((i) => (s.mine[i] ? dieHTML(s.mine[i]) : dieHTML(0, "bd-hidden", "?"))).join("");
 
     G.open({
-      title: "🎓 요트 듀얼 튜토리얼",
-      sub: "피의 게임 '시크릿 다이스'에서 영감을 받은 팬메이드 게임 (공식 아님)",
+      title: "🎓 시크릿 다이스 튜토리얼",
+      sub: "피의 게임의 같은 이름 게임에서 영감을 받은 팬메이드 게임 (공식 아님)",
       steps: [
         {
           h: "방해하는 상대가 있는 요트",
