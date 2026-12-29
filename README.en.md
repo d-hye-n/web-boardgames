@@ -30,9 +30,10 @@ It is a single Go binary (WebSocket + embedded web UI) and runs comfortably on s
 | **Blackjack** (블랙잭) | 1-7 | ✅ | A chip race: everyone starts with the same chips and whoever has the most after a set number of hands wins. Double down, split, insurance and an all-in last hand. Three dealers, the toughest of which ignores the 17 rule and plays by what everyone holds. Solo record attempts, card counting tips and a hands-on tutorial |
 | **Hit & Stay** (히트 스테이) | 2-7 | ✅ | A betting game: whoever comes closest to the limit rolled by the die, without passing it, takes the pot. Turn up one of your three cards, bet, hit or stay, then bet again. Even over the limit you win if everyone else folds. Deck tracker, odds tips and a hands-on tutorial |
 | **Mancala** (만칼라) | 2 | ✅ | The old sowing game: pick up the stones of a pit, drop them one by one and gather the most in your store. Kalah rules, with optional starting positions that take away the first player's advantage. Move-by-move review and a hands-on tutorial |
+| **Wall Go** (벽바둑) | 2-4 | ✅ | A 7×7 fight for land: move a piece up to two steps, then build a wall next to it. With three or four players everyone may break one wall per match. The Wall Go 2 rules with square and round pieces are an option. Move-by-move review and a hands-on tutorial |
 
 Games based on an existing title have been renamed. **This is a non-profit fan project, not an official product.**
-Secret Dice was inspired by the game of the same name in *Bloody Game* (피의 게임), Gem Guild by *Splendor*, Island Pioneers by *Catan*, Werewolf Village by *Lupus in Tabula*, One Night Werewolf by *One Night Ultimate Werewolf*, Sliding Robots by *Ricochet Robots*, Number Code by *Da Vinci Code*, Black & White Duel by "Guryongtu" (구룡투) from *The Genius*, The Vegas by *Las Vegas* (Rüdiger Dorn), Kamchatka by *Cascadia* (Randy Flynn) and its *Landmarks* expansion, SETI Project by *SETI: Search for Extraterrestrial Intelligence* (Tomáš Holek) and its *Space Agencies* expansion, London Merchants by *Brass: Birmingham* (Gavan Brown, Matt Tolman, Martin Wallace), and Hit & Stay by "HIT, STAY" from *The Devil's Plan* (데블스 플랜).
+Secret Dice was inspired by the game of the same name in *Bloody Game* (피의 게임), Gem Guild by *Splendor*, Island Pioneers by *Catan*, Werewolf Village by *Lupus in Tabula*, One Night Werewolf by *One Night Ultimate Werewolf*, Sliding Robots by *Ricochet Robots*, Number Code by *Da Vinci Code*, Black & White Duel by "Guryongtu" (구룡투) from *The Genius*, The Vegas by *Las Vegas* (Rüdiger Dorn), Kamchatka by *Cascadia* (Randy Flynn) and its *Landmarks* expansion, SETI Project by *SETI: Search for Extraterrestrial Intelligence* (Tomáš Holek) and its *Space Agencies* expansion, London Merchants by *Brass: Birmingham* (Gavan Brown, Matt Tolman, Martin Wallace), and Hit & Stay and Wall Go by "HIT, STAY" and "Wall Go" from *The Devil's Plan* (데블스 플랜).
 **Secret Hitler** is a non-commercial Korean real-time web adaptation of [*Secret Hitler*](https://www.secrethitler.com) by Mike Boxleiter, Tommy Maranges, Max Temkin, and Mac Schubert using the official artwork translated into Korean under [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/). Its implementation and translated assets (`internal/game/secrethitler`, `cmd/server/web/secrethitler*`, `tools/secrethitler-art`) are distributed under the same **CC BY-NC-SA 4.0** license.
 
 ### Notes on each game
@@ -43,7 +44,7 @@ Secret Dice was inspired by the game of the same name in *Bloody Game* (피의 �
 - Invites: opening a link takes you straight into the room (you are only asked for a nickname if you have none). Copying the link is the default; the browser draws a QR code when you ask for one (the share button appears only on devices that support it).
 - Room record: wins carry over when you change games and disappear with the room. If everyone ties for first it counts as a draw, and solo games are not counted.
 - Practice against AI bots, in the games that support them
-- Bot difficulty (easy / hard): Yacht Dice, Secret Dice, Number Code, Gem Guild, Black & White Duel, The Vegas, Island Pioneers, Kamchatka, SETI Project, London Merchants, Blackjack, Hit & Stay and Mancala (these four also normal)
+- Bot difficulty (easy / hard): Yacht Dice, Secret Dice, Number Code, Gem Guild, Black & White Duel, The Vegas, Island Pioneers, Kamchatka, SETI Project, London Merchants, Blackjack, Hit & Stay, Mancala and Wall Go (these five also normal)
 - Interactive tutorials and live strategy tips, in some games
 - In turn-based games the host can set a turn time limit (none / 30 / 60 / 90 seconds; none / 3 / 5 minutes in Secret Hitler).
 - If a player disconnects, the table waits 3 minutes and then plays their turn automatically. They can come back before that, and the host can skip the wait.
@@ -87,6 +88,7 @@ The bots play by probability and search, not with an LLM. They run inside the ga
 | Blackjack | Expected value of every move from the cards left in the shoe; bets and the last hand by simulated chance of winning the match |
 | Hit & Stay | Works out where every opponent may end up from the unseen cards, reads their hits, stays and raises, and compares the expected value of folding, calling and raising |
 | Mancala | Alpha-beta over about 300,000 positions a move, with a transposition table, move ordering and cuts where the result can no longer change; endgames are played out completely |
+| Wall Go | Judges a position by who reaches which cell first, and looks deep into the most promising moves with alpha-beta |
 
 The Yacht Dice bot follows the approach of [khkim3115/YachtDice_Helper](https://github.com/khkim3115/YachtDice_Helper); the code is our own.
 
@@ -99,6 +101,8 @@ The papers cover trained models and parallel MCTS. This project has to run on a 
 The Blackjack bot draws on [Optimal Blackjack Betting Strategies Through Dynamic Programming and Expected Utility Theory](https://arxiv.org/abs/2505.00724) (Bordeu and Castro, 2025). Working out expected values on the deck without the cards already seen follows the paper; betting against other players for first place is not covered there, so that part is our own simulation.
 
 The Mancala bot searches as in [Solving Kalah](https://modelai.gettysburg.edu/2022/fairkalah/irving2000_kalah.pdf) (Irving, Donkers and Uiterwijk, 2000), and the fair starting positions are the 254 of [FairKalah](https://modelai.gettysburg.edu/2022/fairkalah/) (Todd W. Neller and Taylor Neller).
+
+The Wall Go bot draws on [WallZero: Mastering the Game of WallGo with Strategic Analysis](https://arxiv.org/abs/2606.17847) (2026). The paper trains a neural network; we took its finding that what a piece can reach matters most and turned it into an evaluation that needs no training.
 
 ## How AI was used
 

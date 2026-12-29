@@ -22,6 +22,7 @@
   <link rel="stylesheet" href="blackjack.css" />
   <link rel="stylesheet" href="hitstay.css" />
   <link rel="stylesheet" href="mancala.css" />
+  <link rel="stylesheet" href="wallgo.css" />
 </head>
 <body>
   <div id="toast-root" class="toast-root" aria-live="polite"></div>
@@ -274,6 +275,7 @@
           <div id="lobby-blackjack-options" class="tabula-lobby-panel hidden"></div>
           <div id="lobby-hitstay-options" class="tabula-lobby-panel hidden"></div>
           <div id="lobby-mancala-options" class="tabula-lobby-panel hidden"></div>
+          <div id="lobby-wallgo-options" class="tabula-lobby-panel hidden"></div>
         </div>
 
         <aside class="card chat-card">
@@ -1118,6 +1120,65 @@
       </div>
     </section>
 
+    <section id="view-wallgo" class="view hidden">
+      <div class="game-layout">
+        <div class="table-column">
+          <div class="table-felt wg-felt">
+            <div class="table-status-bar">
+              <div class="status-pills">
+                <span id="wg-room-badge" class="pill pill-dark">방 ----</span>
+                <span id="wg-move-badge" class="pill pill-gold">말 놓기</span>
+                <span id="wg-timer-badge" class="pill pill-warn hidden">--초</span>
+                <span id="wg-spectator-badge" class="pill pill-info hidden">관전 중</span>
+              </div>
+              <div class="status-right">
+                <button id="btn-copy-invite-wg" class="btn btn-xs btn-ghost" type="button">🔗 초대</button>
+              </div>
+            </div>
+            <div id="wg-banner" class="turn-banner"><span id="wg-banner-text">게임을 불러오는 중...</span></div>
+            <div id="wg-board" class="wg-board"></div>
+            <div id="wg-bar" class="wg-bar"></div>
+            <div id="wg-event-bar" class="last-event-bar"></div>
+          </div>
+        </div>
+        <div class="scoreboard-column">
+          <div class="card">
+            <h3>확정된 땅</h3>
+            <div id="wg-players" class="wg-players"></div>
+          </div>
+          <div id="wg-tip" class="card wg-tip hidden"></div>
+          <div class="card wg-moves-card">
+            <h3>둔 순서</h3>
+            <div id="wg-moves" class="wg-moves"></div>
+          </div>
+        </div>
+        <!-- Least important: below the fold. -->
+        <div class="below-column">
+          <div class="card">
+            <h3>진행 기록</h3>
+            <div id="wg-log" class="tb-log-list"></div>
+          </div>
+          <div class="card compact-social">
+            <div class="reaction-bar">
+              <span class="muted small">리액션</span>
+              <div class="reaction-btns">
+                <button class="react-btn" data-emoji="🤔" type="button">🤔</button>
+                <button class="react-btn" data-emoji="😱" type="button">😱</button>
+                <button class="react-btn" data-emoji="😏" type="button">😏</button>
+                <button class="react-btn" data-emoji="😂" type="button">😂</button>
+                <button class="react-btn" data-emoji="👏" type="button">👏</button>
+              </div>
+            </div>
+            <div id="wg-chat-log" class="chat-log chat-log-compact"></div>
+            <form id="wg-chat-form" class="chat-form">
+              <input id="wg-chat-input" type="text" autocomplete="off" maxlength="200" placeholder="메시지를 입력하세요..." />
+              <button class="btn btn-primary btn-sm" type="submit">전송</button>
+            </form>
+          </div>
+        </div>
+      </div>
+    </section>
+
     <section id="view-hitstay" class="view hidden">
       <div class="game-layout">
         <div class="table-column">
@@ -1694,6 +1755,7 @@
         <div>
           <h2 id="rules-blind-title">📖 시크릿 다이스 게임 설명</h2>
           <p class="muted small"><em>피의 게임</em>의 같은 이름 게임에서 영감을 받은 비영리 팬메이드 게임 (공식 제품 아님)</p>
+          <p class="rules-video"><a href="https://www.youtube.com/watch?v=6-frFbENq9Q" target="_blank" rel="noopener">▶ 룰 영상 <small>리키룩스의 취미상자 · 2분</small></a><span>보드게임 모임에서 만든 버전입니다. 영상과 다른 점이 있으면 아래 설명이 기준입니다.</span></p>
         </div>
         <button class="modal-close" type="button" data-close-modal="modal-rules-blind" aria-label="닫기">✕</button>
       </div>
@@ -2194,6 +2256,53 @@
   </div>
 
   <!-- ==================== HIT & STAY ==================== -->
+  <div id="modal-rules-wallgo" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="wg-rules-title">
+    <div class="modal-backdrop" data-close-modal="modal-rules-wallgo"></div>
+    <div class="modal-panel modal-wide">
+      <div class="modal-header">
+        <div>
+          <h2 id="wg-rules-title">📖 벽바둑 게임 설명</h2>
+          <p class="muted small">예능 &lt;데블스 플랜&gt;의 감옥 매치 &lt;벽바둑&gt;(Wall Go)과 &lt;벽바둑 2&gt;의 규칙입니다.</p>
+          <p class="rules-video"><a href="https://www.youtube.com/watch?v=pIPlZ2D5rXQ" target="_blank" rel="noopener">▶ 방송 경기 장면 <small>넷플릭스 코리아 · 4분</small></a><span>규칙 설명 영상은 아니고, 실제 경기가 어떻게 흘러가는지 볼 수 있습니다.</span></p>
+        </div>
+        <button class="modal-close" type="button" data-close-modal="modal-rules-wallgo" aria-label="닫기">✕</button>
+      </div>
+      <div class="tabs" role="tablist">
+        <button class="tab-btn active" data-tab="wg-basic" type="button">진행</button>
+        <button class="tab-btn" data-tab="wg-more" type="button">인원과 말</button>
+        <button class="tab-btn" data-tab="wg-tips" type="button">요령</button>
+      </div>
+      <div class="tab-body">
+        <div id="tab-wg-basic" class="tab-pane active">
+          <ol class="rule-steps">
+            <li><strong>말 놓기</strong>: 첫 사람부터 빈 칸에 하나씩 놓고, 끝까지 가면 거꾸로 돌아옵니다. 둘이면 1-2-2-1, 셋이면 1-2-3-3-2-1 순서입니다.</li>
+            <li><strong>말 옮기기</strong>: 내 차례에 말 하나를 상하좌우로 두 칸까지 옮깁니다. 중간에 꺾어도 되고 제자리에 있어도 됩니다. 벽과 다른 말은 지나갈 수 없습니다.</li>
+            <li><strong>벽 세우기</strong>: 옮긴 말의 상하좌우 중 한 곳에 벽을 꼭 하나 세웁니다. 이미 벽이 있는 곳과 판의 가장자리에는 세울 수 없습니다.</li>
+            <li><strong>끝</strong>: 벽 때문에 모든 사람의 말이 서로 다른 땅으로 갈라지면 바로 끝납니다.</li>
+            <li><strong>승리</strong>: 내 말이 있는 땅의 칸 수를 모두 더해 가장 넓은 사람이 이깁니다. 같으면 가장 큰 땅 하나가 더 넓은 사람이 이기고, 그것도 같으면 무승부입니다. 말이 없는 땅은 누구의 것도 아닙니다.</li>
+          </ol>
+          <p class="muted small">내 말이 모두 한 칸짜리 땅에 갇혀서 벽을 세울 곳이 없으면 차례를 쉽니다.</p>
+        </div>
+        <div id="tab-wg-more" class="tab-pane">
+          <div class="tips-grid">
+            <div class="tip-mini"><h4>👥 2명</h4><p>말이 4개씩입니다. 2개는 정해진 자리(F2·B6 / F6·B2)에서 시작하고, 나머지 2개를 직접 놓습니다. 벽 부수기는 없습니다.</p></div>
+            <div class="tip-mini"><h4>👥 3-4명</h4><p>말이 2개씩입니다. 방송에는 3명까지만 나왔고, 4명도 같은 규칙으로 합니다.</p></div>
+            <div class="tip-mini"><h4>🔨 벽 부수기 (3-4명)</h4><p>한 판에 한 번, 말을 옮기는 길에 있는 벽 하나를 부수고 지나갈 수 있습니다. 쓰지 않았어도 모두 갈라지면 게임은 끝납니다.</p></div>
+            <div class="tip-mini"><h4>■ ● 사각 · 원형 말</h4><p>방 설정에서 켜는 벽바둑 2 규칙입니다. 사각 말은 곧게 두 칸까지, 원형 말은 한 칸 간 뒤 옆으로 꺾어 한 칸 더 갑니다. 3-4명은 하나씩, 2명은 둘씩(원형은 정해진 자리) 가집니다.</p></div>
+          </div>
+        </div>
+        <div id="tab-wg-tips" class="tab-pane">
+          <div class="tips-grid">
+            <div class="tip-mini"><h4>🏃 먼저 닿는 칸</h4><p>상대보다 먼저 닿을 수 있는 칸이 곧 내 땅 후보입니다. 상대가 멀리 돌아가야 하는 쪽에 벽을 세우세요.</p></div>
+            <div class="tip-mini"><h4>⚠️ 벽 세 개는 위험</h4><p>세 면이 막힌 칸에 들어가면 상대가 마지막 벽으로 가둘 수 있습니다.</p></div>
+            <div class="tip-mini"><h4>🧍 말도 벽</h4><p>말이 있는 칸은 지나갈 수 없으니, 좁은 길목에 서 있기만 해도 상대를 막습니다.</p></div>
+            <div class="tip-mini"><h4>⏳ 서둘러 닫지 않기</h4><p>벽은 매번 꼭 세워야 해서 할 일이 없으면 내 땅을 깎게 됩니다. 급하지 않은 곳은 남겨 두세요.</p></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <div id="modal-rules-mancala" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="mc-rules-title">
     <div class="modal-backdrop" data-close-modal="modal-rules-mancala"></div>
     <div class="modal-panel modal-wide">
@@ -2883,6 +2992,7 @@
   <script src="hitstay-die.js"></script>
   <script src="hitstay.js"></script>
   <script src="mancala.js"></script>
+  <script src="wallgo.js"></script>
   <script src="app.js"></script>
 </body>
 </html>

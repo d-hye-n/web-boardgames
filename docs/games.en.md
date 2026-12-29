@@ -180,3 +180,15 @@ For each game: differences from the original, rules of our own where the ruleboo
 - Hard reads about 300,000 positions a move, normal three moves ahead. Easy picks any pit about one time in three and otherwise takes what gains most now.
 - Over 200 matches each, normal beat easy 99% and hard beat normal 91% of the time. The paper warns that the difference of the stores alone may judge badly, but counting the stones in the pits as well did not play better here.
 - Compare the bots with `go test ./internal/game/mancala -run Compare -compare 200 -v`.
+
+## Wall Go
+
+- The rules are those of the prison match in the show The Devil's Plan, including where the given pieces of two players start (F2, B6 / F6, B2).
+- The show had three players at most. Four play by the rules for three: two pieces each and one wall break.
+- A piece may stay where it is and only build. We apply that to the square and round pieces of Wall Go 2 as well.
+- Someone whose pieces are all shut in single cells, with no room for a wall, is skipped. The show never got there, so this rule is ours.
+- Equal land is decided by the largest single region; if that is equal too, it is a draw.
+- The bots judge a position by who needs fewer turns to reach each cell. Easy takes any move that looks fair, normal sees the answer to it, hard reads up to about 250,000 positions. With three or more players they expect all others to play against them.
+- At first the bots spent their wall break within a few moves. Valuing an unused one at a cell and a half won 23 of 30 three-player matches, at a reduced search size, against two bots that did not.
+- Over 14 two-player matches each, normal beat easy and hard beat normal every time.
+- Compare the bots with `go test ./internal/game/wallgo -run Compare -compare 14 -v`.
