@@ -56,7 +56,7 @@
 
   function render(r) {
     if (!room) {
-      modern = window.Dice3D.look.get(); // it may have been changed in 요트 듀얼
+      modern = window.Dice3D.look.get(); // it may have been changed in 시크릿 다이스
       renderLook();
     }
     room = r;

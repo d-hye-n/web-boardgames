@@ -151,7 +151,7 @@ func TestChangeGameKeepsBotLevel(t *testing.T) {
 	mgr.HandleMessage(host, IncomingMessage{Type: "change_game", GameID: "blinddice"})
 	snap, _ := conn.lastRoom()
 	if snap.GameID != "blinddice" || len(snap.Players) != 2 || snap.Players[1].BotLevel != "hard" {
-		t.Errorf("yacht duel: game=%s players=%+v", snap.GameID, snap.Players)
+		t.Errorf("secret dice: game=%s players=%+v", snap.GameID, snap.Players)
 	}
 }
 
