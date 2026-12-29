@@ -88,6 +88,8 @@ flowchart LR
 | ヒット・ステイ | 見えないカードから相手の最終合計の分布を計算し、ヒット・ステイ・レイズから伏せ札を推定して、フォールド・コール・レイズの期待値を比較 |
 | マンカラ | アルファベータ法で1手につき約30万局面を探索。置換表、手の並べ替え、結果が変わらない枝の刈り込みを使い、終盤は最後まで計算 |
 
+ヨットダイスのボットは [khkim3115/YachtDice_Helper](https://github.com/khkim3115/YachtDice_Helper) の方式を参考にし、コードは新しく書きました。
+
 数字の暗号のボットを作るときに参考にした資料です。
 - [Mastering Da Vinci Code: A Comparative Study of Transformer, LLM, and PPO-based Agents](https://arxiv.org/abs/2506.12801)(Zhang ほか、2025)と[関連リポジトリ](https://github.com/zhang-lecheng/Davinci-Code-Agent)
 - [Development and Application of a Monte Carlo Tree Search Algorithm for Simulating Da Vinci Code Game Strategies](https://arxiv.org/abs/2403.10720)(Zhang ほか、2024)

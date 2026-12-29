@@ -87,6 +87,8 @@ flowchart LR
 | 히트 스테이 | 보이지 않는 카드로 상대의 최종 합 분포를 계산하고, 상대의 히트·스테이·레이즈로 숨은 패를 추정해 폴드·콜·레이즈의 기댓값을 비교 |
 | 만칼라 | 알파베타로 약 30만 국면을 읽음. 전치표, 수 정렬, 결과가 바뀔 수 없는 줄기 자르기를 쓰고, 끝내기는 끝까지 계산 |
 
+요트 다이스 봇은 [khkim3115/YachtDice_Helper](https://github.com/khkim3115/YachtDice_Helper)의 방식을 참고했고 코드는 새로 작성했습니다.
+
 숫자 암호 봇을 만들 때 참고한 자료입니다.
 - [Mastering Da Vinci Code: A Comparative Study of Transformer, LLM, and PPO-based Agents](https://arxiv.org/abs/2506.12801) (Zhang 외, 2025)와 [관련 저장소](https://github.com/zhang-lecheng/Davinci-Code-Agent)
 - [Development and Application of a Monte Carlo Tree Search Algorithm for Simulating Da Vinci Code Game Strategies](https://arxiv.org/abs/2403.10720) (Zhang 외, 2024)
