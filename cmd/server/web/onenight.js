@@ -84,6 +84,20 @@
 
   const ROLES = window.ONENIGHT_ROLES;
   const meta = (id) => ROLES.find((r) => r.id === id) || { id, name: id, icon: "❔", team: "village", desc: "" };
+  // The order roles wake up in, as buildPlan in internal/game/onenight/night.go
+  // calls them. With vampires about, the doppelganger is up at dusk already.
+  const WAKE_ORDER = [
+    "copycat", "vampire", "master", "count", "servant", "diseased", "cupid", "instigator", "priest", "assassin", "apprentice_assassin",
+    "sentinel", "doppelganger", "werewolf", "alpha_wolf", "mystic_wolf", "minion", "apprentice_tanner", "mason", "tapper",
+    "seer", "apprentice_seer", "investigator", "marksman", "robber", "witch", "pickpocket", "troublemaker", "village_idiot",
+    "aura_seer", "gremlin", "drunk", "insomniac", "squire", "beholder", "revealer", "curator",
+  ];
+  // Whoever sleeps through the night comes last.
+  function wakeRank(id, vampires) {
+    if (vampires && id === "doppelganger") return 0.5; // right after the copycat
+    const i = WAKE_ORDER.indexOf(id);
+    return i < 0 ? WAKE_ORDER.length : i;
+  }
   const roleLabel = (id) => `${meta(id).icon} ${meta(id).name}`;
   const markLabel = (id) => MARK_LABEL[id] || id;
   const teamClass = (team) => (team === "wolf" || team === "vampire" ? "wolf" : team === "village" ? "village" : "solo");
@@ -307,13 +321,13 @@
         const tags = [];
         if (p.shield) tags.push("🛡️ 방패");
         if (p.artifact) tags.push("🏺 유물");
-        if (p.faceUp) tags.push(`공개: ${roleLabel(p.faceUp)}`);
+        if (p.faceUp) tags.push(meta(p.faceUp).name);
         if (g.phase === "deal" && p.ready) tags.push("✅ 확인");
         if (g.phase === "day" && p.voteReady) tags.push("⏭ 투표 동의");
         if (g.phase === "vote" && p.voted) tags.push("🗳️ 투표함");
         return `
           <div class="${cls.join(" ")} on-seat">
-            <i class="on-mini ${p.faceUp ? "open" : ""}">${p.faceUp ? meta(p.faceUp).icon : ""}</i>
+            <i class="on-mini ${p.faceUp ? "open" : ""}" ${p.faceUp ? 'title="공개된 카드"' : ""}>${p.faceUp ? meta(p.faceUp).icon : ""}</i>
             <div class="tb-seat-top">
               <span>${esc(p.name)}${p.seat === g.mySeat ? " (나)" : ""}</span>
             </div>
@@ -344,6 +358,7 @@
     const counts = {};
     (g.deck || []).forEach((id) => (counts[id] = (counts[id] || 0) + 1));
     $("on-deck").innerHTML = Object.keys(counts)
+      .sort((a, b) => wakeRank(a, g.vampireMode) - wakeRank(b, g.vampireMode))
       .map((id) => `<span class="on-chip" title="${esc(meta(id).desc)}">${meta(id).icon} ${esc(meta(id).name)}${counts[id] > 1 ? ` ×${counts[id]}` : ""}</span>`)
       .join("");
     const used = (g.players || []).length + 3;
