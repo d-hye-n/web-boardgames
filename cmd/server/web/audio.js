@@ -70,7 +70,11 @@
     felt: { knock: [300, 170, 0.12, 0.09], rustle: ["lowpass", 900, 0.1, 0.28] },
     die: { knock: [2500, 2200, 0.025, 0.018], rustle: ["bandpass", 3200, 0.022, 0.1] },
     // A die set down, but much duller: a wooden wall pushed into its groove.
-    plank: { knock: [190, 110, 0.055, 0.2], rustle: ["lowpass", 520, 0.035, 0.6] },
+    plank: { knock: [130, 75, 0.07, 0.28], rustle: ["lowpass", 340, 0.045, 0.8] },
+    // The wall broken, and its pieces falling.
+    smash: { knock: [150, 65, 0.16, 0.34], rustle: ["lowpass", 480, 0.12, 0.8] },
+    chunk: { knock: [190, 110, 0.055, 0.2], rustle: ["lowpass", 520, 0.035, 0.6] },
+    chip: { knock: [260, 150, 0.045, 0.14], rustle: ["lowpass", 800, 0.03, 0.42] },
     wall: { knock: [420, 210, 0.09, 0.11], rustle: ["lowpass", 1400, 0.05, 0.22] },
   };
   let noise = null;
