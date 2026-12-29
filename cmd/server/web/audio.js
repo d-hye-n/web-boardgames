@@ -12,20 +12,38 @@
   // Squared, because loudness is not heard in proportion.
   const setGain = () => master && (master.gain.value = enabled ? (volume / NORMAL) ** 2 : 0);
 
-  function ensureCtx() {
-    if (!enabled) return null;
+  // After a refresh the browser keeps the page silent until it is touched. Some
+  // only let go of it inside the touch itself, and most sounds come later, with
+  // the server's answer: so the first click or key anywhere wakes it. The phone
+  // may silence it again (a call, another app), so every touch checks.
+  let touched = false;
+  function wake() {
     if (!ctx) {
       const AC = window.AudioContext || window.webkitAudioContext;
-      if (!AC) return null;
+      if (!AC) return;
       ctx = new AC();
       master = ctx.createGain();
       master.connect(ctx.destination);
       setGain();
     }
-    if (ctx.state === "suspended") {
-      ctx.resume().catch(() => {});
-    }
-    return ctx;
+    if (ctx.state !== "running") ctx.resume().catch(() => {});
+  }
+  ["pointerdown", "pointerup", "touchend", "click", "keydown"].forEach((kind) =>
+    window.addEventListener(
+      kind,
+      () => {
+        touched = true;
+        if (enabled) wake();
+      },
+      { capture: true, passive: true }
+    )
+  );
+
+  function ensureCtx() {
+    if (!enabled) return null;
+    wake();
+    // Sounds made before the first touch would all burst out together at it.
+    return ctx && (touched || ctx.state === "running") ? ctx : null;
   }
 
   function tone(freq, dur, type = "sine", gainVal = 0.08, delay = 0) {
@@ -51,8 +69,19 @@
   const KNOCKS = {
     felt: { knock: [300, 170, 0.12, 0.09], rustle: ["lowpass", 900, 0.1, 0.28] },
     die: { knock: [2500, 2200, 0.025, 0.018], rustle: ["bandpass", 3200, 0.022, 0.1] },
+    wall: { knock: [420, 210, 0.09, 0.11], rustle: ["lowpass", 1400, 0.05, 0.22] },
   };
   let noise = null;
+  function hiss(c) {
+    if (!noise) {
+      noise = c.createBuffer(1, c.sampleRate / 4, c.sampleRate);
+      const data = noise.getChannelData(0);
+      for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1;
+    }
+    const src = c.createBufferSource();
+    src.buffer = noise;
+    return src;
+  }
 
   // Real recordings from Kenney's Casino Audio (CC0). One is loudest `hit` seconds
   // in, which is when the thing touches the table.
@@ -92,16 +121,11 @@
   const cardDown = recording("blackjack/card.wav", 0.077);
   const chipDown = recording("hitstay/chip.wav", 0);
 
-  function thud(what, hard, side) {
+  function thud(what, hard, side, later = 0) {
     const c = ensureCtx();
     if (!c) return;
-    if (!noise) {
-      noise = c.createBuffer(1, c.sampleRate / 4, c.sampleRate);
-      const data = noise.getChannelData(0);
-      for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1;
-    }
     const { knock, rustle } = KNOCKS[what];
-    const t = c.currentTime;
+    const t = c.currentTime + later;
     const pitch = 0.9 + Math.random() * 0.2;
     let out = master;
     if (c.createStereoPanner) {
@@ -126,8 +150,7 @@
     osc.connect(play(osc, ring, loud));
 
     const [type, freq, rub, rough] = rustle;
-    const src = c.createBufferSource();
-    src.buffer = noise;
+    const src = hiss(c);
     const filter = c.createBiquadFilter();
     filter.type = type;
     filter.frequency.value = freq * pitch;
@@ -135,7 +158,42 @@
     filter.connect(play(src, rub, rough, Math.random() * 0.2));
   }
 
+  // Something slides over the board for some seconds, and bumps into a wall.
+  function slide(dur) {
+    const c = ensureCtx();
+    if (!c) return;
+    const t = c.currentTime;
+    const fade = (loud) => {
+      const gain = c.createGain();
+      const up = Math.min(0.03, dur / 2);
+      gain.gain.setValueAtTime(0.0001, t);
+      gain.gain.exponentialRampToValueAtTime(loud, t + up);
+      gain.gain.setValueAtTime(loud, t + Math.max(up, dur - 0.02));
+      gain.gain.exponentialRampToValueAtTime(0.0001, t + dur + 0.02);
+      gain.connect(master);
+      return gain;
+    };
+    const run = (source, from, to, freq, through) => {
+      freq.setValueAtTime(from, t);
+      freq.exponentialRampToValueAtTime(to, t + dur);
+      source.connect(through);
+      source.start(t);
+      source.stop(t + dur + 0.03);
+    };
+    const src = hiss(c);
+    src.loop = true;
+    const filter = c.createBiquadFilter();
+    filter.type = "bandpass";
+    filter.connect(fade(0.2));
+    run(src, 700, 1500, filter.frequency, filter);
+    const osc = c.createOscillator();
+    osc.type = "triangle";
+    run(osc, 230, 340, osc.frequency, fade(0.03));
+    thud("wall", Math.min(1, 0.6 + dur), 0, dur);
+  }
+
   window.SoundFX = {
+    slide,
     // A card that touches the table some seconds from now.
     card(lands = 0) {
       cardDown.play(lands);

@@ -223,6 +223,7 @@
         return;
       }
       const [r, cells] = steps[i];
+      if (j === 0 && !document.hidden) window.SoundFX.slide((cells.length * STEP_MS) / 1000);
       pos[r] = cells[j++];
       anim = { robot: r, timer: 0 };
       const el = box && box.children[r];
