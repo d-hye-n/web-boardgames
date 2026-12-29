@@ -369,6 +369,7 @@
           <button type="button" class="tb-target-btn ${g.skipMine ? "chosen" : ""}" id="tb-btn-skip">
             ${g.skipMine ? "✅ 동의 취소" : "⏭ 투표로 넘어가기"}
           </button>
+          ${g.phase === "day" ? `<button type="button" class="tb-target-btn" id="tb-btn-extend" ${g.extendMine ? "disabled" : ""}>${g.extendMine ? "⏱ 늘렸어요" : "⏱ +30초"}</button>` : ""}
         </div>`);
     }
     (g.prompts || []).forEach((pr, idx) => {
@@ -440,6 +441,8 @@
       actEl.innerHTML = blocks.join("");
       const skipBtn = $("tb-btn-skip");
       if (skipBtn) skipBtn.addEventListener("click", () => sendAction("skip_vote"));
+      const extendBtn = $("tb-btn-extend");
+      if (extendBtn) extendBtn.addEventListener("click", () => sendAction("extend_day"));
       actEl.querySelectorAll("[data-act-target]").forEach((btn) => {
         btn.addEventListener("click", () => {
           const kind = btn.getAttribute("data-act-kind");
