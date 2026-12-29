@@ -117,6 +117,8 @@
     const show = room.gameId === "onenight";
     wrap.classList.toggle("hidden", !show);
     if (!show) return;
+    before = "lobby";
+    window.SoundFX.readyCard();
     const isHost = room.hostId === room.myId;
     const opts = currentOpts(room);
     // Plan for the room's max players; with fewer players the extra cards are
@@ -250,9 +252,71 @@
     return `가운데 ${pos - n + 1}번`;
   }
 
+  // ---- Dealing: the deck lies where the middle card goes. A card flies to
+  // each player in turn, and the three that are left are spread out. ----
+  const DEAL = { start: 350, each: 150, fly: 420, rest: 150, spread: 380, turn: 420 }; // ms
+  let before = ""; // what was on the screen last: "lobby", "over" or "match"
+  let dealAt = 0; // when the deal on the screen began
+
+  // The table is drawn from scratch every time, so every redraw puts the cards
+  // back to where they are in the deal by now.
+  function drawDeal(g) {
+    if (!dealAt) return;
+    const { still } = window.WBGUtil;
+    const now = performance.now() - dealAt;
+    const n = g.players.length;
+    const spread = DEAL.start + (n - 1) * DEAL.each + DEAL.fly + DEAL.rest;
+    const mine = spread + DEAL.spread;
+    const run = (el, frames, delay, duration, easing = "ease-out") => {
+      el.getAnimations().forEach((a) => a.cancel());
+      if (still() || g.finished || now >= mine + DEAL.turn) return;
+      el.animate(frames, { delay, duration, easing, fill: "backwards" }).currentTime = Math.max(0, now);
+    };
+    const center = [...$("on-center").children];
+    const box = (el) => el.getBoundingClientRect();
+    const deck = box(center[1]);
+    const toDeck = (el) => {
+      const r = box(el);
+      return { x: deck.left + deck.width / 2 - r.left - r.width / 2, y: deck.top + deck.height / 2 - r.top - r.height / 2, s: deck.height / r.height };
+    };
+    // Measure everything before anything moves.
+    const minis = [...$("on-players").querySelectorAll(".on-mini")].map((el) => [el, toDeck(el)]);
+    const rest = center.map((el) => [el, toDeck(el)]);
+    minis.forEach(([el, d], i) =>
+      run(
+        el,
+        [
+          { transform: `translate(${d.x}px, ${d.y}px) scale(${d.s})` },
+          { transform: `translate(${d.x * 0.35}px, ${d.y * 0.35 - 14}px) rotate(${d.x > 0 ? -200 : 200}deg) scale(${1 + (d.s - 1) * 0.45})`, offset: 0.6 },
+          { transform: "none" },
+        ],
+        DEAL.start + i * DEAL.each,
+        DEAL.fly
+      )
+    );
+    rest.forEach(([el, d], i) => {
+      run(el, [{ transform: `translate(${d.x + (i - 1) * 2}px, ${(i - 1) * -2}px)` }, { transform: "none" }], spread, DEAL.spread);
+      run(el.firstElementChild, [{ opacity: 0 }, { opacity: 1 }], mine - 100, 200);
+    });
+    // Nobody knows their card before everyone has one.
+    run($("on-my-card"), [{ opacity: 0, transform: "perspective(700px) rotateY(70deg)" }, { opacity: 1, transform: "none" }], mine, DEAL.turn);
+    run($("on-clues"), [{ opacity: 0 }, { opacity: 1 }], mine, DEAL.turn);
+  }
+
+  function startDeal(n) {
+    dealAt = performance.now();
+    for (let i = 0; i < n; i++) window.SoundFX.card((DEAL.start + i * DEAL.each + DEAL.fly) / 1000);
+    window.SoundFX.card((DEAL.start + (n - 1) * DEAL.each + DEAL.fly + DEAL.rest + DEAL.spread) / 1000);
+  }
+
   function render(room) {
     const g = room.game;
     if (!g) return;
+    // Only for those who saw it begin, not after a refresh.
+    const fresh = g.phase === "deal" && (before === "lobby" || before === "over");
+    before = g.finished ? "over" : "match";
+    if (g.phase === "deal" ? fresh : g.finished) dealAt = 0;
+    if (fresh && !window.WBGUtil.still()) startDeal(g.players.length);
 
     $("on-room-badge").textContent = `방 ${room.code}`;
     let phase = PHASE_LABEL[g.phase] || g.phase;
@@ -343,6 +407,7 @@
     }).join("");
 
     renderActions(room, g);
+    drawDeal(g);
 
     const clueCard = $("on-clue-card");
     if (g.clues && g.clues.length && !g.finished) {
@@ -652,6 +717,8 @@
     pickKey = "";
     playedIn = null;
     shown = false;
+    before = "";
+    dealAt = 0;
     window.OneNightReplay.end();
   }
 
