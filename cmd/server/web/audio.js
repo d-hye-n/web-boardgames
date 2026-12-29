@@ -69,6 +69,8 @@
   const KNOCKS = {
     felt: { knock: [300, 170, 0.12, 0.09], rustle: ["lowpass", 900, 0.1, 0.28] },
     die: { knock: [2500, 2200, 0.025, 0.018], rustle: ["bandpass", 3200, 0.022, 0.1] },
+    // A die's click, but deeper: a wooden wall set into its groove.
+    plank: { knock: [850, 620, 0.045, 0.06], rustle: ["bandpass", 1200, 0.04, 0.24] },
     wall: { knock: [420, 210, 0.09, 0.11], rustle: ["lowpass", 1400, 0.05, 0.22] },
   };
   let noise = null;

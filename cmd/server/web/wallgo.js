@@ -376,7 +376,7 @@
     pos.walls.set(m.wall, m.seat);
     $("wg-walls").querySelectorAll(".last").forEach((el) => el.classList.remove("last"));
     $("wg-walls").insertAdjacentHTML("beforeend", wallSVG(m.wall, m.seat, "rise last"));
-    window.SoundFX.dieHit("wall", 0.55, sideOf(m.wall % CELLS));
+    window.SoundFX.dieHit("plank", 0.55, sideOf(m.wall % CELLS));
     await pause(RISE);
     if (!live()) return;
     const before = $("wg-tiles").querySelectorAll(".own, .none").length;
