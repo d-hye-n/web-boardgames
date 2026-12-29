@@ -74,7 +74,6 @@
     // The wall broken, and its pieces falling.
     smash: { knock: [150, 65, 0.16, 0.34], rustle: ["lowpass", 480, 0.12, 0.8] },
     chunk: { knock: [190, 110, 0.055, 0.2], rustle: ["lowpass", 520, 0.035, 0.6] },
-    chip: { knock: [260, 150, 0.045, 0.14], rustle: ["lowpass", 800, 0.03, 0.42] },
     wall: { knock: [420, 210, 0.09, 0.11], rustle: ["lowpass", 1400, 0.05, 0.22] },
   };
   let noise = null;
@@ -270,10 +269,9 @@
     },
     // A wooden wall is smashed, and its pieces fall.
     smash(side) {
-      thud("smash", 1, side);
-      thud("chunk", 0.5, side - 0.4, 0.085);
-      thud("chunk", 0.35, side + 0.5, 0.15);
-      thud("chip", 0.3, side - 0.2, 0.215);
+      thud("smash", 0.55, side);
+      thud("chunk", 0.25, side - 0.4, 0.085);
+      thud("chunk", 0.16, side + 0.5, 0.15);
     },
     // A single die landing on the felt.
     clack() {
