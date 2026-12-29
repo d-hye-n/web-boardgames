@@ -169,3 +169,14 @@ For each game: differences from the original, rules of our own where the ruleboo
   - The match ends when all people are out; the bots do not play on.
 - The hard bot works out how every opponent's final sum may be spread from the unseen cards, and takes their hits, stays and raises into account. The normal bot does so about one time in three and otherwise looks at its own chances only. The easy bot looks at its own hand. No bot sees hidden cards.
 - Compare the bots with `go test ./internal/game/hitstay -run Compare -compare 300 -v`.
+
+## Mancala
+
+- Kalah, the best known modern form of the old mancala games: six pits a side, four stones in each.
+- A last stone in an own empty pit goes to the store even if the pit across is empty, as in the original patent (US 2720362) and the paper below.
+- The match ends as soon as one side is empty; the stones left belong to the owner of their pits.
+- From the usual start, perfect play wins 29 to 19 for the first player, who is picked at random. The fair start in the room settings uses one of the 254 positions of [FairKalah](https://modelai.gettysburg.edu/2022/fairkalah/), which move one or two stones so that perfect play is a draw.
+- The bots search as in [Solving Kalah](https://modelai.gettysburg.edu/2022/fairkalah/irving2000_kalah.pdf). A test checks the values the paper gives for one and two stones a pit.
+- Hard reads about 300,000 positions a move, normal three moves ahead. Easy picks any pit about one time in three and otherwise takes what gains most now.
+- Over 200 matches each, normal beat easy 99% and hard beat normal 91% of the time. The paper warns that the difference of the stores alone may judge badly, but counting the stones in the pits as well did not play better here.
+- Compare the bots with `go test ./internal/game/mancala -run Compare -compare 200 -v`.
