@@ -34,6 +34,7 @@ import (
 	_ "webboardgames/internal/game/splendor"
 	_ "webboardgames/internal/game/tabula"
 	_ "webboardgames/internal/game/vegas"
+	_ "webboardgames/internal/game/wallgo"
 	_ "webboardgames/internal/game/yacht"
 	"webboardgames/internal/room"
 	"webboardgames/internal/usage"

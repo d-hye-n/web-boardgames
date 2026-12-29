@@ -1,0 +1,98 @@
+/* 벽바둑 (Wall Go). The board is one SVG; its tiles, walls and pieces are drawn
+   by wallgo.js and only the pieces move. */
+#view-wallgo .game-layout { grid-template-columns: minmax(0, 1.55fr) minmax(290px, 1fr); }
+.wg-felt { background: radial-gradient(ellipse at 50% 10%, #4a5570 0%, #2d3447 55%, #1b202d 100%); }
+.wg-board { width: 100%; max-width: min(100%, calc(100vh - 290px), 720px); min-width: min(100%, 460px); margin: 8px auto 0; aspect-ratio: 1; }
+.wg-board svg, .wg-mini svg { display: block; width: 100%; height: 100%; user-select: none; -webkit-tap-highlight-color: transparent; }
+.wg-base { fill: #8d7c5f; stroke: #5f5240; stroke-width: 4; }
+.wg-label { font: 700 21px system-ui, sans-serif; fill: rgba(255, 255, 255, 0.6); text-anchor: middle; }
+.wg-tile { fill: #f1e8d4; transition: fill 0.35s; }
+.wg-tile.own { fill: color-mix(in srgb, var(--c), #fff7e8 52%); }
+.wg-tile.none { fill: #a9a59b; }
+
+.wg-wall .side { fill: color-mix(in srgb, var(--c), #000 45%); }
+.wg-wall .top { fill: color-mix(in srgb, var(--c), #fff 14%); }
+.wg-wall.last .side { stroke: #fff; stroke-width: 4; }
+.wg-wall { transform-box: fill-box; transform-origin: center; }
+.wg-wall.rise.up { animation: wg-rise-y 0.3s cubic-bezier(0.2, 0.8, 0.3, 1.2); }
+.wg-wall.rise.flat { animation: wg-rise-x 0.3s cubic-bezier(0.2, 0.8, 0.3, 1.2); }
+.wg-wall.crash { animation: wg-crash 0.34s ease-in forwards; }
+.wg-wall.broken { opacity: 0.25; }
+@keyframes wg-rise-y { from { transform: scaleY(0); } }
+@keyframes wg-rise-x { from { transform: scaleX(0); } }
+@keyframes wg-crash { 25% { transform: translate(5px, -4px) rotate(3deg); } 50% { transform: translate(-5px, 4px) rotate(-4deg); opacity: 1; } to { transform: scale(1.25) rotate(9deg); opacity: 0; } }
+
+.wg-piece { transition: transform 0.23s cubic-bezier(0.35, 0.1, 0.3, 1); }
+#wg-pieces.jump .wg-piece { transition: none; }
+.wg-piece .foot { fill: color-mix(in srgb, var(--c), #000 50%); transform: translateY(5px); }
+.wg-piece .body { fill: var(--c); stroke: color-mix(in srgb, var(--c), #fff 45%); stroke-width: 2.5; }
+.wg-piece .dish { fill: color-mix(in srgb, var(--c), #000 16%); }
+.wg-piece .shine { fill: rgba(255, 255, 255, 0.5); }
+.wg-piece .in { transition: transform 0.15s; }
+.wg-piece.can .body { stroke: #fff; stroke-width: 5; }
+.wg-piece.picked .in { transform: scale(1.12); }
+.wg-piece.picked .body { stroke: #ffe08a; stroke-width: 5; }
+.wg-piece.drop .in { animation: wg-drop 0.32s cubic-bezier(0.3, 0, 0.4, 1.3); }
+@keyframes wg-drop { from { transform: translateY(-34px) scale(1.25); opacity: 0; } }
+
+.wg-hit { cursor: pointer; outline: none; }
+.wg-hit > * { fill: transparent; }
+.wg-hit:hover > *, .wg-hit:focus-visible > * { fill: rgba(255, 214, 102, 0.34); }
+.wg-dot { fill: var(--c); opacity: 0.55; }
+.wg-slot { fill: color-mix(in srgb, var(--c), transparent 62%); stroke: var(--c); stroke-width: 3.5; stroke-dasharray: 9 6; }
+.wg-slot.best { fill: rgba(47, 190, 104, 0.6); stroke: #14803c; }
+.wg-slot.sure { fill: var(--c); stroke-dasharray: none; }
+.wg-crack { fill: rgba(255, 224, 138, 0.9); stroke: #d08a00; stroke-width: 3; }
+.wg-halo { fill: rgba(47, 190, 104, 0.2); stroke: #1c9a4d; stroke-width: 5; }
+.wg-ghost { fill: rgba(47, 190, 104, 0.35); stroke: #1c9a4d; stroke-width: 4; stroke-dasharray: 8 6; }
+.wg-tipwall { fill: rgba(47, 190, 104, 0.5); stroke: #14803c; stroke-width: 3; stroke-dasharray: 8 5; }
+.wg-star { font: 900 54px system-ui, sans-serif; fill: #e0a000; text-anchor: middle; }
+
+.wg-bar { display: flex; align-items: center; justify-content: center; gap: 12px; height: 46px; color: #fff; }
+.wg-bar b { min-width: 86px; text-align: center; font-variant-numeric: tabular-nums; }
+
+.wg-players { display: grid; gap: 6px; }
+.wg-player { display: flex; align-items: center; gap: 9px; height: 40px; padding: 0 12px; border-radius: 10px; background: var(--surface-2); box-shadow: inset 5px 0 0 var(--c); }
+.wg-player.acting { background: var(--gold-soft); outline: 2px solid var(--gold); }
+.wg-player i { flex: none; width: 16px; height: 16px; border-radius: 50%; background: var(--c); }
+.wg-player span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 700; }
+.wg-player em { flex: none; width: 22px; text-align: center; font-style: normal; }
+.wg-player b { flex: none; min-width: 48px; text-align: right; font-size: 1.15rem; font-variant-numeric: tabular-nums; }
+.wg-player small { margin-left: 2px; font-size: 0.75rem; font-weight: 600; color: var(--ink-muted); }
+
+.wg-tip { height: 214px; padding: 14px 18px; overflow: hidden; }
+.wg-tip h3 { margin: 0 0 2px; font-size: 1.02rem; }
+.wg-tip p { margin: 0; line-height: 1.45; word-break: keep-all; }
+.wg-why { height: 44px; font-size: 0.88rem; }
+.wg-tip.idle { display: grid; place-items: center; }
+.wg-tip.idle::after { content: "내 차례가 되면 여기에 도움말이 나와요"; font-size: 0.86rem; }
+.wg-share { display: flex; align-items: center; gap: 8px; height: 28px; }
+.wg-share small { flex: none; width: 28px; color: var(--ink-muted); }
+.wg-share span { flex: 1; display: flex; height: 20px; border-radius: 6px; overflow: hidden; }
+.wg-share i { flex: 1 1 0; min-width: 0; background: var(--c); color: #fff; font-size: 0.78rem; font-style: normal; font-weight: 800; line-height: 20px; text-align: center; }
+.wg-share i.rest { background: #c9c3b5; }
+
+.wg-moves-card { display: flex; flex-direction: column; min-height: 200px; }
+.wg-moves { position: relative; flex: 1 1 0; min-height: 140px; overflow-y: auto; }
+.wg-move { display: grid; grid-template-columns: 26px minmax(0, 1fr) 88px 46px; align-items: center; gap: 6px; height: 30px; padding: 0 6px; border-left: 4px solid var(--c); border-bottom: 1px solid rgba(0, 0, 0, 0.06); font-size: 0.86rem; }
+.wg-move.now { background: rgba(240, 180, 41, 0.25); }
+.wg-move small { color: #7b8794; }
+.wg-move span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.wg-move i { font-style: normal; color: var(--c); white-space: nowrap; }
+
+.wg-mini { width: 100%; max-width: 330px; margin: 0 auto; aspect-ratio: 1; }
+.rule-brief-pic .wg-mini { max-width: 230px; }
+.calm .wg-piece, .calm .wg-piece .in, .calm .wg-tile { transition: none; }
+.calm .wg-wall, .calm .wg-piece .in { animation: none; }
+
+@media (min-width: 961px) {
+  #view-wallgo .game-layout { align-items: stretch; }
+  #view-wallgo .scoreboard-column > .card:last-child { flex: 1 0 auto; }
+}
+@media (max-width: 960px) {
+  #view-wallgo .game-layout { grid-template-columns: minmax(0, 1fr); }
+  /* Two lines of text need no more room than one, so the board stays put. */
+  #wg-banner { height: 66px; }
+  .wg-board { max-width: 560px; min-width: 0; }
+  .wg-moves { flex: none; height: 200px; }
+}
