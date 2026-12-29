@@ -2,7 +2,7 @@
    by wallgo.js and only the pieces move. */
 #view-wallgo .game-layout { grid-template-columns: minmax(0, 1.55fr) minmax(290px, 1fr); }
 .wg-felt { background: radial-gradient(ellipse at 50% 10%, #4a5570 0%, #2d3447 55%, #1b202d 100%); }
-.wg-board { width: 100%; max-width: min(100%, calc(100vh - 290px), 720px); min-width: min(100%, 460px); margin: 8px auto 0; aspect-ratio: 1; }
+.wg-board { width: 100%; max-width: min(100%, calc(100vh - 314px), 600px); min-width: min(100%, 366px); margin: 8px auto 0; aspect-ratio: 1; }
 .wg-board svg, .wg-mini svg { display: block; width: 100%; height: 100%; user-select: none; -webkit-tap-highlight-color: transparent; }
 .wg-base { fill: #8d7c5f; stroke: #5f5240; stroke-width: 4; }
 .wg-label { font: 700 21px system-ui, sans-serif; fill: rgba(255, 255, 255, 0.6); text-anchor: middle; }
@@ -72,8 +72,8 @@
 .wg-share i { flex: 1 1 0; min-width: 0; background: var(--c); color: #fff; font-size: 0.78rem; font-style: normal; font-weight: 800; line-height: 20px; text-align: center; }
 .wg-share i.rest { background: #c9c3b5; }
 
-.wg-moves-card { display: flex; flex-direction: column; min-height: 200px; }
-.wg-moves { position: relative; flex: 1 1 0; min-height: 140px; overflow-y: auto; }
+.wg-moves-card { display: flex; flex-direction: column; min-height: 160px; }
+.wg-moves { position: relative; flex: 1 1 0; min-height: 90px; overflow-y: auto; }
 .wg-move { display: grid; grid-template-columns: 26px minmax(0, 1fr) 88px 46px; align-items: center; gap: 6px; height: 30px; padding: 0 6px; border-left: 4px solid var(--c); border-bottom: 1px solid rgba(0, 0, 0, 0.06); font-size: 0.86rem; }
 .wg-move.now { background: rgba(240, 180, 41, 0.25); }
 .wg-move small { color: #7b8794; }
