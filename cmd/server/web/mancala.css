@@ -1,0 +1,176 @@
+/* 만칼라 (Mancala). The stones are one layer over the board and only move by
+   transform; the pits under them never change size. */
+#view-mancala .game-layout { grid-template-columns: minmax(0, 1.9fr) minmax(270px, 1fr); }
+.mc-felt { background: radial-gradient(ellipse at 50% 12%, #2f6f73 0%, #1a464c 55%, #0f2c31 100%); }
+.mc-side { display: flex; align-items: center; justify-content: space-between; gap: 10px; height: 30px; padding: 0 14px; border-radius: 999px; background: rgba(0, 0, 0, 0.22); color: #e4f1ee; }
+.mc-side.acting { background: rgba(240, 180, 41, 0.2); box-shadow: inset 0 0 0 1px rgba(240, 180, 41, 0.75); }
+.mc-name { font-weight: 800; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mc-way.tall { display: none; }
+.mc-way { flex: none; font-size: 0.74rem; color: rgba(255, 255, 255, 0.62); }
+
+.mc-board {
+  --wood: #b9793f;
+  --hole: #5d3517;
+  --stone: 24px;
+  position: relative;
+  display: grid;
+  grid-template: repeat(2, minmax(0, 1fr)) / minmax(0, 1.05fr) repeat(6, minmax(0, 1fr)) minmax(0, 1.05fr);
+  gap: 12px 10px;
+  margin: 10px 0;
+  padding: 20px 18px;
+  aspect-ratio: 2.4;
+  border-radius: 46px;
+  background:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='600' height='220'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.006 .11' numOctaves='4' seed='8'/%3E%3CfeColorMatrix values='0 0 0 0 .22 0 0 0 0 .1 0 0 0 0 .03 0 0 0 1.5 -.55'/%3E%3C/filter%3E%3Crect width='600' height='220' filter='url(%23g)'/%3E%3C/svg%3E") 0 0 / 100% 100%,
+    linear-gradient(180deg, #cf9256 0%, var(--wood) 45%, #98602d 100%);
+  box-shadow: 0 16px 30px rgba(0, 0, 0, 0.45), 0 5px 0 #6b3f1c, inset 0 2px 1px rgba(255, 232, 196, 0.6), inset 0 -3px 5px rgba(60, 28, 8, 0.5);
+}
+.mc-pit, .mc-store {
+  position: relative;
+  grid-row: 2;
+  grid-column: calc(var(--p) + 2);
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  font: inherit;
+  color: #fff;
+  background: radial-gradient(ellipse at 50% 62%, #8a552a 0%, var(--hole) 58%, #3f210c 100%);
+  box-shadow: inset 0 9px 14px rgba(25, 10, 2, 0.75), inset 0 -3px 5px rgba(255, 205, 150, 0.16), 0 1.5px 1px rgba(255, 228, 190, 0.55);
+}
+.mc-pit { width: 100%; aspect-ratio: 1; align-self: center; border-radius: 50%; }
+.mc-pit.far { grid-row: 1; grid-column: calc(7 - var(--p)); }
+.mc-store { grid-row: 1 / 3; grid-column: 8; border-radius: 40px; }
+.mc-store.far { grid-column: 1; }
+.mc-pit.can { cursor: pointer; outline: 3px solid rgba(255, 214, 102, 0.95); outline-offset: 1px; }
+.mc-pit.can:hover, .mc-pit.can:focus-visible { outline-width: 5px; }
+.mc-pit.from { outline: 3px dashed rgba(255, 255, 255, 0.75); outline-offset: 1px; }
+.mc-board .aim { outline: 4px solid #7fe3ff; outline-offset: 1px; }
+.mc-board .aim-take, .mc-board .taken { outline: 4px solid #ff8f7a; outline-offset: 1px; }
+.mc-board .again { outline: 4px solid #8df0a8; outline-offset: 1px; }
+
+/* The count sits on the rim, over the stones. */
+.mc-count {
+  position: absolute;
+  z-index: 60;
+  left: 50%;
+  min-width: 26px;
+  padding: 1px 7px;
+  border-radius: 999px;
+  transform: translateX(-50%);
+  background: rgba(36, 18, 6, 0.92);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.5);
+  color: #ffe9c4;
+  font-size: 0.86rem;
+  font-weight: 900;
+  line-height: 1.35;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+.mc-pit.near .mc-count { bottom: -15px; }
+.mc-pit.far .mc-count { top: -15px; }
+.mc-pit.empty .mc-count { opacity: 0.6; }
+.mc-store .mc-count { top: 9px; font-size: 1.35rem; min-width: 46px; }
+
+.mc-stones { position: absolute; inset: 0; pointer-events: none; }
+.mc-stone, .mc-dot { border-radius: 50%; --c: #4aa8d8; --d: #1d5f8a; }
+.mc-stone {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: var(--stone);
+  height: var(--stone);
+  transition: transform 0.26s cubic-bezier(0.3, 0.1, 0.35, 1);
+  filter: drop-shadow(0 2.5px 1.5px rgba(20, 8, 0, 0.55));
+}
+/* A flat glass bead: a dark rim, light inside at the bottom, a highlight. */
+.mc-stone::before, .mc-dot {
+  background:
+    radial-gradient(ellipse 28% 18% at 34% 25%, rgba(255, 255, 255, 0.95), rgba(255, 255, 255, 0) 100%),
+    radial-gradient(circle at 62% 74%, color-mix(in srgb, var(--c), white 55%) 0%, transparent 46%),
+    radial-gradient(circle at 50% 45%, var(--c) 35%, var(--d) 100%);
+}
+/* The bead does not turn with its place: light comes from one side. */
+.mc-stone::before { content: ""; position: absolute; inset: 0; border-radius: 50% 47% 52% 48%; transform: rotate(calc(var(--turn) * -1)); }
+.mc-board.jump .mc-stone { transition: none; }
+.mc-stone.held { filter: drop-shadow(0 9px 5px rgba(20, 8, 0, 0.5)) brightness(1.12); }
+.mc-stone.held::before { scale: 1.14; }
+.c1 { --c: #e8605a; --d: #8f221f; }
+.c2 { --c: #f0b93a; --d: #a06808; }
+.c3 { --c: #56bd74; --d: #1c6b38; }
+.c4 { --c: #a184e6; --d: #54379c; }
+.c5 { --c: #e9eef2; --d: #8d9ba8; }
+
+.mc-review { display: flex; align-items: center; justify-content: center; gap: 14px; height: 40px; color: #fff; }
+.mc-review b { min-width: 86px; text-align: center; font-variant-numeric: tabular-nums; }
+
+.mc-tip { height: 246px; padding: 14px 18px; }
+.mc-tip h3 { margin: 0 0 6px; }
+.mc-tip.idle { display: grid; place-items: center; }
+.mc-tip.idle::after { content: "내 차례가 되면 여기에 도움말이 나와요"; font-size: 0.86rem; }
+.mc-tip-row { display: grid; grid-template-columns: 24px 1fr 36px 40px; align-items: center; gap: 6px; height: 31px; padding: 0 8px; border-radius: 8px; font-size: 0.9rem; }
+.mc-tip-row b { display: grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; background: #8a552a; color: #fff; font-size: 0.8rem; }
+.mc-tip-row em { font-style: normal; font-weight: 800; text-align: right; color: #15803d; }
+.mc-tip-row i { font-style: normal; font-size: 0.74rem; font-weight: 800; color: #92600a; text-align: right; }
+.mc-tip-row.best { background: rgba(240, 180, 41, 0.22); }
+.mc-tip-row.none { opacity: 0.45; }
+
+.mc-moves-card { display: flex; flex-direction: column; min-height: 220px; }
+.mc-moves { position: relative; flex: 1 1 0; min-height: 160px; overflow-y: auto; }
+.mc-move { display: grid; grid-template-columns: 26px minmax(0, 1fr) 34px 58px 34px; align-items: center; gap: 6px; height: 30px; padding: 0 6px; border-left: 4px solid #4aa8d8; border-bottom: 1px solid rgba(0, 0, 0, 0.06); font-size: 0.86rem; }
+.mc-move.far { border-left-color: #e8605a; }
+.mc-move.now { background: rgba(240, 180, 41, 0.25); }
+.mc-move small { color: #7b8794; }
+.mc-move span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mc-move i { font-style: normal; white-space: nowrap; }
+.mc-move em { font-style: normal; font-weight: 800; color: #15803d; text-align: right; }
+
+/* The small board of the tutorial and the rules. */
+.mc-mini { display: flex; gap: 6px; width: 100%; max-width: 540px; margin: 0 auto; padding: 9px; border-radius: 22px; background: linear-gradient(180deg, #cf9256, #a56a35); box-shadow: inset 0 1px 1px rgba(255, 232, 196, 0.6), 0 3px 0 #6b3f1c; }
+.mc-mini-rows { flex: 6; display: grid; gap: 6px; min-width: 0; }
+.mc-mini-rows > div { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 5px; }
+.mc-mini-pit, .mc-mini-store { position: relative; display: flex; align-items: center; justify-content: center; min-width: 0; padding: 0; border: 0; font: inherit; color: #ffe9c4; background: radial-gradient(ellipse at 50% 62%, #8a552a, #5d3517 60%, #3f210c); box-shadow: inset 0 4px 7px rgba(25, 10, 2, 0.7); }
+.mc-mini-pit { aspect-ratio: 1; border-radius: 50%; }
+.mc-mini-store { flex: 1; border-radius: 18px; }
+.mc-mini b { position: absolute; right: 50%; bottom: 0; transform: translateX(50%); padding: 0 5px; border-radius: 999px; background: rgba(36, 18, 6, 0.9); font-size: 0.74rem; line-height: 1.4; }
+.mc-dots { display: flex; flex-wrap: wrap; justify-content: center; gap: 1px; width: 70%; margin-bottom: 9px; }
+.mc-dot { width: 9px; height: 9px; }
+@media (min-width: 761px) { .mc-dot { width: 13px; height: 13px; } .mc-mini b { font-size: 0.86rem; } }
+.mc-mini .mark { outline: 3px solid #7fe3ff; outline-offset: 0; }
+.mc-mini .press { cursor: pointer; }
+.mc-mini .press:hover { outline: 3px solid #ffd666; }
+.mc-mini-names { display: flex; justify-content: space-between; width: 100%; max-width: 540px; margin: 8px auto 0; font-size: 0.74rem; opacity: 0.8; }
+
+@media (min-width: 961px) {
+  #view-mancala .game-layout { align-items: stretch; }
+  #view-mancala .table-column > .table-felt { flex: 1 0 auto; display: flex; flex-direction: column; }
+  #view-mancala .scoreboard-column > .card:last-child { flex: 1 0 auto; }
+  .mc-board { --stone: clamp(20px, 2.15vw, 30px); }
+}
+/* Narrow screens stand the board up: my pits run down the left side to my
+   store, the other side runs up the right. */
+@media (max-width: 960px) {
+  #view-mancala .game-layout { grid-template-columns: minmax(0, 1fr); }
+  .mc-board {
+    --stone: clamp(17px, 5.2vw, 24px);
+    grid-template: 56px repeat(6, auto) 56px / repeat(2, minmax(0, 1fr));
+    gap: 6px 14px;
+    width: 100%;
+    max-width: 380px;
+    margin: 6px auto;
+    padding: 12px;
+    aspect-ratio: auto;
+    border-radius: 36px;
+  }
+  .mc-pit { width: 66px; justify-self: center; grid-column: 1; grid-row: calc(var(--p) + 2); }
+  .mc-pit.far { grid-column: 2; grid-row: calc(7 - var(--p)); }
+  .mc-store { grid-column: 1 / 3; grid-row: 8; }
+  .mc-store.far { grid-column: 1 / 3; grid-row: 1; }
+  .mc-pit.near .mc-count, .mc-pit.far .mc-count { top: 50%; bottom: auto; transform: translateY(-50%); }
+  .mc-pit.near .mc-count { left: auto; right: calc(100% + 8px); }
+  .mc-pit.far .mc-count { left: calc(100% + 8px); }
+  .mc-store .mc-count { top: 50%; left: 12px; transform: translateY(-50%); }
+  .mc-way.wide { display: none; }
+  .mc-way.tall { display: inline; }
+  .mc-moves { flex: none; height: 200px; }
+}
+#lobby-mancala-options label b { white-space: nowrap; }

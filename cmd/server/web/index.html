@@ -21,6 +21,7 @@
   <link rel="stylesheet" href="secrethitler.css" />
   <link rel="stylesheet" href="blackjack.css" />
   <link rel="stylesheet" href="hitstay.css" />
+  <link rel="stylesheet" href="mancala.css" />
 </head>
 <body>
   <div id="toast-root" class="toast-root" aria-live="polite"></div>
@@ -270,6 +271,7 @@
           <div id="lobby-london-options" class="tabula-lobby-panel hidden"></div>
           <div id="lobby-blackjack-options" class="tabula-lobby-panel hidden"></div>
           <div id="lobby-hitstay-options" class="tabula-lobby-panel hidden"></div>
+          <div id="lobby-mancala-options" class="tabula-lobby-panel hidden"></div>
         </div>
 
         <aside class="card chat-card">
@@ -1050,6 +1052,63 @@
             <div id="bj-chat-log" class="chat-log chat-log-compact"></div>
             <form id="bj-chat-form" class="chat-form">
               <input id="bj-chat-input" type="text" autocomplete="off" maxlength="200" placeholder="메시지를 입력하세요..." />
+              <button class="btn btn-primary btn-sm" type="submit">전송</button>
+            </form>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="view-mancala" class="view hidden">
+      <div class="game-layout">
+        <div class="table-column">
+          <div class="table-felt mc-felt">
+            <div class="table-status-bar">
+              <div class="status-pills">
+                <span id="mc-room-badge" class="pill pill-dark">방 ----</span>
+                <span id="mc-move-badge" class="pill pill-gold">1번째 수</span>
+                <span id="mc-timer-badge" class="pill pill-warn hidden">--초</span>
+                <span id="mc-spectator-badge" class="pill pill-info hidden">관전 중</span>
+              </div>
+              <div class="status-right">
+                <button id="btn-copy-invite-mc" class="btn btn-xs btn-ghost" type="button">🔗 초대</button>
+              </div>
+            </div>
+            <div id="mc-banner" class="turn-banner"><span id="mc-banner-text">게임을 불러오는 중...</span></div>
+            <div id="mc-far" class="mc-side"></div>
+            <div id="mc-board" class="mc-board"></div>
+            <div id="mc-near" class="mc-side"></div>
+            <div id="mc-review" class="mc-review"></div>
+            <div id="mc-event-bar" class="last-event-bar"></div>
+          </div>
+        </div>
+        <div class="scoreboard-column">
+          <div id="mc-tip" class="card mc-tip hidden"></div>
+          <div class="card mc-moves-card">
+            <h3>둔 순서</h3>
+            <div id="mc-moves" class="mc-moves"></div>
+          </div>
+        </div>
+        <!-- Least important: below the fold. -->
+        <div class="below-column">
+          <div class="card">
+            <h3>진행 기록</h3>
+            <div id="mc-log" class="tb-log-list"></div>
+          </div>
+          <div class="card compact-social">
+            <div class="reaction-bar">
+              <span class="muted small">리액션</span>
+              <div class="reaction-btns">
+                <button class="react-btn" data-emoji="🤔" type="button">🤔</button>
+                <button class="react-btn" data-emoji="😱" type="button">😱</button>
+                <button class="react-btn" data-emoji="😏" type="button">😏</button>
+                <button class="react-btn" data-emoji="😂" type="button">😂</button>
+                <button class="react-btn" data-emoji="👏" type="button">👏</button>
+              </div>
+            </div>
+            <div id="mc-chat-log" class="chat-log chat-log-compact"></div>
+            <form id="mc-chat-form" class="chat-form">
+              <input id="mc-chat-input" type="text" autocomplete="off" maxlength="200" placeholder="메시지를 입력하세요..." />
               <button class="btn btn-primary btn-sm" type="submit">전송</button>
             </form>
           </div>
@@ -2123,6 +2182,43 @@
   </div>
 
   <!-- ==================== HIT & STAY ==================== -->
+  <div id="modal-rules-mancala" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="mc-rules-title">
+    <div class="modal-backdrop" data-close-modal="modal-rules-mancala"></div>
+    <div class="modal-panel modal-wide">
+      <div class="modal-header">
+        <div>
+          <h2 id="mc-rules-title">📖 만칼라 게임 설명</h2>
+          <p class="muted small">아프리카와 중동에서 오래 즐겨 온 놀이. 가장 널리 알려진 칼라(Kalah) 규칙입니다.</p>
+        </div>
+        <button class="modal-close" type="button" data-close-modal="modal-rules-mancala" aria-label="닫기">✕</button>
+      </div>
+      <div class="tabs" role="tablist">
+        <button class="tab-btn active" data-tab="mc-basic" type="button">진행</button>
+        <button class="tab-btn" data-tab="mc-tips" type="button">요령</button>
+      </div>
+      <div class="tab-body">
+        <div id="tab-mc-basic" class="tab-pane active">
+          <ol class="rule-steps">
+            <li><strong>준비</strong>: 각자 구멍 6개와 창고 1개를 가집니다. 구멍마다 돌이 4개씩, 모두 48개입니다.</li>
+            <li><strong>뿌리기</strong>: 내 구멍 하나를 골라 돌을 모두 집고, 시계 반대 방향으로 다음 칸부터 한 알씩 놓습니다. 내 창고에는 놓고, 상대 창고는 건너뜁니다.</li>
+            <li><strong>한 번 더</strong>: 마지막 돌이 내 창고에 들어가면 한 번 더 둡니다. 몇 번이고 이어질 수 있습니다.</li>
+            <li><strong>잡기</strong>: 마지막 돌이 비어 있던 내 구멍에 떨어지면, 그 돌과 맞은편 돌을 모두 내 창고로 가져옵니다. 맞은편이 비어 있으면 마지막 돌만 가져옵니다.</li>
+            <li><strong>끝</strong>: 한쪽 구멍 6개가 모두 비면 끝납니다. 남은 돌은 그 구멍 주인이 가져갑니다.</li>
+            <li><strong>승리</strong>: 창고에 돌이 더 많은 사람이 이깁니다. 24개씩이면 무승부입니다.</li>
+          </ol>
+        </div>
+        <div id="tab-mc-tips" class="tab-pane">
+          <div class="tips-grid">
+            <div class="tip-mini"><h4>🔁 한 번 더부터</h4><p>창고까지의 거리와 돌 수가 같은 구멍은 한 번 더 둘 수 있습니다. 창고에 가까운 구멍부터 쓰면 여러 번 이어집니다.</p></div>
+            <div class="tip-mini"><h4>🎯 빈 구멍은 무기</h4><p>내 빈 구멍 맞은편에 돌이 쌓이면 그 자리에 마지막 돌을 떨어뜨려 보세요.</p></div>
+            <div class="tip-mini"><h4>🛡️ 상대 빈 구멍 조심</h4><p>상대의 빈 구멍 맞은편에 내 돌이 많으면 위험합니다. 미리 뿌려서 피하세요.</p></div>
+            <div class="tip-mini"><h4>⌨️ 조작</h4><p>구멍을 누르거나 숫자 키 1-6을 쓰면 됩니다. 마우스를 올리면 마지막 돌이 떨어질 곳이 표시됩니다.</p></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <div id="modal-rules-hitstay" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="hs-rules-title">
     <div class="modal-backdrop" data-close-modal="modal-rules-hitstay"></div>
     <div class="modal-panel modal-wide">
@@ -2768,6 +2864,7 @@
   <script src="blackjack.js"></script>
   <script src="hitstay-die.js"></script>
   <script src="hitstay.js"></script>
+  <script src="mancala.js"></script>
   <script src="app.js"></script>
 </body>
 </html>
