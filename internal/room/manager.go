@@ -640,7 +640,7 @@ func (m *Manager) handleChat(c *Client, text, requestedChannel string) error {
 }
 
 var reactions = map[string]bool{
-	"🎲": true, "🔥": true, "😱": true, "👏": true, "😂": true, "😭": true, "🎉": true,
+	"🎲": true, "🔥": true, "😱": true, "👏": true, "😂": true, "😭": true, "🎉": true, "👍": true, "👎": true,
 	"🤔": true, "😏": true, "🤯": true, "🤖": true, "🐺": true, "👽": true, "🙏": true,
 }
 
