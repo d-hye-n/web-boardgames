@@ -153,7 +153,7 @@ func New(players []game.PlayerInfo, cfg game.Config) (*Game, error) {
 
 func newWithRng(players []game.PlayerInfo, cfg game.Config, rng *mrand.Rand) (*Game, error) {
 	if len(players) < 3 || len(players) > 4 {
-		return nil, errors.New("개척의 섬은 3~4명이 플레이합니다")
+		return nil, errors.New("개척의 섬은 3-4명이 플레이합니다")
 	}
 	g := &Game{board: newBoard(rng), rng: rng, cfg: cfg, armyHolder: -1, roadHolder: -1, winner: -1,
 		discard: map[int]int{}}
@@ -211,13 +211,13 @@ func init() {
 		Order:       4,
 		Name:        "Island Pioneers",
 		Subtitle:    "개척의 섬",
-		Description: "육각 타일 섬에서 자원을 모으고 길·마을·도시를 지어 먼저 10점을 얻는 3~4인 개척 게임입니다. 은행·항구 교환과 플레이어 간 협상 거래가 핵심이에요.",
+		Description: "육각 타일 섬에서 자원을 모으고 길·마을·도시를 지어 먼저 10점을 얻는 3-4인 개척 게임입니다. 은행·항구 교환과 플레이어 간 협상 거래가 핵심이에요.",
 		MinPlayers:  3,
 		MaxPlayers:  4,
 		SupportsBot: true,
 		BotLevels:   true,
-		Duration:    "40~60분",
-		Tags:        []string{"전략", "거래", "3~4인"},
+		Duration:    "40-60분",
+		Tags:        []string{"전략", "거래", "3-4인"},
 		Factory: func(players []game.PlayerInfo, cfg game.Config) (game.Game, error) {
 			return New(players, cfg)
 		},
