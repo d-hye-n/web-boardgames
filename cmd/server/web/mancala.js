@@ -335,6 +335,7 @@
         const can = mine && own && board[i] > 0;
         b.disabled = !can;
         b.classList.toggle("can", can);
+        b.classList.toggle("tip", can && g.tip != null && i % 7 === g.tip);
         b.setAttribute("aria-label", `${own ? "내" : "상대"} ${(i % 7) + 1}번 구멍, 돌 ${board[i]}개`);
       });
     if (!mine) aim(-1);
@@ -383,13 +384,34 @@
       return;
     }
     const rows = [0, 1, 2, 3, 4, 5].map((pit) => {
-      const n = board[spotOf(g.mySeat, pit)];
-      const p = n ? plan(board, g.mySeat, pit) : null;
+      const p = board[spotOf(g.mySeat, pit)] ? plan(board, g.mySeat, pit) : null;
       const gain = p ? p.after[storeOf(g.mySeat)] - board[storeOf(g.mySeat)] : 0;
-      const what = !p ? "비어 있음" : p.captured > 1 ? `🎯 ${p.captured}개 잡기` : p.captured ? "마지막 돌은 창고로" : p.extra ? "🔁 한 번 더" : "";
-      return `<div class="mc-tip-row ${pit === g.tip ? "best" : ""} ${p ? "" : "none"}"><b>${pit + 1}</b><span>${what}</span><em>${p ? `+${gain}` : ""}</em><i>${pit === g.tip ? "추천" : ""}</i></div>`;
+      const what = !p ? "비어 있음" : p.captured > 1 ? `🎯 돌 ${p.captured}개 잡기` : p.extra ? "🔁 한 번 더 두기" : gain ? `내 창고에 ${gain}개` : "창고에 들어가는 돌 없음";
+      const risk = p && !p.extra && !p.over ? prey(p.after, 1 - g.mySeat) : 0;
+      return `<div class="mc-tip-row ${pit === g.tip ? "best" : ""} ${p ? "" : "none"}"><b>${pit + 1}</b><span>${what}</span><em>${risk ? `⚠️ 상대가 ${risk}개 잡음` : ""}</em></div>`;
     });
-    el.innerHTML = `<h3>💡 구멍마다 어떻게 되나</h3>${rows.join("")}`;
+    el.innerHTML = `<h3>💡 추천: ${g.tip + 1}번 구멍</h3><p class="mc-why">${why(g)}</p>${rows.join("")}`;
+  }
+
+  // The most of the other side's stones seat could take with one move.
+  const prey = (b, seat) =>
+    Math.max(...[0, 1, 2, 3, 4, 5].map((pit) => {
+      const p = b[spotOf(seat, pit)] ? plan(b, seat, pit) : null;
+      return p && p.captured > 1 ? p.captured - 1 : 0;
+    }));
+
+  // Why the recommended pit, as far as one move shows it.
+  function why(g) {
+    const me = g.mySeat;
+    const p = plan(board, me, g.tip);
+    if (p.over) return "이 수로 게임이 끝나요.";
+    if (p.captured > 1) return `마지막 돌이 내 빈 구멍에 떨어져 맞은편까지 ${p.captured}개를 가져와요.`;
+    if (p.extra) return "마지막 돌이 내 창고에 들어가서 한 번 더 둘 수 있어요.";
+    const [now, then] = [prey(board, 1 - me), prey(p.after, 1 - me)];
+    if (now > then) return `그냥 두면 상대가 내 돌 ${now}개를 잡을 수 있는데, ${then ? `${then}개로 줄여요` : "그걸 막아요"}.`;
+    const next = prey(p.after, me);
+    if (next > prey(board, me)) return `다음 차례에 상대 돌 ${next}개를 잡을 자리를 만들어요.`;
+    return "당장 큰 이득은 없지만, 몇 수 앞까지 따져 보면 가장 유리해요.";
   }
 
   function renderMoves(g) {

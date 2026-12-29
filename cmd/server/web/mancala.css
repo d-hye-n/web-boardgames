@@ -43,6 +43,9 @@
 .mc-store.far { grid-column: 1; }
 .mc-pit.can { cursor: pointer; outline: 3px solid rgba(255, 214, 102, 0.95); outline-offset: 1px; }
 .mc-pit.can:hover, .mc-pit.can:focus-visible { outline-width: 5px; }
+/* The recommended pit says so on the board. */
+.mc-pit.tip { outline-color: #8df0a8; }
+.mc-pit.tip::after { content: "추천"; position: absolute; z-index: 61; left: 50%; top: -14px; transform: translateX(-50%); padding: 1px 8px; border-radius: 999px; background: #1f8f4c; color: #fff; font-size: 0.74rem; font-weight: 800; white-space: nowrap; }
 .mc-pit.from { outline: 3px dashed rgba(255, 255, 255, 0.75); outline-offset: 1px; }
 .mc-board .aim { outline: 4px solid #7fe3ff; outline-offset: 1px; }
 .mc-board .aim-take, .mc-board .taken { outline: 4px solid #ff8f7a; outline-offset: 1px; }
@@ -103,14 +106,14 @@
 .mc-review { display: flex; align-items: center; justify-content: center; gap: 14px; height: 40px; color: #fff; }
 .mc-review b { min-width: 86px; text-align: center; font-variant-numeric: tabular-nums; }
 
-.mc-tip { height: 246px; padding: 14px 18px; }
-.mc-tip h3 { margin: 0 0 6px; }
+.mc-tip { height: 292px; padding: 14px 18px; }
+.mc-tip h3 { margin: 0 0 2px; }
+.mc-why { height: 42px; margin: 0 0 4px; font-size: 0.88rem; line-height: 1.45; word-break: keep-all; }
 .mc-tip.idle { display: grid; place-items: center; }
 .mc-tip.idle::after { content: "내 차례가 되면 여기에 도움말이 나와요"; font-size: 0.86rem; }
-.mc-tip-row { display: grid; grid-template-columns: 24px 1fr 36px 40px; align-items: center; gap: 6px; height: 31px; padding: 0 8px; border-radius: 8px; font-size: 0.9rem; }
+.mc-tip-row { display: grid; grid-template-columns: 24px 1fr auto; align-items: center; gap: 6px; height: 31px; padding: 0 8px; border-radius: 8px; font-size: 0.9rem; }
 .mc-tip-row b { display: grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; background: #8a552a; color: #fff; font-size: 0.8rem; }
-.mc-tip-row em { font-style: normal; font-weight: 800; text-align: right; color: #15803d; }
-.mc-tip-row i { font-style: normal; font-size: 0.74rem; font-weight: 800; color: #92600a; text-align: right; }
+.mc-tip-row em { font-style: normal; font-size: 0.8rem; font-weight: 700; color: #b45309; white-space: nowrap; }
 .mc-tip-row.best { background: rgba(240, 180, 41, 0.22); }
 .mc-tip-row.none { opacity: 0.45; }
 
@@ -168,6 +171,7 @@
   .mc-pit.near .mc-count, .mc-pit.far .mc-count { top: 50%; bottom: auto; transform: translateY(-50%); }
   .mc-pit.near .mc-count { left: auto; right: calc(100% + 8px); }
   .mc-pit.far .mc-count { left: calc(100% + 8px); }
+  .mc-pit.tip::after { left: calc(100% + 8px); top: 50%; transform: translateY(-50%); }
   .mc-store .mc-count { top: 50%; left: 12px; transform: translateY(-50%); }
   .mc-way.wide { display: none; }
   .mc-way.tall { display: inline; }
