@@ -33,6 +33,11 @@ type Count struct {
 	Finished int `json:"finished"`
 	Alone    int `json:"alone"`   // finished with a single person, bots or not
 	Seconds  int `json:"seconds"` // length of the finished matches
+
+	// Length of the finished matches of several people, and how many of them it
+	// is known for: older days only have it if nobody played alone.
+	TogetherSeconds int `json:"togetherSeconds"`
+	TogetherTimed   int `json:"togetherTimed"`
 }
 
 // Timing sums up how long something took.
@@ -135,6 +140,7 @@ func (s *Store) load() {
 				d.Browsers = map[string]*browser{}
 			}
 			s.d = d
+			s.timeOldMatches()
 			return
 		}
 	}
@@ -143,6 +149,18 @@ func (s *Store) load() {
 	log.Printf("usage: %s cannot be read, starting over (old file: %s): %v", s.path, aside, err)
 	if err := os.Rename(s.path, aside); err != nil {
 		log.Printf("usage: %v", err)
+	}
+}
+
+// timeOldMatches fills in the time of several people's matches for the days from
+// before it was kept. On days when someone played alone as well it is not known.
+func (s *Store) timeOldMatches() {
+	for _, d := range s.d.Days {
+		for _, c := range d.Games {
+			if c.Alone == 0 && c.TogetherTimed == 0 {
+				c.TogetherSeconds, c.TogetherTimed = c.Seconds, c.Finished
+			}
+		}
 	}
 }
 
@@ -333,6 +351,9 @@ func (s *Store) MatchFinished(gameID string, people int, took time.Duration) {
 	c.Seconds += int(took.Seconds())
 	if people < 2 {
 		c.Alone++
+	} else {
+		c.TogetherSeconds += int(took.Seconds())
+		c.TogetherTimed++
 	}
 }
 

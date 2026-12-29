@@ -171,8 +171,8 @@ func init() {
 		MinPlayers:       MinPlayers,
 		MaxPlayers:       MaxPlayers,
 		SupportsBot:      false,
-		Duration:         "15~30분",
-		Tags:             []string{"퍼즐", "동시 진행", "1인 가능", "1~8인"},
+		Duration:         "15-30분",
+		Tags:             []string{"퍼즐", "동시 진행", "1인 가능", "1-8인"},
 		DefaultOptions:   defaultOptionsJSON(),
 		NormalizeOptions: NormalizeOptions,
 		Factory: func(players []game.PlayerInfo, cfg game.Config) (game.Game, error) {

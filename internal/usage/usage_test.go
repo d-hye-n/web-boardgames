@@ -39,7 +39,7 @@ func TestCounts(t *testing.T) {
 			t.Fatalf("days %+v", r.Days)
 		}
 		a, b := r.Days[0], r.Days[1]
-		if a.Visitors != 2 || a.New != 2 || a.Players != 2 || a.Peak != 4 || *a.Games["yacht"] != (Count{2, 2, 1, 120}) {
+		if a.Visitors != 2 || a.New != 2 || a.Players != 2 || a.Peak != 4 || *a.Games["yacht"] != (Count{Started: 2, Finished: 2, Alone: 1, Seconds: 120, TogetherSeconds: 90, TogetherTimed: 1}) {
 			t.Errorf("first day %+v %+v", a, a.Games["yacht"])
 		}
 		if b.Visitors != 2 || b.New != 1 || b.Players != 0 || b.Peak != 5 || b.Bots != (Timing{2, 60, 40}) || b.Errors != 1 || b.Requests.N != 1 {
@@ -57,6 +57,55 @@ func TestCounts(t *testing.T) {
 	s.load()
 	s.d.Starts++
 	check(s.Report(), 0, 2)
+}
+
+// A file from before matches of several people were timed on their own: a day
+// tells their time only if nobody played alone.
+func TestOldFileTogetherTime(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "usage.json")
+	old := `{"since":1,"starts":4,"days":[{"date":"2026-12-22","visitors":3,"games":{
+		"yacht":{"started":3,"finished":2,"alone":0,"seconds":600},
+		"seti":{"started":3,"finished":3,"alone":1,"seconds":900},
+		"vegas":{"started":1,"finished":1,"alone":1,"seconds":50},
+		"london":{"started":1,"finished":0,"alone":0,"seconds":0}}}]}`
+	if err := os.WriteFile(path, []byte(old), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	now := time.Date(2026, 12, 22, 12, 0, 0, 0, time.UTC) // still that day
+	check := func(when string, r Report, want map[string]Count) {
+		t.Helper()
+		if len(r.Days) != 1 || r.Days[0].Visitors != 3 {
+			t.Fatalf("%s: days %+v", when, r.Days)
+		}
+		for id, c := range want {
+			if got := *r.Days[0].Games[id]; got != c {
+				t.Errorf("%s: %s is %+v, want %+v", when, id, got, c)
+			}
+		}
+	}
+	open := func() *Store {
+		s := &Store{path: path, now: func() time.Time { return now }}
+		s.load()
+		return s
+	}
+
+	s := open()
+	check("read", s.Report(), map[string]Count{
+		"yacht":  {Started: 3, Finished: 2, Seconds: 600, TogetherSeconds: 600, TogetherTimed: 2},
+		"seti":   {Started: 3, Finished: 3, Alone: 1, Seconds: 900},
+		"vegas":  {Started: 1, Finished: 1, Alone: 1, Seconds: 50},
+		"london": {Started: 1},
+	})
+	s.MatchFinished("yacht", 2, 100*time.Second)
+	s.MatchFinished("yacht", 1, 10*time.Second)
+	s.MatchFinished("seti", 3, 400*time.Second)
+	s.save()
+
+	// Reading it again adds nothing.
+	check("read again", open().Report(), map[string]Count{
+		"yacht": {Started: 3, Finished: 4, Alone: 1, Seconds: 710, TogetherSeconds: 700, TogetherTimed: 3},
+		"seti":  {Started: 3, Finished: 4, Alone: 1, Seconds: 1300, TogetherSeconds: 400, TogetherTimed: 1},
+	})
 }
 
 func TestBrokenFileIsPutAside(t *testing.T) {

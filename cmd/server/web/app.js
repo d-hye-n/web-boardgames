@@ -450,7 +450,7 @@
         <div class="game-tile-body">
           <div class="game-tile-title">
             <span>${escapeHTML(g.subtitle)}</span>
-            <span class="badge badge-ready">${g.minPlayers === g.maxPlayers ? g.minPlayers : `${g.minPlayers}~${g.maxPlayers}`}인</span>
+            <span class="badge badge-ready">${g.minPlayers === g.maxPlayers ? g.minPlayers : `${g.minPlayers}-${g.maxPlayers}`}인</span>
           </div>
           <div class="game-tile-meta">${escapeHTML(g.name)} · ${escapeHTML(g.duration)}</div>
         </div>
@@ -728,7 +728,7 @@
       const html = `
         <button type="button" class="lobby-game-option ${now ? "selected" : ""}" data-change-game="${escapeHTML(g.id)}" ${now ? 'aria-current="true"' : ""}>
           ${gameIcon(g.id, "game-icon game-icon-sm")}
-          <span>${escapeHTML(g.subtitle)}<small>${g.minPlayers === g.maxPlayers ? g.minPlayers : `${g.minPlayers}~${g.maxPlayers}`}명${note ? ` · <b>${note}</b>` : ""}</small></span>
+          <span>${escapeHTML(g.subtitle)}<small>${g.minPlayers === g.maxPlayers ? g.minPlayers : `${g.minPlayers}-${g.maxPlayers}`}명${note ? ` · <b>${note}</b>` : ""}</small></span>
         </button>`;
       (over > 0 || (short > 0 && !g.supportsBot) ? others : fits).push(html);
     });

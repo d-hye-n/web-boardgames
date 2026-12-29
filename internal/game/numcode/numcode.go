@@ -200,8 +200,8 @@ func init() {
 		MaxPlayers:  MaxPlayers,
 		SupportsBot: true,
 		BotLevels:   true,
-		Duration:    "10~20분",
-		Tags:        []string{"추리", "타일", "2~4인"},
+		Duration:    "10-20분",
+		Tags:        []string{"추리", "타일", "2-4인"},
 		DefaultOptions: func() json.RawMessage {
 			b, _ := json.Marshal(DefaultOptions())
 			return b

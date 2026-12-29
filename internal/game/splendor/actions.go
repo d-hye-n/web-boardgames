@@ -96,7 +96,7 @@ func (g *Game) applyTakeGems(payload json.RawMessage) (game.ActionResult, error)
 		idxs = append(idxs, ci)
 	}
 	if len(idxs) < 1 || len(idxs) > 3 {
-		return game.ActionResult{}, errors.New("서로 다른 색 토큰을 1~3개 고르세요")
+		return game.ActionResult{}, errors.New("서로 다른 색 토큰을 1-3개 고르세요")
 	}
 	// Must take 3 when 3+ colors are available (no under-drawing to stall).
 	avail := 0

@@ -124,7 +124,7 @@ func init() {
 		MaxPlayers:       MaxPlayers,
 		SupportsBot:      true,
 		BotLevels:        true,
-		Duration:         "20~50분",
+		Duration:         "20-50분",
 		Tags:             []string{"타일 놓기", "퍼즐", "혼자 가능"},
 		DefaultOptions:   func() json.RawMessage { b, _ := NormalizeOptions(nil); return b }(),
 		NormalizeOptions: NormalizeOptions,
@@ -202,7 +202,7 @@ func New(players []game.PlayerInfo, cfg game.Config) (*Game, error) {
 func newWithSeed(infos []game.PlayerInfo, seed int64, opts Options) (*Game, error) {
 	n := len(infos)
 	if n < MinPlayers || n > MaxPlayers {
-		return nil, errors.New("1~6명이 할 수 있습니다")
+		return nil, errors.New("1-6명이 할 수 있습니다")
 	}
 	if opts.Scenario > 0 {
 		opts.Landmarks = scenarios[opts.Scenario-1].landmarks()

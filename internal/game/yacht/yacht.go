@@ -38,8 +38,8 @@ func init() {
 		MaxPlayers:  8,
 		SupportsBot: true,
 		BotLevels:   true,
-		Duration:    "10~20분",
-		Tags:        []string{"주사위", "전략", "실시간", "1~8인"},
+		Duration:    "10-20분",
+		Tags:        []string{"주사위", "전략", "실시간", "1-8인"},
 		Factory: func(players []game.PlayerInfo, cfg game.Config) (game.Game, error) {
 			return New(players, cfg)
 		},
@@ -85,7 +85,7 @@ type Game struct {
 // New creates a new Yacht Dice match.
 func New(players []game.PlayerInfo, cfg game.Config) (*Game, error) {
 	if len(players) < 1 || len(players) > 8 {
-		return nil, errors.New("요트 다이스는 1~8명까지 플레이할 수 있습니다")
+		return nil, errors.New("요트 다이스는 1-8명까지 플레이할 수 있습니다")
 	}
 
 	ps := make([]*PlayerScore, len(players))
