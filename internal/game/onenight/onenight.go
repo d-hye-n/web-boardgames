@@ -61,7 +61,7 @@ type Player struct {
 
 	Ready      bool // deal phase
 	VoteReady  bool // day phase: wants to vote now
-	Extended   bool // day phase: made the discussion longer, once each
+	ChangedDay bool // day phase: made the discussion longer or shorter, once each
 	Vote       int  // seat voted for, -1 none
 	Voted      bool
 	Dead       bool
@@ -457,18 +457,27 @@ func (g *Game) ApplyAction(playerID string, action game.Action) (game.ActionResu
 		if g.voteReadyCount() > g.n/2 {
 			g.startVote()
 		}
-	case "extend_day":
+	case "extend_day", "shorten_day":
 		if g.phase != PhaseDay {
-			return game.ActionResult{}, errors.New("토론 시간에만 늘릴 수 있습니다")
+			return game.ActionResult{}, errors.New("토론 시간에만 바꿀 수 있습니다")
 		}
-		if p.Extended {
-			return game.ActionResult{}, errors.New("시간은 한 번만 늘릴 수 있습니다")
+		if p.ChangedDay {
+			return game.ActionResult{}, errors.New("시간은 한 번만 바꿀 수 있습니다")
 		}
-		p.Extended = true
-		g.deadline = g.deadline.Add(30 * time.Second)
+		// The table hears that the clock changed, never who did it.
+		msg := "⏱ 토론 시간이 30초 늘었습니다."
+		if action.Type == "shorten_day" {
+			spare := g.deadline.Sub(g.now()) - 10*time.Second // that much is always left
+			if spare <= 0 {
+				return game.ActionResult{}, errors.New("남은 시간이 너무 짧아 줄일 수 없습니다")
+			}
+			g.deadline = g.deadline.Add(-min(30*time.Second, spare))
+			msg = "⏱ 토론 시간이 줄었습니다."
+		} else {
+			g.deadline = g.deadline.Add(30 * time.Second)
+		}
+		p.ChangedDay = true
 		g.timerSeq++
-		msg := fmt.Sprintf("⏱ %s님이 토론 시간을 30초 늘렸습니다.", p.Name)
-		g.addLog(msg)
 		return game.ActionResult{Events: []game.Event{{Kind: "info", Text: msg}}}, nil
 	case "vote":
 		var payload struct {

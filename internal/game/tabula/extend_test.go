@@ -1,6 +1,7 @@
 package tabula
 
 import (
+	"strings"
 	"testing"
 	"time"
 
@@ -31,6 +32,24 @@ func TestEachLivingPlayerExtendsTheDayOnce(t *testing.T) {
 	}
 	if err := extend(2); err != nil {
 		t.Fatal(err)
+	}
+	// Shorter, and not below ten seconds; nobody's name is told.
+	left := func() time.Duration { _, d := g.PhaseTimerSpec(); return d.Round(time.Second) }
+	g.dayEnds = time.Now().Add(25 * time.Second)
+	res, err := g.ApplyAction(g.players[3].ID, game.Action{Type: "shorten_day"})
+	if err != nil || left() != 10*time.Second {
+		t.Fatalf("shorter: %v, %v left", err, left())
+	}
+	for _, p := range g.players {
+		if strings.Contains(res.Events[0].Text, p.Name) || res.Events[0].PlayerID != "" {
+			t.Fatalf("told who did it: %+v", res.Events[0])
+		}
+	}
+	if extend(3) == nil {
+		t.Fatal("changed twice")
+	}
+	if _, err := g.ApplyAction(g.players[0].ID, game.Action{Type: "shorten_day"}); err == nil {
+		t.Fatal("shortened the last ten seconds")
 	}
 	g.setPhase(PhaseDay)
 	if err := extend(1); err != nil {
