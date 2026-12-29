@@ -88,6 +88,8 @@ The bots play by probability and search, not with an LLM. They run inside the ga
 | Hit & Stay | Works out where every opponent may end up from the unseen cards, reads their hits, stays and raises, and compares the expected value of folding, calling and raising |
 | Mancala | Alpha-beta over about 300,000 positions a move, with a transposition table, move ordering and cuts where the result can no longer change; endgames are played out completely |
 
+The Yacht Dice bot follows the approach of [khkim3115/YachtDice_Helper](https://github.com/khkim3115/YachtDice_Helper); the code is our own.
+
 References consulted for the Number Code bot:
 - [Mastering Da Vinci Code: A Comparative Study of Transformer, LLM, and PPO-based Agents](https://arxiv.org/abs/2506.12801) (Zhang et al., 2025) and the [related repository](https://github.com/zhang-lecheng/Davinci-Code-Agent)
 - [Development and Application of a Monte Carlo Tree Search Algorithm for Simulating Da Vinci Code Game Strategies](https://arxiv.org/abs/2403.10720) (Zhang et al., 2024)
