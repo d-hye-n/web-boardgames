@@ -24,6 +24,7 @@
   let sent = -1; // move already sent for this position
   let sel = null; // { id, to, brk }: the turn picked so far
   let breaking = false; // the hammer is out
+  let pickedAt = 0; // when the last step was picked
   let kind = "square"; // the piece to place with shapes
 
   // ==================== RULES (see internal/game/wallgo/board.go) ====================
@@ -171,6 +172,8 @@
     if (el.firstChild) return;
     el.innerHTML = `<svg ${VIEW}>${FRAME}${LABELS}<g id="wg-tiles"></g><g id="wg-marks"></g><g id="wg-walls"></g><g id="wg-pieces"></g><g id="wg-hits"></g></svg>`;
     const press = (e) => {
+      // The second half of a double tap is not the next step.
+      if (performance.now() - pickedAt < 350) return;
       const hit = e.target.closest("[data-do]");
       if (hit) choose(hit.dataset.do, Number(hit.dataset.arg));
       else if (sel) {
@@ -239,7 +242,7 @@
       if (!sel || sel.to < 0) {
         if (tip && !sel) marks += halo(tip.from) + (tip.to !== tip.from ? ghost(tip.to) : "");
         if (tip && !sel) marks += bar(tip.wall, 13, 84, 'class="wg-tipwall"');
-        me.forEach((y) => cellHit("piece", y.cell, `${nameOf(y.cell)}의 내 말${sel && sel.id === y.id ? " 제자리에 두기" : ""}`));
+        me.forEach((y) => cellHit("piece", y.cell, `${nameOf(y.cell)}의 내 말`));
       }
       if (x && sel.to < 0) {
         const ways = reach(pos, x, breaking);
@@ -255,7 +258,7 @@
               const [px, py] = at(d.to);
               if (d.to !== x.cell) marks += `<circle cx="${px}" cy="${py}" r="15" class="wg-dot" style="--c:${COLORS[x.seat]}"/>`;
               if (tip && tip.from === x.cell && tip.to === d.to && tip.break === d.brk) marks += halo(d.to);
-              if (d.to !== x.cell || sel.brk >= 0) cellHit("to", d.to, `${nameOf(d.to)}(으)로 이동`);
+              if (d.to !== x.cell) cellHit("to", d.to, `${nameOf(d.to)}(으)로 이동`);
             });
         }
       }
@@ -287,8 +290,9 @@
     }
     if (what === "piece") {
       const x = pieceAt(pos, arg);
-      if (sel && sel.id === x.id && !(breaking && sel.brk < 0)) sel.to = arg; // standing still
-      else sel = { id: x.id, to: -1, brk: -1 };
+      // Pressing the picked piece again does nothing: standing still has its button.
+      if (sel && sel.id === x.id) return;
+      sel = { id: x.id, to: -1, brk: -1 };
     } else if (what === "break") sel.brk = arg;
     else if (what === "to") {
       sel.to = arg;
@@ -301,8 +305,12 @@
       $("wg-hits").innerHTML = "";
       return;
     }
+    pickedAt = performance.now();
     chrome();
   }
+
+  // The picked piece may stay where it is, also after breaking a wall beside it.
+  const canStay = () => !!sel && sel.to < 0 && !(breaking && sel.brk < 0);
 
   function cancel() {
     if (!sel || sent === room.game.moves.length) return;
@@ -476,7 +484,7 @@
     else if (!sel) text = "내 차례입니다. 움직일 <b>내 말</b>을 고르세요.";
     else if (sel.to >= 0) text = "말 옆에 <b>벽을 세울 곳</b>을 고르세요.";
     else if (breaking && sel.brk < 0) text = reach(pos, pos.pieces[sel.id], true).some((d) => d.brk >= 0) ? "🔨 부술 <b>벽</b>을 고르세요." : "이 말 근처에는 부술 벽이 없어요. 다른 말을 고르세요.";
-    else text = sel.brk >= 0 ? "벽을 부수고 <b>갈 곳</b>을 고르세요." : "<b>갈 곳</b>을 고르세요. 말을 한 번 더 누르면 제자리에 둡니다.";
+    else text = sel.brk >= 0 ? "벽을 부수고 <b>갈 곳</b>을 고르세요." : "<b>갈 곳</b>을 고르세요. 안 옮기려면 아래 <b>제자리</b>를 누르세요.";
     $("wg-banner").className = "turn-banner" + (mine ? " my-turn" : "");
     $("wg-banner-text").innerHTML = text;
 
@@ -508,8 +516,9 @@
       html = btn("square", "■ 사각 말", !mine || (fixed && now !== "square"), now === "square") + btn("round", "● 원형 말", !mine || (fixed && now !== "round"), now === "round");
     } else if (g.mySeat >= 0 && !g.placing) {
       const p = g.players[g.mySeat];
-      html = btn("cancel", "↩ 되돌리기", !mine || !sel);
-      if (g.players.length > 2) html += btn("hammer", p.canBreak ? "🔨 벽 부수기 (한 번)" : "🔨 벽 부수기 씀", !mine || !p.canBreak || (sel && sel.to >= 0), breaking);
+      const stay = g.tip && sel && g.tip.from === g.tip.to && g.tip.from === pos.pieces[sel.id].cell && g.tip.break === sel.brk;
+      html = btn("cancel", "↩ 되돌리기", !mine || !sel) + btn("stay", "📍 제자리", !mine || !canStay(), mine && canStay() && stay);
+      if (g.players.length > 2) html += btn("hammer", p.canBreak ? "🔨 벽 부수기" : "🔨 부수기 씀", !mine || !p.canBreak || (sel && sel.to >= 0), breaking);
     }
     el.innerHTML = html;
     el.querySelectorAll("[data-bar]").forEach((b) => b.addEventListener("click", () => press(b.dataset.bar)));
@@ -520,7 +529,11 @@
     if (id === "prev") return goTo(at - 1);
     if (id === "next") return goTo(at + 1);
     if (id === "cancel") return cancel();
-    if (id === "hammer") {
+    if (id === "stay") {
+      if (!canStay()) return;
+      sel.to = pos.pieces[sel.id].cell;
+      pickedAt = performance.now();
+    } else if (id === "hammer") {
       breaking = !breaking;
       if (sel) sel.brk = -1;
     } else kind = id;

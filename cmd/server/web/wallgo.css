@@ -96,5 +96,7 @@
   /* Two lines of text need no more room than one, so the board stays put. */
   #wg-banner { height: 66px; }
   .wg-board { max-width: 560px; min-width: 0; }
+  .wg-bar { gap: 6px; }
+  .wg-bar .btn { padding-inline: 9px; white-space: nowrap; }
   .wg-moves { flex: none; height: 200px; }
 }
