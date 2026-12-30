@@ -24,6 +24,7 @@
   let sent = -1; // move already sent for this position
   let sel = null; // { id, to, brk }: the turn picked so far
   let breaking = false; // the hammer is out
+  let pickedAt = 0; // when the last step was picked
   let kind = "square"; // the piece to place with shapes
 
   // ==================== RULES (see internal/game/wallgo/board.go) ====================
@@ -171,6 +172,8 @@
     if (el.firstChild) return;
     el.innerHTML = `<svg ${VIEW}>${FRAME}${LABELS}<g id="wg-tiles"></g><g id="wg-marks"></g><g id="wg-walls"></g><g id="wg-pieces"></g><g id="wg-hits"></g></svg>`;
     const press = (e) => {
+      // Some phones report one tap twice; the second is not the next step.
+      if (performance.now() - pickedAt < 400) return;
       const hit = e.target.closest("[data-do]");
       if (hit) choose(hit.dataset.do, Number(hit.dataset.arg));
       else if (sel) {
@@ -301,6 +304,7 @@
       $("wg-hits").innerHTML = "";
       return;
     }
+    pickedAt = performance.now();
     chrome();
   }
 
