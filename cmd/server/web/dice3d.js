@@ -448,6 +448,7 @@
     uniform vec3 light;
     uniform mat3 turn;
     uniform vec4 look; // alpha, held, hovered, size of a pixel
+    uniform float steel; // 1: dark metal with only 4, 5 and 6 on it
     uniform vec4 others[OTHERS];
 
     // The room as the glossy surface shows it: felt below, a lamp above.
@@ -471,6 +472,7 @@
       else if (a.x > a.y) { x = turn[1]; y = turn[2]; z = turn[0]; f = o.yzx; pair = vec2(2., 5.); }
       else { x = turn[2]; y = turn[0]; z = turn[1]; f = o.zxy; pair = vec2(3., 4.); }
       float face = f.z > 0. ? pair.x : pair.y;
+      if (steel > .5 && face < 3.5) face = 7. - face; // loaded: 4, 5 and 6 twice
       z *= sign(f.z);
       vec2 u = f.xy;
 
@@ -495,7 +497,7 @@
         open *= mix(1., min(s, 1.), others[i].w);
       }
 
-      vec3 ivory = vec3(.93, .87, .74);
+      vec3 ivory = mix(vec3(.93, .87, .74), vec3(.045, .052, .066), steel);
       vec3 sky = vec3(.5, .52, .54);
       vec3 felt = vec3(.03, .1, .07) + vec3(.85, .5, .1) * look.y;
       vec3 lamp = vec3(1.28, 1.2, 1.04);
@@ -505,7 +507,7 @@
       if (e > 0.) m = normalize(nn - (x * (u.x - c.x) + y * (u.y - c.y)) / (e + r) * (1. - smoothstep(0., .05, e)) * .55);
       float shade = mix(.42 + .58 * smoothstep(-.1, 1.2, p.z), 1., smoothstep(.2, .9, m.z));
       vec3 lit = lamp * max(dot(m, light) * .86 + .14, 0.) * open + mix(felt, sky, smoothstep(-.9, .9, m.z)) * shade;
-      float gloss = .04 + .96 * pow(1. - max(dot(m, v), 0.), 5.);
+      float gloss = mix(.04, .1, steel) + mix(.96, .9, steel) * pow(1. - max(dot(m, v), 0.), 5.);
       vec3 col = ivory * lit + room(reflect(-v, m)) * gloss * shade * mix(.5, 1., open);
 
       if (inside > 0.) {
@@ -521,6 +523,7 @@
         vec2 hole = q.xy - l.xy / max(l.z, .08) * (up + q.z);
         float sun = l.z > 0. ? 1. - smoothstep(r * .72, r * 1.05, length(hole)) : 0.;
         vec3 paint = face < 1.5 ? vec3(.62, .028, .03) : vec3(.022, .03, .028);
+        paint = mix(paint, vec3(.95, .93, .86), steel);
         vec3 pip = paint * (lamp * max(dot(w, light), 0.) * sun * open * 1.25 + mix(felt, sky, smoothstep(-.6, 1., w.z)) * .7);
         pip += room(reflect(-v, w)) * (.05 + .95 * pow(1. - max(dot(w, v), 0.), 5.)) * (.25 + .5 * sun);
         col = mix(col, pip, inside);
@@ -620,7 +623,7 @@
       gl.uniform4fv(pr.uni("lens"), cam.lens);
     }
 
-    // dice: { p, m, scale, alpha, held, hint, hover }
+    // dice: { p, m, scale, alpha, held, hint, hover, steel }
     function draw(cam, dice) {
       if (gl.isContextLost()) return;
       gl.viewport(0, 0, canvas.width, canvas.height);
@@ -653,6 +656,7 @@
         gl.uniformMatrix3fv(die.uni("turn"), false, d.m);
         gl.uniform4f(die.uni("pos"), ...d.p, d.scale);
         gl.uniform4f(die.uni("look"), d.alpha, d.held, d.hover, cam.pixel / d.scale);
+        gl.uniform1f(die.uni("steel"), d.steel);
         gl.drawElements(gl.TRIANGLES, mesh.size, gl.UNSIGNED_SHORT, 0);
       }
     }
@@ -679,7 +683,7 @@
 
     const calm = window.WBGUtil.calm;
     // at is how a die was drawn last, null if it was not.
-    const blank = { value: 0, held: false, hint: false, hover: false, dim: false, gold: 0, edge: 0, lift: 0, pale: 0, rise: 0, at: null };
+    const blank = { value: 0, held: false, hint: false, hover: false, dim: false, steel: false, gold: 0, edge: 0, lift: 0, pale: 0, rise: 0, at: null };
     const dice = Array.from({ length: count }, () => ({ ...blank }));
     const turned = (i, m) => {
       const [c, s] = [Math.cos(tilts[i] || 0), Math.sin(tilts[i] || 0)];
@@ -796,7 +800,7 @@
           const m = d.rise ? times([1, 0, 0, 0, c, s, 0, -s, c], lying(i)) : lying(i);
           d.at = { p: [...places[i], 1 + d.lift * 0.22 + d.rise * 1.6], m, scale: 1, alpha: (1 - 0.72 * d.pale) * (1 - d.rise) };
         }
-        if (d.at) shown.push({ alpha: 1, ...d.at, held: d.gold, hint: d.edge, hover: d.lift });
+        if (d.at) shown.push({ alpha: 1, ...d.at, held: d.gold, hint: d.edge, hover: d.lift, steel: d.steel ? 1 : 0 });
       });
       paint.draw(cam, shown);
       while (move && move.hits && move.hits.length && move.hits[0].t <= t) {
@@ -837,6 +841,11 @@
       dice.forEach((d, i) => Object.assign(d, { held: !!held[i], hint: !!(hint && hint[i]), dim: !!(dim && dim[i]) }));
     }
 
+    // Which dice are of dark metal. Those being swept away stay what they were.
+    function cast({ steel }) {
+      dice.forEach((d, i) => d.value && (d.steel = !!(steel && steel[i])));
+    }
+
     // The dice as they lie, 0 for none. Dice that are gone get swept away; with
     // drop, new ones are laid down and turn over. dim ones are out of play.
     function set(state) {
@@ -848,8 +857,10 @@
           if (state.drop && state.dice[i] && d.value !== state.dice[i]) d.rise = 1;
           d.value = state.dice[i];
         });
+        cast(state);
         if (measure() && !calm.matches && gone.some(Boolean)) begin({ gone, length: SWEEP });
       } else if (!move) {
+        cast(state);
         measure();
       }
       wake();
@@ -858,12 +869,13 @@
     // Rerolls with held dice always enter from below, clear of the rack.
     // onHit(what, hard, side) is called for each knock that is heard: on the
     // "felt" or on a "die", 0 to 1, from the left (-1) or the right (1).
-    function roll({ dice: values, held, mine, onHit, onDone }) {
+    function roll({ dice: values, held, steel, mine, onHit, onDone }) {
       const start = performance.now();
       const free = values.map((v, i) => i).filter((i) => !held[i]);
       stop();
       mark({ held });
       dice.forEach((d, i) => (d.value = values[i]));
+      cast({ steel });
       if (!measure() || calm.matches || !free.length) {
         if (onHit) onHit("felt", 0.8, 0);
         begin({ length: 0, onDone });

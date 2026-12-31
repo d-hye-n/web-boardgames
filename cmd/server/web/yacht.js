@@ -235,8 +235,12 @@
   }
 
   // Lays the new dice as the game has them, or throws them if they were just rolled.
+  // 묵직한 주사위: the last two are of dark metal, with only 4, 5 and 6 on them. One
+  // that a card turned to less is a plain die.
+  const isSteel = (g, i) => !!g.mayhem?.heavy && i >= g.dice.length - 2 && !(g.hasRolled && g.dice[i] < 4);
+
   function showTable(g, hint) {
-    const state = { dice: g.hasRolled ? g.dice : g.dice.map(() => 0), held: g.held, hint };
+    const state = { dice: g.hasRolled ? g.dice : g.dice.map(() => 0), held: g.held, hint, steel: g.dice.map((_, i) => isSteel(g, i)) };
     if (rollAnim && rollAnim.due) {
       rollAnim.due = false;
       table.roll({ ...state, mine: g.isMyTurn, onHit: window.SoundFX.dieHit, onDone: finishRollReveal });
@@ -246,8 +250,8 @@
   }
 
   // ==================== TENSION: DICE REVEAL ====================
-  function randomFace() {
-    return 1 + Math.floor(Math.random() * 6);
+  function randomFace(steel) {
+    return steel ? 4 + Math.floor(Math.random() * 3) : 1 + Math.floor(Math.random() * 6);
   }
 
   function spinTransform() {
@@ -314,7 +318,7 @@
       } else {
         pending = true;
         if (btn) {
-          btn.innerHTML = renderDiePips(randomFace());
+          btn.innerHTML = renderDiePips(randomFace(btn.classList.contains("steel")));
           btn.style.transform = spinTransform();
         }
       }
@@ -347,6 +351,7 @@
         const cls = ["die-btn"];
         if (empty) cls.push("empty");
         if (held) cls.push("held");
+        if (isSteel(g, i)) cls.push("steel");
         if (suggested) cls.push("suggested");
         if (spinning) cls.push("spinning");
         if (g.mayhem && !empty && !isRevealing() && Mayhem.marked(i)) cls.push("mh-mark");
@@ -367,7 +372,7 @@
           tagClass = "show-suggest";
           tagText = "추천";
         }
-        const face = spinning ? randomFace() : val;
+        const face = spinning ? randomFace(isSteel(g, i)) : val;
         const name = `주사위 ${i + 1}${empty || isRevealing() ? "" : `: ${val}${held ? " 고정됨" : ""}`}`;
         return `
           <div class="die-slot">

@@ -136,3 +136,8 @@ button.mh-big:hover { transform: translateY(-4px); box-shadow: 0 0 22px var(--t2
 .mh-go > span { overflow: hidden; text-overflow: ellipsis; }
 @keyframes mh-call { 0% { box-shadow: 0 0 0 0 var(--t2); } 100% { box-shadow: 0 0 0 12px transparent; } }
 :where(.calm) .mh-go { animation: none !important; }
+/* 묵직한 주사위: dark metal, also before the first roll and for the flat dice. */
+.die-btn.steel.empty { background: linear-gradient(145deg, #4a515b, #23272d); border: 2px solid #79828e; color: #dfe4ea; }
+.dice-tray:not(.is-3d) .die-btn.steel:not(.empty) { background: linear-gradient(145deg, #59616c, #262a31); border-color: #79828e; box-shadow: 0 6px 0 #15181c, 0 12px 20px rgba(0, 0, 0, 0.34); }
+.dice-tray:not(.is-3d) .die-btn.steel.held:not(.empty) { border-color: var(--gold); box-shadow: 0 6px 0 #c78b0c, 0 0 0 4px rgba(240, 180, 41, 0.35); }
+.die-btn.steel .pip { background: #f0ede4; }
