@@ -13,7 +13,7 @@ It is a single Go binary (WebSocket + embedded web UI) and runs comfortably on s
 
 | Game | Players | Bots | In short |
 |---|---|---|---|
-| **Yacht Dice** (요트 다이스) | 1-8 | ✅ | Roll five dice up to three times to fill 12 scoring categories. Clubhouse Games 51 rules (+50 bonus from the second Yacht on) or classic rules. Mayhem mode (2-8 players) adds augment cards you pick as you go |
+| **Yacht Dice** (요트 다이스) | 1-8 | ✅ | Roll five dice up to three times to fill 12 scoring categories. Clubhouse Games 51 rules (+50 bonus from the second Yacht on) or classic rules. Mayhem mode adds augment cards you pick as you go |
 | **Secret Dice** (시크릿 다이스) | 2 | ✅ | A one-on-one mind game: lock some of the rolled dice, then both players secretly choose the remaining faces and reveal them at once |
 | **Gem Guild** (보석 길드) | 2-4 | ✅ | Engine building: buy cards with gem tokens, stack up discounts, attract nobles and race to 15 points |
 | **Island Pioneers** (개척의 섬) | 3-4 | ✅ | Settle and trade on a random island map, gathering resources to build roads, villages and cities. Bank, ports, player trades (offer / accept / counter-offer), a robber and development cards |

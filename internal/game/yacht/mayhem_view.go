@@ -76,7 +76,7 @@ func (m *mayhem) view(g *Game, viewerID string) *MayhemView {
 			v.Waiting = s.waiting()
 			v.Kept = s.keep
 			v.Heavy = s.has(augHeavy) != nil && !s.noHeavy
-			if v.Waiting {
+			if v.Waiting && len(g.players) > 1 {
 				v.PickBy = m.pickBy.UnixMilli()
 			}
 		}

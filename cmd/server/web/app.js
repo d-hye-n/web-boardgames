@@ -876,7 +876,7 @@
       const middle = pick.querySelector('[value="normal"]');
       if (def?.botNormal && !middle) pick.options[0].insertAdjacentHTML("afterend", `<option value="normal">${LEVEL_NAME.normal}</option>`);
       else if (!def?.botNormal && middle) middle.remove();
-      $("btn-start-game").disabled = room.players.length < room.minPlayers || (peopleOnly && (room.players.length < 2 || room.players.some((p) => p.isBot)));
+      $("btn-start-game").disabled = room.players.length < room.minPlayers || (peopleOnly && room.players.some((p) => p.isBot));
     } else if (myMem && !owner) {
       const readyBtn = $("btn-toggle-ready");
       readyBtn.textContent = myMem.ready ? "준비 취소" : "준비 완료";

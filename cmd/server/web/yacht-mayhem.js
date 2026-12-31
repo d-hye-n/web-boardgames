@@ -389,7 +389,7 @@
     const due = g.isMyTurn && g.mayhem.waiting;
     if (due && !wasMine && folded) fold(false);
     wasMine = due;
-    if (g.mayhem.waiting) $("game-timer-badge").classList.add("hidden");
+    if (g.mayhem.waiting && g.mayhem.pickBy) $("game-timer-badge").classList.add("hidden");
     clearInterval(clock);
     if (shown) {
       tick();
@@ -454,7 +454,7 @@
     const on = isOn(r);
     const dis = r.hostId === r.myId && !classic ? "" : "disabled";
     const bots = on && r.players.some((p) => p.isBot);
-    const note = classic ? "아수라장은 아소비 51 룰에서만 켤 수 있어요" : bots ? "아수라장은 사람끼리만 해요. 봇을 빼 주세요" : on ? "1, 5, 9번째 턴 전에 증강을 하나씩 골라요 · 2-8명" : "늘 하던 요트 다이스예요";
+    const note = classic ? "아수라장은 아소비 51 룰에서만 켤 수 있어요" : bots ? "아수라장은 사람끼리만 해요. 봇을 빼 주세요" : on ? "1, 5, 9번째 턴 전에 증강을 하나씩 골라요 · 1-8명" : "늘 하던 요트 다이스예요";
     wrap.innerHTML = `
       <div class="tabula-lobby-head"><strong>🃏 요트 다이스 모드</strong><span class="tabula-balance">${note}</span></div>
       <div class="bj-selects"><label><b>모드</b><select ${dis}><option value="">기본</option><option value="1" ${on ? "selected" : ""}>아수라장</option></select></label></div>`;

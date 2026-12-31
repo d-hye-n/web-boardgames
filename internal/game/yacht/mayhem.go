@@ -125,9 +125,6 @@ type mayhem struct {
 }
 
 func newMayhem(g *Game) (*mayhem, error) {
-	if len(g.players) < 2 {
-		return nil, errors.New("아수라장은 2명부터 할 수 있습니다")
-	}
 	m := &mayhem{rng: mrand.New(mrand.NewSource(game.NewSeed())), now: time.Now, keepIdx: -1, done: make([]bool, len(g.players))}
 	for _, p := range g.players {
 		if p.IsBot {
@@ -317,9 +314,9 @@ func (m *mayhem) settle(g *Game, i int) []game.Event {
 }
 
 // WakeAfter implements game.Waker: the player whose turn it is has a moment to
-// take a card.
+// take a card. Alone there is no hurry.
 func (g *Game) WakeAfter() time.Duration {
-	if g.mayhem == nil || g.finished || !g.mayhem.seats[g.turnIdx].waiting() {
+	if g.mayhem == nil || g.finished || len(g.players) == 1 || !g.mayhem.seats[g.turnIdx].waiting() {
 		return 0
 	}
 	return max(time.Millisecond, g.mayhem.pickBy.Sub(g.mayhem.now()))
@@ -327,7 +324,7 @@ func (g *Game) WakeAfter() time.Duration {
 
 // Wake implements game.Waker.
 func (g *Game) Wake() (game.ActionResult, bool) {
-	if g.mayhem == nil || g.finished || !g.mayhem.seats[g.turnIdx].waiting() || g.mayhem.now().Before(g.mayhem.pickBy) {
+	if g.mayhem == nil || g.finished || len(g.players) == 1 || !g.mayhem.seats[g.turnIdx].waiting() || g.mayhem.now().Before(g.mayhem.pickBy) {
 		return game.ActionResult{}, false
 	}
 	return game.ActionResult{Events: g.mayhem.settle(g, g.turnIdx)}, true
@@ -1055,7 +1052,7 @@ func (g *Game) ModeID() string {
 
 // CardUses implements game.CardCounter.
 func (g *Game) CardUses() []game.CardUse {
-	if g.mayhem == nil {
+	if g.mayhem == nil || len(g.players) == 1 { // alone one always wins
 		return nil
 	}
 	won := map[string]bool{}

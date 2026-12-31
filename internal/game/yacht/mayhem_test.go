@@ -11,9 +11,11 @@ import (
 
 var twoPeople = []game.PlayerInfo{{ID: "p1", Name: "A"}, {ID: "p2", Name: "B"}}
 
-func newMayhemGame(t *testing.T) *Game {
+func newMayhemGame(t *testing.T) *Game { return newMayhemFor(t, twoPeople) }
+
+func newMayhemFor(t *testing.T, people []game.PlayerInfo) *Game {
 	t.Helper()
-	g, err := New(twoPeople, game.Config{Options: json.RawMessage(`{"mayhem":true}`)})
+	g, err := New(people, game.Config{Options: json.RawMessage(`{"mayhem":true}`)})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -76,10 +78,10 @@ func TestMayhemCatalog(t *testing.T) {
 	}
 }
 
-func TestMayhemNeedsPeople(t *testing.T) {
+func TestMayhemPlayers(t *testing.T) {
 	on := game.Config{Options: json.RawMessage(`{"mayhem":true}`)}
-	if _, err := New(twoPeople[:1], on); err == nil {
-		t.Error("started alone")
+	if g, err := New(twoPeople[:1], on); err != nil || g.WakeAfter() != 0 || g.CardUses() != nil {
+		t.Errorf("alone: %v, or in a hurry, or counted", err)
 	}
 	if _, err := New([]game.PlayerInfo{twoPeople[0], {ID: "b", Name: "봇", IsBot: true}}, on); err == nil {
 		t.Error("started with a bot")
@@ -429,7 +431,7 @@ func TestMayhemRandomMatches(t *testing.T) {
 	rng := mrand.New(mrand.NewSource(1))
 	used := map[string]int{}
 	for match := 0; match < 1500; match++ {
-		g := newMayhemGame(t)
+		g := newMayhemFor(t, twoPeople[:2-match%5/4]) // every fifth alone
 		g.mayhem.rng = mrand.New(mrand.NewSource(int64(match)))
 		g.rollDieFn = func() int { return 1 + rng.Intn(6) }
 		seen := []map[string]bool{{}, {}}
