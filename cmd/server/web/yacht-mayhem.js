@@ -97,6 +97,8 @@
     return `<span class="mh-slots">${out}</span>`;
   }
 
+  // A card out of a 전환 card says so.
+  const fullName = (a) => (a.swapped ? `전환: ${a.name}` : a.name);
   const nameOf = (id) => {
     for (const s of g.mayhem.seats) for (const a of s.augments) if (a.id === id) return a.name;
     return "";
@@ -152,7 +154,7 @@
       const desc = a.box ? `${boxName(g, a.box)} 점수 3배` : a.desc;
       const cls = `mh-card ${TIER[a.tier][1]} ${a.spent ? "spent" : ""} ${on ? "on" : ""}`;
       const state = a.id === "heavy" ? (a.on ? "켜짐" : "꺼짐") : a.on && a.id === "all_in" ? "선언!" : a.on && a.id === "double" ? "2배!" : left;
-      const inner = `${icon(a.id)}<span class="mh-text"><b>${esc(a.name)}</b><small>${esc(desc)}</small></span>${state ? `<i>${state}</i>` : ""}`;
+      const inner = `${icon(a.id)}<span class="mh-text"><b>${esc(fullName(a))}</b><small>${esc(desc)}</small></span>${state ? `<i>${state}</i>` : ""}`;
       cards += a.ready && !busy ? `<button type="button" class="${cls} ready" data-mh-use="${a.id}">${inner}</button>` : `<div class="${cls}">${inner}</div>`;
     }
     panel.innerHTML = `<div class="mh-line">${line}</div><div class="mh-cards">${cards}</div>`;
@@ -439,7 +441,7 @@
     const game = r.game;
     if (!game || !game.mayhem) return "";
     return `<div class="mh-result">${game.players
-      .map((p, i) => `<div><b>${esc(p.name)}</b>${game.mayhem.seats[i].augments.map((a) => `<span class="mh-chip ${TIER[a.tier][1]}">${icon(a.id)}${esc(a.name)}</span>`).join("")}</div>`)
+      .map((p, i) => `<div><b>${esc(p.name)}</b>${game.mayhem.seats[i].augments.map((a) => `<span class="mh-chip ${TIER[a.tier][1]}">${icon(a.id)}${esc(fullName(a))}</span>`).join("")}</div>`)
       .join("")}</div>`;
   }
 
@@ -505,7 +507,7 @@
       if (!el || !g) return hide();
       const a = g.mayhem.seats[Number(el.dataset.augSeat)].augments.find((x) => x.id === el.dataset.aug);
       if (!a) return hide();
-      tip.innerHTML = `<b>${esc(a.name)}</b>${a.uses && !a.spent ? ` · ${a.uses}번 남음` : a.spent ? " · 끝" : ""}<br>${esc(a.desc)}${a.box ? ` (${esc(boxName(g, a.box))})` : ""}`;
+      tip.innerHTML = `<b>${esc(fullName(a))}</b>${a.uses && !a.spent ? ` · ${a.uses}번 남음` : a.spent ? " · 끝" : ""}<br>${esc(a.desc)}${a.box ? ` (${esc(boxName(g, a.box))})` : ""}`;
       tip.classList.remove("hidden");
       const r = el.getBoundingClientRect();
       const w = tip.offsetWidth;

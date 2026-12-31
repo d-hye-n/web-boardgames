@@ -543,3 +543,18 @@ func TestPrismLastsToTheEnd(t *testing.T) {
 		}
 	}
 }
+
+func TestSwappedCardIsMarked(t *testing.T) {
+	g := newMayhemGame(t)
+	for i, id := range []string{augToGold, augAllowance} {
+		g.mayhem.seats[i].offer = &offer{tier: TierSilver, cards: []*Augment{augmentByID[id]}, rerolled: []bool{false}}
+		act(t, g, g.players[i].ID, "augment_pick", obj{"slot": 0})
+	}
+	for i, s := range g.Snapshot("p1", false).(Snapshot).Mayhem.Seats {
+		for _, a := range s.Augments {
+			if a.Swapped != (i == 0) {
+				t.Errorf("seat %d: %s swapped=%v", i, a.Name, a.Swapped)
+			}
+		}
+	}
+}
