@@ -7,6 +7,7 @@ type LastScore struct {
 	PlayerID string   `json:"playerId"`
 	Category Category `json:"category"`
 	Points   int      `json:"points"`
+	Parts    []Part   `json:"parts,omitempty"` // what cards added, in 아수라장
 }
 
 // Snapshot is the state serialized to clients.
@@ -22,8 +23,8 @@ type Snapshot struct {
 	RollsLeft        int              `json:"rollsLeft"`
 	RollCount        int              `json:"rollCount"`
 	HasRolled        bool             `json:"hasRolled"`
-	Dice             [NumDice]int     `json:"dice"`
-	Held             [NumDice]bool    `json:"held"`
+	Dice             []int            `json:"dice"`
+	Held             []bool           `json:"held"`
 	Players          []PlayerScore    `json:"players"`
 	Categories       []CategoryMeta   `json:"categories"`
 	PotentialScores  map[Category]int `json:"potentialScores,omitempty"`
@@ -35,6 +36,7 @@ type Snapshot struct {
 	IsMyTurn         bool             `json:"isMyTurn"`
 	YachtBonusPoints int              `json:"yachtBonusPoints"`
 	YachtBonusDue    bool             `json:"yachtBonusDue"` // the current dice earn the extra-yacht bonus
+	Mayhem           *MayhemView      `json:"mayhem,omitempty"`
 }
 
 // Snapshot serializes the current state for a viewer.
@@ -62,6 +64,7 @@ func (g *Game) Snapshot(viewerID string, showTips bool) any {
 			FilledCount:   p.FilledCount,
 			YachtCount:    p.YachtCount,
 			YachtBonus:    p.YachtBonus,
+			AugmentPoints: p.AugmentPoints,
 		}
 	}
 
@@ -86,8 +89,8 @@ func (g *Game) Snapshot(viewerID string, showTips bool) any {
 		RollsLeft:        g.rollsLeft,
 		RollCount:        g.rollCount,
 		HasRolled:        g.hasRolled,
-		Dice:             g.dice,
-		Held:             g.held,
+		Dice:             g.allDice(),
+		Held:             g.allHeld(),
 		Players:          players,
 		Categories:       cats,
 		LastScore:        g.lastScore,
@@ -96,9 +99,20 @@ func (g *Game) Snapshot(viewerID string, showTips bool) any {
 		IsMyTurn:         !g.finished && curID == viewerID,
 	}
 
+	if g.mayhem != nil {
+		snap.Mayhem = g.mayhem.view(g, viewerID)
+	}
+
 	if g.finished {
 		snap.Phase = "finished"
 		snap.Standings = g.Standings()
+		return snap
+	}
+
+	if g.mayhem != nil {
+		if g.hasRolled {
+			snap.PotentialScores = g.mayhem.potentials(g, snap.Mayhem)
+		}
 		return snap
 	}
 

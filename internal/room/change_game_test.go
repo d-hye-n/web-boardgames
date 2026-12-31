@@ -120,7 +120,7 @@ func TestChangeGameSeatsAndBots(t *testing.T) {
 	two := 2
 	mgr.HandleMessage(host, IncomingMessage{Type: "change_game", GameID: "yacht", MaxPlayers: &two})
 	snap, _ = conn.lastRoom()
-	if snap.MaxPlayers != 4 || len(snap.Players) != 4 || len(snap.Spectators) != 0 || snap.GameOptions != nil {
+	if snap.MaxPlayers != 4 || len(snap.Players) != 4 || len(snap.Spectators) != 0 || string(snap.GameOptions) != `{"mayhem":false}` {
 		t.Fatalf("max=%d players=%d watching=%d options=%s", snap.MaxPlayers, len(snap.Players), len(snap.Spectators), snap.GameOptions)
 	}
 }

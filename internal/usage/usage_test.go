@@ -20,6 +20,9 @@ func TestCounts(t *testing.T) {
 	s.MatchStarted("yacht", []string{"browser-one"})
 	s.MatchFinished("yacht", 2, 90*time.Second)
 	s.MatchFinished("yacht", 1, 30*time.Second)
+	s.Card("yacht", "콤보", true, true)
+	s.Card("yacht", "콤보", true, false)
+	s.Card("yacht", "콤보", false, true)
 	s.Disconnect()
 
 	now = now.Add(20 * time.Minute) // the next day there
@@ -44,6 +47,9 @@ func TestCounts(t *testing.T) {
 		}
 		if b.Visitors != 2 || b.New != 1 || b.Players != 0 || b.Peak != 5 || b.Bots != (Timing{2, 60, 40}) || b.Errors != 1 || b.Requests.N != 1 {
 			t.Errorf("second day %+v", b)
+		}
+		if c := r.Cards["yacht"]["콤보"]; c != (Card{Seen: 3, Picked: 2, Won: 1}) {
+			t.Errorf("card %+v", c)
 		}
 		if r.Hours[23] != 2 || len(r.Samples) != 1 || r.Samples[0].Online != 5 {
 			t.Errorf("hours %v samples %v", r.Hours, r.Samples)

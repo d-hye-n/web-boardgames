@@ -243,6 +243,6 @@ func (p *PlayerScore) recompute(ruleset string) {
 	p.UpperSubtotal = upper
 	p.UpperBonus = bonus
 	p.LowerSubtotal = lower
-	p.Total = upper + bonus + lower + p.YachtBonus
+	p.Total = upper + bonus + lower + p.YachtBonus + p.AugmentPoints
 	p.FilledCount = filled
 }

@@ -43,6 +43,10 @@ func init() {
 		Factory: func(players []game.PlayerInfo, cfg game.Config) (game.Game, error) {
 			return New(players, cfg)
 		},
+		DefaultOptions:   json.RawMessage(`{"mayhem":false}`),
+		NormalizeOptions: NormalizeOptions,
+		Cards:            cardList(),
+		Modes:            map[string]string{mayhemID: "요트 다이스 (아수라장)"},
 	})
 }
 
@@ -58,7 +62,8 @@ type PlayerScore struct {
 	Total         int               `json:"total"`
 	FilledCount   int               `json:"filledCount"`
 	YachtCount    int               `json:"yachtCount"`
-	YachtBonus    int               `json:"yachtBonus"` // extra-yacht bonus total
+	YachtBonus    int               `json:"yachtBonus"`              // extra-yacht bonus total
+	AugmentPoints int               `json:"augmentPoints,omitempty"` // points of cards beside the sheet
 }
 
 // Game implements the Yacht Dice engine.
@@ -80,6 +85,7 @@ type Game struct {
 	cfg       game.Config
 	ruleset   string
 	hardBots  map[string]bool // bot IDs that play the optimal strategy
+	mayhem    *mayhem         // 아수라장, or nil
 }
 
 // New creates a new Yacht Dice match.
@@ -108,7 +114,7 @@ func New(players []game.PlayerInfo, cfg game.Config) (*Game, error) {
 		idx[p.ID] = i
 	}
 
-	return &Game{
+	g := &Game{
 		players:   ps,
 		playerIdx: idx,
 		turnIdx:   0,
@@ -119,7 +125,23 @@ func New(players []game.PlayerInfo, cfg game.Config) (*Game, error) {
 		ruleset:   NormalizeRuleset(cfg.Ruleset),
 		hardBots:  hard,
 		totals:    make([][]int, len(ps)),
-	}, nil
+	}
+	var o Options
+	if len(cfg.Options) > 0 {
+		if err := json.Unmarshal(cfg.Options, &o); err != nil {
+			return nil, errors.New("잘못된 설정입니다")
+		}
+	}
+	// The cards are made for the clubhouse rules.
+	if o.Mayhem && g.ruleset == RulesetClubhouse {
+		m, err := newMayhem(g)
+		if err != nil {
+			return nil, err
+		}
+		g.mayhem = m
+		m.begin(g)
+	}
+	return g, nil
 }
 
 // ID returns the game identifier.
@@ -166,6 +188,9 @@ func (g *Game) Standings() []game.Standing {
 func (g *Game) ApplyAction(playerID string, action game.Action) (game.ActionResult, error) {
 	if g.finished {
 		return game.ActionResult{}, errors.New("이미 종료된 게임입니다")
+	}
+	if g.mayhem != nil {
+		return g.mayhem.apply(g, playerID, action)
 	}
 	cur := g.players[g.turnIdx]
 	if cur.ID != playerID {

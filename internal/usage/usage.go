@@ -81,6 +81,13 @@ type browser struct {
 	Played string `json:"p,omitempty"`
 }
 
+// Card is how often a card of a game was seen, taken and won with.
+type Card struct {
+	Seen   int `json:"seen"`
+	Picked int `json:"picked"`
+	Won    int `json:"won"`
+}
+
 type data struct {
 	Since    int64               `json:"since"` // unix seconds
 	Starts   int                 `json:"starts"`
@@ -91,6 +98,8 @@ type data struct {
 	Peak     int                 `json:"peak"`
 	PeakAt   int64               `json:"peakAt"`
 	Samples  []Sample            `json:"samples"`
+
+	Cards map[string]map[string]*Card `json:"cards,omitempty"` // by game and name
 }
 
 // Store counts and keeps the counts in a file. A nil Store ignores everything.
@@ -357,6 +366,34 @@ func (s *Store) MatchFinished(gameID string, people int, took time.Duration) {
 	}
 }
 
+// Card counts a card a player saw in a finished match.
+func (s *Store) Card(gameID, name string, picked, won bool) {
+	if s == nil {
+		return
+	}
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if s.d.Cards == nil {
+		s.d.Cards = map[string]map[string]*Card{}
+	}
+	if s.d.Cards[gameID] == nil {
+		s.d.Cards[gameID] = map[string]*Card{}
+	}
+	c := s.d.Cards[gameID][name]
+	if c == nil {
+		c = &Card{}
+		s.d.Cards[gameID][name] = c
+	}
+	c.Seen++
+	if picked {
+		c.Picked++
+		if won {
+			c.Won++
+		}
+	}
+	s.dirty = true
+}
+
 // Request counts a message of a player and how long the server was busy with it.
 func (s *Store) Request(took time.Duration) {
 	if s == nil {
@@ -394,6 +431,8 @@ type Report struct {
 	Hours    [24]int  `json:"hours"`
 	Samples  []Sample `json:"samples"`
 	Server   Server   `json:"server"`
+
+	Cards map[string]map[string]Card `json:"cards"`
 }
 
 // Report copies the counts.
@@ -417,6 +456,13 @@ func (s *Store) Report() Report {
 			cp.Games[id] = &n
 		}
 		r.Days = append(r.Days, cp)
+	}
+	r.Cards = map[string]map[string]Card{}
+	for id, cards := range s.d.Cards {
+		r.Cards[id] = map[string]Card{}
+		for name, c := range cards {
+			r.Cards[id][name] = *c
+		}
 	}
 	return r
 }
