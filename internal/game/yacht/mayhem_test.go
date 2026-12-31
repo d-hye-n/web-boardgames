@@ -3,6 +3,7 @@ package yacht
 import (
 	"encoding/json"
 	mrand "math/rand"
+	"slices"
 	"testing"
 	"time"
 
@@ -73,7 +74,7 @@ func TestMayhemCatalog(t *testing.T) {
 			t.Errorf("%s has no text", a.ID)
 		}
 	}
-	if len(augmentByID) != len(Augments) || n[TierSilver] != 17 || n[TierGold] != 16 || n[TierPrism] != 15 {
+	if len(augmentByID) != len(Augments) || n[TierSilver] != 17 || n[TierGold] != 18 || n[TierPrism] != 16 {
 		t.Fatalf("cards per tier: %v, %d IDs", n, len(augmentByID))
 	}
 }
@@ -556,5 +557,25 @@ func TestSwappedCardIsMarked(t *testing.T) {
 				t.Errorf("seat %d: %s swapped=%v", i, a.Name, a.Swapped)
 			}
 		}
+	}
+}
+
+func TestWeakCards(t *testing.T) {
+	g := with(t, augDust, augPullUp, augAttend)
+	p := g.players[0]
+	for _, c := range AllCategories {
+		if v := 13; c.ID != CatSixes {
+			if !slices.Contains(upperCategories, c.ID) {
+				v = 0
+			}
+			p.Scores[c.ID] = &v
+		}
+	}
+	g.countUp(0)
+	rolls(g, 6, 6, 6, 1, 2)
+	act(t, g, "p1", "roll", nil)
+	act(t, g, "p1", "score", obj{"category": CatSixes})
+	if p.UpperBonus != 47 || p.AugmentPoints != 21 || p.Total != 5*13+18+47+21 {
+		t.Errorf("bonus %d, cards %d, total %d", p.UpperBonus, p.AugmentPoints, p.Total)
 	}
 }
