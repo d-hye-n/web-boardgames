@@ -389,7 +389,7 @@ func (r *Room) launchNewMatchLocked() error {
 			browsers = append(browsers, mem.client.Browser)
 		}
 	}
-	r.usage.MatchStarted(r.gameDef.ID, browsers)
+	r.usage.MatchStarted(r.usageIDLocked(), browsers)
 	r.generation++
 	r.timedActive = nil
 	r.timedPhase = ""
@@ -397,6 +397,14 @@ func (r *Room) launchNewMatchLocked() error {
 	r.addSystemChatLocked(fmt.Sprintf("🎲 %s 게임 시작! (%d명)", r.gameDef.Subtitle, len(players)))
 	r.scheduleTurnAutomationLocked(0)
 	return nil
+}
+
+// usageIDLocked is what the running match is counted as.
+func (r *Room) usageIDLocked() string {
+	if m, ok := r.engine.(game.Moded); ok && m.ModeID() != "" {
+		return m.ModeID()
+	}
+	return r.gameDef.ID
 }
 
 func (r *Room) afterActionLocked(res game.ActionResult) {
@@ -410,11 +418,16 @@ func (r *Room) afterActionLocked(res game.ActionResult) {
 	if res.Finished {
 		r.status = "finished"
 		r.recordMatchLocked()
-		r.usage.MatchFinished(r.gameDef.ID, r.people, time.Since(r.startedAt))
+		r.usage.MatchFinished(r.usageIDLocked(), r.people, time.Since(r.startedAt))
+		if cc, ok := r.engine.(game.CardCounter); ok {
+			for _, c := range cc.CardUses() {
+				r.usage.Card(r.usageIDLocked(), c.Name, c.Picked, c.Won)
+			}
+		}
 		r.turnDeadline = 0
 		r.timedPhase = ""
 		r.stopTimerLocked()
-	} else {
+	} else if !res.KeepClock {
 		r.scheduleTurnAutomationLocked(res.Linger)
 	}
 	r.broadcastLocked()

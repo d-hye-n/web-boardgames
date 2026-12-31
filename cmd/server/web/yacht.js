@@ -21,6 +21,8 @@
   // New dice are thrown onto the felt in 3D, old ones are flat and flip over.
   let modern = window.Dice3D.look.get();
   let table = null; // the 3D dice, made when they are first needed
+  const tables = {}; // by how many dice: 아수라장 has a sixth
+  const Mayhem = window.YachtMayhem;
 
   function isRevealing() {
     return !!rollAnim;
@@ -34,6 +36,11 @@
       deferredRollEvents.push(ev);
       return true;
     }
+    if (ev.kind === "augment") {
+      if (deferredRollEvents.length) deferredRollEvents.push(ev);
+      else Mayhem.event(ev);
+      return true;
+    }
     flushDeferredRollEvents(); // someone was quicker than our dice: keep the order
     return false;
   }
@@ -41,7 +48,7 @@
   function flushDeferredRollEvents() {
     const list = deferredRollEvents;
     deferredRollEvents = [];
-    list.forEach((ev) => W().applyGameEvent(ev, true));
+    list.forEach((ev) => (ev.kind === "augment" ? Mayhem.event(ev) : W().applyGameEvent(ev, true)));
   }
 
   function reset() {
@@ -52,6 +59,7 @@
     stopRollAnim();
     deferredRollEvents = [];
     if (table) table.clear();
+    Mayhem.reset();
   }
 
   function render(r) {
@@ -81,7 +89,11 @@
       bannerText.textContent = "🎊 게임 종료! 결과를 확인해보세요.";
     } else if (g.isMyTurn) {
       banner.className = "turn-banner my-turn";
-      bannerText.textContent = g.hasRolled
+      bannerText.textContent = g.mayhem?.waiting
+        ? "⭐ 내 차례! 증강부터 골라 주세요."
+        : g.mayhem?.extra
+        ? "⭐ 연장전! 6번 굴려 제일 좋은 족보를 더하세요."
+        : g.hasRolled
         ? "⭐ 내 차례! 주사위를 고정해 다시 굴리거나 점수 칸을 선택하세요."
         : "⭐ 내 차례! 주사위를 굴려주세요.";
       if (!lastTurnWasMine) {
@@ -89,7 +101,7 @@
       }
     } else {
       banner.className = "turn-banner";
-      bannerText.textContent = `${curPlayer ? curPlayer.name : "상대"}님의 차례입니다...`;
+      bannerText.textContent = `${curPlayer ? curPlayer.name : "상대"}님${g.mayhem?.waiting ? "이 증강을 고르는 중입니다..." : g.mayhem?.extra ? "의 연장전입니다..." : "의 차례입니다..."}`;
       pendingZeroCat = null;
     }
     lastTurnWasMine = !!g.isMyTurn;
@@ -97,7 +109,7 @@
     // Timer countdown.
     updateTimerBadge();
 
-    needTable();
+    needTable(g.dice.length);
 
     // Detect fresh roll -> one-by-one dice reveal.
     if (g.hasRolled && g.rollCount !== lastRollCount) {
@@ -107,6 +119,7 @@
     }
     lastRollCount = g.rollCount;
     if (!rollAnim && deferredRollEvents.length) flushDeferredRollEvents();
+    Mayhem.begin(g, room, isRevealing());
 
     // Keep the banner's height while the held dice occupy it.
     bannerText.style.visibility = rollAnim?.hasRack ? "hidden" : "";
@@ -119,6 +132,10 @@
       hint.textContent = "주사위가 굴러갑니다...";
     } else if (g.phase === "finished") {
       hint.textContent = "모든 라운드가 끝났습니다.";
+    } else if (g.mayhem?.waiting) {
+      hint.textContent = g.isMyTurn ? "증강을 고르면 바로 굴릴 수 있어요." : "증강을 고르면 이어집니다.";
+    } else if (g.mayhem?.extra && g.isMyTurn && g.hasRolled) {
+      hint.textContent = "다시 굴리거나, 아래 버튼으로 지금 점수를 더하세요.";
     } else if (!g.isMyTurn) {
       hint.textContent = "상대가 주사위를 굴리고 점수를 고르는 중입니다.";
     } else if (!g.hasRolled) {
@@ -132,14 +149,14 @@
     // Roll pips & button.
     const pips = $("roll-pips");
     let pipHTML = "";
-    for (let i = 0; i < 3; i++) {
+    for (let i = 0; i < Math.max(g.mayhem ? g.mayhem.rollsMax : 3, g.rollsLeft); i++) {
       pipHTML += `<span class="roll-dot ${i < g.rollsLeft ? "active" : ""}"></span>`;
     }
     pips.innerHTML = pipHTML;
 
     const allHeld = g.hasRolled && g.held.every(Boolean);
     const rollBtn = $("btn-roll");
-    rollBtn.disabled = !g.isMyTurn || g.phase === "finished" || g.rollsLeft <= 0 || allHeld || isRevealing();
+    rollBtn.disabled = !g.isMyTurn || g.phase === "finished" || g.rollsLeft <= 0 || allHeld || isRevealing() || !!g.mayhem?.waiting;
     rollBtn.textContent = !g.hasRolled
       ? "🎲 주사위 굴리기"
       : g.rollsLeft > 0
@@ -173,6 +190,7 @@
     }
 
     renderScoreboard(g);
+    Mayhem.render();
 
     // Zero confirm banner.
     const zeroBanner = $("pending-zero-banner");
@@ -194,14 +212,17 @@
   }
 
   // ==================== NEW AND OLD DICE ====================
-  function needTable() {
-    if (!modern || table) return;
+  function needTable(count) {
+    if (!modern) return;
+    if (table && table !== tables[count]) table.clear();
+    table = tables[count] || null;
+    if (table) return;
     const tray = $("dice-tray");
-    table = window.Dice3D.create({
+    table = tables[count] = window.Dice3D.create({
       felt: tray.closest(".table-felt"),
       stage: tray.parentElement,
       banner: $("turn-banner"),
-      count: 5,
+      count,
       slots: () => [...tray.querySelectorAll(".die-btn")],
     });
     if (table) return;
@@ -249,7 +270,7 @@
       return;
     }
 
-    const revealAt = [0, 0, 0, 0, 0];
+    const revealAt = g.dice.map(() => 0);
     order.forEach((idx, k) => {
       revealAt[idx] = REVEAL_BASE_MS + k * REVEAL_STEP_MS;
     });
@@ -278,7 +299,7 @@
     const t = performance.now() - rollAnim.start;
     let pending = false;
 
-    for (let i = 0; i < 5; i++) {
+    for (let i = 0; i < g.dice.length; i++) {
       if (rollAnim.revealed[i]) continue;
       const btn = tray.querySelector(`[data-die-idx="${i}"]`);
       if (t >= rollAnim.revealAt[i]) {
@@ -312,8 +333,10 @@
     const suggestSet = new Set(
       g.isMyTurn && g.tip && Array.isArray(g.tip.suggestHold) && !isRevealing() ? g.tip.suggestHold : []
     );
-    const canClick = g.isMyTurn && g.hasRolled && g.rollsLeft > 0 && !isRevealing();
+    const using = !!g.mayhem && Mayhem.using();
+    const canClick = g.isMyTurn && g.hasRolled && (g.rollsLeft > 0 || using) && !isRevealing();
     const tray = $("dice-tray");
+    tray.classList.toggle("six", g.dice.length > 5);
     tray.classList.toggle("is-3d", modern);
     tray.innerHTML = g.dice
       .map((val, i) => {
@@ -326,6 +349,7 @@
         if (held) cls.push("held");
         if (suggested) cls.push("suggested");
         if (spinning) cls.push("spinning");
+        if (g.mayhem && !empty && !isRevealing() && Mayhem.marked(i)) cls.push("mh-mark");
         // Held dice still show the tip's verdict: keep it, or release it.
         const hasSuggest = suggestSet.size > 0 && !empty && g.rollsLeft > 0;
         let tagClass = "";
@@ -358,8 +382,9 @@
 
     tray.querySelectorAll("[data-die-idx]").forEach((btn) => {
       btn.addEventListener("click", () => {
-        if (!g.isMyTurn || !g.hasRolled || g.rollsLeft <= 0 || isRevealing()) return;
+        if (!canClick) return;
         const idx = Number(btn.getAttribute("data-die-idx"));
+        if (using && Mayhem.clickDie(idx)) return;
         window.SoundFX.hold(!g.held[idx]);
         send({
           type: "game_action",
@@ -430,10 +455,10 @@
     const bestCat = g.isMyTurn && g.tip && room.showTips ? g.tip.bestCategory : "";
 
     const headerCols = g.players
-      .map((p) => {
+      .map((p, i) => {
         const active = g.phase === "playing" && p.id === g.currentPlayerId;
         const me = p.id === room.myId;
-        return `<th class="${active ? "active-col" : ""}">${p.isBot ? `<span class="bot-mark">🤖 </span>` : ""}${escapeHTML(p.name)}${me ? " (나)" : ""}</th>`;
+        return `<th class="${active ? "active-col" : ""}">${p.isBot ? `<span class="bot-mark">🤖 </span>` : ""}${escapeHTML(p.name)}${me ? " (나)" : ""}${g.mayhem ? Mayhem.slots(i) : ""}</th>`;
       })
       .join("");
 
@@ -454,15 +479,18 @@
 
           if (isActiveCol && g.isMyTurn && g.hasRolled && g.potentialScores && cat.id in g.potentialScores) {
             const pot = g.potentialScores[cat.id];
+            const box = g.mayhem?.boxes?.[cat.id];
+            const why = box?.parts ? Mayhem.reasons(box.parts) : "";
             const isRec = cat.id === bestCat;
             const isConfirming = pendingZeroCat === cat.id && pot === 0;
             const cls = ["score-pick-btn"];
             if (pot === 0) cls.push("zero");
+            if (why) cls.push("boosted");
             if (isRec) cls.push("recommended");
             if (isConfirming) cls.push("confirming");
             return `<td class="score-cell active-col">
-              <button type="button" class="${cls.join(" ")}" data-score-cat="${escapeHTML(cat.id)}" data-score-val="${pot}" title="${escapeHTML(cat.rule)}">
-                ${isConfirming ? "0점 확정" : pot}${g.yachtBonusDue && !isConfirming ? `<span class="yb-plus">+${g.yachtBonusPoints}</span>` : ""}
+              <button type="button" class="${cls.join(" ")}" data-score-cat="${escapeHTML(cat.id)}" data-score-val="${pot}" title="${escapeHTML(why || cat.rule)}">
+                ${isConfirming ? (g.players.length > 5 ? "확정" : "0점 확정") : pot}${(g.yachtBonusDue || box?.yacht) && !isConfirming ? `<span class="yb-plus">+${g.yachtBonusPoints}</span>` : ""}
                 ${isRec && !isConfirming ? `<span class="rec-dot">추천</span>` : ""}
               </button>
             </td>`;
@@ -484,13 +512,14 @@
 
     const hasBonus = g.upperBonusTarget > 0;
     const upperSubCells = g.players
-      .map((p) => {
+      .map((p, i) => {
+        const target = g.mayhem ? g.mayhem.seats[i].upperTarget : g.upperBonusTarget;
         if (!hasBonus) {
           return `<td>${p.upperSubtotal}</td>`;
         }
-        const pct = Math.min(100, Math.round((p.upperSubtotal / g.upperBonusTarget) * 100));
+        const pct = Math.min(100, Math.round((p.upperSubtotal / target) * 100));
         return `<td>
-          ${p.upperSubtotal} / ${g.upperBonusTarget}
+          ${p.upperSubtotal} / ${target}
           <div class="bonus-bar-wrap"><div class="bonus-bar-fill" style="width:${pct}%"></div></div>
         </td>`;
       })
@@ -513,6 +542,12 @@
             ${g.players.map((p) => `<td>${p.yachtBonus > 0 ? `🎉 +${p.yachtBonus}` : "0"}</td>`).join("")}
           </tr>`;
 
+    // Points of cards that belong to no box.
+    const augmentRow = !g.mayhem ? "" : `<tr class="summary-row">
+            <td class="cat-col">증강 점수</td>
+            ${g.players.map((p) => `<td>${p.augmentPoints > 0 ? `+${p.augmentPoints}` : p.augmentPoints || 0}</td>`).join("")}
+          </tr>`;
+
     const totalCells = g.players.map((p) => `<td>${p.total}</td>`).join("");
 
     const html = `
@@ -532,6 +567,7 @@
           ${bonusRow}
           ${lower.map(renderCatRow).join("")}
           ${yachtBonusRow}
+          ${augmentRow}
           <tr class="total-row">
             <td class="cat-col">총점</td>
             ${totalCells}
@@ -575,7 +611,7 @@
       window.Dice3D.look.set(modern);
       renderLook();
       stopRollAnim(); // dice on their way are down at once
-      if (table) table.clear();
+      Object.values(tables).forEach((t) => t && t.clear());
       if (room) renderGame();
     });
     $("dice-tray").addEventListener("pointerover", (e) => {
@@ -598,8 +634,9 @@
       if (e.code === "Space") {
         e.preventDefault();
         if (!$("btn-roll").disabled) $("btn-roll").click();
-      } else if (e.key >= "1" && e.key <= "5") {
+      } else if (e.key >= "1" && Number(e.key) <= room.game.dice.length) {
         const idx = Number(e.key) - 1;
+        if (room.game.mayhem && Mayhem.clickDie(idx)) return;
         if (room.game.hasRolled && room.game.rollsLeft > 0) {
           window.SoundFX.hold(!room.game.held[idx]);
           send({
@@ -611,8 +648,13 @@
     });
   });
 
+  window.YachtTable = { redraw: () => room && renderGame() };
+
   window.GameRegistry.register({
     id: "yacht",
+    renderLobby: Mayhem.renderLobby,
+    peopleOnly: Mayhem.isOn,
+    resultNote: Mayhem.resultNote,
     // Lobby badge (original art, not the publisher's).
     icon: `<rect width="40" height="40" rx="10" fill="#1f7a5a"/>
       <rect x="9" y="9" width="22" height="22" rx="5" fill="#fff"/>

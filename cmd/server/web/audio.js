@@ -254,6 +254,11 @@
     yacht() {
       [523, 659, 784, 1046, 784, 1046].forEach((f, i) => tone(f, 0.22, "triangle", 0.1, i * 0.09));
     },
+    // Cards of 아수라장 are dealt: silver, gold or prism.
+    augment(tier) {
+      const notes = [[659, 880], [523, 659, 988], [523, 784, 1046, 1318, 1568]][tier - 1];
+      notes.forEach((f, i) => tone(f, 0.2 + tier * 0.05, "triangle", 0.07 + tier * 0.01, 0.15 + i * 0.11));
+    },
     // Countdown tick; the last one is higher.
     tick(last) {
       tone(last ? 1175 : 880, last ? 0.16 : 0.06, "square", 0.05);

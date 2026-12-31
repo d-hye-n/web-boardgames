@@ -1,0 +1,138 @@
+/* 아수라장 of Yacht Dice. */
+.silver { --t1: #eef3f8; --t2: #a9b8c6; --t3: #4a5b6b; }
+.gold { --t1: #fff1c2; --t2: #e3a91f; --t3: #7a5300; }
+.prism { --t1: #f6edff; --t2: #a77bf0; --t3: #4f2a94; }
+.mh-icon { width: 1em; height: 1em; display: block; flex: none; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.mh-icon :is(text, .f) { fill: currentColor; stroke: none; }
+.mh-icon text { font: 800 10px "Pretendard", "Malgun Gothic", system-ui, sans-serif; text-anchor: middle; }
+
+/* Under the names on the sheet. */
+.mh-slots { display: flex; justify-content: center; gap: 2px; margin-top: 2px; }
+.mh-slot { width: 18px; height: 18px; border-radius: 5px; display: grid; place-items: center; border: 1px dashed #d3cbb8; font-size: 13px; }
+.mh-slot[data-aug] { border: 1px solid var(--t2); background: var(--t1); color: var(--t3); cursor: help; }
+.mh-slot.prism { background: linear-gradient(135deg, #ffe3ef, #e6e4ff 50%, #d9fbf1); }
+.mh-slot.spent { opacity: 0.4; }
+.mh-slot.choosing { border-color: var(--gold-dark); animation: mh-wait 1.2s ease-in-out infinite alternate; }
+@keyframes mh-wait { to { background: var(--gold-soft); } }
+#view-game .score-table:has(.mh-slots) thead th { height: 48px; }
+#view-game .score-table:has(thead th:nth-child(7)) .mh-slot { width: 14px; height: 14px; font-size: 11px; border-radius: 4px; }
+#view-game .score-table:has(thead th:nth-child(7)) .mh-slots { gap: 1px; }
+.mh-tip { position: fixed; z-index: 70; max-width: 260px; padding: 8px 12px; border-radius: 10px; background: #14372b; color: #fff; font-size: 0.84rem; line-height: 1.4; word-break: keep-all; pointer-events: none; box-shadow: 0 6px 18px rgba(0, 0, 0, 0.35); }
+.score-pick-btn.boosted { color: #6b35c9; border-color: #a77bf0; }
+
+/* My cards: four places, always the same size. */
+.mh-panel { padding: 10px 12px 12px; border-radius: 16px; background: rgba(0, 0, 0, 0.26); border: 1px solid rgba(255, 255, 255, 0.12); }
+.mh-line { height: 32px; display: flex; align-items: center; gap: 8px; font-size: 0.9rem; white-space: nowrap; overflow: hidden; }
+.mh-note { font-size: 0.78rem; opacity: 0.8; }
+.mh-cards { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 6px; }
+.mh-card { position: relative; height: 76px; padding: 6px 10px; border-radius: 12px; display: flex; align-items: center; gap: 9px; text-align: left; font: inherit; color: var(--t3, #fff); background: var(--t1); border: 2px solid var(--t2); overflow: hidden; }
+.mh-card.empty { background: none; border: 2px dashed rgba(255, 255, 255, 0.16); }
+.mh-card.prism { background: linear-gradient(120deg, #ffe3ef, #e6e4ff 50%, #d9fbf1); }
+.mh-card > .mh-icon { font-size: 28px; }
+.mh-text { min-width: 0; }
+.mh-text b { display: block; font-size: 0.88rem; }
+.mh-text small { display: block; font-size: 0.74rem; line-height: 1.3; word-break: keep-all; color: #33403a; }
+.mh-card i { position: absolute; top: 5px; right: 8px; font-style: normal; font-size: 0.72rem; font-weight: 800; }
+.mh-card.spent { opacity: 0.45; }
+button.mh-card { cursor: pointer; box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.85); }
+button.mh-card:hover { filter: brightness(1.06); }
+.mh-card.on { box-shadow: 0 0 0 3px var(--gold), 0 0 16px rgba(240, 180, 41, 0.7); }
+.die-btn.mh-mark::after { content: ""; position: absolute; inset: -5px; border: 3px solid #a77bf0; border-radius: 18px; z-index: 2; }
+
+/* Choosing. */
+.mh-pick { position: fixed; inset: 0; z-index: 45; display: grid; place-items: center; padding: 12px; background: rgba(4, 14, 10, 0.55); }
+.mh-pick.hidden { display: none; }
+.mh-pick-in { width: min(760px, 100%); max-height: 100%; overflow: auto; padding: 16px 18px 18px; border-radius: 20px; background: #10231c; border: 2px solid var(--t2); box-shadow: 0 20px 60px rgba(0, 0, 0, 0.55); }
+.mh-pick-head { display: flex; align-items: center; gap: 12px; margin-bottom: 14px; }
+.mh-pick-head h3 { margin: 0; font-size: 1.15rem; color: var(--t1); }
+.mh-clock { flex: 1; font-size: 0.88rem; color: #cfe0d8; }
+.mh-clock.urgent { color: #ff9c8f; font-weight: 800; }
+.mh-offer { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
+.mh-choice { display: flex; flex-direction: column; gap: 10px; }
+.mh-choice > .btn { white-space: nowrap; }
+.mh-big { position: relative; width: 100%; height: 230px; padding: 18px 14px; border-radius: 16px; border: 3px solid var(--t2); background: var(--t1); color: var(--t3); font: inherit; display: flex; flex-direction: column; align-items: center; gap: 10px; text-align: center; overflow: hidden; }
+button.mh-big { cursor: pointer; transition: transform 0.15s ease, box-shadow 0.15s ease; }
+button.mh-big:hover { transform: translateY(-4px); box-shadow: 0 0 22px var(--t2); }
+.mh-big.prism { background: linear-gradient(120deg, #ffe3ef, #e6e4ff 35%, #d9fbf1 70%, #ffe3ef); background-size: 300% 100%; animation: mh-flow 7s linear infinite; }
+@keyframes mh-flow { to { background-position: -300% 0; } }
+.mh-big > .mh-icon { font-size: 64px; }
+.mh-big > b { font-size: 1.1rem; }
+.mh-big > span { font-size: 0.92rem; line-height: 1.45; color: #2b3630; word-break: keep-all; text-wrap: balance; }
+.mh-boxes { display: flex; flex-wrap: wrap; gap: 10px; }
+.mh-flying { position: fixed; z-index: 80; margin: 0; pointer-events: none; }
+.mh-swap { position: fixed; inset: 0; z-index: 46; display: flex; align-items: center; justify-content: center; gap: 16px; padding: 16px; background: rgba(4, 14, 10, 0.5); }
+.mh-swap .mh-big { width: min(230px, 44vw); }
+
+/* Dealt face down, turned over one by one; gold shines, prism glows first. */
+.dealing .mh-big { animation: mh-turn 0.5s ease-out calc(var(--i) * 170ms + var(--wait, 150ms)) backwards; }
+.dealing.prism { --wait: 650ms; }
+.dealing .mh-choice > .btn { opacity: 0; }
+.mh-swap .mh-big { animation: mh-turn 0.55s ease-out calc(var(--i) * 250ms + 350ms) backwards; }
+@keyframes mh-turn { from { transform: perspective(700px) rotateY(-100deg); opacity: 0; } 30% { opacity: 1; } }
+.dealing.gold .mh-big::after { content: ""; position: absolute; inset: 0; background: linear-gradient(110deg, transparent 35%, rgba(255, 255, 255, 0.9) 50%, transparent 65%) no-repeat; background-size: 250% 100%; animation: mh-shine 0.7s ease-out calc(var(--i) * 170ms + 0.45s) both; }
+@keyframes mh-shine { from { background-position: 130% 0; } to { background-position: -60% 0; } }
+.dealing.prism .mh-pick-in { animation: mh-glow 1.3s ease-out; }
+@keyframes mh-glow { 0% { box-shadow: 0 0 0 transparent; } 35% { box-shadow: 0 0 40px #ff9ec7, 0 0 80px #9aa5ff, 0 0 130px #8ff0d5; } }
+
+.mh-float { position: fixed; z-index: 65; pointer-events: none; transform: translate(-50%, -100%); display: flex; flex-direction: column; align-items: center; gap: 3px; }
+.mh-float b { padding: 3px 10px; border-radius: 999px; background: #5b2fb0; color: #fff; font-size: 0.84rem; white-space: nowrap; opacity: 0; animation: mh-float 1.5s ease-out calc(var(--i) * 120ms); }
+@keyframes mh-float { 0% { opacity: 0; transform: translateY(14px) scale(0.7); } 15%, 70% { opacity: 1; transform: none; } 100% { opacity: 0; transform: translateY(-16px); } }
+
+.mh-result { display: grid; gap: 6px; text-align: left; }
+.mh-result > div { display: flex; flex-wrap: wrap; align-items: center; gap: 5px; }
+.mh-chip { display: inline-flex; align-items: center; gap: 4px; padding: 2px 8px; border-radius: 999px; background: var(--t1); border: 1px solid var(--t2); color: var(--t3); font-size: 0.78rem; font-weight: 700; }
+
+/* Six dice in the place of five. */
+#view-game .dice-tray.six { flex-wrap: nowrap; gap: 10px; }
+@media (min-width: 961px) { #view-game .dice-tray.six .die-btn { width: 52px; height: 52px; padding: 7px; } }
+@media (min-width: 1201px) {
+  #view-game .dice-tray.six .die-btn, #view-game .game-layout:has(.score-table thead th:nth-child(6)) .dice-tray.six .die-btn { width: 68px; height: 68px; padding: 9px; }
+  #view-game .dice-tray.six .pip { width: 12px; height: 12px; }
+}
+:where(.calm) :is(.mh-big, .mh-slot, .mh-pick-in) { animation: none !important; }
+
+@media (max-width: 640px) {
+  .mh-offer { grid-template-columns: 1fr; gap: 8px; }
+  .mh-choice { flex-direction: row; align-items: stretch; }
+  .mh-choice > .btn { flex: none; width: 84px; padding: 6px; }
+  .mh-offer .mh-big { height: 104px; padding: 10px 12px; display: grid; grid-template-columns: 44px 1fr; grid-template-rows: auto 1fr; gap: 2px 12px; text-align: left; align-content: center; }
+  .mh-offer .mh-big > .mh-icon { grid-row: 1 / 3; align-self: center; font-size: 42px; }
+  .mh-offer .mh-big > b { align-self: end; }
+  .mh-offer .mh-big > span { text-wrap: wrap; font-size: 0.85rem; line-height: 1.35; }
+  .mh-card { height: 88px; padding: 6px 8px; gap: 6px; }
+  .mh-card > .mh-icon { font-size: 22px; }
+  .mh-text small { font-size: 0.7rem; }
+}
+/* The buttons come right after the ranking, so eight players do not push them off the screen. */
+.modal-result-panel:has(.mh-result) { display: flex; flex-direction: column; }
+.modal-result-panel:has(.mh-result) #result-note { order: 1; margin-top: 14px; }
+/* The button stays as wide as its longest label. */
+@media (min-width: 701px) { #btn-roll { min-width: 196px; } }
+.modal-result-panel:has(.mh-result) > h2 { margin: 0 0 6px; }
+.modal-result-panel:has(.mh-result) > #result-subtitle { margin: 0; }
+.modal-result-panel:has(.mh-result) > #result-standings { margin: 10px 0 0; }
+.modal-result-panel:has(.mh-result) > .result-actions { margin-top: 12px; }
+/* Every card, on the rules page. */
+.mh-how { margin: 0 0 12px; font-size: 0.92rem; line-height: 1.6; }
+.mh-how summary { cursor: pointer; font-weight: 700; }
+.mh-how ul { margin: 6px 0 0; padding-left: 20px; }
+#mayhem-list h4 { margin: 14px 0 8px; }
+#mayhem-list h4 small { font-weight: 500; opacity: 0.6; }
+#mayhem-list { margin-bottom: 16px; min-height: 60vh; }
+.mh-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 8px; }
+.mh-list .mh-card { height: auto; min-height: 66px; }
+/* The cards that can be pressed now take the place of the hint under the dice. */
+.hint-row { position: relative; z-index: 3; }
+#dice-hint.mh-under { visibility: hidden; }
+.mh-use { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; gap: 8px; }
+.mh-use.hidden { display: none; }
+.mh-use > * { white-space: nowrap; }
+.mh-use .btn { flex: 0 1 auto; min-width: 0; height: 40px; padding: 0 14px; font-size: 0.88rem; }
+.mh-use .mh-face { flex: none; width: 40px; padding: 0; font-size: 1.05rem; }
+.mh-go { display: inline-flex; align-items: center; justify-content: center; gap: 7px; background: var(--t1); color: var(--t3); border: 2px solid var(--t2); font-weight: 800; box-shadow: 0 0 0 0 var(--t2); animation: mh-call 1.5s ease-out 2; }
+.mh-go.prism { background: linear-gradient(120deg, #ffe3ef, #e6e4ff 50%, #d9fbf1); }
+.mh-go.on { background: var(--gold); color: #3a2800; border-color: #fff; }
+.mh-go > .mh-icon { font-size: 20px; }
+.mh-go > span { overflow: hidden; text-overflow: ellipsis; }
+@keyframes mh-call { 0% { box-shadow: 0 0 0 0 var(--t2); } 100% { box-shadow: 0 0 0 12px transparent; } }
+:where(.calm) .mh-go { animation: none !important; }

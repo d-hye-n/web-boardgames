@@ -103,6 +103,9 @@ func usageHandler(u *usage.Store, mgr *room.Manager, key string) http.HandlerFun
 		names := map[string]string{}
 		for _, def := range game.List() {
 			names[def.ID] = def.Subtitle
+			for id, name := range def.Modes {
+				names[id] = name
+			}
 		}
 		w.Header().Set("Content-Type", "application/json; charset=utf-8")
 		_ = json.NewEncoder(w).Encode(map[string]any{

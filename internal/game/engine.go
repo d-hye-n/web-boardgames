@@ -104,6 +104,35 @@ type ActionResult struct {
 	// Linger is how many extra bot delays the next bot move waits, so that
 	// people see this result to its end: rolling dice take a while to stop.
 	Linger int `json:"-"`
+	// KeepClock: this happened beside the running turn, whose timers go on.
+	KeepClock bool `json:"-"`
+}
+
+// Moded is optionally implemented by games with a mode so different that it is
+// counted as a game of its own. The ID is one of Definition.Modes, or "".
+type Moded interface {
+	ModeID() string
+}
+
+// CardInfo is a card as the rules page lists it.
+type CardInfo struct {
+	ID   string `json:"id"`
+	Name string `json:"name"`
+	Desc string `json:"desc"`
+	Tier int    `json:"tier"`
+}
+
+// CardUse is one card a player came across during a match.
+type CardUse struct {
+	Name   string
+	Picked bool // and not only seen
+	Won    bool // the player won the match
+}
+
+// CardCounter is optionally implemented by games that want to know which of
+// their cards are liked and which ones win.
+type CardCounter interface {
+	CardUses() []CardUse
 }
 
 // Standing represents a player's final ranking entry.
@@ -217,6 +246,8 @@ type Definition struct {
 	Tags             []string                                             `json:"tags"`
 	DefaultOptions   json.RawMessage                                      `json:"defaultOptions,omitempty"`
 	NormalizeOptions func(raw json.RawMessage) (json.RawMessage, error)   `json:"-"`
+	Cards            []CardInfo                                           `json:"cards,omitempty"` // every card of the game, for its rules page
+	Modes            map[string]string                                    `json:"-"`               // names by Moded ID, for the usage page
 	Factory          func(players []PlayerInfo, cfg Config) (Game, error) `json:"-"`
 }
 

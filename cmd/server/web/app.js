@@ -859,6 +859,7 @@
     $("lobby-turn-timer").closest(".field").classList.toggle("hidden", !opts.turnTimer);
     $("lobby-show-tips").closest(".switch-row").classList.toggle("hidden", !opts.showTips);
     $("btn-add-bot").classList.toggle("hidden", !!def && !def.supportsBot);
+    const peopleOnly = !!gameOf(room.gameId)?.peopleOnly?.(room);
 
     if (isHost) {
       populateMaxPlayers($("lobby-max-players"), def || { minPlayers: room.minPlayers, maxPlayers: room.maxPlayers }, room.maxPlayers);
@@ -868,14 +869,14 @@
       $("lobby-show-tips").checked = !!room.showTips;
       $("lobby-show-tips").disabled = !!room.tipsLocked;
       $("lobby-tips-note").classList.toggle("hidden", !room.tipsLocked || !opts.showTips);
-      $("btn-add-bot").disabled = room.players.length >= room.maxPlayers;
+      $("btn-add-bot").disabled = room.players.length >= room.maxPlayers || peopleOnly;
       const levels = !!def?.botLevels;
       const pick = $("lobby-bot-level");
       pick.classList.toggle("hidden", !levels);
       const middle = pick.querySelector('[value="normal"]');
       if (def?.botNormal && !middle) pick.options[0].insertAdjacentHTML("afterend", `<option value="normal">${LEVEL_NAME.normal}</option>`);
       else if (!def?.botNormal && middle) middle.remove();
-      $("btn-start-game").disabled = room.players.length < room.minPlayers;
+      $("btn-start-game").disabled = room.players.length < room.minPlayers || (peopleOnly && room.players.some((p) => p.isBot));
     } else if (myMem && !owner) {
       const readyBtn = $("btn-toggle-ready");
       readyBtn.textContent = myMem.ready ? "준비 취소" : "준비 완료";

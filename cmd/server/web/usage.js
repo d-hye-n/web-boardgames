@@ -271,6 +271,14 @@
         return [name, el("td", { className: "bar" }, el("div", {}, bar, num(finished))), num(finished - alone), num(alone), num(started), finished ? `${(seconds / finished / 60).toFixed(1)}분` : "–", timed ? `${(together / timed / 60).toFixed(1)}분 (${num(timed)}판)` : "–"];
       })
     );
+    const cards = Object.entries((u.cards || {})["yacht-mayhem"] || {}).sort(([, a], [, b]) => b.picked - a.picked || b.seen - a.seen);
+    $("cards").hidden = !cards.length;
+    const share = (n, of) => (of ? `${num((100 * n) / of)}%` : "–");
+    table(
+      "t-cards",
+      ["증강", "나온 횟수", "고른 횟수", "고른 비율", "고르고 1등", "1등 비율"],
+      cards.map(([name, c]) => [name, num(c.seen), num(c.picked), share(c.picked, c.seen), num(c.won), share(c.won, c.picked)])
+    );
     table(
       "t-days",
       ["날짜", "접속자", "처음 온 사람", "게임한 사람", "시작한 판", "끝까지 한 판", "최고 동시 접속", "요청", "요청 평균", "봇이 둔 수", "봇 평균"],

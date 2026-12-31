@@ -3,6 +3,7 @@ package yacht
 import (
 	"fmt"
 	"strconv"
+	"strings"
 
 	"webboardgames/internal/game"
 )
@@ -37,6 +38,16 @@ func (g *Game) Stats() []game.Stat {
 		Series: []game.StatSeries{{Name: "나온 개수", Values: game.Floats(g.faces[:])}}}
 	for range g.faces {
 		dice.Expect = append(dice.Expect, float64(total)/6)
+	}
+	if g.mayhem != nil {
+		table.Labels = append(table.Labels, "증강")
+		for i, s := range g.mayhem.seats {
+			var names []string
+			for _, a := range s.augs {
+				names = append(names, a.def.Name)
+			}
+			table.Rows[i] = append(table.Rows[i], strings.Join(names, ", "))
+		}
 	}
 	return []game.Stat{score, dice, table}
 }

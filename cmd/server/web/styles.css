@@ -2452,6 +2452,7 @@ html.reviewing body { padding-bottom: 84px; }
   #view-game .score-table:has(thead th:nth-child(6)) .bot-mark { display: none; }
   #view-game .score-table:has(thead th:nth-child(6)) :is(th, td) { padding: 1px 4px; }
   #view-game .score-table:has(thead th:nth-child(6)) .cat-col { min-width: 0; font-size: 0.82rem; }
+  #view-game .score-table:has(thead th:nth-child(7)) .score-pick-btn { padding: 2px 0; }
   #view-game .score-table:has(thead th:nth-child(6)) th:not(.cat-col) { max-width: 62px; overflow: hidden; text-overflow: ellipsis; }
   #view-game .cat-name, #view-blind .cat-name { display: inline; margin-right: 6px; }
   #view-blind .cat-rule { display: inline; white-space: nowrap; }
