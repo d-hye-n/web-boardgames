@@ -474,7 +474,7 @@
 
       return `
         <tr>
-          <td class="cat-col" title="${escapeHTML(cat.rule)}">
+          <td class="cat-col">
             <span class="cat-name">${escapeHTML(cat.label)}</span>
             <span class="cat-rule">${escapeHTML(cat.rule)}</span>
           </td>
