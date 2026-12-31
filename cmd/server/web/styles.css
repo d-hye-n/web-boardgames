@@ -367,6 +367,7 @@ button, input, select {
 
 /* ==================== HERO / HOME ==================== */
 .hero {
+  position: relative;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -418,7 +419,75 @@ button, input, select {
   flex-wrap: wrap;
   justify-content: center;
   gap: 12px;
+  position: relative;
   max-width: 250px;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+  border-radius: 18px;
+}
+
+/* 스트레이트! 풀하우스! 요트!! */
+.hero-word {
+  position: absolute;
+  left: 50%;
+  bottom: calc(100% + 16px);
+  z-index: 5;
+  transform: translateX(-50%) rotate(-4deg);
+  padding: 3px 18px 5px;
+  border-radius: 10px;
+  border: 2px solid #fff6d6;
+  background: linear-gradient(180deg, #fff0b0, #f5bd35 55%, #d99614);
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.55);
+  color: #3a2300;
+  font-size: 1.5rem;
+  font-weight: 900;
+  line-height: 1.2;
+  white-space: nowrap;
+  pointer-events: none;
+  animation: hero-word 0.25s ease-out;
+}
+
+@keyframes hero-word {
+  from { opacity: 0; transform: translateX(-50%) rotate(-12deg) scale(2.2); }
+}
+
+.calm .hero-word {
+  animation: none;
+}
+
+.hero-dice-showcase:focus-visible {
+  outline: 3px solid var(--gold);
+  outline-offset: 10px;
+}
+
+.hero-dice-showcase .mini-die {
+  transition: translate 0.16s ease;
+}
+
+.hero-dice-showcase:not(.is-3d):hover .mini-die {
+  translate: 0 -3px;
+}
+
+/* The 3D ones lie where these are. */
+.hero-dice-showcase.is-3d .mini-die {
+  visibility: hidden;
+}
+
+/* Fireworks (fireworks.js) over whatever they were lit for. */
+.sky {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 4;
+  pointer-events: none;
+}
+
+.hero > .sky {
+  top: -70px;
+  height: calc(100% + 170px);
 }
 
 .home-grid {
@@ -891,7 +960,7 @@ button, input, select {
   width: 58px;
   height: 58px;
   padding: 8px;
-  cursor: default;
+  cursor: inherit;
 }
 
 .die-tilt-1 { transform: rotate(-11deg); }
