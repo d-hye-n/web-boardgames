@@ -2,15 +2,16 @@ package yacht
 
 // AugmentView is a card as the screens show it.
 type AugmentView struct {
-	ID    string `json:"id"`
-	Name  string `json:"name"`
-	Desc  string `json:"desc"`
-	Tier  int    `json:"tier"`
-	Uses  int    `json:"uses,omitempty"`  // left, for cards one presses
-	Spent bool   `json:"spent,omitempty"` // does nothing any more
-	Ready bool   `json:"ready,omitempty"` // the viewer can press it now
-	On    bool   `json:"on,omitempty"`    // switched on
-	Box   string `json:"box,omitempty"`   // the box of 황금 칸
+	Swapped bool   `json:"swapped,omitempty"` // came out of a 전환 card
+	ID      string `json:"id"`
+	Name    string `json:"name"`
+	Desc    string `json:"desc"`
+	Tier    int    `json:"tier"`
+	Uses    int    `json:"uses,omitempty"`  // left, for cards one presses
+	Spent   bool   `json:"spent,omitempty"` // does nothing any more
+	Ready   bool   `json:"ready,omitempty"` // the viewer can press it now
+	On      bool   `json:"on,omitempty"`    // switched on
+	Box     string `json:"box,omitempty"`   // the box of 황금 칸
 }
 
 // OfferView is what the viewer may choose from.
@@ -57,7 +58,7 @@ func (m *mayhem) view(g *Game, viewerID string) *MayhemView {
 		for k := range s.augs {
 			o := &s.augs[k]
 			c := cardView(o.def)
-			c.Uses = o.uses
+			c.Uses, c.Swapped = o.uses, o.swapped
 			c.Spent = !o.active() || (o.def.Uses > 0 && o.uses == 0 && !(o.def.ID == augAllIn && turn && m.allIn))
 			if o.def.ID == augGolden {
 				c.Box = string(s.golden)

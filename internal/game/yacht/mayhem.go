@@ -42,9 +42,10 @@ func NormalizeOptions(raw json.RawMessage) (json.RawMessage, error) {
 
 // owned is a card a player has.
 type owned struct {
-	def  *Augment
-	uses int // presses left
-	gone bool
+	swapped bool // came out of a 전환 card
+	def     *Augment
+	uses    int // presses left
+	gone    bool
 }
 
 func (o owned) active() bool { return !o.gone }
@@ -234,6 +235,7 @@ func (m *mayhem) pick(g *Game, i, slot int) ([]game.Event, error) {
 	for _, a := range got {
 		m.news.Got = append(m.news.Got, a.ID)
 		events = append(events, m.gain(g, i, a)...)
+		s.augs[len(s.augs)-1].swapped = a != card
 	}
 	if g.turnIdx == i && !g.finished && !s.waiting() {
 		m.startRolls(g)
