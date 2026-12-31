@@ -15,7 +15,7 @@
 
   // A whole throw, in seconds. The dice drop onto the felt and roll until their
   // speed is spent, lie still for a moment, line up, and the whole row is lifted.
-  const LENGTH = 1.2;
+  const LENGTH = 1.05;
   const MOST = 1.3; // a throw takes no longer before it is fitted into that,
   const TURNS = 1.4; // and turns each die about this often
   const PICK = 0.08; // dice that are thrown again go into the hand first
@@ -26,7 +26,7 @@
   const SWEEP = 0.2; // the dice leave the table at the end of a turn
   const SMALL = 0.62; // a die on the felt, next to one in its place
   const NEAR = 0.085; // how much bigger it looks for each half side of height
-  const SLOW = 1.4; // the pace of a throw drops to 1/e to the power of this
+  const SLOW = 1.1; // the pace of a throw drops to 1/e to the power of this
 
   const clamp = (v, a = 0, b = 1) => (v < a ? a : v > b ? b : v);
   const smooth = (v) => v * v * (3 - 2 * v);
@@ -313,22 +313,29 @@
     return { p: mix3(track[k], track[k + 1], s), q: between(track[k].slice(3), track[k + 1].slice(3), s) };
   }
 
+  // How far a die turned from one moment of its track to another, in radians.
+  const apart = (a, b) => 2 * Math.acos(Math.min(1, Math.abs(a[3] * b[3] + a[4] * b[4] + a[5] * b[5] + a[6] * b[6])));
+
   // Which die goes to which place, and how bad the throw is. The felt is the same
   // everywhere, so the whole throw gets moved to where its places are.
   function assign({ dice, last }, places, box) {
     let cost = last > MOST - 0.2 ? 1000 : 0;
     let turns = 0;
+    const rests = []; // when each has all but come to rest
     const ways = dice.map(({ track }) => {
       const lies = track[track.length - 1];
       const m = toMatrix(lies.slice(3));
       if (lies[2] > 1.2 || Math.max(Math.abs(m[2]), Math.abs(m[5]), Math.abs(m[8])) < 0.98) cost += 1000; // not flat
-      for (let k = 4; k < track.length; k += 4) {
-        const [a, b] = [track[k - 4], track[k]];
-        turns += Math.acos(Math.min(1, Math.abs(a[3] * b[3] + a[4] * b[4] + a[5] * b[5] + a[6] * b[6]))) / Math.PI / dice.length;
-      }
+      for (let k = 4; k < track.length; k += 4) turns += apart(track[k - 4], track[k]) / (2 * Math.PI) / dice.length;
+      let k = track.length - 1;
+      while (k > 0 && apart(track[k - 1], lies) < 0.15) k--;
+      rests.push(k / 120);
       return { track, lies, flat: toQuat(settled(m)) };
     });
     cost += 60 * Math.max(0, TURNS - turns); // it should be seen to roll
+    rests.sort((a, b) => a - b);
+    const rest = rests[rests.length - 1];
+    cost += 80 * (rest - rests[rests.length >> 1]); // nobody likes to wait for the last one
     ways.sort((a, b) => a.lies[0] - b.lies[0]); // so that they do not cross
     const middle = (list, k) => list.reduce((sum, p) => sum + p[k], 0) / list.length;
     const off = [0, 1].map((k) => middle(places, k) - middle(ways.map((w) => w.lies), k) * SMALL + Math.random() - 0.5);
@@ -338,7 +345,7 @@
       cost += (places[k][0] - x) ** 2 + (places[k][1] - y) ** 2;
       Object.assign(way, { off, to: places[k] });
     });
-    return { cost, ways };
+    return { cost, ways, rest };
   }
 
   // Tries throws until one ends well. places are those of the thrown dice.
@@ -348,7 +355,7 @@
     do {
       const sim = simulate(places.length, side);
       const found = assign(sim, places, box);
-      if (!best || found.cost < best.cost) best = { ...found, hits: sim.hits, last: sim.last };
+      if (!best || found.cost < best.cost) best = { ...found, hits: sim.hits.filter((h) => h.t < found.rest), last: found.rest };
     } while (best.cost >= 5 * places.length && performance.now() < until);
     return best;
   }
