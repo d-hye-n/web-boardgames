@@ -2373,19 +2373,55 @@ html.reviewing body { padding-bottom: 84px; }
   #view-game .score-table .cat-col, #view-blind .score-table .cat-col { overflow: hidden; text-overflow: ellipsis; }
   /* Fixed columns and rows: a score or a badge never widens anything. */
   #view-game .score-table, #view-blind .score-table { table-layout: fixed; }
-  #view-game .score-table th.cat-col { width: 36%; }
+  #view-game .score-table th.cat-col { width: 140px; }
   #view-game .score-table th { padding: 1px 5px; }
   #view-blind .score-table th.cat-col { width: 54%; }
-  #view-game .score-table:has(thead th:nth-child(6)) th.cat-col { width: 112px; }
+  #view-game .score-table:has(thead th:nth-child(6)) th.cat-col { width: 126px; }
   #view-game .score-table th, #view-blind .score-table th { overflow: hidden; text-overflow: ellipsis; }
   #view-game .score-pick-btn, #view-blind .score-pick-btn { height: clamp(22px, 3.1vh, 32px); line-height: 1; white-space: nowrap; }
-  /* Many players: the columns need the room, the rule stays in the tooltip. */
-  #view-game .score-table:has(thead th:nth-child(6)) :is(.cat-rule, .bot-mark) { display: none; }
+  /* Many players: the columns need the room. */
+  #view-game .score-table:has(thead th:nth-child(6)) .bot-mark { display: none; }
   #view-game .score-table:has(thead th:nth-child(6)) :is(th, td) { padding: 1px 4px; }
   #view-game .score-table:has(thead th:nth-child(6)) .cat-col { min-width: 0; font-size: 0.82rem; }
   #view-game .score-table:has(thead th:nth-child(6)) th:not(.cat-col) { max-width: 62px; overflow: hidden; text-overflow: ellipsis; }
   #view-game .cat-name, #view-blind .cat-name { display: inline; margin-right: 6px; }
-  #view-game .cat-rule, #view-blind .cat-rule { display: inline; white-space: nowrap; }
+  #view-blind .cat-rule { display: inline; white-space: nowrap; }
+  /* Everyone knows the rules: they show up beside the name when one points at it. */
+  #view-game .score-table td.cat-col { overflow: visible; }
+  #view-game .score-table td.cat-col:has(.cat-rule) { cursor: help; }
+  #view-game .score-table td.cat-col:hover { z-index: 5; }
+  #view-game .cat-rule {
+    display: none;
+    position: absolute;
+    left: calc(100% + 6px);
+    top: 50%;
+    transform: translateY(-50%);
+    width: max-content;
+    max-width: 300px; /* inside the sheet, so it never gets a scroll bar */
+    padding: 6px 12px;
+    border-radius: 8px;
+    background: #14372b;
+    color: #fff;
+    font-size: 0.82rem;
+    white-space: normal;
+    word-break: keep-all;
+    text-wrap: balance;
+    pointer-events: none;
+    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.3);
+  }
+  #view-game .cat-col:hover .cat-rule { display: block; }
+}
+/* The room the rules gave up goes to the dice. */
+@media (min-width: 1201px) {
+  #view-game .game-layout { grid-template-columns: minmax(0, 1.12fr) minmax(0, 1fr); }
+  #view-game .game-layout:has(.score-table thead th:nth-child(6)) { grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); }
+  #view-game .dice-tray { gap: 16px; min-height: 128px; }
+  #view-game .dice-tray .die-btn { width: clamp(84px, 7.2vw, 96px); height: clamp(84px, 7.2vw, 96px); padding: 14px; }
+  /* A wide sheet leaves less room: still five in one line. */
+  #view-game .game-layout:has(.score-table thead th:nth-child(6)) .dice-tray { gap: 14px; }
+  #view-game .game-layout:has(.score-table thead th:nth-child(6)) .die-btn { width: 78px; height: 78px; padding: 11px; }
+  #view-game .dice-tray .pip { width: 16px; height: 16px; }
+  #view-game .dice-tray .pip.one { width: 22px; height: 22px; }
 }
 @media (min-width: 961px) and (max-width: 1200px) {
   #view-game .score-table :is(th, td) { padding: 1px 6px; }
