@@ -64,6 +64,10 @@ const (
 	augSixth   = "sixth"
 	augBurst   = "burst"
 	augHalf    = "half"
+
+	augPullUp = "pull_up"
+	augDust   = "dust"
+	augAttend = "attend"
 )
 
 // Augment is one card.
@@ -115,6 +119,9 @@ var Augments = []Augment{
 	{ID: augAllIn, Tier: TierGold, Name: "올인", Desc: "2번, 굴리기 전에 선언하면 20점 이상은 2배, 아니면 0점", Uses: 2},
 	{ID: augLeave, Tier: TierGold, Name: "칼퇴", Desc: "굴리기를 남기고 적으면 남긴 1번당 +3"},
 	{ID: augCombo, Tier: TierGold, Name: "콤보", Desc: "0점 없이 이어 적을 때마다 +1, +2, +3 (최대 +3)"},
+	// Weaker than the rest on purpose, and never worth more than 12 (gold) or 20 (prism).
+	{ID: augPullUp, Tier: TierGold, Name: "턱걸이", Desc: "상단 보너스를 받으면 +12", Fits: burstFits},
+	{ID: augDust, Tier: TierGold, Name: "티끌 모아", Desc: "점수를 적을 때마다 따로 +1"},
 
 	{ID: augToChaos, Tier: TierPrism, Name: "전환: 혼돈", Desc: "모든 등급에서 랜덤 증강 2개로 바뀐다"},
 	{ID: augGolden, Tier: TierPrism, Name: "황금 칸", Desc: "아래쪽 빈칸 하나를 골라 그 칸 점수 3배 (Yacht 칸 제외)", Fits: anyOpen(goldenBoxes...)},
@@ -131,6 +138,7 @@ var Augments = []Augment{
 	{ID: augSixth, Tier: TierPrism, Name: "여섯 번째 주사위", Desc: "6개를 굴려 제일 좋은 5개로 적는다"},
 	{ID: augBurst, Tier: TierPrism, Name: "보너스 폭발", Desc: "상단 보너스와 목표 초과분을 한 번 더 얻는다", Fits: burstFits},
 	{ID: augHalf, Tier: TierPrism, Name: "딴돈의 절반", Desc: "전 턴에 적은 점수의 절반이 이번 점수에 붙는다"},
+	{ID: augAttend, Tier: TierPrism, Name: "개근상", Desc: "마지막 칸까지 적으면 +20"}, // weak too
 }
 
 // goldenBoxes are the lower boxes without the Yacht box.

@@ -878,6 +878,9 @@ func (m *mayhem) score(g *Game, cat Category) (game.ActionResult, error) {
 	if v.double {
 		s.has(augDouble).uses--
 	}
+	if o := s.has(augDust); o != nil {
+		g.pay(i, o.def, 1) // the sheet shows it, no need to announce it every turn
+	}
 	events = append(events, g.countUp(i)...)
 	switch cur.FilledCount {
 	case 4:
@@ -887,6 +890,9 @@ func (m *mayhem) score(g *Game, cat Category) (game.ActionResult, error) {
 	case len(AllCategories):
 		if o := s.has(augClean); o != nil && spotless(cur) {
 			events = append(events, g.pay(i, o.def, 70)...)
+		}
+		if o := s.has(augAttend); o != nil {
+			events = append(events, g.pay(i, o.def, 20)...)
 		}
 	}
 	cur.recordTotal(g, i)
@@ -946,6 +952,9 @@ func (g *Game) countUp(i int) []game.Event {
 		p.UpperBonus = UpperBonusPoints
 		if s.has(augBurst) != nil {
 			p.UpperBonus += UpperBonusPoints + over
+		}
+		if s.has(augPullUp) != nil {
+			p.UpperBonus += 12
 		}
 	}
 	p.Total += p.UpperBonus

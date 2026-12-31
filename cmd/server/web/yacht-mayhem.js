@@ -50,6 +50,10 @@
     leave: `<path d="M13 3H4v18h9M9 12h12M17 8l4 4-4 4"/>`,
     combo: `<path d="M3 20h4v-5h5v-5h5V4h4"/><path class="f" d="M3 21v-1h18V4"  style="opacity:.3"/>`,
 
+    pull_up: `<path d="M2 4h20M8 4v5M16 4v5M8 9l4 2 4-2M12 11v5M12 16l-3 5M12 16l3 5"/>` + dot([12, 7, 2]),
+    dust: `<path d="M2.5 20.5h19M5 20.5c2-5 5-8 7-8s5 3 7 8"/>` + dot([8, 7], [12.5, 3.5], [16, 8]),
+
+    attend: `<rect x="3" y="4.5" width="18" height="16.5" rx="2.5"/><path d="M3 9.5h18M8 2v4M16 2v4M8.5 15l2.5 2.5 4.5-5"/>`,
     to_chaos: swap(say("?", 15.5, 10)),
     golden: `<rect x="4" y="4" width="16" height="16" rx="3"/>` + say("×3", 16, 10),
     joker: `<path d="M4 17L2 7l6 4 4-8 4 8 6-4-2 10zM5 21h14"/>`,
