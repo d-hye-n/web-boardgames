@@ -1101,12 +1101,6 @@
   }
 
   document.addEventListener("DOMContentLoaded", () => {
-    // Showcase dice pips.
-    document.querySelectorAll("[data-showcase-face]").forEach((el) => {
-      const face = Number(el.getAttribute("data-showcase-face"));
-      el.innerHTML = renderDiePips(face);
-    });
-
     // Restore nickname & sound state.
     const savedNick = localStorage.getItem(NICK_KEY);
     // Older pages saved the stand-in name as if it had been typed.

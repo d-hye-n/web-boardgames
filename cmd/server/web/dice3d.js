@@ -15,7 +15,9 @@
 
   // A whole throw, in seconds. The dice drop onto the felt and roll until their
   // speed is spent, lie still for a moment, line up, and the whole row is lifted.
-  const LENGTH = 0.99;
+  const LENGTH = 1.2;
+  const MOST = 1.3; // a throw takes no longer before it is fitted into that,
+  const TURNS = 1.4; // and turns each die about this often
   const PICK = 0.08; // dice that are thrown again go into the hand first
   const STILL = 0.04;
   const LIFT = 0.3; // lining up and rising
@@ -234,7 +236,7 @@
   function simulate(n, side) {
     const some = (a) => (Math.random() * 2 - 1) * a;
     const [dx, dy] = unit([some(0.25), -side]);
-    const speed = 29 + some(3);
+    const speed = 36 + some(3);
     const dice = [];
     for (let i = 0; i < n; i++) {
       // A handful: three abreast, the others behind them.
@@ -259,7 +261,7 @@
       hits.push({ t, what, hard: clamp(j / 24), side: clamp(d.p[0] / 12, -1, 1) });
     };
     let last = 0; // when something moved
-    for (let s = 0; s * STEP < last + 0.03 && s * STEP < 1; s++) {
+    for (let s = 0; s * STEP < last + 0.03 && s * STEP < MOST; s++) {
       const t = s * STEP;
       dice.forEach((d, i) => {
         const { p, v, w, q, m } = d;
@@ -284,13 +286,13 @@
             if (depth <= 0) continue;
             const rx = m[0] * c[0] + m[3] * c[1] + m[6] * c[2];
             const ry = m[1] * c[0] + m[4] * c[1] + m[7] * c[2];
-            hear(d, t, "felt", push(d, null, rx, ry, rz, 0, 0, 0, 0, 0, 1, 0.45, 0.4));
+            hear(d, t, "felt", push(d, null, rx, ry, rz, 0, 0, 0, 0, 0, 1, 0.45, 0.8));
             deep = Math.max(deep, depth);
           }
           if (deep) {
             p[2] += deep * 0.7;
             const energy = (v[0] ** 2 + v[1] ** 2 + v[2] ** 2 + (w[0] ** 2 + w[1] ** 2 + w[2] ** 2) / SPIN) / 2 + GRAVITY * (p[2] - 1);
-            const rub = energy < TIP || t > 0.65 ? 30 : 1.5; // the felt soon stops one that only rocks
+            const rub = energy < TIP || t > MOST - 0.35 ? 30 : 0.2; // the felt soon stops one that only rocks
             const turn = Math.max(1 + rub * STEP, Math.hypot(...w) / BLUR);
             for (let k = 0; k < 3; k++) w[k] /= turn;
             for (let k = 0; k < 2; k++) v[k] /= 1 + rub * STEP;
@@ -314,13 +316,19 @@
   // Which die goes to which place, and how bad the throw is. The felt is the same
   // everywhere, so the whole throw gets moved to where its places are.
   function assign({ dice, last }, places, box) {
-    let cost = last > 0.8 ? 1000 : 0;
+    let cost = last > MOST - 0.2 ? 1000 : 0;
+    let turns = 0;
     const ways = dice.map(({ track }) => {
       const lies = track[track.length - 1];
       const m = toMatrix(lies.slice(3));
       if (lies[2] > 1.2 || Math.max(Math.abs(m[2]), Math.abs(m[5]), Math.abs(m[8])) < 0.98) cost += 1000; // not flat
+      for (let k = 4; k < track.length; k += 4) {
+        const [a, b] = [track[k - 4], track[k]];
+        turns += Math.acos(Math.min(1, Math.abs(a[3] * b[3] + a[4] * b[4] + a[5] * b[5] + a[6] * b[6]))) / Math.PI / dice.length;
+      }
       return { track, lies, flat: toQuat(settled(m)) };
     });
+    cost += 60 * Math.max(0, TURNS - turns); // it should be seen to roll
     ways.sort((a, b) => a.lies[0] - b.lies[0]); // so that they do not cross
     const middle = (list, k) => list.reduce((sum, p) => sum + p[k], 0) / list.length;
     const off = [0, 1].map((k) => middle(places, k) - middle(ways.map((w) => w.lies), k) * SMALL + Math.random() - 0.5);
@@ -336,7 +344,7 @@
   // Tries throws until one ends well. places are those of the thrown dice.
   function plan(places, box, side) {
     let best = null;
-    const until = performance.now() + 6;
+    const until = performance.now() + 12;
     do {
       const sim = simulate(places.length, side);
       const found = assign(sim, places, box);
@@ -647,8 +655,9 @@
   // ==================== THE TABLE ====================
   // Lays the canvas over the felt, for count dice. They roll below the top of stage,
   // a part of the felt, and end on the elements slots() gives; held ones wait over
-  // banner meanwhile. Returns null where WebGL does not work.
-  function create({ felt, stage, banner, count, slots }) {
+  // banner meanwhile. tilts: how far each lies turned to the left, in radians.
+  // Returns null where WebGL does not work.
+  function create({ felt, stage, banner, count, slots, tilts = [] }) {
     const canvas = document.createElement("canvas");
     canvas.className = "dice-canvas";
     canvas.setAttribute("aria-hidden", "true");
@@ -665,6 +674,11 @@
     // at is how a die was drawn last, null if it was not.
     const blank = { value: 0, held: false, hint: false, hover: false, dim: false, gold: 0, edge: 0, lift: 0, pale: 0, rise: 0, at: null };
     const dice = Array.from({ length: count }, () => ({ ...blank }));
+    const turned = (i, m) => {
+      const [c, s] = [Math.cos(tilts[i] || 0), Math.sin(tilts[i] || 0)];
+      return times([c, s, 0, -s, c, 0, 0, 0, 1], m);
+    };
+    const lying = (i) => turned(i, FACE[dice[i].value]);
     let cam = null;
     let places = []; // on the table, by slot
     let rackY, rackScale; // held dice share the turn banner during a reroll
@@ -734,7 +748,7 @@
       return {
         p: [mix(p[0] * size + way.off[0], way.to[0], line), mix(p[1] * size + way.off[1], way.to[1], line), mix(p[2] * SMALL, 1, up)],
         scale: mix(size, 1, up),
-        m: times(toMatrix(between(q, way.flat, line)), way.pips),
+        m: times(toMatrix(between(q, way.ends, line)), way.pips),
         alpha: clamp((t - move.wait) / 0.05),
       };
     }
@@ -744,7 +758,7 @@
       const [line, up] = gather(t);
       const away = line ? 1 - line : 1 - (1 - clamp(t / CLEAR)) ** 3;
       const scale = line ? mix(mix(rackScale, SMALL, line), 1, up) : mix(1, rackScale, away);
-      return { p: [mix(places[i][0], x, away), mix(places[i][1], rackY, away), scale], m: FACE[dice[i].value], scale };
+      return { p: [mix(places[i][0], x, away), mix(places[i][1], rackY, away), scale], m: lying(i), scale };
     }
 
     function frame(now) {
@@ -772,7 +786,7 @@
         else if (move && move.gone && move.gone[i]) d.at = picked(move.gone[i], clamp(t / SWEEP));
         else if (d.value) {
           const [c, s] = [Math.cos(DROP * d.rise), Math.sin(DROP * d.rise)];
-          const m = d.rise ? times([1, 0, 0, 0, c, s, 0, -s, c], FACE[d.value]) : FACE[d.value];
+          const m = d.rise ? times([1, 0, 0, 0, c, s, 0, -s, c], lying(i)) : lying(i);
           d.at = { p: [...places[i], 1 + d.lift * 0.22 + d.rise * 1.6], m, scale: 1, alpha: (1 - 0.72 * d.pale) * (1 - d.rise) };
         }
         if (d.at) shown.push({ alpha: 1, ...d.at, held: d.gold, hint: d.edge, hover: d.lift });
@@ -859,7 +873,7 @@
       const wait = free.some((i) => dice[i].at) ? PICK : 0;
       ways.forEach((way, k) => {
         const slot = free[k];
-        Object.assign(way, { slot, before: dice[slot].at, pips: times(undo(toMatrix(way.flat)), FACE[values[slot]]) });
+        Object.assign(way, { slot, before: dice[slot].at, pips: times(undo(toMatrix(way.flat)), FACE[values[slot]]), ends: toQuat(turned(slot, toMatrix(way.flat))) });
       });
       // A knock is heard when the die gets there.
       const when = (t) => wait + (LENGTH - LIFT - STILL - wait) * spent(t / last);

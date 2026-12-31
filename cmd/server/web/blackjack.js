@@ -94,8 +94,7 @@
     if (fresh.length) fireworks(fresh.map((k) => ({ key: k, mine: k === natKey(g, g.mySeat), dealer: k === natKey(g, "d"), at: at.get(k) })));
   }
 
-  // Fireworks over new blackjacks, on a canvas of their own because the table is
-  // redrawn under them. Where a spark is follows from its age alone.
+  // Fireworks over new blackjacks (fireworks.js).
   const SHELLS = {
     // When each shell bursts, where (in card widths from the middle of the hand)
     // and how big.
@@ -104,84 +103,19 @@
     other: [[0, 0, 0, 0.95], [0.25, 0.9, -0.4, 0.7]],
   };
   const HUES = { mine: [45, 350, 200, 130, 285], dealer: [355, 12, 340], other: [45, 200] };
-  let sparks = [];
-  let burning = 0;
 
   function fireworks(list) {
     const felt = $("bj-dealer").closest(".bj-felt");
-    let sky = felt.querySelector(".bj-sky");
-    if (!sky) {
-      sky = document.createElement("canvas");
-      sky.className = "bj-sky";
-      sky.setAttribute("aria-hidden", "true");
-      felt.append(sky);
-    }
-    const now = performance.now() / 1000;
     // Once this redraw is done, so that the hands are where they will be.
     requestAnimationFrame(() => {
-      const box = sky.getBoundingClientRect();
       for (const n of list) {
         const hand = [...felt.querySelectorAll("[data-nat]")].find((e) => e.dataset.nat === n.key);
         const at = hand && hand.querySelector(".bj-cards").getBoundingClientRect();
         if (!at) continue;
-        const w = at.height / 1.42;
         const kind = n.mine ? "mine" : n.dealer ? "dealer" : "other";
-        SHELLS[kind].forEach(([wait, dx, dy, size], s) => {
-          const count = Math.round((n.mine ? 64 : 40) * size);
-          for (let i = 0; i < count; i++) {
-            const a = ((i + Math.random() * 0.7) / count) * Math.PI * 2;
-            const v = w * size * (i % 3 ? 5.6 + Math.random() * 1.6 : 2.6 + Math.random() * 1.8);
-            sparks.push({
-              born: now + n.at + wait,
-              life: 0.65 + Math.random() * 0.4,
-              x: at.left + at.width / 2 - box.left + dx * w,
-              y: at.top + at.height / 2 - box.top + dy * w,
-              vx: Math.cos(a) * v,
-              vy: Math.sin(a) * v,
-              fall: w * 2.4,
-              wide: Math.max(1.2, w * 0.03),
-              hue: HUES[kind][s] + Math.random() * 16 - 8,
-            });
-          }
-        });
+        window.Fireworks.burst(felt, { at, unit: at.height / 1.42, wait: n.at, shells: SHELLS[kind], hues: HUES[kind], sparks: n.mine ? 64 : 40 });
       }
-      if (!burning) burning = requestAnimationFrame(() => burn(sky));
     });
-  }
-
-  const DRAG = 3.4;
-  function burn(sky) {
-    const scale = Math.min(2, window.devicePixelRatio || 1);
-    const W = Math.round(sky.clientWidth * scale);
-    const H = Math.round(sky.clientHeight * scale);
-    if (sky.width !== W || sky.height !== H) [sky.width, sky.height] = [W, H];
-    const c = sky.getContext("2d");
-    c.setTransform(scale, 0, 0, scale, 0, 0);
-    c.clearRect(0, 0, W, H);
-    c.globalCompositeOperation = "lighter";
-    c.lineCap = "round";
-    const now = performance.now() / 1000;
-    sparks = sparks.filter((p) => now < p.born + p.life);
-    for (const p of sparks) {
-      const t = now - p.born;
-      if (t < 0) continue;
-      const place = (t) => {
-        const run = (1 - Math.exp(-DRAG * t)) / DRAG;
-        return [p.x + p.vx * run, p.y + p.vy * run + (p.fall * (t - run)) / DRAG * 2];
-      };
-      const old = t / p.life;
-      const glow = (1 - old * old) * (old > 0.55 ? 0.55 + Math.random() * 0.45 : 1);
-      c.beginPath();
-      c.moveTo(...place(Math.max(0, t - 0.09)));
-      c.lineTo(...place(t));
-      c.lineWidth = p.wide * 2.6;
-      c.strokeStyle = `hsla(${p.hue}, 100%, 55%, ${glow * 0.3})`;
-      c.stroke();
-      c.lineWidth = p.wide;
-      c.strokeStyle = `hsla(${p.hue}, 100%, ${88 - old * 28}%, ${glow})`;
-      c.stroke();
-    }
-    burning = sparks.length ? requestAnimationFrame(() => burn(sky)) : 0;
   }
 
   // Marks a blackjack; the gold waits for its last card as well.
@@ -704,7 +638,7 @@
     amount = lastBet = 0;
     editing = false;
     sentSeq = -1;
-    sparks = [];
+    window.Fireworks.clear();
     due.clear();
     landings.forEach(clearTimeout);
   }
