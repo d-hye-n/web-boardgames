@@ -86,7 +86,7 @@ type Augment struct {
 // Augments lists every card, in the order of the rules page.
 var Augments = []Augment{
 	{ID: augToGold, Tier: TierSilver, Name: "전환: 골드", Desc: "랜덤 골드 증강 하나로 바뀐다"},
-	{ID: augFinger, Tier: TierSilver, Name: "손끝 기술", Desc: "1번, 주사위 하나의 눈을 1 올리거나 내린다 (요트는 못 만듦)", Uses: 1},
+	{ID: augFinger, Tier: TierSilver, Name: "손끝 기술", Desc: "1번, 주사위 하나의 눈을 1 올리거나 내린다 (요트 불가, 바꾸면 더 못 굴림)", Uses: 1},
 	{ID: augWrist, Tier: TierSilver, Name: "여분의 손목", Desc: "2번, 다 굴린 뒤 한 번 더 굴린다", Uses: 2},
 	{ID: augRelief, Tier: TierSilver, Name: "액땜", Desc: "0점을 적으면 다음 턴 굴리기 +2"},
 	{ID: augStudent, Tier: TierSilver, Name: "건실한 학생", Desc: "위쪽 숫자 칸을 적을 때마다 +1", Fits: anyOpen(upperCategories...)},
@@ -117,7 +117,7 @@ var Augments = []Augment{
 	{ID: augHouse, Tier: TierGold, Name: "집들이", Desc: "Full House로 적으면 +25", Fits: anyOpen(CatFullHouse)},
 	{ID: augOnes, Tier: TierGold, Name: "똥패 수집가", Desc: "적을 때 주사위의 1 하나당 +2"},
 	{ID: augAllIn, Tier: TierGold, Name: "올인", Desc: "2번, 굴리기 전에 선언하면 20점 이상은 2배, 아니면 0점", Uses: 2},
-	{ID: augLeave, Tier: TierGold, Name: "칼퇴", Desc: "굴리기를 남기고 적으면 남긴 1번당 +3"},
+	{ID: augLeave, Tier: TierGold, Name: "칼퇴", Desc: "굴리기를 남기고 적으면 남긴 1번당 +3 (눈 바꾼 턴 제외)"},
 	{ID: augCombo, Tier: TierGold, Name: "콤보", Desc: "0점 없이 이어 적을 때마다 +1, +2, +3 (최대 +3)"},
 	// Weaker than the rest on purpose, and never worth more than 12 (gold) or 20 (prism).
 	{ID: augPullUp, Tier: TierGold, Name: "턱걸이", Desc: "상단 보너스를 받으면 +12", Fits: burstFits},
@@ -125,7 +125,7 @@ var Augments = []Augment{
 
 	{ID: augToChaos, Tier: TierPrism, Name: "전환: 혼돈", Desc: "모든 등급에서 랜덤 증강 2개로 바뀐다"},
 	{ID: augGolden, Tier: TierPrism, Name: "황금 칸", Desc: "아래쪽 빈칸 하나를 골라 그 칸 점수 3배 (Yacht 칸 제외)", Fits: anyOpen(goldenBoxes...)},
-	{ID: augJoker, Tier: TierPrism, Name: "조커", Desc: "매 턴 주사위 하나를 원하는 눈으로 바꾼다 (요트는 못 만듦)"},
+	{ID: augJoker, Tier: TierPrism, Name: "조커", Desc: "매 턴 주사위 하나를 원하는 눈으로 바꾼다 (요트 불가, 바꾸면 더 못 굴림)"},
 	{ID: augCoin, Tier: TierPrism, Name: "악마의 동전", Desc: "반반 확률로 +90 아니면 -20"},
 	{ID: augRampage, Tier: TierPrism, Name: "폭주", Desc: "굴리기 +2"},
 	{ID: augJackpot, Tier: TierPrism, Name: "잭팟", Desc: "첫 굴림에 같은 눈이 3개 이상이면 +40"},
