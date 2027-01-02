@@ -401,6 +401,11 @@ func (m *Manager) joinRoom(c *Client, msg IncomingMessage) error {
 	// Reconnect existing session by token.
 	for _, mem := range r.members {
 		if !mem.IsBot && mem.Token == c.Token {
+			if old := mem.client; old != nil && old != c {
+				// A copied tab took the seat over: the first one goes home.
+				old.send(map[string]any{"type": "error", "message": "다른 탭에서 이어서 하고 있습니다"})
+				old.send(map[string]any{"type": "left_room"})
+			}
 			mem.Connected = true
 			mem.left = false
 			mem.client = c
@@ -483,7 +488,7 @@ func (m *Manager) leaveRoom(c *Client) {
 	r.mu.Lock()
 	idx := -1
 	for i, mem := range r.members {
-		if mem.Token == c.Token {
+		if mem.Token == c.Token && mem.client == c {
 			idx = i
 			break
 		}
@@ -552,8 +557,8 @@ func (m *Manager) withRoom(c *Client, fn func(r *Room, me *Member) error) error 
 	}
 	r.mu.Lock()
 	defer r.mu.Unlock()
-	me := r.findByTokenLocked(c.Token)
-	if me == nil { // kicked
+	me := r.memberOfLocked(c)
+	if me == nil { // kicked, or playing on in another tab
 		c.RoomCode = ""
 		return errors.New("먼저 방에 입장해주세요")
 	}
@@ -578,8 +583,11 @@ func (m *Manager) applyGameAction(c *Client, act game.Action) error {
 	if r.status != "playing" || r.engine == nil {
 		return errors.New("진행 중인 게임이 없습니다")
 	}
-	me := r.findByTokenLocked(c.Token)
-	if me == nil || me.Spectator {
+	me := r.memberOfLocked(c)
+	if me == nil {
+		return errors.New("방에 입장해 있지 않습니다")
+	}
+	if me.Spectator {
 		return errors.New("관전자는 플레이할 수 없습니다")
 	}
 
@@ -605,7 +613,7 @@ func (m *Manager) handleChat(c *Client, text, requestedChannel string) error {
 	}
 	r.mu.Lock()
 	defer r.mu.Unlock()
-	me := r.findByTokenLocked(c.Token)
+	me := r.memberOfLocked(c)
 	if me == nil {
 		return errors.New("방 멤버가 아닙니다")
 	}
@@ -654,7 +662,7 @@ func (m *Manager) handleReaction(c *Client, emoji string) error {
 	}
 	r.mu.Lock()
 	defer r.mu.Unlock()
-	me := r.findByTokenLocked(c.Token)
+	me := r.memberOfLocked(c)
 	if me == nil {
 		return nil
 	}

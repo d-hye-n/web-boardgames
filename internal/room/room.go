@@ -233,6 +233,13 @@ func (r *Room) rematchLocked(me *Member) error {
 	if people < r.gameDef.MinPlayers {
 		return fmt.Errorf("최소 %d명이 필요합니다. 대기실에서 인원을 채워 주세요", r.gameDef.MinPlayers)
 	}
+	// The new number of people may not fit the chosen options: then the room
+	// stays as it was.
+	members, chat, chatSeq := r.members, r.chat, r.chatSeq
+	was := make([]Member, len(members))
+	for i, mem := range members {
+		was[i] = *mem
+	}
 	seated, remainingSpectators := r.seatWatchersLocked(seated, rest)
 	for _, mem := range seated {
 		mem.Ready = true
@@ -240,7 +247,14 @@ func (r *Room) rematchLocked(me *Member) error {
 	r.members = append(seated, remainingSpectators...)
 	r.reseatLocked()
 	r.addSystemChatLocked("🔄 새 게임이 시작되었습니다!")
-	return r.launchNewMatchLocked()
+	if err := r.launchNewMatchLocked(); err != nil {
+		for i, mem := range members {
+			*mem = was[i]
+		}
+		r.members, r.chat, r.chatSeq = members, chat, chatSeq
+		return err
+	}
+	return nil
 }
 
 // seatWatchersLocked gives connected watchers a seat between matches: free seats
@@ -360,10 +374,10 @@ func (r *Room) launchNewMatchLocked() error {
 	// Draw the turn order for this match; the room's own list keeps its order.
 	players := r.activePlayersInfoLocked()
 	r.shuffle(len(players), func(i, j int) { players[i], players[j] = players[j], players[i] })
-	r.seatNames = make(map[string]string, len(players))
+	names := make(map[string]string, len(players))
 	for i := range players {
 		players[i].Seat = i
-		r.seatNames[players[i].ID] = players[i].Name
+		names[players[i].ID] = players[i].Name
 	}
 	eng, err := r.gameDef.Factory(players, game.Config{
 		ShowTips:  r.showTips,
@@ -375,7 +389,7 @@ func (r *Room) launchNewMatchLocked() error {
 	if err != nil {
 		return err
 	}
-	r.engine = eng
+	r.engine, r.seatNames = eng, names
 	r.status = "playing"
 	r.startedAt, r.people = time.Now(), 0
 	var browsers []string
@@ -555,8 +569,16 @@ func (r *Room) scheduleTurnAutomationLocked(linger int) {
 			case <-t.C:
 				r.mu.Lock()
 				defer r.mu.Unlock()
-				if r.generation != gen || r.status != "playing" || r.engine == nil {
+				if r.generation != gen || r.turnStep != step || r.status != "playing" || r.engine == nil {
 					return
+				}
+				if w, ok := r.engine.(game.Waker); ok {
+					// Both clocks ran out together: what was due on the
+					// engine's own goes first and the turn gets a new one.
+					if res, ok := w.Wake(); ok {
+						r.afterActionLocked(res)
+						return
+					}
 				}
 				r.addSystemChatLocked("⏰ 제한 시간이 끝나 자동으로 진행합니다.")
 				th, ok := r.engine.(game.TimeoutHandler)
@@ -805,9 +827,11 @@ func (r *Room) addSystemChatLocked(text string) {
 	})
 }
 
-func (r *Room) findByTokenLocked(token string) *Member {
+// memberOfLocked is the member this connection plays as. A connection whose seat
+// was taken over by a newer one with the same token has none.
+func (r *Room) memberOfLocked(c *Client) *Member {
 	for _, mem := range r.members {
-		if !mem.IsBot && mem.Token == token {
+		if !mem.IsBot && mem.Token == c.Token && mem.client == c {
 			return mem
 		}
 	}

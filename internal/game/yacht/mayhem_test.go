@@ -579,3 +579,19 @@ func TestWeakCards(t *testing.T) {
 		t.Errorf("bonus %d, cards %d, total %d", p.UpperBonus, p.AugmentPoints, p.Total)
 	}
 }
+
+// 딴돈의 절반 looks back at the turn before it was taken.
+func TestHalfCountsAtOnce(t *testing.T) {
+	g := with(t)
+	rolls(g, 6, 6, 6, 6, 5)
+	act(t, g, "p1", "roll", nil)
+	act(t, g, "p1", "score", obj{"category": CatChoice}) // 29
+	act(t, g, "p2", "roll", nil)
+	act(t, g, "p2", "score", obj{"category": CatChoice})
+	g.mayhem.gain(g, 0, augmentByID[augHalf])
+	rolls(g, 1, 2, 2, 3, 3)
+	act(t, g, "p1", "roll", nil)
+	if v := g.boxValue(0, CatAces); v.Points != 1+14 {
+		t.Fatalf("%d points, want 15", v.Points)
+	}
+}
