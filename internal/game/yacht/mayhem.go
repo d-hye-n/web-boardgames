@@ -65,7 +65,7 @@ type seat struct {
 	bonus   int // rolls more in the next turn (액땜, 기세)
 	carry   int // rolls brought along (이월)
 	keep    int // the die brought along (킵), 0: none
-	last    int // the score of the turn before, once 딴돈의 절반 is there
+	last    int // the score of the turn before, for 딴돈의 절반
 	streak  int
 	golden  Category // 황금 칸
 	choose  bool     // 황금 칸 has no box yet
@@ -864,9 +864,7 @@ func (m *mayhem) score(g *Game, cat Category) (game.ActionResult, error) {
 	if m.keepIdx >= 0 && s.has(augKeep) != nil {
 		s.keep = g.allDice()[m.keepIdx]
 	}
-	if s.has(augHalf) != nil {
-		s.last = pts
-	}
+	s.last = pts // also without 딴돈의 절반: it counts from the turn it is taken
 	if s.has(augCombo) != nil {
 		if s.streak++; pts == 0 {
 			s.streak = 0
