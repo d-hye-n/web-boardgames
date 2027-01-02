@@ -478,6 +478,7 @@
         act("augment_use", { id: tool.id, index: tool.die, value: tool.id === "joker" ? Number(mhFace) : Number(mhFace) - g.dice[tool.die] });
         window.SoundFX.hold(true);
         tool = null;
+        redraw(); // the server may refuse: no dead buttons
       } else if (mh === "cancel") {
         tool = null;
         redraw();
