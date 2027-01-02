@@ -92,6 +92,27 @@
     }, 3200);
   }
 
+  // What someone wrote, while the chat itself is out of sight (below the table).
+  function showChatToast(m) {
+    if (m.system || m.senderId === room.myId) return;
+    const log = [...document.querySelectorAll(".chat-log")].find((el) => el.offsetParent !== null);
+    if (log) {
+      const r = log.getBoundingClientRect();
+      if (r.bottom <= innerHeight && r.bottom > 0) return; // the newest line is at the bottom
+    }
+    const root = $("chat-toasts");
+    if (root.children.length > 1) root.firstChild.remove();
+    const el = document.createElement("div");
+    el.className = "chat-toast";
+    el.innerHTML = `<p>💬 <b>${escapeHTML(m.name)}</b>${m.channel ? ` <small>${CHAN_LABEL[m.channel] || escapeHTML(m.channel)}</small>` : ""} ${escapeHTML(m.text)}</p>`;
+    root.appendChild(el);
+    setTimeout(() => {
+      el.style.transition = "opacity 0.25s ease";
+      el.style.opacity = "0";
+      setTimeout(() => el.remove(), 260);
+    }, 5000);
+  }
+
   function spawnReaction(emoji, name) {
     const layer = $("reaction-layer");
     const el = document.createElement("div");
@@ -260,6 +281,7 @@
           room.chat = room.chat || [];
           room.chat.push(msg.message);
           renderChat();
+          showChatToast(msg.message);
         }
         break;
       case "reaction":
