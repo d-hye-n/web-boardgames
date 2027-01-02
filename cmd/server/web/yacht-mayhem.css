@@ -144,3 +144,15 @@ button.mh-big:hover { transform: translateY(-4px); box-shadow: 0 0 22px var(--t2
 .dice-tray:not(.is-3d) .die-btn.steel:not(.empty) { background: linear-gradient(145deg, #59616c, #262a31); border-color: #79828e; box-shadow: 0 6px 0 #15181c, 0 12px 20px rgba(0, 0, 0, 0.34); }
 .dice-tray:not(.is-3d) .die-btn.steel.held:not(.empty) { border-color: var(--gold); box-shadow: 0 6px 0 #c78b0c, 0 0 0 4px rgba(240, 180, 41, 0.35); }
 .die-btn.steel .pip { background: #f0ede4; }
+/* 되감기: the clock runs backwards over the dice. It is laid over the table, so nothing moves. */
+.mh-rewind { position: absolute; z-index: 6; width: 168px; height: 168px; margin: -84px 0 0 -84px; border-radius: 50%; pointer-events: none; background: rgba(13, 24, 40, 0.86); box-shadow: 0 0 34px rgba(167, 123, 240, 0.75); animation: mh-rewind 1.35s ease-out both; }
+.mh-rewind > * { position: absolute; inset: 0; }
+.mh-rewind > i { inset: 9px; border-radius: 50%; background: conic-gradient(rgba(190, 160, 255, 0.75), rgba(143, 240, 213, 0.28) 90deg, transparent 200deg); animation: mh-back 1s cubic-bezier(0.5, 0, 0.25, 1) 0.1s both; }
+.mh-rewind svg { fill: none; stroke: #e9defd; stroke-width: 2.4; stroke-linecap: round; }
+.mh-rewind svg > circle:first-child { stroke: #b794f6; stroke-width: 3.4; }
+.mh-rewind .hour, .mh-rewind .minute { stroke: #fff; stroke-width: 4; transform-origin: 50px 50px; animation: mh-back 1s cubic-bezier(0.5, 0, 0.25, 1) 0.1s both; }
+.mh-rewind .hour { stroke-width: 5.5; --turn: -90deg; }
+.mh-rewind .pin { fill: #fff; stroke: none; }
+@keyframes mh-back { to { transform: rotate(var(--turn, -1080deg)); } }
+@keyframes mh-rewind { 0% { opacity: 0; transform: scale(0.6); } 12%, 82% { opacity: 1; transform: none; } 100% { opacity: 0; transform: scale(1.18); } }
+@media (max-width: 640px) { .mh-rewind { width: 140px; height: 140px; margin: -70px 0 0 -70px; } }
