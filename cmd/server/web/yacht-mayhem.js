@@ -370,12 +370,30 @@
     setTimeout(() => el.remove(), 2600);
   }
 
+  // 되감기: a clock over the dice runs backwards, for everyone at the table.
+  function rewind() {
+    window.SoundFX.rewind();
+    const tray = $("dice-tray");
+    const felt = tray.closest(".table-felt");
+    const [a, b] = [felt.getBoundingClientRect(), tray.getBoundingClientRect()];
+    if (still() || !b.width) return;
+    felt.querySelector(".mh-rewind")?.remove();
+    const el = document.createElement("div");
+    el.className = "mh-rewind";
+    el.innerHTML = `<i></i><svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="46"/>${Array.from({ length: 12 }, (_, i) => `<path d="M50 9v${i % 3 ? 5 : 9}" transform="rotate(${i * 30} 50 50)"/>`).join("")}<path class="hour" d="M50 54V30"/><path class="minute" d="M50 57V17"/><circle class="pin" cx="50" cy="50" r="3.5"/></svg>`;
+    el.style.left = `${b.left + b.width / 2 - a.left - felt.clientLeft}px`;
+    el.style.top = `${b.top + b.height / 2 - a.top - felt.clientTop}px`;
+    el.addEventListener("animationend", (e) => e.target === el && el.remove());
+    felt.appendChild(el);
+  }
+
   // ==================== DRAWING ====================
   // Before the table is drawn: what it needs to know.
   function begin(game, r, rolling) {
     g = game.mayhem ? game : null;
     room = r;
     busy = rolling;
+    if (busy) document.querySelector(".mh-rewind")?.remove(); // the new dice come first
     if (g && (!g.isMyTurn || !g.hasRolled || busy || !mine() || !mine().augments.some((a) => tool && a.id === tool.id && a.ready))) tool = null;
   }
 
@@ -435,7 +453,8 @@
     if (ev.highlight) {
       window.SoundFX.bonus();
       W().showToast(ev.text, "highlight");
-    } else if (ev.text.startsWith("🃏") && room && ev.playerId !== room.myId) {
+    } else if (ev.text.startsWith("⏪")) rewind();
+    else if (ev.text.startsWith("🃏") && room && ev.playerId !== room.myId) {
       window.SoundFX.card();
       W().showToast(ev.text);
     }

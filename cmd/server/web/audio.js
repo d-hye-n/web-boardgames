@@ -259,6 +259,11 @@
       const notes = [[659, 880], [523, 659, 988], [523, 784, 1046, 1318, 1568]][tier - 1];
       notes.forEach((f, i) => tone(f, 0.2 + tier * 0.05, "triangle", 0.07 + tier * 0.01, 0.15 + i * 0.11));
     },
+    // A clock running backwards: the ticks get quicker, then it stops.
+    rewind() {
+      [0, 0.17, 0.32, 0.45, 0.56, 0.65, 0.73, 0.8].forEach((at, i) => tone(i % 2 ? 1150 : 1500, 0.035, "square", 0.028, at));
+      tone(392, 0.28, "triangle", 0.07, 0.95);
+    },
     // Countdown tick; the last one is higher.
     tick(last) {
       tone(last ? 1175 : 880, last ? 0.16 : 0.06, "square", 0.05);
