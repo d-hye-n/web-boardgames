@@ -315,6 +315,12 @@ func (m *mayhem) settle(g *Game, i int) []game.Event {
 	return events
 }
 
+// Untimed implements game.Untimed: taking a card has its own clock, or none for
+// someone alone, and the turn begins after it.
+func (g *Game) Untimed() bool {
+	return g.mayhem != nil && !g.finished && g.mayhem.seats[g.turnIdx].waiting()
+}
+
 // WakeAfter implements game.Waker: the player whose turn it is has a moment to
 // take a card. Alone there is no hurry.
 func (g *Game) WakeAfter() time.Duration {
@@ -929,9 +935,7 @@ func (m *mayhem) next(g *Game, events []game.Event) (game.ActionResult, error) {
 			g.finished = true
 			g.hasRolled, g.dice, g.held = false, [NumDice]int{}, [NumDice]bool{}
 			m.six = false
-			winner := g.Standings()[0]
-			events = append(events, game.Event{Kind: "finish", PlayerID: winner.PlayerID, Highlight: true,
-				Text: fmt.Sprintf("🎊 게임 종료! 1위: %s (%d점)", winner.Name, winner.Score)})
+			events = append(events, g.finishEvent())
 			return game.ActionResult{Events: events, Finished: true}, nil
 		}
 	}

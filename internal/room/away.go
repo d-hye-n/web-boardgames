@@ -40,8 +40,10 @@ func (r *Room) scheduleAwayLocked() {
 	if r.closed || r.status != "playing" || r.engine == nil || r.engine.IsFinished() || !r.anyoneOnlineLocked() {
 		return
 	}
-	if _, ok := r.engine.(game.PhaseTimer); ok {
-		return // these games move on by their own clock
+	if pt, ok := r.engine.(game.PhaseTimer); ok {
+		if _, left := pt.PhaseTimerSpec(); left > 0 {
+			return // the game moves on by its own clock
+		}
 	}
 	if _, ok := r.engine.(game.TimeoutHandler); !ok {
 		return

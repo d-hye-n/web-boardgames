@@ -198,10 +198,15 @@ func (r *Room) startGameLocked(me *Member) error {
 	if count < r.gameDef.MinPlayers {
 		return fmt.Errorf("최소 %d명이 필요합니다", r.gameDef.MinPlayers)
 	}
+	for _, mem := range r.members {
+		if !mem.Spectator && !mem.IsBot && !mem.Connected {
+			return fmt.Errorf("%s님의 연결이 끊겨 있습니다. 기다리거나 내보낸 뒤 시작해 주세요", mem.Name)
+		}
+	}
 	// Check non-host human readiness (skip if solo).
 	if count > 1 {
 		for _, mem := range r.members {
-			if !mem.Spectator && !mem.IsBot && !mem.IsHost && mem.Connected && !mem.Ready {
+			if !mem.Spectator && !mem.IsBot && !mem.IsHost && !mem.Ready {
 				return fmt.Errorf("%s님이 아직 준비되지 않았습니다", mem.Name)
 			}
 		}
@@ -548,7 +553,8 @@ func (r *Room) scheduleTurnAutomationLocked(linger int) {
 	}
 
 	// Optional turn timer for human turns.
-	if r.turnTimer > 0 {
+	un, ok := r.engine.(game.Untimed)
+	if r.turnTimer > 0 && !(ok && un.Untimed()) {
 		dur := time.Duration(r.turnTimer) * time.Second
 		now := time.Now()
 		if left := time.Duration(prevDeadline-now.UnixMilli()) * time.Millisecond; left > 0 && strictSubset(active, prevTimed) {

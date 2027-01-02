@@ -273,14 +273,22 @@ func (g *Game) seat(id string) int {
 
 func (g *Game) cur() *Player { return g.players[g.turn] }
 
+// Standings: whoever got to 10 points on their own turn is first, even if that
+// move gave the longest road and more points to someone else.
 func (g *Game) Standings() []game.Standing {
 	var out []game.Standing
 	for i, p := range g.players {
 		out = append(out, game.Standing{PlayerID: p.ID, Name: p.Name, Score: g.VictoryPoints(i)})
 	}
-	sort.SliceStable(out, func(i, j int) bool { return out[i].Score > out[j].Score })
+	won := func(s game.Standing) bool { return g.finished && s.PlayerID == g.players[g.winner].ID }
+	sort.SliceStable(out, func(i, j int) bool {
+		if a, b := won(out[i]), won(out[j]); a || b {
+			return a && !b
+		}
+		return out[i].Score > out[j].Score
+	})
 	for i := range out {
-		if i > 0 && out[i].Score == out[i-1].Score {
+		if i > 0 && out[i].Score == out[i-1].Score && !won(out[i-1]) {
 			out[i].Rank = out[i-1].Rank
 		} else {
 			out[i].Rank = i + 1
@@ -343,6 +351,7 @@ func (g *Game) apply(playerID string, action game.Action) (game.ActionResult, er
 		Cards    map[string]int `json:"cards"`
 		Accept   *bool          `json:"accept"`
 		To       []string       `json:"to"`
+		Offer    int            `json:"offer"` // the one being answered
 	}
 	if len(action.Payload) > 0 {
 		if err := json.Unmarshal(action.Payload, &p); err != nil {
@@ -361,6 +370,9 @@ func (g *Game) apply(playerID string, action game.Action) (game.ActionResult, er
 	case "discard":
 		return g.doDiscard(s, p.Cards)
 	case "respond":
+		if p.Offer != 0 && g.offer != nil && p.Offer != g.offer.ID {
+			return game.ActionResult{}, errors.New("그 사이 제안이 바뀌었습니다. 새 제안을 보고 답해 주세요")
+		}
 		return g.doRespond(s, p.Accept, p.Give, p.Want)
 	}
 	if s != g.turn {
@@ -490,7 +502,7 @@ func (g *Game) doEndTurn() (game.ActionResult, error) {
 	}
 	g.turn = (g.turn + 1) % len(g.players)
 	g.startTurn()
-	return g.result(evs...)
+	return g.finishIfWon(evs) // a road cut by someone else may have brought the points
 }
 
 // finishIfWon ends the game once the player on turn reaches 10 points.

@@ -5,6 +5,7 @@ import (
 	"errors"
 	"slices"
 	"sort"
+	"strings"
 	"sync"
 	"time"
 )
@@ -175,6 +176,30 @@ type BotThinker interface {
 // player whose turn timer runs out.
 type TimeoutHandler interface {
 	TimeoutAction(playerID string) (Action, bool)
+}
+
+// Untimed is optionally implemented by games with moments the room's turn timer
+// must leave alone; the turn gets a full one after the next action.
+type Untimed interface {
+	Untimed() bool
+}
+
+// TieText names those who share the first place, for the last message of a
+// match: a draw if nobody is below them, "" if one player won.
+func TieText(st []Standing) string {
+	var names []string
+	for _, s := range st {
+		if s.Rank == 1 {
+			names = append(names, s.Name)
+		}
+	}
+	switch {
+	case len(names) < 2:
+		return ""
+	case len(names) == len(st):
+		return "무승부"
+	}
+	return "공동 우승: " + strings.Join(names, ", ")
 }
 
 // Waker is optionally implemented by turn-based games that sometimes need

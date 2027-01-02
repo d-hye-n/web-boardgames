@@ -501,6 +501,9 @@ func (g *Game) finish(res *game.ActionResult) {
 	if len(g.players) > 1 {
 		text = fmt.Sprintf("게임 끝! %s %d점으로 1등입니다", st[0].Name, st[0].Score)
 	}
+	if tie := game.TieText(st); tie != "" {
+		text = fmt.Sprintf("게임 끝! %s (%d점)", tie, st[0].Score)
+	}
 	g.note(res, none, "finish", text)
 }
 

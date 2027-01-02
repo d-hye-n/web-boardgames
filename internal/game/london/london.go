@@ -323,7 +323,12 @@ func (g *Game) endedTurn(before *table) {
 		g.tally.record(g.t)
 	}
 	if g.t.Phase == phaseOver {
-		win := g.Standings()[0]
+		st := g.Standings()
+		win := st[0]
+		if tie := game.TieText(st); tie != "" {
+			g.t.say("finish", g.seat(win.PlayerID), true, "🏆 %s (%d점)", tie, win.Score)
+			return
+		}
 		g.t.say("finish", g.seat(win.PlayerID), true, "🏆 %s님이 %d점으로 이겼습니다!", win.Name, win.Score)
 	}
 }
