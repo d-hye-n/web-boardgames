@@ -334,6 +334,8 @@ func (g *Game) finish() {
 	if len(st) > 0 {
 		if g.solo {
 			g.addLog(fmt.Sprintf("🏁 끝! 총 %d점", st[0].Score))
+		} else if tie := game.TieText(st); tie != "" {
+			g.addLog(fmt.Sprintf("🏁 끝! %s (칩 %d개)", tie, st[0].Score))
 		} else {
 			g.addLog(fmt.Sprintf("🏁 끝! %s님이 칩 %d개로 1등", st[0].Name, st[0].Score))
 		}
@@ -757,6 +759,16 @@ func (g *Game) PhaseTimerSpec() (string, time.Duration) {
 		left = time.Millisecond
 	}
 	return fmt.Sprintf("%s:%d:%d", g.phase, g.round, g.verifyIdx), left
+}
+
+// TimeoutAction implements game.TimeoutHandler. Without a think limit no clock
+// runs, so someone who is gone gives the target up; or the others never could.
+func (g *Game) TimeoutAction(playerID string) (game.Action, bool) {
+	s := g.seatOf(playerID)
+	if g.solo || g.phase != PhaseThink || !g.deadline.IsZero() || s < 0 || g.players[s].Ready {
+		return game.Action{}, false
+	}
+	return game.Action{Type: "ready"}, true
 }
 
 func (g *Game) OnPhaseTimeout() (game.ActionResult, bool) {

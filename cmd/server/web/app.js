@@ -925,7 +925,7 @@
     const tie = first.length > 1;
     // As in the record: a draw only if nobody is below them.
     $("result-title").textContent = tie && first.length === standings.length ? "무승부!" : tie ? `🏆 ${first.map((s) => `${s.name}님`).join(", ")} 공동 승리!` : winner ? `🏆 ${winner.name}님 승리!` : "게임 종료!";
-    $("result-subtitle").textContent = winner ? (tie ? `${winner.score}점 동점` : `최고 점수 ${winner.score}점`) : "";
+    $("result-subtitle").textContent = winner ? (tie ? `${winner.score}점 동점` : standings.some((s) => s.score > winner.score) ? `${winner.score}점` : `최고 점수 ${winner.score}점`) : "";
 
     $("result-standings").innerHTML = standings
       .map((s) => {

@@ -184,6 +184,16 @@ func (g *Game) Standings() []game.Standing {
 	return list
 }
 
+func (g *Game) finishEvent() game.Event {
+	st := g.Standings()
+	who := "1위: " + st[0].Name
+	if tie := game.TieText(st); tie != "" {
+		who = tie
+	}
+	return game.Event{Kind: "finish", PlayerID: st[0].PlayerID, Highlight: true,
+		Text: fmt.Sprintf("🎊 게임 종료! %s (%d점)", who, st[0].Score)}
+}
+
 // ApplyAction processes roll, hold, and score moves.
 func (g *Game) ApplyAction(playerID string, action game.Action) (game.ActionResult, error) {
 	if g.finished {
@@ -412,14 +422,7 @@ func (g *Game) applyScore(cur *PlayerScore, cat Category) (game.ActionResult, er
 	if g.round > len(AllCategories) {
 		g.finished = true
 		g.round = len(AllCategories)
-		standings := g.Standings()
-		winner := standings[0]
-		events = append(events, game.Event{
-			Kind:      "finish",
-			PlayerID:  winner.PlayerID,
-			Text:      fmt.Sprintf("🎊 게임 종료! 1위: %s (%d점)", winner.Name, winner.Score),
-			Highlight: true,
-		})
+		events = append(events, g.finishEvent())
 	}
 
 	return game.ActionResult{

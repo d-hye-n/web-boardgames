@@ -48,7 +48,7 @@ Secret Dice was inspired by the game of the same name in *Bloody Game* (피의 �
 - Interactive tutorials and live strategy tips, in some games
 - In turn-based games the host can set a turn time limit (none / 30 / 60 / 90 seconds; none / 3 / 5 minutes in Secret Hitler).
 - If a player disconnects, the table waits 3 minutes and then plays their turn automatically. They can come back before that, and the host can skip the wait.
-- Games that run in phases, such as the werewolf and robot games, use their own timers.
+- Games that run in phases, such as the werewolf and robot games, use their own timers. In the robot game without a think limit, someone who is disconnected gives up automatically after the same wait as above.
 
 ## Server design
 

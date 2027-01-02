@@ -595,3 +595,33 @@ func TestHalfCountsAtOnce(t *testing.T) {
 		t.Fatalf("%d points, want 15", v.Points)
 	}
 }
+
+func TestChoosingIsUntimed(t *testing.T) {
+	g := newMayhemFor(t, twoPeople[:1])
+	if !g.Untimed() {
+		t.Fatal("the turn timer runs while choosing")
+	}
+	g.mayhem.settle(g, 0)
+	if g.Untimed() {
+		t.Fatal("the turn has no timer")
+	}
+}
+
+func TestFinishNamesEveryWinner(t *testing.T) {
+	three := append(slices.Clone(twoPeople), game.PlayerInfo{ID: "p3", Name: "C"})
+	g, err := New(three, game.Config{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, c := range []struct {
+		totals [3]int
+		want   string
+	}{{[3]int{100, 90, 80}, "1위: A (100점)"}, {[3]int{100, 100, 80}, "공동 우승: A, B (100점)"}, {[3]int{100, 100, 100}, "무승부 (100점)"}} {
+		for i, n := range c.totals {
+			g.players[i].Total = n
+		}
+		if got := g.finishEvent().Text; got != "🎊 게임 종료! "+c.want {
+			t.Errorf("%v: %q", c.totals, got)
+		}
+	}
+}

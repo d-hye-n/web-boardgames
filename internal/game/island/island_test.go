@@ -646,3 +646,64 @@ func TestHandViewSettings(t *testing.T) {
 		}
 	}
 }
+
+// A wins by a settlement that cuts B's road and hands the longest one to C, who
+// then has more points: A is still the winner.
+func TestWinnerIsFirstWithFewerPoints(t *testing.T) {
+	g := newTestGame(t, 3, 2)
+	g.turn = 0
+	for seat, settles := range map[int]int{0: 2, 2: 4} { // and four cities each
+		g.players[seat].Settles, g.players[seat].Cities = MaxSettle-settles, 0
+	}
+	if a, c := g.VictoryPoints(0), g.VictoryPoints(2); a != 10 || c != 12 {
+		t.Fatalf("points %d and %d", a, c)
+	}
+	if st := g.Standings(); st[0].PlayerID != "p2" {
+		t.Fatalf("during the match the most points lead: %+v", st)
+	}
+	if _, err := g.finishIfWon(nil); err != nil || !g.finished {
+		t.Fatal("not finished", err)
+	}
+	st := g.Standings()
+	for i, id := range []string{"p0", "p2", "p1"} {
+		if st[i].PlayerID != id || st[i].Rank != i+1 {
+			t.Fatalf("standings %+v", st)
+		}
+	}
+}
+
+// Ten points that came in someone else's turn win as soon as the own one begins.
+func TestTenPointsWinAtTheStartOfTheTurn(t *testing.T) {
+	g := newTestGame(t, 3, 21)
+	setupDone(t, g)
+	g.phase, g.rolled = PhaseMain, true
+	next := (g.turn + 1) % 3
+	g.players[next].Cities = 0 // two settlements and four cities
+	if p := g.VictoryPoints(next); p != 10 {
+		t.Fatalf("%d points", p)
+	}
+	do(t, g, g.players[g.turn].ID, "end_turn", nil)
+	if !g.finished || g.winner != next {
+		t.Fatalf("finished %v, winner %d", g.finished, g.winner)
+	}
+}
+
+// An answer that was on its way when the offer changed does not count.
+func TestAnswerToAnOldOffer(t *testing.T) {
+	g := newTestGame(t, 3, 21)
+	setupDone(t, g)
+	g.phase, g.rolled = PhaseMain, true
+	me, a := g.turn, (g.turn+1)%3
+	emptyHands(g)
+	g.moveToHand(me, [NumRes]int{Wood: 2})
+	g.moveToHand(a, [NumRes]int{Ore: 2})
+	offer := func(ore int) int {
+		do(t, g, g.players[me].ID, "offer", map[string]any{"give": map[string]int{"wood": 1}, "want": map[string]int{"ore": ore}})
+		return g.offer.ID
+	}
+	old := offer(1)
+	do(t, g, g.players[me].ID, "cancel_offer", nil)
+	now := offer(2)
+	refused(t, g, g.players[a].ID, "respond", map[string]any{"accept": true, "offer": old}, "the old answer took the new offer")
+	do(t, g, g.players[a].ID, "respond", map[string]any{"accept": true, "offer": now})
+}

@@ -678,3 +678,30 @@ func TestStartCountdownHidesTarget(t *testing.T) {
 		t.Fatal("start delay 0 = no countdown")
 	}
 }
+
+// Only without a think limit does someone who is gone need to be moved for.
+func TestGivingUpForSomeoneGone(t *testing.T) {
+	opts := DefaultOptions()
+	opts.ThinkLimit = 0
+	g, _ := newGame(t, 3, opts, 5)
+	skipReady(g)
+	do(t, g, 0, "ready", nil)
+	do(t, g, 1, "ready", nil)
+	if _, ok := g.TimeoutAction(g.players[0].ID); ok {
+		t.Fatal("would take the giving up back")
+	}
+	a, ok := g.TimeoutAction(g.players[2].ID)
+	if !ok {
+		t.Fatal("no move for the one who is gone")
+	}
+	do(t, g, 2, a.Type, nil)
+	if g.phase != PhaseReveal {
+		t.Fatalf("phase %s", g.phase)
+	}
+	opts.ThinkLimit = 120
+	g, _ = newGame(t, 3, opts, 5)
+	skipReady(g)
+	if _, ok := g.TimeoutAction(g.players[2].ID); ok {
+		t.Fatal("the clock takes care of it")
+	}
+}

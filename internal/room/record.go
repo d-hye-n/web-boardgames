@@ -30,7 +30,7 @@ func (r *Room) recordMatchLocked() {
 		return
 	}
 	standings := r.engine.Standings()
-	if len(standings) < 2 {
+	if len(standings) < 2 || len(r.seatNames) == 1 { // one seat: SETI ranks its rival too
 		return
 	}
 	draw := true

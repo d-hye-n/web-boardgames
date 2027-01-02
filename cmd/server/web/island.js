@@ -662,14 +662,15 @@
       // From the responder's side when countering someone else's offer.
       const counter = g.offer && g.offer.fromId !== myId;
       const payload = { give: nonZero(offerGive), want: nonZero(offerWant) };
-      if (!counter && offerTo) payload.to = offerTo.slice();
+      if (counter) payload.offer = g.offer.id;
+      else if (offerTo) payload.to = offerTo.slice();
       sendAction(counter ? "respond" : "offer", payload);
       panel = null;
     });
     on("is-cancel-offer", () => sendAction("cancel_offer"));
     all("[data-confirm]", (b) => sendAction("confirm_trade", { playerId: b.dataset.confirm }));
-    on("is-accept", () => sendAction("respond", { accept: true }));
-    on("is-reject", () => sendAction("respond", { accept: false }));
+    on("is-accept", () => sendAction("respond", { accept: true, offer: g.offer.id }));
+    on("is-reject", () => sendAction("respond", { accept: false, offer: g.offer.id }));
     on("is-counter", () => {
       // Start from the mirror of the offer: I give what they want, I want what they give.
       panel = "counter";

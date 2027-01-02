@@ -91,18 +91,21 @@ button.mh-big:hover { transform: translateY(-4px); box-shadow: 0 0 22px var(--t2
 }
 :where(.calm) :is(.mh-big, .mh-slot, .mh-pick-in) { animation: none !important; }
 
+/* High enough for the longest text: every card of a size is the same. */
+@media (min-width: 961px) and (max-width: 1200px) { .mh-card { height: 98px; } }
 @media (max-width: 640px) {
   .mh-offer { grid-template-columns: 1fr; gap: 8px; }
   .mh-choice { flex-direction: row; align-items: stretch; }
   .mh-choice > .btn { flex: none; width: 84px; padding: 6px; }
-  .mh-offer .mh-big { height: 104px; padding: 10px 12px; display: grid; grid-template-columns: 44px 1fr; grid-template-rows: auto 1fr; gap: 2px 12px; text-align: left; align-content: center; }
+  .mh-offer .mh-big { height: 128px; padding: 10px 12px; display: grid; grid-template-columns: 44px 1fr; grid-template-rows: auto 1fr; gap: 2px 12px; text-align: left; align-content: center; }
   .mh-offer .mh-big > .mh-icon { grid-row: 1 / 3; align-self: center; font-size: 42px; }
   .mh-offer .mh-big > b { align-self: end; }
-  .mh-offer .mh-big > span { text-wrap: wrap; font-size: 0.85rem; line-height: 1.35; }
-  .mh-card { height: 88px; padding: 6px 8px; gap: 6px; }
+  .mh-offer .mh-big > span { text-wrap: wrap; font-size: 0.82rem; line-height: 1.3; }
+  .mh-card { height: 98px; padding: 5px 8px; gap: 6px; }
   .mh-card > .mh-icon { font-size: 22px; }
   .mh-text small { font-size: 0.7rem; }
 }
+@media (max-width: 389px) { .mh-card { height: 112px; } .mh-offer .mh-big { height: 138px; } }
 /* The buttons come right after the ranking, so eight players do not push them off the screen. */
 .modal-result-panel:has(.mh-result) { display: flex; flex-direction: column; }
 .modal-result-panel:has(.mh-result) #result-note { order: 1; margin-top: 14px; }
